@@ -2,178 +2,508 @@
 
 ## Overview
 
-Dwino AI is a Flutter application (Android, iOS, macOS, web) with no custom backend. Firebase Auth identifies users. Cloud Firestore is the only data store. Firebase AI Logic hosts the Cloud_Model (`gemini-4-hydrogen`) and the Cloud_TTS_Model (`gemini-3.8-flash-lite-tts`). Everything else runs on the device: voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the semantic Retrieval_Index.
+Dwino AI is a Flutter application (Android, iOS, macOS, web) built on Firebase Auth, Cloud Firestore (Enterprise edition, native mode), Firebase Remote Config, Firebase App Check, Firebase Analytics, Firebase Crashlytics and Firebase AI Logic. The public beta has no custom backend: credits are debited by the app inside constrained Firestore transactions (accepted fraud risk). A minimal serverless backend (Cloud Functions, second generation) that enforces credits, memberships and deletion on the server is the first road-map item for the stable release (Phase S). Everything else runs on the device: voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the Retrieval_Index.
 
 The central design decisions:
 
-1. **One logical board, one ordered timeline.** Student ink, Tutor elements, captured frames and Tutor coordinates all use a fixed 1600×1200 space. A Tutor reply is executed as a strictly sequential queue of camera, animation and speech steps.
-2. **The Tutor never supplies geometry it can get wrong.** Plots are evaluated and landmarks computed on the device from expressions and names. The Tutor can only address elements it created.
-3. **Events are the unit of storage.** A session is one small document. Everything that happens (turns, replies, board operations, checkpoints) is an immutable event document with an idempotent ID. Replay, resume, sync and teacher review all read events.
-4. **Cost and size are bounded by construction.** At most 7 videos per request, 900 KiB per heavy document, 50-document pages, listeners only on visible screens, a daily request quota, and a streaming encoder with a quality ladder.
-5. **Platform differences hide behind interfaces with defined fallbacks.** Hybrid inference, Local_TTS, retrieval, video encoding and model storage each have a native, a web and a fallback implementation.
+1. **One logical board, one ordered timeline.** Student ink, Tutor elements, captured frames and Tutor coordinates share a fixed 1600×1200 space. A Tutor reply is a strictly sequential queue of camera, animation and speech steps.
+2. **The Tutor never supplies geometry it can get wrong.** Plots are evaluated and landmarks computed on the device. The Tutor can address only elements it created.
+3. **Events are the unit of storage.** A session is one small document. Everything that happens (turns, replies, board operations, checkpoints) is an immutable event document with an idempotent ID. Resume, sync and Replay all read events.
+4. **A Workspace pays; a User_Profile identifies.** Credits, membership and teacher configuration live on the Workspace. Identity, preferences and consent live on the User_Profile. Every AI call is charged to exactly one Workspace through a pre-flight check, the call and a settlement transaction that Security_Rules constrain (client-managed in the public beta, server-enforced in Phase S).
+5. **Nothing model-specific is compiled in.** Model identifiers, prices, limits, thresholds, flags and minimum versions come from versioned, validated Remote_Config with complete in-app defaults.
+6. **Cost and size are bounded by construction.** At most 7 videos per request, 900 KiB per binary field, 25 to 50 documents per page, listeners only on visible screens, credit reservation before every cloud call, and a streaming encoder with a quality ladder. Enterprise edition bills reads and writes by bytes, so binary documents are read only on demand and never listened to.
+7. **Capabilities are probed, never assumed.** Each platform-dependent feature (local TTS, semantic search, on-device inference, video encoding) has a probe, a self-test that rejects degenerate output, and a verified fallback.
+8. **The interface is a product, not a theme.** A token-based design system and a small set of shared components give one consistent, minimal visual language on every platform.
 
-### Key assumptions and deliberate interpretations
+### Key decisions and resolved conflicts
 
-These resolve places where two requirements pull in different directions or where a package capability must be verified. Each is listed in "Open Items" with its verification step.
+Each row resolves a place where requirements pull in different directions or where a package capability constrains the design. Items that need verification are repeated in Open Items.
 
 | # | Topic | Decision |
 |---|-------|----------|
-| A1 | Teacher cannot write sessions (6.3, 20.3) but must generate a missing Session_Summary (13.7) | The summary is stored in `sessionSummaries/{sessionId}`, a create-once document that the owner or a linked Teacher may create. The session document carries only `hasSummary`, set by the owning Student. |
-| A2 | Client SDKs cannot project fields, but metadata screens must not load Turn_Video bytes (12.6) | A Student_Turn is two Session_Event documents with the same sequence number: a metadata event and a heavy event holding the bytes. Metadata queries filter `heavy == false`. |
-| A3 | Board state autosave "to the session" (7.7) and 1 MiB limit (12.4) | Board state is a journal of `board_ops` events plus periodic `board_checkpoint` heavy events. The session document stores only the pointer `checkpointSeq`. |
-| A4 | Daily quota (22.3) with no backend | Enforced by the client and bounded by Security_Rules (a counter that can only grow by one per write and never above the configured cap). Firebase AI Logic quotas and App Check remain the hard backstop. |
-| A5 | 45 MB file limit (10.7) versus the Firebase AI Logic inline request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget. If the reduced payload still exceeds the budget, the Student sees a plain-language error. |
-| A7 | VAD model layout | The reference JavaScript implementation uses the sherpa-style Silero layout: `input [1,576]`, `state [2,1,128]`, `sr int64`. The same contract is implemented in Dart and checked against the model's input names at load. |
+| A1 | Binary fields must not load for metadata screens, and client SDKs cannot project fields (Req 20) | A Student_Turn is two Session_Event documents with the same sequence number: a metadata event and a heavy event holding the Blob. Metadata queries filter `heavy == false`. Heavy documents are never listened to. |
+| A2 | Board autosave versus the 1 MiB document limit (Req 20) | Board state is a journal of `board_ops` events plus periodic compressed `board_checkpoint` heavy events. The session document stores only the pointer `checkpointSeq`. |
+| A3 | Fast public beta versus trustworthy credits (Req 9, 10, 11, 52) | No backend in the beta. The app debits credits in a Firestore transaction, and Security_Rules allow a balance to decrease only with a matching bounded ledger entry and bounded daily totals. A modified client can still skip debits. The risk is bounded by a small initial grant, App Check, Firebase AI Logic rate limits and a daily usage comparison, and is removed in Phase S by server-side reservation and settlement behind the same `CreditService` interface. |
+| A4 | Hot-document write rate on a shared Teacher_Workspace balance (Req 11.19, Phase S) | Personal_Workspaces have one balance document, which is enough because one user cannot exceed the rate. Teacher_Workspaces arrive after Phase S and use a configurable number of balance shards (default 8) with a multi-shard fallback. Verified by the Phase S load test. |
+| A5 | The hybrid SDK can silently fall back to the cloud, which would bypass billing and the Remote_Config model | The bridge always uses the SDK on-device-only mode. The Dart router decides the fallback, so every cloud call passes through the credit gateway and uses the registry model. |
+| A6 | Hybrid mode cannot count tokens | Cloud estimates use Remote_Config token ratios by modality. On-device calls cost no credits and need no estimate. |
+| A7 | On-device models are single-turn, text-and-image at best, with no tools | On-device inference is used only for Companion_Tools. The True_False_Game keeps its state in the app and sends one self-contained prompt per call. Image translation is available on Android and web only, never on Apple platforms. |
+
+| A8 | Firestore Enterprise has no automatic indexes, and a missing index causes a collection scan, not an error | Every index is declared in version control. CI runs each repository query with Query Explain against an Enterprise test database and fails on a collection scan. Index entries cost write units, so only needed fields are indexed. |
+| A9 | `mediapipe_retrieval` has no usable runtime in WebKit, needs a hardware WebGPU adapter in other browsers, keeps its index in memory on the web, and needs a 388 MB model | Semantic search is opt-in. The Lexical_Index is the default on the web and wherever the self-test fails. On native platforms the index persists in a SQLite file. |
+| A10 | Phonon local TTS speaks US English voices only, and web synthesis cannot be cancelled mid-call | Local_TTS is selected only for locales its voices cover. Streaming synthesis is used everywhere so a cancel lands between chunks. Other locales use the Cloud_TTS_Model. |
+| A11 | VAD model layout | The Dart port follows the reference layout (`input [1,576]`, `state [2,1,128]`, `sr int64`) and checks the model input names at load. |
+| A12 | 45 MB upload limit versus the Firebase AI Logic request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget. If the reduced payload still exceeds it, the Student sees a plain-language error. |
+| A13 | Teachers cannot write sessions but must see a missing summary generated (Req 50) | The summary is a create-once document `sessionSummaries/{sessionId}`, created by the session owner or by the Workspace owner. The session document carries only `hasSummary`. |
+| A14 | Release 1 ships only the student experience | Teacher collections, rules, backend operations and screens are specified here and tagged deferred. Release 1 stores every field they need (`workspaceId`, `ownerId`, nullable `assignmentId`, `schemaVersion`), so deferred phases add collections, rules and indexes and need no data migration. |
+| A15 | Documents are not a ledger by themselves | Ledger entry IDs derive from the Request_Id and entry type, so every backend retry is idempotent. In Phase S a daily reconciliation job recomputes balances from entries and blocks a Workspace on mismatch; in the beta an operator script runs the same check. |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph UI["Presentation (Flutter widgets)"]
-    Screens["Auth · Student · Teacher · Session · Replay · Companion"]
+  subgraph UI["Presentation (Flutter widgets + design system)"]
+    Screens["Auth · Home · Session · Credits · Companion · Settings · Teacher (deferred)"]
+    Shared["Shared components + tokens"]
   end
   subgraph Feat["Feature controllers (Riverpod, code generated)"]
-    TutorCtl["TutorSessionController"]
-    TurnCtl["TurnPipeline"]
-    PlayCtl["PlaybackEngine"]
-    ReplayCtl["ReplayController"]
-    CompCtl["CompanionController"]
-    SyncCtl["IndexSyncService"]
+    Turn["TurnPipeline"]
+    Play["PlaybackEngine"]
+    Comp["CompanionController"]
+    Sync["IndexSyncService"]
+    Replay["ReplayController (deferred)"]
   end
-  subgraph Core["Core services (interfaces)"]
-    Board["BoardEngine"]
+  subgraph Core["Core services"]
+    Router["Router + Route_Guard"]
+    Cfg["RemoteConfigService"]
+    Gate["AiGateway (estimate, pre-flight, call, settle)"]
     Infer["InferenceRouter"]
-    Speech["SpeechOutput"]
-    Voice["VoiceInput (VAD + TurnDetector)"]
+    Cap["CapabilityService"]
+    Anl["Analytics + Crash"]
+  end
+  subgraph Data["Data layer"]
+    Repos["Repository interfaces"]
+    FS["Firestore implementations (typed converters)"]
+    Credits["CreditService (client-managed; server in Phase S)"]
+  end
+  subgraph Plat["Platform adapters (native / web / fallback)"]
+    Hybrid["HybridBridge"]
     Enc["TurnVideoEncoder"]
-    Models["ModelProvisioner"]
-    Ret["RetrievalIndex"]
-    Repos["Repositories (Firestore)"]
+    Ort["OnnxRuntime (VAD, Turn_Detector)"]
+    Tts["LocalSpeech / CloudSpeech"]
+    Ret["Retrieval_Index / Lexical_Index"]
   end
-  subgraph Plat["Platform adapters"]
-    Hybrid["HybridBridge: MethodChannel / js_interop"]
-    FAI["firebase_ai (cloud)"]
-    Onnx["flutter_onnxruntime"]
-    Phonon["mediapipe_audio Phonon"]
-    MPR["mediapipe_retrieval"]
-    FS[("Cloud Firestore + offline cache")]
-  end
-  Screens --> Feat
-  Feat --> Core
-  Infer --> Hybrid
-  Infer --> FAI
-  Voice --> Onnx
-  Speech --> Phonon
-  Speech --> FAI
-  Ret --> MPR
+  Screens --> Feat --> Core --> Data
   Repos --> FS
+  Gate --> Credits
+  Gate --> Infer
+  Infer --> Hybrid
+  Infer --> Cloud["Firebase AI Logic (cloud)"]
+  Feat --> Plat
+  Cfg --> Gate
+  Cfg --> Router
+  Cap --> Plat
 ```
 
 ### Layering rules
 
 - Widgets hold no business logic. Controllers expose immutable state and intents.
-- Feature code depends on repository **interfaces** (24.3). Only `data/firestore/*` imports `cloud_firestore`.
-- Pure logic (chunker, plotter, landmarks, board operations, context builder, scoring, router, redemption decision) lives in plain Dart with no Flutter or Firebase imports so it is unit and property testable.
-- Platform differences use conditional imports (`*_io.dart`, `*_web.dart`, `*_stub.dart`), each paired with a fallback.
+- Feature code depends on repository **interfaces**. Only the Firestore implementations import `cloud_firestore`, from Phase S only the server credit service imports `cloud_functions`, and only the cloud client imports the Firebase AI Logic package.
+- Pure logic (chunker, plotter, landmarks, board operations, context builder, scoring, inference router, credit math, route guard, config parser, redemption decision, spending-limit evaluation, sync) lives in plain Dart with no Flutter or Firebase imports, so it is unit and property testable.
+- Platform differences use conditional imports (`*_io.dart`, `*_web.dart`, `*_stub.dart`), each paired with a fallback and a capability probe.
+- No feature reads Remote_Config values directly. Features read typed config objects exposed by providers, so a config change is a provider rebuild.
 
 ### Module layout
 
 ```
-app/lib/
-  main_{dev,staging,production}.dart, app.dart      # existing flavor entry points
+lib/
+  main_<flavor>.dart            # flavor entry points call bootstrap()
+  bootstrap/                    # Firebase init order, App Check, Remote_Config, logging, error zones
   core/
-    constants.dart            # board size, FPS, timeouts, limits, model URLs (dart-define overrides)
-    errors.dart               # AppError taxonomy -> localized message keys
-    log.dart                  # redacting logger
-    result.dart, clock.dart, backoff.dart
-    i18n/                     # slang config glue: locale bootstrap, Riverpod providers (see Localisation)
-    platform/                 # capability probes + fallbacks
-  data/
-    models/                   # immutable models + (de)serialisers
-    repositories/             # abstract interfaces
-    firestore/                # implementations, converters, paging, index of collection names
+    config/                     # flavor AppConfig, Remote_Config schema (typed), parser, defaults
+    design/                     # tokens, light and dark themes, typography, motion, component themes
+    widgets/                    # shared components (see Design system)
+    data/
+      models/                   # freezed + json_serializable models, enums, unions
+      converters/               # Timestamp, Blob, server timestamp, unknown-enum
+      refs/                     # typed collection references (withConverter)
+      repositories/             # interfaces; firestore/ holds the implementations
+    services/                   # credit service (client and server implementations), analytics, crash reporting, connectivity, server clock, http
+    routing/                    # paths, router, Route_Guard (pure), redirect state, pages
+    ai/                         # AiGateway, CreditMath, InferenceRouter, CloudClient, HybridBridge, CloudSpeech
+    capability/                 # probes, self-tests, support matrix
+    utils/
   features/
-    auth/  student/  teacher/  tutor/  replay/  companion/  settings/  models_setup/
+    auth/  onboarding/  home/  workspace/  credits/  tutor/  companion/  search/  settings/
+    teacher/  replay/            # deferred phases
     tutor/
-      board/ (elements, ops, painter, eraser, camera, capture)
-      voice/ (vad, turn_detector, audio_prep, turn_state_machine)
-      capture/ (frame source, encoder, spool, tiers)
-      ai/ (context_builder, tools, parser, prompts, transcription, quota)
-      playback/ (queue, suspend, tts_pipeline, captions)
-  inference/                  # InferenceRouter, CloudClient, HybridBridge (typed), CloudSpeech
-  search/                     # RetrievalIndex, IndexSyncService, lexical fallback
-  firebase/                   # options per flavor, App Check, Firestore settings
-firestore.rules, firestore.indexes.json, firebase.json, rules_test/   # repo root of app/
+      board/ voice/ capture/ ai/ playback/ session/
+  i18n/                         # Slang translation sources, one file per locale
+  generated/                    # all code generator output (models, providers, translations)
 ```
+
+Generated output is kept apart from hand-written code. Freezed is configured for equality only (no generated `copyWith`, `when` or `map`), so models use Dart pattern matching on sealed classes and small hand-written update helpers where a model needs them.
 
 ### Flavors and Firebase projects
 
-The existing dev, staging and production flavors each bind to one Firebase project (20.9). `firebase/options.dart` selects `FirebaseOptions` from the flavor. `AppConfig` per flavor carries `minAgeForLinking`, log verbosity, App Check provider mode (debug token only in dev) and the missing-translation reporting switch (19.9).
+The dev, staging and production flavors each bind to one Firebase project. A flavor-level `AppConfig` carries the Firestore database identifier, log verbosity, App Check provider mode (debug token only in dev), analytics collection default, the Remote_Config minimum fetch interval (0 s dev, 15 min staging, 3 h production), the missing-translation reporting switch and the callable backend region. Nothing secret is in `AppConfig`.
 
-### Startup path (22.7)
+### Startup path (Req 34, 40)
 
-1. `runApp` immediately with a splash that reads only `FirebaseAuth.currentUser` (synchronous restore).
-2. The role comes from the Firestore cache (`Source.cache` first, then server) so the home screen renders from cache within 3 seconds.
-3. Model files, the Retrieval_Index and the Hybrid_Bridge probe initialise lazily after first frame. Nothing on the startup path waits on a network call or an ONNX load.
+1. `bootstrap()` initialises Firebase, then activates App Check **before any other Firebase call**, then configures Crashlytics and Analytics collection from the flavor default and stored consent (never the other order).
+2. `runApp` renders the first frame from `FirebaseAuth.currentUser`, the cached profile and the cached Remote_Config values, so the home or sign-in screen appears within 3 seconds with no network call. The splash is removed after the first frame.
+3. Remote_Config fetch, the server clock offset, the Capability_Probes, the Self_Test, model provisioning checks, the Hybrid_Bridge probe, the Retrieval_Index and the index sync start after the first frame, in that order, each cancellable and none on the critical path.
 
 ## Components and Interfaces
 
-### Repository interfaces
+### Application state (Req 41)
 
-One repository per aggregate. Each returns typed models and paged streams. All paged reads take a `PageCursor` and a `limit` (default 25, hard max 50, 22.1; sync max 100, 18.8).
+State is held in Riverpod providers created by code generation. Providers are the only way feature code obtains a repository, a service or a typed config object, so tests replace any of them with a fake.
 
-```dart
-abstract interface class AuthRepository {
-  Stream<AuthUser?> authState();
-  Future<AuthUser> signInEmail(String email, String password);
-  Future<AuthUser> signUpEmail(String email, String password);
-  Future<AuthUser> signInGoogle();
-  Future<AuthUser> signInApple();          // iOS, macOS only
-  Future<void> signOut();
-  Future<void> reauthenticate(AuthCredentialInput input);
-  Future<void> deleteAuthUser();
-}
+| Provider | Holds | Source |
+|----------|-------|--------|
+| `appConfig` | Flavor constants | Build |
+| `remoteSettings` | Typed, validated Remote_Config sections with last-valid fallback | Remote_Config + defaults |
+| `authSnapshot` | `uid`, `emailVerified`, provider IDs, `isSignedIn` | Firebase Auth stream |
+| `userProfile(uid)` | User_Profile, cache first | Firestore |
+| `memberships` | The signed-in user Memberships across Workspaces | Firestore collection-group query |
+| `activeWorkspace` | The Workspace named by the route, else the persisted last choice, else the Personal_Workspace | Route + memberships |
+| `creditBalance(workspaceId)` | Available_Balance and low-balance state | Firestore listener on balance document(s) |
+| `capabilities` | Capability_Probe and Self_Test results with the selected fallback per feature | Capability service |
+| `inferencePreference` | `cloud_only` or `on_device_with_cloud_fallback` | User_Profile |
+| `guardInputs` | The immutable snapshot that the Route_Guard evaluates | Combination of the above |
 
-abstract interface class UserRepository {
-  Future<UserProfile?> get(String uid, {bool cacheFirst = true});
-  Future<void> createProfile(UserProfile p);              // role chosen once
-  Future<void> updateSettings(String uid, UserSettings s);
-  Future<void> markDeletionPending(String uid);
-}
+Rules: a provider that listens to Firestore is auto-disposed when no screen watches it, so listeners exist only on visible screens (Req 40). Long-lived services (router, remote settings, capabilities, auth) are kept alive.
 
-abstract interface class SessionRepository {
-  Future<Page<SessionSummaryCard>> list(String ownerId, {PageCursor? after, int limit = 25});
-  Stream<TutorSession> watch(String sessionId);            // visible screen only
-  Future<TutorSession> create(NewSession s);
-  Future<void> rename(String sessionId, String title);
-  Future<void> updateProgress(String sessionId, SessionProgress p); // observation, thumbnail, checkpointSeq, lastSeq
-  Future<void> deleteWithEvents(String sessionId);         // paged batch delete
-}
+### Repositories (Req 14, 41)
 
-abstract interface class EventRepository {
-  Future<void> appendBatch(String sessionId, List<SessionEvent> events);  // idempotent
-  Future<Page<SessionEventMeta>> pageMeta(String sessionId, {int afterSeq, int limit = 50});
-  Future<Uint8List?> loadHeavy(String sessionId, int seq, String part);
-  Future<void> setTranscript(String sessionId, int seq, Transcript t);
-}
+Repositories are described by responsibility. Method lists are intentionally not part of the design; they follow from the consuming flows.
 
-abstract interface class LinkRepository   { /* watchForTeacher, watchForStudent, remove */ }
-abstract interface class InviteRepository { /* create, revoke, get(code), redeem(code, studentId) as one transaction */ }
-abstract interface class GroupRepository  { /* CRUD, addMember, removeMember, watchMembers */ }
-abstract interface class GuidanceRepository { /* CRUD + attachments */ }
-abstract interface class AssignmentRepository { /* create (resolve targets), update, listForStudent, statusesFor */ }
-abstract interface class MemoryRepository { Future<String> read(String uid); Future<void> write(String uid, String text); Future<void> clear(String uid); }
-abstract interface class CompanionResultRepository { /* save, page */ }
-abstract interface class SummaryRepository { Future<SessionSummary?> get(String sid); Future<bool> createOnce(SessionSummary s); }
-abstract interface class UsageRepository { Future<DailyUsage> today(String uid); Future<void> increment(String uid); Future<QuotaConfig> config(); }
-abstract interface class TombstoneRepository { Future<void> write(Tombstone t); Stream<List<Tombstone>> after(String ownerId, Timestamp checkpoint); }
+| Repository | Responsibility | Collections | Consumers |
+|------------|----------------|-------------|-----------|
+| Auth service | Sign-in, sign-up, verification email with continue URL, re-authentication, provider linking, sign-out | Firebase Auth | Auth screens, Route_Guard |
+| Profile | Read and update the User_Profile, onboarding state, consent records, inference preference | `users`, `users/{uid}/consents` | Onboarding, settings, router |
+| Workspace | Read Workspaces and own Memberships; no client writes in Release 1 | `workspaces`, `workspaces/{id}/members` | Workspace switcher, router |
+| Credits | Listen to the balance, page the Ledger_Entries of the signed-in user, read the daily usage | `workspaces/{id}/balance`, `ledger`, `usage` | Credits screen, balance chip |
+| Session | Create, rename, delete and page sessions; hold and renew the writer lease; listen to one session document only while its screen is open | `sessions` | Home, session screen |
+| Event | Append a batch of events idempotently, page metadata events, load one heavy event on demand | `sessions/{id}/events` | Board autosave, turn pipeline, playback, resume |
+| Memory | Read, apply edits to and clear the Student_Memory | `users/{uid}/memory/current` | Tutor context, memory screen |
+| Companion | Store and page Companion_Tool results | `users/{uid}/companionResults` | Companion screens, index sync |
+| Summary | Read or create-once a Session_Summary | `sessionSummaries` | Replay and home (deferred display) |
+| Config | Fetch, activate and expose Remote_Config | Remote_Config | Everything |
+| Credit service | Pre-flight check and Client_Settlement in the beta, privileged calls in Phase S | `workspaces/{id}/balance`, `ledger`, `usage` | AI gateway |
+
+There is no repository operation that updates a session "progress" value. Progress is derived from events and the `checkpointSeq` pointer, which is advanced in the same batch that appends the checkpoint event. A single session listener exists to surface lease changes and the title and is attached only while that session screen is visible.
+
+**Membership direction.** The only relationship is a Teacher inviting a Student into a Teacher_Workspace and the Student accepting it (deferred Phase 2a). Release 1 has no invite, link or teacher concept in the client; the Workspace repository reads Memberships only to resolve the Active_Workspace.
+
+### Routing and Route_Guard (Req 3)
+
+The app uses `go_router` with `usePathUrlStrategy()` called first in `bootstrap()` and `GoRouter.optionURLReflectsImperativeAPIs = true`, so a pushed detail screen updates the URL and browser back and forward walk the same history on every platform. Web hosting rewrites every path to the app entry document. App Links and Universal Links use the same paths (association files are served from the web host).
+
+**Path table.** Every workspace-bound path starts with `/w/:workspaceId`, so a refresh or a shared URL restores the same Active_Workspace.
+
+| Path | Screen | Guard class |
+|------|--------|-------------|
+| `/` | Resolves to home of the Active_Workspace | protected |
+| `/sign-in` | Sign-in and sign-up | public-only |
+| `/verify-email` | Email verification | needs auth |
+| `/onboarding` | Profile, age, consent, preferences | needs auth + verified |
+| `/update-required`, `/maintenance`, `/unsupported-browser` | Blocking states | always reachable |
+| `/no-access`, error builder | No access and not found | always reachable |
+| `/w/:workspaceId/home` | Session list, New Session | protected |
+| `/w/:workspaceId/sessions/:sessionId` | Tutor session | protected |
+| `/w/:workspaceId/tools/:tool` | Companion tool (`summarize`, `translate`, `quiz`, `game`) | protected |
+| `/w/:workspaceId/search` | Search | protected |
+| `/w/:workspaceId/credits` | Balance, ledger | protected |
+| `/w/:workspaceId/memory` | Student_Memory (personal only) | protected |
+| `/settings`, `/settings/inference`, `/settings/models`, `/settings/privacy`, `/settings/account` | Settings (not workspace-bound) | protected |
+| `/join/:code` (deferred) | Invite landing | public, then protected |
+| `/w/:workspaceId/sessions/:sessionId/replay`, `/w/:workspaceId/assignments`, `/w/:workspaceId/members`, `/w/:workspaceId/groups` (deferred) | Teacher and replay screens | protected |
+
+**Guard as a pure function.** `resolveRedirect(GuardInputs, Uri requested) -> Uri?` has no Flutter imports. `GuardInputs` holds: blocking state (`updateRequired`, `maintenance`, `unsupportedBrowser`, none), auth state (`unknown`, `signedOut`, `signedIn`), `emailVerified`, `onboardingComplete`, the set of Workspace IDs the user belongs to, the persisted last Active_Workspace, and the stored Target_Path.
+
+Evaluation order, first match wins:
+
+1. Blocking state: send to the matching blocking screen (these screens are exempt from every later rule).
+2. Auth state `unknown`: stay on the splash (no redirect, no flash of the sign-in screen).
+3. `signedOut` and the route is protected: store the requested location as Target_Path and redirect to `/sign-in`.
+4. `signedIn` and not verified (email and password accounts only; Google and Apple identities count as verified): redirect to `/verify-email`, keeping the Target_Path.
+5. Verified and onboarding incomplete: redirect to `/onboarding`.
+6. Verified and complete, requested location is `/`, `/sign-in`, `/verify-email` or `/onboarding`: go to the stored Target_Path if valid (then clear it), else to the home of the persisted or Personal_Workspace.
+7. Workspace path whose ID is not in the membership set: `/no-access`. A malformed ID: not found.
+8. Otherwise no redirect.
+
+**Target_Path handling.** The path is accepted only if it is an internal absolute path that matches a known route pattern, contains no scheme or host, and is shorter than 512 characters; otherwise it is replaced by the home route. It is persisted with a timestamp in local key-value storage and expires after 24 hours. The same value is placed in the `continue` parameter of the verification email action URL, so opening the link on another device ends on the same screen. Invite links (`/join/:code`) go through the same mechanism, so the code survives sign-up and verification.
+
+**No loops.** Each blocking or setup screen is exempt from the rule that redirects to it, and every redirect target is a fixed point of the function (`resolveRedirect(inputs, resolveRedirect(inputs, x)) == resolveRedirect(inputs, x)`). A property test enumerates all input combinations over a small set of paths.
+
+**Refresh.** One `GoRouter` instance lives for the app lifetime. Its `refreshListenable` is a notifier that fires when `guardInputs` changes, so sign-in, verification, onboarding, a Remote_Config update or a Membership change re-evaluates the redirect without recreating the router. Navigation that changes the Active_Workspace uses `go` to the same sub-path under the new workspace ID.
+
+**Page transitions.** Pages use shared-axis and fade-through transitions from the motion tokens, and a plain fade on web route changes to avoid large-screen motion. Dialogs and sheets are routed pages where the URL should reflect them.
+
+### Remote_Config schema and service (Req 8)
+
+Remote_Config holds **one JSON parameter per section**, so a malformed section is discarded without affecting the others (Req 8.15). Parameter names are `cfg_schema_version`, `cfg_models`, `cfg_pricing`, `cfg_credits`, `cfg_limits`, `cfg_thresholds`, `cfg_flags`, `cfg_app`, `cfg_consent` and `cfg_browser_support`. A complete `config_default.json` ships with every build as a data asset and is parsed with the same code.
+
+**Sections.**
+
+| Section | Content |
+|---------|---------|
+| `models` | Registry keyed by Model_Role: `tutor_llm`, `transcription_llm`, `summary_llm`, `companion_llm`, `tutor_tts`. Each entry: `modelId`, `enabled`, `maxOutputTokens`, `timeoutMs`, `fallbackRole` (nullable), `inputModalities`, `streaming`. |
+| `pricing` | Per `modelId`: `priceVersion`, `effectiveFrom` and a `rates` map with `textIn`, `imageIn`, `audioIn`, `videoIn`, `cachedIn`, `textOut`, `audioOut`, `reasoningOut`. Each rate: `{unit, microCredits}` with `unit` one of `per_million_tokens`, `per_second_audio`, `per_thousand_characters`. Plus `tokenRatios`: tokens per second of video, tokens per second of audio, tokens per image tile, characters per token, used only for estimates and plausibility ranges. |
+| `credits` | `initialGrantMicro`, `lowBalanceMicro`, `reservationTtlSeconds` (600), `reservationMarginPct` (20), `maxReservationMicro`, `overrunCapPct` (25), `unreportedChargePct` (100), `confirmCostThresholdMicro`, `teacherShardCount` (8), `lateAdjustmentWindowHours` (24, Phase S) and `anomalyRatioMin`. |
+| `limits` | `dailyRequestsPerUser`, `dailyRequestsPerWorkspace`, `reservationsPerMinute` (20), `uploadMaxBytes` (47185920), `turnVideoMaxBytes` (921600), `turnMaxSeconds` (45), `companionResultMaxBytes` (20480). |
+| `thresholds` | `transcriptionThreshold` (7, range 1 to 10), `vad`, `turnDetector`, `selfTest` (silence RMS floor, speech/silence separation 0.3, duration ratio 0.5 to 2), and `game` (True_False_Game score deltas). |
+| `flags` | Kill switches: `tutor`, `summarize`, `translate`, `quiz`, `game`, `cloudTts`, `localTts`, `hybridInference`, `semanticSearch`, `creditTopUp`, `serverCredits`, `workspaceJoining`, `analytics`, `maintenance`, and one flag per later capability. A missing flag takes the default value. |
+| `app` | `minVersion` and `recommendedVersion` per platform, `minSchemaVersion`, `maintenanceMessageKey`, and `modelPack` (the downloadable files, each with `id`, `url`, `sha256`, `sizeBytes`, `required`). |
+| `consent` | `minimumAge`, `consentAge`, `termsVersion`, `privacyVersion`. |
+| `browserSupport` | Overrides of the Support_Matrix thresholds. |
+
+Example, `cfg_models` (values are data, never referenced by feature code):
+
+```json
+{ "v": 1, "roles": {
+  "tutor_llm":         { "modelId": "gemini-4-hydrogen", "enabled": true, "maxOutputTokens": 4096, "timeoutMs": 60000, "fallbackRole": null },
+  "transcription_llm": { "modelId": "gemini-4-hydrogen", "enabled": true, "maxOutputTokens": 1024, "timeoutMs": 30000, "fallbackRole": null },
+  "tutor_tts":         { "modelId": "gemini-3.8-flash-lite-tts", "enabled": true, "maxOutputTokens": 0, "timeoutMs": 20000, "fallbackRole": null } } }
 ```
 
-### Board engine (7, 9)
+**Parsing.** Each section has a hand-written validator over `Map<String, Object?>` (types, ranges, required keys, cross-field rules such as `fallbackRole` pointing to an existing role and every enabled model having a pricing entry). Output is a frozen typed object. Validation is a pure function and is property tested with generated malformed input.
+
+**Resolution order per section:** fetched and valid, else last valid cached, else `config_default.json`. A section whose `v` is higher than the app supports is ignored and the previous value kept. Invalid sections raise one `config_invalid` Analytics_Event with the section name only. A model with no valid pricing entry is treated as unavailable and its `fallbackRole` is used.
+
+**Fetch and activation.** Minimum fetch interval per flavor, exponential backoff with jitter up to 1 hour after failures, fetch at start and on foreground return. Native builds also listen for real-time config updates. Fetched values are activated at the next screen transition and never change a request already in flight, because each request captures the resolved model, price version and limits when it starts and sends them to the backend only as a `configVersion` hint (the backend ignores any client-supplied price or limit).
+
+**Backend access (Phase S).** The backend reads the same parameters through the Admin SDK server-side Remote_Config access, caches the template for at most 5 minutes, and validates it with the same schema (a shared JSON Schema file is the source of truth for both validators, with shared test vectors).
+
+### Typed models and Firestore conversion (Req 14, 16)
+
+Every stored or transferred model is an immutable `freezed` class with `json_serializable` serialisation. Models are plain data: no Flutter imports.
+
+**Conversion strategy.**
+
+- Each collection has one typed reference built with `withConverter`. `fromFirestore` reads `snapshot.data()` into the model with `fromJson`; `toFirestore` writes `toJson`. Converters live in one place and are the only code that knows Firestore types.
+- **Timestamps.** A `Timestamp` converter maps to `DateTime` (UTC). A nullable `serverTimestamp` field is written as the server timestamp sentinel when null on create and omitted on update, and is read back as a `DateTime`. While a write is pending, the field reads as null and the UI uses the local estimate.
+- **Binary.** A `Blob` converter maps Firestore bytes to `Uint8List`. No base64 string is ever stored. Binary fields are marked non-indexed.
+- **Enums** use `@JsonKey(unknownEnumValue: X.unknown)`, so an unknown stored value never throws.
+- **Unions** (Session_Event kinds, Tutor reply items) are sealed classes with a `kind` discriminator and an `UnknownEvent` member that keeps the raw map, so an older app reads a newer document read-only.
+- **Unknown fields.** Updates send only the changed fields with `update`, so fields the app does not know are never overwritten (Req 14.6). Whole-document `set` is used only on create.
+- **Schema version.** Every versioned document carries `schemaVersion`. Reading a version above the app supports yields a `Forward` wrapper that renders read-only with an update prompt and blocks writes (Req 16.3).
+- **Size.** `toFirestore` asserts the estimated encoded size is below 1 MiB (900 KiB per binary field) in debug builds, and `BlobSplitter` handles larger payloads.
+
+**Model catalog.**
+
+| Model | Key fields |
+|-------|-----------|
+| `UserProfile` | `uid`, `displayName`, `avatar` (Blob, ≤ 30 KiB, optional), `birthYear`, `locale`, `inferencePreference`, `onboardingComplete`, `consentRecordIds`, `lastActiveWorkspaceId`, `deletionPending`, `schemaVersion`, `createdAt`, `updatedAt` |
+| `ConsentRecord` | `type` (`terms`, `privacy`, `parental`, `analytics`), `version`, `grantedAt`, `withdrawnAt`, `grantedBy` (`self` or `parent`) |
+| `Workspace` | `type` (`personal`, `teacher`), `ownerId`, `name`, `status` (`active`, `suspended`, `deleting`), `shardCount`, `schemaVersion`, `createdAt`, `updatedAt` |
+| `Membership` | `workspaceId`, `userId`, `role` (`owner`, `student`), `joinedAt`, `status` |
+| `Balance` | `availableMicro`, `lastEntryId`, `updatedAt`, `schemaVersion` (Phase S adds shards and `reservedMicro`) |
+| `LimitsDocument` | `initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` (read-only for clients) |
+| `Reservation` (Phase S) | `requestId`, `workspaceId`, `shard`, `actorId`, `sessionId`, `modelRole`, `modelId`, `priceVersion`, `reservedMicro`, `estimate`, `status` (`open`, `settled`, `released`, `expired`), `expiresAt` |
+| `LedgerEntry` | `entryId`, `type`, `amountMicro` (signed), `balanceAfterMicro`, `reason`, `modelId`, `priceVersion`, `usage`, `sessionId`, `requestId`, `actorId`, `relatedEntryId`, `createdAt` |
+| `DailyUsage` | `day`, `requests`, `spentMicro` per scope |
+| `TutorSession` | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation` (≤ 1 200 characters), `models` (resolved per role), `fallbacks`, `configVersion`, `generation`, `lastSeq`, `checkpointSeq`, `lease` (`deviceId`, `expiresAt`), `hasSummary`, `thumbnail` (Blob ≤ 30 KiB), `schemaVersion`, `createdAt`, `updatedAt` |
+| `SessionEvent` | sealed union, see Session_Event documents |
+| `StudentMemory` | `text` (≤ 2 000 characters), `updatedAt` |
+| `CompanionResult` | `workspaceId`, `tool`, `input` summary, `output`, `producedBy` (`onDevice` or `cloud`), `modelId?`, `score?`, `createdAt`, `updatedAt` (≤ 20 KB) |
+| `SessionSummary` | `sessionId`, `text`, `highlights`, `createdBy`, `createdAt` |
+| `Tombstone` | `collection`, `docId`, `updatedAt`, `purgeAt` |
+| Deferred | `Invite`, `Group`, `GroupMember`, `Assignment`, `AssignmentStatus`, `WorkspaceGuidance`, `ReferenceDocument` (Blob), `SpendingLimit`, `SpendCounter` |
+
+A round-trip test per model serialises to the stored map and parses back to an equal value (Req 14.8). Codegen is run in CI and fails the build when committed output differs.
+
+### Workspaces and the active workspace (Req 7)
+
+- The Personal_Workspace has the deterministic ID `p-{uid}` and is created by the Client_App in one batch when onboarding completes (workspace, owner Membership, balance with the initial grant, grant ledger entry), validated by the rules. Teacher_Workspaces have random IDs and are created only by the backend (deferred, after Phase S).
+- The Active_Workspace comes from the route. When a path has no workspace (for example `/`), the persisted `lastActiveWorkspaceId` is used if its Membership still exists, else the Personal_Workspace with a notice. Switching calls `go` to the equivalent sub-path of the other Workspace, then persists the choice in the profile (debounced, one write).
+- The switcher is a shared component that shows name, type and Available_Balance, fed by `memberships` and `creditBalance`. Workspace-bound screens always show which Workspace pays.
+- No client call can spend from a Workspace other than the one in the route, because the settlement transaction writes to the balance of the Workspace that the session belongs to, and the rules accept debits only on the caller own Personal_Workspace in the beta.
+
+### Credit protocol (Req 10, 13, 52)
+
+**Beta scope.** The public beta has no backend. The Client_App debits credits itself inside Firestore transactions that Security_Rules constrain. A modified client can skip a debit, so the design bounds the exposure instead of removing it (see Fraud exposure below). The server-enforced version is Phase S (Req 9, 11, 12) and replaces the implementation behind the same interface.
+
+**Units.** Credits are integer micro-credits (1 credit = 1 000 000 micro-credits). `CreditMath` is a pure Dart module that uses 64-bit arithmetic with a big-integer fallback on the web (Dart integers are doubles there) and rounds each component **up** to the next micro-credit. In Phase S it is ported to TypeScript and both ports run the same JSON test vectors.
+
+```
+componentCost = ceil(units × microCreditsPerUnitBasis / basisSize)
+cost = Σ componentCost  (text, image, audio, video, cached in; text, audio, reasoning out)
+maxCost = ceil(cost(estimate, maxOutputTokens) × (1 + marginPct/100)), capped at maxReservationMicro
+```
+
+**Interface.** One `CreditService` interface serves the AI gateway and the credit screens. `ClientCreditService` is the beta implementation. `ServerCreditService` (Phase S) calls the privileged backend. The flag `serverCredits` selects one, so feature code never changes.
+
+**Flow for one cloud call.**
+
+```mermaid
+sequenceDiagram
+  participant UI as Feature
+  participant GW as AiGateway
+  participant CS as ClientCreditService
+  participant FS as Firestore
+  participant AI as Firebase AI Logic
+  UI->>GW: request(role, parts, workspaceId, sessionId)
+  GW->>GW: resolve model from Remote_Config, check flag, estimate input tokens, new requestId
+  GW->>CS: preflight(workspaceId, maxCost)
+  CS->>FS: read balance and daily usage (server read when online)
+  CS-->>GW: ok or insufficient_credits or daily_cap
+  GW->>GW: persist marker(requestId)
+  GW->>AI: generateContent (limited-use App Check token)
+  AI-->>GW: response + usageMetadata
+  GW->>GW: update marker with usage
+  GW-->>UI: response (delivered immediately)
+  GW->>CS: settle(requestId, usage, priceVersion)
+  CS->>FS: transaction: read entry (idempotency), balance, usage; write ledger entry, balance, usage
+  FS-->>CS: committed
+  GW->>GW: remove marker
+```
+
+- **Pre-flight.** Reads the balance and the daily usage document from the server when online. The request is refused (`insufficient_credits{required, available}` or `daily_cap{resetAt}`) before any model call when the balance is below `maxCost` or a cap is reached. A cost above the confirmation threshold needs the user to confirm first. The gateway allows at most 2 cloud requests in flight per user (a Tutor turn and its background transcription), so parallel requests cannot overspend by more than 2 × `maxCost`.
+- **Client_Settlement (transaction).** Reads the ledger entry `{requestId}:settle` first and returns its result if it exists (idempotency). Otherwise computes the actual cost from the usage metadata and the price version captured with the request, limits the debit to the current balance and to `maxCost × (1 + overrunCapPct/100)`, records any uncharged remainder as `shortfall`, then writes the ledger entry, the balance (`availableMicro`, `lastEntryId`) and the daily usage counters together. Firestore retries the transaction on contention.
+- **Delivery before settlement.** The response reaches the feature before settlement completes, so settlement latency is never on the critical path of a Tutor turn.
+- **Failures.** A request that fails before any response charges nothing. A partial response with usage settles from the available usage. Retrying the same logical request reuses the Request_Id; a new attempt uses a new one.
+- **Crash safety.** The marker (Request_Id, role, model, price version, estimate) is written before the call and updated with the usage when the response completes. On the next start a marker with usage is settled, and a marker without usage is discarded and charges nothing.
+- **Offline.** Cloud calls are disabled offline. A settlement that cannot reach the server is kept in order and retried with backoff; no new cloud request starts while a report older than 5 minutes is unsettled.
+- **Bundled calls.** Cloud TTS for one Tutor reply is one debit sized from the whole reply text, settled after the last chunk (or on abort, from the chunks actually synthesised). Background transcription is its own debit.
+- **On-device calls** are free, need no pre-flight, and are marked `producedBy: onDevice`.
+
+**Rules for credits.** The rules in the Security_Rules section enforce these invariants even against a modified client: a balance can only decrease and never below zero; every decrease is written in the same transaction as a ledger entry of the same amount, with the caller as actor and an amount no larger than `maxEntryMicro`; daily request and spend counters cannot exceed the Limits_Document caps; the Personal_Workspace with its initial grant can be created once; `deletionPending` can only change from false to true, which also blocks creating a second workspace after deletion. The Limits_Document `config/credits` (`initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro`) is written by operators and mirrors the Remote_Config `credits` and `limits` values through a documented operator procedure.
+
+**Fraud exposure (accepted for the beta).**
+
+| Attack | Effect | Bound |
+|--------|--------|-------|
+| Modified client skips the debit | Free model use | Small initial grant, App Check, Firebase AI Logic per-user rate limits and project quota, daily comparison report |
+| Delete the account and register again | New initial grant | Accepted; one email, one account at a time; the grant stays small |
+| Forged tiny debits | Free use | Same as above |
+| Replay of an old ledger entry | None | Entry IDs are create-only |
+| Direct writes to balance | Cannot increase; decreases need a matching entry | Rules |
+
+**Detection.** A daily operator script compares Firebase AI Logic usage of the project (billing or monitoring export) with the sum of ledger debits, and an alert fires when the ratio of debited credits to usage falls below `anomalyRatioMin` in Remote_Config. This needs no backend and runs from an operator machine or a scheduled job outside the app.
+
+### Privileged backend (Phase S, Req 9, 11, 12)
+
+This section is the stable-release design. It is **not part of the public beta** and is the first road-map item after it. It is a prerequisite for Teacher_Workspaces.
+
+**Migration from the beta.** The balance, ledger and usage documents keep their shape. The backend adds `reservations`, the `serverCredits` flag turns on `ServerCreditService`, and a new rules version denies client writes to balances, ledger entries and usage. Older app versions would then fail to settle, so the Remote_Config minimum version is raised to the first build that contains `ServerCreditService` before the rules are tightened, and a grace period accepts both paths while open sessions finish settling.
+
+
+A single TypeScript Cloud Functions codebase (second generation, region from `AppConfig`, one least-privilege service account per flavor project). Every callable enforces App Check (with replay protection for mutating calls), requires a signed-in user with a verified email (Google and Apple identities count as verified), validates input with a schema, applies a per-user limit of 60 calls per minute, and is versioned: the current and the previous version are served for at least 90 days and an unsupported version returns `update_required`. Logs contain identifiers, codes and amounts only.
+
+| Operation | Release | Purpose |
+|-----------|---------|---------|
+| Callable `credits.execute` | S | Batch of up to 5 items: `reserve`, `settle`, `release`. Each item is independent and idempotent by `requestId`. |
+| Auth trigger `onUserCreated` | S | Create the `p-{uid}` Workspace, the owner Membership and a zero balance document. |
+| Firestore trigger `onOnboardingComplete` | S | Apply the initial grant once per verified identity when the age and consent rules are met. |
+| Scheduled `expireReservations` | S | Every minute: charge expired reservations at the unreported fraction. |
+| Scheduled `reconcileLedgers` | S | Daily: recompute each balance from its entries, alert and block on mismatch. |
+| Internal `grants.apply` (not callable by clients) | S | The only code path that increases a balance: operator tooling, a future purchase provider, teacher allocation. |
+| Callables `workspace.create`, `workspace.delete` | P2a | Teacher_Workspace lifecycle. |
+| Callables `invite.create`, `invite.revoke`, `invite.redeem` | P2a | Invitation by code or link, with the consent record for minors. |
+| Callables `membership.remove`, `membership.leave` | P2a | End a Membership and apply the Exit_Policy. |
+| Callable `assignment.publish` | P2b | Resolve targets into per-student status documents and check spending limits. |
+
+The list matches the operations the requirements allow. Everything else (sessions, events, memory, companion results, renaming) is a direct Firestore write under Security_Rules. Transient documents expire through Firestore TTL policies, so no purge job exists.
+
+**Reserve (transaction).** Reads the Workspace, the actor Membership, the session document (binding: `workspaceId`, `ownerId`, and in a Teacher_Workspace an `assignmentId` that targets the Student), the daily usage counters, the spending-limit counters (deferred) and one balance shard. It computes `maxCost` with the server Price_Table and then checks, in order: membership, Workspace status, flag, daily caps, per-minute reservation count, open-reservation cap (50), spending limits (deferred), balance. It writes the Reservation (`reservations/{requestId}`, create-once), a `hold` Ledger_Entry (`{requestId}:hold`), the updated shard and the updated counters in one transaction. A repeated call returns the stored Reservation.
+
+**Settle (transaction).** Rejects a model that differs from the Reservation. Computes the plausible input range from the reported payload sizes and the Remote_Config token ratios and **clamps** reported counts into it, recording the difference. Computes the actual cost, caps it at `reserved × (1 + overrunCapPct/100)` and at what the shard can cover (recording a `shortfall`), writes `{requestId}:settle` and, if anything remains, `{requestId}:release`, updates the shard and the counters, and marks the Reservation `settled`. A repeated call returns the stored result. More than 5 clamped reports in 24 hours mark the user under review (output token cap halved, alert).
+
+**Expiry.** `expireReservations` uses server time only. An expired open Reservation is charged `unreportedChargePct` of its value (`expiry_charge`). A valid settlement arriving within 24 hours writes a `late_adjustment` entry that corrects the charge.
+
+**Ledger layout.** The entry ID `{requestId}:{type}` makes every entry a deterministic create, which is the idempotency mechanism. `balanceAfterMicro` is the Workspace total after the entry for single-shard Workspaces. For sharded Workspaces it is the shard balance, and the entry carries a `shard` field; the credits screen and the reconciliation job use the sum of the shards.
+
+**Reconciliation.** For each Workspace, balance equals the sum of entry amounts. On mismatch the job writes an alert document, sets `status = suspended` (new reservations only; the Workspace stays readable), and an operator clears it after review.
+
+**Error codes** are returned as typed `HttpsError` details: `insufficient_credits{required, available}`, `daily_cap{resetAt}`, `rate_limited{retryAfterMs}`, `flag_disabled{flag}`, `limit_exceeded{limit, resetAt}`, `not_a_member`, `no_active_assignment`, `workspace_suspended`, `update_required`, `invalid_request`, `internal`.
+
+### Analytics and crash reporting (Req 36)
+
+- `AnalyticsService` is the only code that touches Firebase Analytics, and `CrashService` the only code that touches Crashlytics. Both take a typed event or error and enforce the privacy rules before sending. There is no API that accepts free text from user content.
+- **Collection defaults.** Dev: Analytics off, Crashlytics on in debug only. Staging: on. Production: on after the stored consent. Users under the Consent_Age have both disabled until parental consent (Req 5). The `analytics` flag is a kill switch. Advertising identifiers and ad features are disabled.
+- **Platforms.** Analytics: Android, iOS, macOS, web. Crashlytics: Android, iOS, macOS; on the web, errors go to the redacting logger and to a single `app_error` Analytics_Event with a code.
+- **Error scrubbing.** `ErrorScrubber` keeps the exception type, stack trace and an `AppError` code, and drops messages and custom keys that could carry content.
+- **Event taxonomy.** Names are snake_case and parameters are enums, codes or numeric buckets only.
+
+| Event | Parameters |
+|-------|-----------|
+| `screen_view` | `screen` (route pattern, not the path with IDs) |
+| `session_start`, `session_end` | `workspace_type`, `duration_bucket`, `turn_count_bucket` |
+| `tutor_turn` | `outcome` (`reply`, `ignore`, `invalid`, `error`), `latency_bucket`, `video_count`, `model_role` |
+| `model_fallback` | `role`, `reason` |
+| `credit_preflight`, `credit_settle` | `role`, `cost_bucket`, `outcome`, `error_code` |
+| `credit_low`, `credit_exhausted` | `workspace_type` |
+| `download_start`, `download_complete`, `download_failed` | `file`, `size_bucket`, `error_code` |
+| `capability_probe`, `self_test` | `feature`, `result` |
+| `config_invalid` | `section` |
+| `companion_run` | `tool`, `produced_by`, `outcome` |
+| `search` | `kind` (`semantic` or `keyword`), `result_count_bucket` |
+| `app_error` | `code`, `area` |
+
+### Design system and UX (Req 37, 38, 39)
+
+The visual language is minimal, calm and confident: generous whitespace, soft surfaces separated by hairline borders instead of heavy elevation, one saturated brand colour used sparingly, large expressive type for headlines and quiet type for body, and motion that explains rather than decorates. It is built on Material 3 for behaviour and accessibility, but no stock widget appears unstyled.
+
+**Tokens** (`DwinoTokens`, a `ThemeExtension`, so widgets read tokens and never literals):
+
+| Token group | Content |
+|-------------|---------|
+| Colour | A seed-derived scheme with semantic roles: `brand` (green), `info` (blue), `warning` (yellow), `danger` (red), `success`; surface ladder `surface`, `surfaceRaised`, `surfaceSunken`; `hairline` border colour; board paper and ink colours. Light and dark are separate, tuned palettes, and text roles are tested for 4.5:1 contrast. |
+| Typography | One variable-weight family. Scale: display, headline, title, body, label, caption, and a tabular-figure style for credits. Sizes respect the platform text scaler up to 200%. |
+| Spacing | 4-point scale (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32, `huge` 48). |
+| Radius | `sm` 8, `md` 14, `lg` 20, `pill`. |
+| Elevation | Three levels expressed as tonal overlays plus a hairline, shadows only for floating layers. |
+| Motion | Durations 100, 200, 300, 500 ms; curves `standard`, `emphasized`, `decelerate`; a reduced-motion variant that replaces movement with fades. |
+| Layout | Breakpoints compact (< 600), medium (600 to 840), expanded (840 to 1200), large (> 1200); content max width 1040 for reading, 1280 for dashboards. |
+
+**Shared components** (created where a pattern repeats on three or more screens; one-off widgets stay in their feature):
+
+| Component | Used for |
+|-----------|----------|
+| `AppScaffold` | Adaptive navigation: bottom bar (compact), rail (medium), sidebar (expanded), consistent app bar, safe areas |
+| `WorkspaceSwitcher`, `CreditChip` | Workspace name, type and balance, low-balance emphasis, tap to open credits |
+| `PrimaryButton`, `SecondaryButton`, `TextAction`, `IconAction` | One set of button styles with loading and disabled states |
+| `SectionCard`, `ListRow` | Grouped content, session list, settings |
+| `EmptyState`, `ErrorState`, `OfflineBanner`, `StatusBanner` | Every empty, error, offline, degraded and fallback message |
+| `SkeletonBox`, `SkeletonList` | Loading placeholders that match final layout |
+| `LoadingOverlay` | Blocking progress on a screen or action |
+| `ProgressRing`, `DownloadCard` | Model download and long jobs |
+| `AdaptiveSheet` | Bottom sheet on compact, dialog on larger screens |
+| `Toast` | Non-blocking confirmation and errors (snackbar replacement) |
+| `SegmentedChoice`, `OptionCard` | Preference choices with descriptions (inference preference, role) |
+| `Avatar`, `Logo`, `NetworkImage` | Identity and imagery with placeholders |
+
+**Key screens.**
+
+- **Sign-in and sign-up.** A split layout on expanded screens (brand panel with the tagline on one side, form on the other) and a single column on compact. Email, Google and Apple actions are equal-weight buttons. Legal links sit under the form. Errors appear inline under the field and as a category message (never a raw exception).
+- **Email verification.** One calm screen: the address, a primary Open mail action, a resend action with a 60-second cooldown, a change-address action, and automatic detection of verification when the app returns to the foreground (and on a short polling interval while visible).
+- **Onboarding.** Three short steps with a progress indicator: who you are (display name, birth year), how you want the Tutor to help (inference preference with descriptions, locale), consent (terms, privacy and, for minors, the parental step). Each step is skippable only where optional, and state survives a restart.
+- **Home.** Workspace switcher in the header, a New Session primary action, the session list as cards with thumbnail, title and last-updated time, and quick access to Companion tools and Search. The empty state explains in one sentence what to bring (a photo of homework, a problem to talk through) and offers New Session.
+- **Tutor session.** The board fills the screen. A slim top bar shows the title and the paying Workspace. A bottom control cluster holds mute, captions, upload and an overflow with undo, redo, tools and end session. Tutor speech appears as captions in a translucent pill. A subtle listening indicator and a thinking indicator replace spinners. The More cluster collapses on compact screens.
+- **Credits.** Large tabular balance, a low-balance banner when applicable, a spending breakdown by day, and the ledger grouped by day with reason chips. Top-up shows an explained unavailable state while the flag is off.
+- **Settings.** Grouped list: account, inference preference (two option cards, each with a description), models and downloads, privacy and data export, language, about.
+
+**Interaction principles.** Optimistic UI with rollback for renames and deletes; undo snackbars for destructive actions where reversible; skeletons shaped like final content; no layout shift when data arrives; haptics on mobile for key confirmations; hover, focus and pressed states on pointer platforms; keyboard shortcuts on web and macOS. Every long action shows progress and is cancellable where possible.
+
+### Inference routing and the hybrid bridge (Req 31)
+
+```mermaid
+flowchart TD
+  Req["AI request (task, role, input, preference)"] --> Kind{"task in<br/>Tutor turn, transcription, summary, cloud TTS?"}
+  Kind -- yes --> Cloud["Cloud route: AI gateway with registry model of the role"]
+  Kind -- no --> Flag{"hybrid flag on and<br/>preference == on_device_with_cloud_fallback?"}
+  Flag -- no --> Cloud
+  Flag -- yes --> Cap{"bridge ready,<br/>input kinds supported,<br/>input <= bridge limit?"}
+  Cap -- no --> Cloud
+  Cap -- yes --> Dev["On-device route: HybridBridge (on-device only mode)"]
+  Dev -- "error, timeout or unusable output" --> Cloud
+```
+
+`InferenceRouter.route(task, input, preference, bridgeStatus, flags) -> Route` is a pure function. `InferenceRouter.run` executes the route and returns the result with `producedBy` (`onDevice` or `cloud`) and the model identifier used. A cloud route always goes through the AI gateway (estimate, pre-flight, call, settle), so fallback from on-device to cloud is billed like any cloud call. Companion results display which class produced them (Req 31.10).
+
+**Cloud client.** It builds the model from the Model_Registry entry of the role, calls Firebase AI Logic with limited-use App Check tokens, reads the usage metadata (prompt tokens by modality, candidate tokens, thinking tokens), maps SDK errors to `AppError`, and counts consecutive server or rate-limit errors per role. After 3 in a row, or when the model is disabled or not found, it switches to the entry named by `fallbackRole`, records a `model_fallback` event on the session and in Analytics, and bills the model that served the request. A role without a usable fallback shows a localized "temporarily unavailable" message and leaves other features usable.
+
+**Hybrid bridge.** The Flutter Firebase AI Logic package has no hybrid inference, so one typed Dart interface hides three native integrations. The bridge always requests the SDK on-device-only mode (A5), so the Dart router decides every fallback.
+
+| Platform | Mechanism | On-device model | Inputs | Notes |
+|----------|-----------|-----------------|--------|-------|
+| Android | Method channel + event channel to a Kotlin handler that wraps the Firebase AI Logic Android hybrid API | ML Kit Prompt API (beta), supported devices only | Text, one image | Experimental SDK feature. Model download and status come from the API callbacks. |
+| iOS and macOS | Method channel + event channel to a Swift handler that wraps the Firebase AI Logic Apple API with the system language model | Apple Foundation Models, Apple Intelligence devices | Text only | Model download is controlled by the OS; the app can only report availability and ask the user to enable Apple Intelligence. A new session is created per call because a session keeps history. |
+| Web | `js_interop` bindings to the Firebase JS SDK hybrid mode | Chrome Prompt API | Text, JPEG or PNG image | Chrome desktop 139 or newer. The on-device model initialisation needs a user gesture, so it starts from an explicit Prepare action in settings and from the first Companion tool tap. Input limit about 9 216 tokens. |
+| Other browsers and devices | Stub | none | none | Reports `unsupported`; the cloud route is used silently. |
+
+**Typed contract (all platforms).** The bridge exposes: `status` (`unsupported`, `downloadable`, `downloading(progress)`, `ready`, `failed(code, retryable)`), a status stream, `capabilities` (`supportsImage`, `maxInputTokens`, `structuredOutput`), `prepare` (start download or initialisation), `generate` (text and optional image bytes with a JSON schema string, a timeout, and a cancel token) and `generateStream`. Every message is a plain map validated by a typed parser; unknown shapes become `failed`. Native handlers run work off the platform thread and never log prompt text. A conformance test suite runs against a fake channel in CI and against each real adapter on a device.
+
+**Limits that shape the use of on-device inference.** Single-turn text generation only: no chat history, no tools, no audio or video, no token counting, and no console monitoring for on-device calls. Therefore: summarise, translate, quiz generation and game turns are each one self-contained prompt with a response schema; the game state is kept by the app; image translation is offered on-device only on Android and web, and Apple devices use the cloud route for images.
+
+### Board engine (Req 21)
 
 The board is first-party code built on `CustomPainter`, `InteractiveViewer`-style transform control and a pure-Dart operation model.
 
-**Coordinates.** `BoardSpec.width = 1600`, `height = 1200`. `BoardGeometry.clampPoint/clampRect` is the only way an external coordinate (Tutor action, camera target) enters the board (9.8). The board is letterboxed at any window size. The widget-to-board transform is a single `Matrix4` that the camera director animates.
+**Coordinates.** `BoardSpec.width = 1600`, `height = 1200`. `BoardGeometry.clampPoint/clampRect` is the only way an external coordinate (Tutor action, camera target) enters the board. The board is letterboxed at any window size. The widget-to-board transform is a single `Matrix4` that the camera director animates.
 
 **Element model.** Elements are immutable value objects in a single ordered list (z-order = list order).
 
@@ -194,25 +524,25 @@ Tutor elements store **source** (text, LaTeX, SVG, expression), never rasters. R
 `AddStroke`, `ReplaceStrokes(removedIds, addedStrokes)` (eraser), `AddElement`, `EditElement`, `RemoveElement`, `Clear`, `Undo`, `Redo` (student history only). Ops are serialisable and are the payload of `board_ops` events, which makes autosave, resume and Replay the same code path.
 
 **Registry.** `TutorRegistry` maps `elementId -> {type, rect, createdInTurn}` and is part of the snapshot. Rules:
-- Create with an existing ID: skip and log (9.7).
-- `edit/remove/point_at/focus_viewport/mark_landmarks` with an unknown ID or with an ID of a student element: skip and log. Student strokes are never in the registry, so no tool call can address them (9.6).
+- Create with an existing ID: skip and log.
+- `edit/remove/point_at/focus_viewport/mark_landmarks` with an unknown ID or with an ID of a student element: skip and log. Student strokes are never in the registry, so no tool call can address them.
 
-**Eraser (7.3).** `Eraser.apply(stroke, eraserPath, radius)` walks the stroke polyline, removes every point within the radius of the eraser path (segment-distance test, so fast swipes do not skip points), and returns the remaining runs as separate strokes, each with at least 2 points. No segment joins two runs. Rich elements touched by the eraser are removed whole. The same function handles Student and Tutor ink.
+**Eraser.** `Eraser.apply(stroke, eraserPath, radius)` walks the stroke polyline, removes every point within the radius of the eraser path (segment-distance test, so fast swipes do not skip points), and returns the remaining runs as separate strokes, each with at least 2 points. No segment joins two runs. Rich elements touched by the eraser are removed whole. The same function handles Student and Tutor ink.
 
-**Rendering performance (7.9).**
+**Rendering performance.**
 - Two layers: committed layer (repaints only when `BoardState.revision` changes) and live-stroke layer (repaints per accepted point).
 - Points closer than 1.5 units to the previous point are dropped. Strokes paint as one `Path` per stroke with no `saveLayer`.
 - Each rich element sits in its own `RepaintBoundary` and is keyed by id. Plot samples are cached by `(expression, range, rect)`.
 - Only the toolbar undo/redo buttons subscribe to the board; the session screen itself does not rebuild while drawing.
 - The pen path reads pointer events at the platform sampling rate and uses `PointerEvent.getCoalescedEvents` where available.
 
-**Camera director.** `CameraDirector.frame(rect)` animates the transform to centre `rect` with 10% padding over 300–500 ms (ease-in-out), clamped to board bounds. `focus_viewport` uses the same call. If the Student pans or zooms during a Tutor reply, `autoTracking = false` until the next reply (9.9). With reduced motion enabled (23.5), animation durations become 0.
+**Camera director.** `CameraDirector.frame(rect)` animates the transform to centre `rect` with 10% padding over 300–500 ms (ease-in-out), clamped to board bounds. `focus_viewport` uses the same call. If the Student pans or zooms during a Tutor reply, `autoTracking = false` until the next reply. With reduced motion enabled, animation durations become 0.
 
-**Capture renderer.** `BoardCapture.frame()` paints the committed elements directly onto a `ui.PictureRecorder` canvas at scale `720/1600` (720×540) and calls `Picture.toImage`, then `toByteData(rawRgba)`. No widget screenshot is taken. If `revision` has not changed since the previous frame, the previous RGBA buffer is reused (no re-render). The long side is 720 px, below the 800 px cap (22.5).
+**Capture renderer.** `BoardCapture.frame()` paints the committed elements directly onto a `ui.PictureRecorder` canvas at scale `720/1600` (720×540) and calls `Picture.toImage`, then `toByteData(rawRgba)`. No widget screenshot is taken. If `revision` has not changed since the previous frame, the previous RGBA buffer is reused (no re-render). The long side is 720 px, below the 800 px cap.
 
-**Autosave (7.7, A3).** `BoardJournal` collects ops, flushes at most once every 5 seconds while ops arrive (and on lifecycle `paused`/`inactive` and screen pop), and writes one `board_ops` event per flush through `EventRepository.appendBatch`. A `board_checkpoint` heavy event (zlib-compressed JSON of the full snapshot with registry and viewport) is written on pause, on leave, after 200 ops, or every 5 minutes of continuous change, whichever comes first. `sessions/{id}.checkpointSeq` points at the newest checkpoint. Resume loads the checkpoint and applies later `board_ops` events (2.4). Compression and JSON encoding run on `Isolate.run` on native; on web (no isolates) they run in chunks yielding to the event loop.
+**Autosave.** `BoardJournal` collects ops, flushes at most once every 5 seconds while ops arrive (and on lifecycle `paused`/`inactive` and screen pop), and writes one `board_ops` event per flush through `EventRepository.appendBatch`. A `board_checkpoint` heavy event (zlib-compressed JSON of the full snapshot with registry and viewport) is written on pause, on leave, after 200 ops, or every 5 minutes of continuous change, whichever comes first. `sessions/{id}.checkpointSeq` points at the newest checkpoint. Resume loads the checkpoint and applies later `board_ops` events. Compression and JSON encoding run on `Isolate.run` on native; on web (no isolates) they run in chunks yielding to the event loop.
 
-### Voice input pipeline (8)
+### Voice input pipeline (Req 22)
 
 ```mermaid
 flowchart LR
@@ -226,19 +556,19 @@ flowchart LR
   Cap --> Enc["TurnVideoEncoder"]
 ```
 
-**Audio capture.** `record` is configured with `echoCancel`, `noiseSuppress`, `autoGain`, PCM16, 16 kHz, mono. `audio_session` is configured once after all audio plugins load (iOS `playAndRecord` + `voiceChat`; Android `voiceCommunication`/`speech`). The microphone stream exists only while the Session screen is open and the microphone is unmuted (8.7). Muting stops the stream and releases the recorder; the muted indicator is part of the control cluster.
+**Audio capture.** `record` is configured with `echoCancel`, `noiseSuppress`, `autoGain`, PCM16, 16 kHz, mono. `audio_session` is configured once after all audio plugins load (iOS `playAndRecord` + `voiceChat`; Android `voiceCommunication`/`speech`). The microphone stream exists only while the Session screen is open and the microphone is unmuted. Muting stops the stream and releases the recorder; the muted indicator is part of the control cluster.
 
 **Rechunker.** Converts arbitrary PCM chunk sizes into exact 512-sample Float32 windows using a preallocated buffer (no per-window allocation). It also feeds the pre-roll ring buffer (500 ms) so the first syllable before the VAD trigger is included in the turn.
 
-**Silero VAD (8.1, 8.12).** Loaded through `flutter_onnxruntime` on all four platforms. The Dart port mirrors the reference implementation exactly:
+**Silero VAD.** Loaded through `flutter_onnxruntime` on all four platforms. The Dart port mirrors the reference implementation exactly:
 
 - Inputs: `input` float32 `[1,576]` (the last 64 context samples followed by 512 new samples), `state` float32 `[2,1,128]`, `sr` int64 scalar `16000`. Outputs: `output` (probability) and `stateN` (next state).
 - After each run: `state = stateN`, `context = last 64 samples of input`.
 - Speech decision state machine with `threshold = 0.5`, negative threshold `max(threshold − 0.15, 0.01)`, `minSpeechMs = 250`, `minSilenceMs = vadSilenceMs = 1000`. The decision logic is a pure class `SileroSpeechGate` with the same branches as the reference `isSpeech`, tested independently of the model.
-- One `OrtSession` per app run, created lazily when the first voice session starts and released 60 s after the last session screen closes (22.6). Tensors for `sr` are created once and reused. Window processing is serialised so ordering is preserved.
+- One `OrtSession` per app run, created lazily when the first voice session starts and released 60 s after the last session screen closes. Tensors for `sr` are created once and reused. Window processing is serialised so ordering is preserved.
 - Cost: about 31 runs per second only while the microphone is unmuted.
 
-**Smart Turn (8.3–8.5, 8.11).** The model contains the Whisper feature extraction, so Dart does only: resample to 16 kHz mono (a no-op when `record` already delivers 16 kHz), keep the last 8 s (128 000 samples), left-pad with zeros to exactly 128 000, and feed `[1,128000]` float32 to `session.inputNames[0]`. The single output value is the end-of-turn probability; `complete = probability >= 0.5`. The detector runs only when the VAD reports 1 s of trailing silence, so it costs a few runs per turn.
+**Smart Turn.** The model contains the Whisper feature extraction, so Dart does only: resample to 16 kHz mono (a no-op when `record` already delivers 16 kHz), keep the last 8 s (128 000 samples), left-pad with zeros to exactly 128 000, and feed `[1,128000]` float32 to `session.inputNames[0]`. The single output value is the end-of-turn probability; `complete = probability >= 0.5`. The detector runs only when the VAD reports 1 s of trailing silence, so it costs a few runs per turn.
 
 **TurnStateMachine** (pure Dart, deterministic, driven by events):
 
@@ -260,7 +590,7 @@ The two safeguards (`unfinishedTimeout`, `maxTurnMs`) are additions to the requi
 
 **Barge-in during Tutor playback.** The microphone and VAD stay live during playback. See Playback Engine.
 
-### Turn video capture and encoding (8.2, 8.5, 10.8, 21.5, 22.5)
+### Turn video capture and encoding (Req 23)
 
 `TurnVideoEncoder` is one interface with two implementations, selected by conditional import.
 
@@ -282,7 +612,7 @@ abstract interface class TurnVideoEncoder {
 
 **Spool for quality-ladder re-encode.** Each appended frame and PCM second is also written to a per-turn spool: PNG-compressed frames and raw PCM in the temp directory on native, and in an in-memory list of compressed frames on web (bounded by `maxTurnMs`). The spool is deleted when the turn completes or is abandoned.
 
-**Quality ladder (10.8, 21.5).** The payload ceiling is 900 KiB (921 600 bytes), which leaves about 124 KiB of the 1 MiB document limit for field overhead.
+**Quality ladder.** The payload ceiling is 900 KiB (921 600 bytes), which leaves about 124 KiB of the 1 MiB document limit for field overhead.
 
 | Tier | Frame size | Video bitrate | Audio bitrate |
 |------|-----------|---------------|---------------|
@@ -292,53 +622,17 @@ abstract interface class TurnVideoEncoder {
 
 The nominal ceiling for a 45 s turn at T2 is about 290 KB. If `finish()` at T0 produces more than 900 KiB, the turn is re-encoded from the spool at T1, then T2. If T2 still exceeds the ceiling, the turn is not sent and the Student sees a plain-language error and can speak again. The tier that succeeded is stored in the event metadata for diagnostics. Real size per tier must be measured on devices (see Open Items).
 
-### Inference routing (14)
+### Tutor request assembly (Req 24, 25, 26)
 
-```mermaid
-flowchart TD
-  Req["Inference request (task, input size, user preference)"] --> Cloudonly{"task in<br/>{TutorTurn, Transcription, Summary}?"}
-  Cloudonly -- yes --> Cloud["Cloud_Model via firebase_ai"]
-  Cloudonly -- no --> Pref{"preference ==<br/>on_device_with_cloud_fallback?"}
-  Pref -- no --> Cloud
-  Pref -- yes --> Cap{"bridge.availability == ready<br/>and input <= bridge.maxInput?"}
-  Cap -- no --> Cloud
-  Cap -- yes --> Dev["On_Device_Model via HybridBridge"]
-  Dev -- "error or timeout" --> Cloud
-```
-
-`InferenceRouter.route(task, inputEstimate, preference, bridgeStatus) -> Route` is a pure function. `InferenceRouter.run(...)` executes the route and returns `InferenceResult { text, producedBy: onDevice | cloud }`, which the Companion tools display (15.11). Cloud calls pass the daily quota check and the offline check first.
-
-**HybridBridge (14.7, 14.8).** The `firebase_ai` Dart package has no hybrid inference, so the bridge exposes the native and web SDK capability through one typed Dart interface.
-
-```dart
-abstract interface class HybridBridge {
-  Future<OnDeviceStatus> status();                         // unsupported | downloadable | downloading(progress) | ready | failed(reason)
-  Stream<OnDeviceStatus> statusStream();
-  Future<void> requestDownload();
-  Future<int> maxInputTokens();
-  Future<String> generate(OnDevicePrompt prompt, {Duration timeout});   // text in, text out
-  Stream<String> generateStream(OnDevicePrompt prompt);
-}
-```
-
-- **Android / iOS / macOS:** `MethodChannel('dev.berete.dwino/hybrid')` plus `EventChannel('dev.berete.dwino/hybrid/status')`. The Kotlin and Swift handlers wrap the Firebase AI Logic native SDK hybrid mode (prefer on-device, with the on-device model status and download callbacks), run work off the platform main thread, and map every native error to a typed `HybridError { code, retryable }`. No prompt text is logged.
-- **Web:** `js_interop` bindings in `hybrid_web.dart` call the Firebase JS SDK hybrid mode. Browser on-device availability is probed once.
-- **Fallback:** `HybridBridgeStub` returns `unsupported`. The router then selects the cloud route with no user action (14.5).
-- Messages crossing the channel are plain maps validated by `OnDeviceStatus.fromMap`. Unknown shapes become `failed`.
-
-The prompt contract for Companion tools is plain text and a JSON response schema string, so both routes share the same prompt builders and parsers.
-
-### Tutor request assembly (5.6, 9, 10, 11)
-
-`ContextBuilder` is a pure function from stored data to a `TutorRequest`. Firebase AI Logic is called statelessly with the full content list on every turn; no server-side conversation chain exists.
+`ContextBuilder` is a pure function from stored data to a `TutorRequest`. Firebase AI Logic is called statelessly with the full content list on every turn; no server-side conversation chain exists. The model is the `tutor_llm` entry of the Model_Registry resolved when the session starts and recorded on the session. Every call goes through the AI gateway (pre-flight, call, settle), and the pre-flight read runs in parallel with request assembly.
 
 ```
 system instruction = versioned prompt (pedagogy, board contract, turn judgement, interruption rules, safety)
-                   + locale instruction (19.10)
-                   + Student_Memory
-                   + Session_Observations of the last 3 sessions (newest first, dated)
+                   + locale instruction
+                   + Student_Memory (Personal_Workspace sessions only)
+                   + Session_Observations of the last 3 sessions of the same Workspace (newest first, dated)
                    + this session's Session_Observation
-                   + applicable Teacher_Guidance (assignment-linked and active Link guidance)
+                   + Workspace_Guidance of the bound Assignment (Teacher_Workspaces only; none in Release 1)
 history            = ordered prior turns:
                        student turn -> video part (if among newest 7) else transcript text or placeholder
                        tutor reply  -> text + function call parts, each paired with its function response
@@ -346,9 +640,9 @@ current            = newest Turn_Video + uploaded files + optional interruptionC
 tools              = function declarations (below)
 ```
 
-**Video window (10.1–10.4).** Let `V` be the Student_Turns in order. The newest 7 are sent as `inlineData` video/mp4. Every older turn is sent as its persisted transcript. If a transcript is not ready, the builder waits up to 10 s (injectable clock) and then sends the placeholder `[Earlier student turn — transcript unavailable]`. The 7-video cap stays under the 10-video request limit.
+**Video window.** Let `V` be the Student_Turns in order. The newest 7 are sent as `inlineData` video/mp4. Every older turn is sent as its persisted transcript. If a transcript is not ready, the builder waits up to 10 s (injectable clock) and then sends the placeholder `[Earlier student turn — transcript unavailable]`. The window size is `transcriptionThreshold` from Remote_Config (default 7, maximum 10, the model request limit), so it can change without a release.
 
-**Transcribe-ahead (10.2).** When a turn is sent and the count exceeds 7, the turn about to fall out of the window (the oldest of the 7) is transcribed in the background by a separate, tool-less, single-video Cloud_Model request, in parallel with the Tutor reply. `TranscriptionScheduler` guarantees each turn is requested at most once: the status (`none|pending|done|failed`) is written to the metadata event before the request and the transcript after. A failure marks `failed`, logs a code only, never fails the Tutor turn, and is retried on the next send. On resume the scheduler backfills missing transcripts oldest-first, one at a time. The prompt requests a verbatim, self-contained record (speech, resolved references with board coordinates, board changes, intent) inside one fenced block, and the parser extracts that block.
+**Transcribe-ahead.** When a turn is sent and the count exceeds 7, the turn about to fall out of the window (the oldest of the 7) is transcribed in the background by a separate, tool-less, single-video Cloud_Model request, in parallel with the Tutor reply. `TranscriptionScheduler` guarantees each turn is requested at most once: the status (`none|pending|done|failed`) is written to the metadata event before the request and the transcript after. A failure marks `failed`, logs a code only, never fails the Tutor turn, and is retried on the next send. On resume the scheduler backfills missing transcripts oldest-first, one at a time. The prompt requests a verbatim, self-contained record (speech, resolved references with board coordinates, board changes, intent) inside one fenced block, and the parser extracts that block.
 
 **Caching note.** The history prefix is stable between turns except where a video becomes a transcript. Implicit prompt caching applies to the stable prefix; the design does not rely on it for correctness.
 
@@ -372,13 +666,13 @@ tools              = function declarations (below)
 
 There is no erase/clear tool. Ignoring a turn is the exact reply text `<[IGNORE_TURN]>`, which costs only those characters.
 
-**Reply parsing (`ReplyParser`).** (1) Text equal to the sentinel after trimming and no calls → `Ignore`. (2) Sentinel inside a larger reply, or sentinel plus calls → `Invalid` (nothing spoken or drawn, error code logged). (3) Otherwise an ordered `List<ReplyItem>` of text and calls. Arguments decode into typed action classes at this boundary; a decode failure drops only that item (9.7).
+**Reply parsing (`ReplyParser`).** (1) Text equal to the sentinel after trimming and no calls → `Ignore`. (2) Sentinel inside a larger reply, or sentinel plus calls → `Invalid` (nothing spoken or drawn, error code logged). (3) Otherwise an ordered `List<ReplyItem>` of text and calls. Arguments decode into typed action classes at this boundary; a decode failure drops only that item.
 
-**Observation and memory edits (11).** `applyEdits(text, edits)` requires each `old_text` to match exactly once (exact first, then whitespace-normalised), rejects overlapping edits, and treats empty `old_text` on blank text as "set". After applying, `clampObservation` limits to two paragraphs and 1 200 characters. `clampMemory` limits to 2 000 characters; an update that would exceed it is rejected back to the model as a function response asking for a shorter revision. Both are pure.
+**Observation and memory edits.** `applyEdits(text, edits)` requires each `old_text` to match exactly once (exact first, then whitespace-normalised), rejects overlapping edits, and treats empty `old_text` on blank text as "set". After applying, `clampObservation` limits to two paragraphs and 1 200 characters. `clampMemory` limits to 2 000 characters; an update that would exceed it is rejected back to the model as a function response asking for a shorter revision. Both are pure.
 
-**Observation search (10.6).** `search_session_observations` queries the Retrieval_Index with the text query, then filters by date range from entry metadata (over-fetching top-K if the index lacks metadata filters). Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
+**Observation search.** `search_session_observations` queries the Retrieval_Index with the text query, then filters by date range from entry metadata (over-fetching top-K if the index lacks metadata filters). Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
 
-### Playback engine (9, 17)
+### Playback engine (Req 24, 29)
 
 Input is an ordered `List<ReplyItem>`. Execution is a strict queue.
 
@@ -393,241 +687,171 @@ for each item:
 ```
 
 - **Applied-op logging.** Each action that is applied emits its `BoardOp` and a `speech` record `{text, startMs, durationMs}` into the session journal, so Replay shows the same timeline.
-- **Suspend (9.10).** Triggers: VAD speech start during playback, student pen input, stop control. Within 200 ms: stop audio output, freeze animation and camera, remove transient pointers. Completed actions remain. A `SuspendedPlayback {remaining, interruptedIndex, interruptedChunk, completedActions}` snapshot is stored (one at a time).
-- **False trigger (9.11).** If the trigger was voice, the captured segment is under 300 ms of sustained speech and no drawing occurred, playback resumes from the start of the interrupted chunk. Nothing is sent to the model.
+- **Suspend.** Triggers: VAD speech start during playback, student pen input, stop control. Within 200 ms: stop audio output, freeze animation and camera, remove transient pointers. Completed actions remain. A `SuspendedPlayback {remaining, interruptedIndex, interruptedChunk, completedActions}` snapshot is stored (one at a time).
+- **False trigger.** If the trigger was voice, the captured segment is under 300 ms of sustained speech and no drawing occurred, playback resumes from the start of the interrupted chunk. Nothing is sent to the model.
 - **Real interruption.** The captured audio and board become a normal Student_Turn with `interruptionContext {interruptedActionIndex, interruptedSpeechChunk, completedActions[], suspendedStepsRemaining}`. A reply that contains `resume_explanation` re-enters the queue after the reply's own items; an `<[IGNORE_TURN]>` reply resumes from the interrupted chunk; any other reply discards the suspended queue. Stop with no speech discards it and clears captions.
 - **Echo control.** Three layers: OS audio session mode, `record` echo cancellation, and the 300 ms sustained-speech threshold.
 
-**Speech output (17).**
+**Speech output.**
 
 - `SpeechChunker.split(text)`: split after `.`, `!`, `?` that are followed by whitespace or end of text; trim; drop empties; no terminator → one chunk.
 - `SpeechPipeline` has depth-1 prefetch: chunk n+1 is synthesised while chunk n plays; chunks never overlap; the caption shows exactly the chunk now playing (set at playback start, cleared at completion or interrupt).
-- If synthesis of a chunk fails, the chunk is shown as a caption for a duration proportional to its length (about 60 ms per character, minimum 1.2 s) and the pipeline continues (17.7).
-- Engine order: Local_TTS (Phonon via `mediapipe_audio`) when available and enabled, otherwise Cloud_TTS_Model through `CloudSpeech` (14.10). `CloudSpeech` requests audio output, wraps returned PCM in an in-memory WAV header and plays it with the same player. The Cloud_TTS adapter is isolated in one file because its Dart SDK surface must be verified.
+- If synthesis of a chunk fails, the chunk is shown as a caption for a duration proportional to its length (about 60 ms per character, minimum 1.2 s) and the pipeline continues.
+- Engine selection: Local_TTS (Phonon through `mediapipe_audio`, using `synthesizeStream`) when it passed its self-test, is enabled and covers the selected locale; otherwise the `tutor_tts` Cloud_TTS_Model through `CloudSpeech`, charged to the Active_Workspace with one debit per Tutor reply. Streaming synthesis is used on every platform so that a cancel lands between chunks, and Phonon word timestamps drive caption highlighting. `CloudSpeech` requests audio output, wraps the returned PCM in an in-memory WAV header and plays it with the same player. The Cloud_TTS adapter is isolated in one file because its Dart SDK surface must be verified (Open Items).
 - Playback uses a single output player instance; WAV bytes are built in memory.
 
-### Model provisioning (16)
+### Model provisioning (Req 30)
 
-`ModelProvisioner` downloads the Model_Pack from the two Hugging Face URLs (build-time `--dart-define` overrides, 16.6): `smart-turn-v3.2-int8.onnx` and `silero_vad.onnx`, plus any Local_TTS assets the `mediapipe_audio` package needs.
+`ModelProvisioner` downloads the Model_Pack described by the `app.modelPack` list in Remote_Config (each file: `id`, `url`, `sha256`, `sizeBytes`, `required`). Initial entries are `smart-turn-v3.2-int8.onnx` and `silero_vad.onnx`. Build-time defines can override the URLs for testing. Two optional packs follow the same mechanism and are never downloaded without an explicit user action: the Local_TTS voice pack (Phonon, about 87 MB) and the semantic search model (about 388 MB).
 
-- State per file: `missing → downloading(bytes,total) → verifying → ready | corrupt`.
-- **Resume (16.3).** Downloads write to `<name>.part` with `Range: bytes=N-` when a partial file exists and the server answers `206`. A `200` response restarts from zero.
-- **Verify (16.4, 16.5).** SHA-256 is computed over the finished file in a streaming loop (no whole-file buffer) and compared with the constant in `core/model_manifest.dart`. Mismatch deletes the file and offers retry.
-- **Metered networks (16.9).** On mobile with a metered connection (`connectivity_plus`), a confirmation dialog precedes the download. Web has no metered signal and proceeds after the Student taps the setup prompt.
-- **Storage (16.8).** Native: `<applicationSupport>/models/` with a manifest written last. Web: Origin Private File System, with Cache Storage as fallback. The `ModelStore` interface hides both.
-- **Degraded mode (16.7).** Without the Model_Pack the board is fully usable and the voice controls show the setup prompt.
+- **States per file:** `missing → downloading(bytes, total) → verifying → ready | corrupt`.
+- **Resume.** Downloads write to `<name>.part`. When a partial file exists the request sends `Range: bytes=N-`; a `206` response appends, a `200` restarts from zero. Downloads run in a background isolate on native platforms (a streamed fetch on the web) and report progress at most 10 times per second.
+- **Verify.** SHA-256 is computed in a streaming loop (no whole-file buffer) and compared with the manifest value. A mismatch deletes the file and offers retry. The manifest is the only place that lists URLs and checksums, and it comes from Remote_Config so a model can be replaced without an app release.
+- **Preconditions.** Free space must be at least the download size plus 100 MB, else the screen shows the required space and does not start. On a metered mobile connection the user confirms first. The web has no metered signal and proceeds after the user taps the setup prompt.
+- **Storage.** Native: `<applicationSupport>/models/`, with the manifest written last so a half-finished set is never treated as ready. Web: Origin Private File System with Cache Storage as the fallback. When neither persists (private browsing), the model stays in memory for the run and the screen says so.
+- **UI.** A `DownloadCard` per file shows name, a progress ring with bytes and percentage, speed, remaining time estimate, a cancel action, and a retry action on failure. The setup prompt on the session screen opens a sheet with the same cards. Download progress is also reported through a system notification only if the platform allows background transfers; otherwise the user keeps the app open.
+- **Degraded mode.** Without the Model_Pack the board is fully usable and the voice controls show the setup prompt. Local_TTS and semantic search are separate optional capabilities, each with its own fallback.
 
-### Retrieval_Index and sync (6.5, 10.6, 18)
+### Capability service and self-tests (Req 32)
 
-```dart
-abstract interface class RetrievalIndex {
-  Future<void> upsert(IndexEntry e);             // id, ownerId, kind, text chunks, date, updatedAt
-  Future<void> remove(String id);
-  Future<void> removeByOwner(String ownerId);
-  Future<List<SearchHit>> query(String text, {int k = 10, DateRange? range, Set<String>? ownerIds});
-  Future<int?> checkpoint(String key);
-  Future<void> setCheckpoint(String key, int updatedAtMicros);
-  Future<void> destroy();                         // on sign-out
-}
-```
+`CapabilityService` runs two stages and exposes one `FeatureState` per feature: `available`, `unverified`, `unavailable` or `demoted`.
 
-- **Implementation.** `MediaPipeRetrievalIndex` wraps `mediapipe_retrieval`. Checkpoints and the schema/embedding-model version are stored as reserved metadata entries inside the same index, which satisfies "no local database other than the Retrieval_Index" (12.7). Embedding calls run off the UI thread through the plugin and are batched at most 16 chunks at a time.
-- **Fallback.** Where `mediapipe_retrieval` is unavailable (for example some web builds), `LexicalIndex` provides an in-memory BM25-style index built from the same sync. It is not persisted, so the sync rebuilds it each run. Search quality is lexical rather than semantic and the UI shows the same result list.
-- **Chunking (18.12).** `IndexChunker` takes only text fields (observation, summary text, guidance text, assignment text, companion results) and splits them into chunks of at most 800 characters on paragraph then sentence boundaries. Turn_Video bytes never enter the index.
-- **Scope (18.1, 18.2).** Student: own observations, summaries, guidance (when linked), assignments, companion results. Teacher: own guidance and assignments plus linked Students' observations and summaries.
-- **Incremental sync (18.3–18.9).** Per `(collection, ownerId)` key:
+1. **Probes (fast, synchronous or under 100 ms).** Feature detection, never user-agent sniffing: microphone API, AudioWorklet, WebAssembly, WebAssembly threads, cross-origin isolation, WebGPU adapter (hardware or fallback adapter), WebCodecs video and audio encoding with H.264 and Opus, MediaRecorder, IndexedDB persistence, Origin Private File System, Cache Storage and hybrid availability. On native platforms the probes read OS version, architecture (for example macOS arm64 only for the MediaPipe runtimes), 64-bit ABI and package capability queries (`queryUniversalEmbedderCapabilities`, `queryAudioClassifierCapabilities`, `queryTextToSpeechCapabilities`).
+2. **Self-tests (background, within 10 seconds after the first frame, never blocking).** Each runs a tiny fixed input and rejects degenerate output.
+
+| Feature | Input | Passes when | On failure |
+|---------|-------|-------------|-----------|
+| VAD | Bundled speech clip and silence clip | Speech probability exceeds silence by at least 0.3 | Voice features show the setup or unsupported message |
+| Turn_Detector | Bundled sample | Output finite and in range | Fall back to a silence timeout (1.2 s) turn end |
+| Local_TTS | One fixed phrase, streamed | RMS above the floor, duration within 0.5 to 2 times expected, not constant | Cloud_TTS_Model |
+| Retrieval_Index | Three fixed strings | No all-zero vector, vectors for different strings differ, similar strings closer than dissimilar | Lexical_Index |
+| Video encoder | Two frames and one second of audio | Non-empty, valid MP4 box structure | Audio-only turn |
+| Hybrid | A trivial prompt with a JSON schema | Valid JSON returned within the timeout | Cloud route |
+
+Results are cached for 7 days per app version, OS or browser version and feature. A feature that fails 3 consecutive times at runtime is demoted for the run and re-tested at the next start. A fallback shows a short, dismissible message once per run, naming the feature and the effect (for example that cloud voice uses credits).
+
+**Support matrix (initial, verified before release).** Web results come from the package documentation and must be confirmed by the compatibility test run (Open Items).
+
+| Feature | Android | iOS | macOS | Chromium desktop | Firefox desktop | Safari and all iOS browsers |
+|---------|---------|-----|-------|------------------|-----------------|-----------------------------|
+| Whiteboard, auth, credits, Tutor (cloud) | yes | yes | yes | yes | yes | yes (baseline Safari 16.4) |
+| VAD and Turn_Detector (`flutter_onnxruntime`) | yes | yes | yes | yes (`onnxruntime-web` script in the page) | yes | yes, single-threaded unless cross-origin isolated |
+| Turn video encoding | native encoder | native encoder | native encoder | WebCodecs + MP4 muxer | WebCodecs where present, else audio-only | WebCodecs where present (Safari 16.4 lacks some), else audio-only |
+| Local_TTS (Phonon) | 64-bit only | yes | arm64, macOS 14+ | yes | yes | self-test must pass, else cloud |
+| Semantic Retrieval_Index | yes (Android 9+) | yes (iOS 15+) | arm64, macOS 14+ | only with a hardware WebGPU adapter, index in memory | no WebGPU path, Lexical_Index | not offered, Lexical_Index |
+| On-device inference | supported devices | Apple Intelligence devices | Apple Intelligence devices | Chrome 139+ desktop | no | no |
+| Crashlytics | yes | yes | yes | no | no | no |
+
+Rules derived from the matrix: the Lexical_Index is the default on the web and for any device that fails the retrieval self-test; semantic search is an opt-in download elsewhere; Intel macOS builds use the Lexical_Index and cloud speech; the web build is served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` only if every third-party resource used is compatible, else the models run single-threaded.
+
+### Retrieval_Index and sync (Req 33)
+
+One interface, two implementations selected by the capability service. Methods follow from the flows below: insert or replace an entry, remove by ID, remove by owner and kind, query with filters, read and write sync checkpoints, destroy.
+
+- **`MediaPipeRetrievalIndex`.** Wraps `mediapipe_retrieval`. On native platforms it uses a SQLite file in application support, so the index survives restarts and the sync after startup is incremental. On the web it is memory-only, so each run rebuilds it from Firestore, which is why it is opt-in there. Checkpoints and the `schemaVersion` plus `embeddingModelVersion` are stored as reserved entries inside the same index. Embedding batches are at most 16 chunks and run off the UI thread through the plugin. Metadata (`kind`, `workspaceId`, `date`) filters use the package metadata filter.
+- **`LexicalIndex`.** An in-memory BM25-style index over the same chunks, with a tokenizer that handles Unicode and basic stemming. Rebuilt on each run from the same sync (fast because only text is indexed). The results screen shows the same list and a small "keyword match" label.
+- **Chunking.** `IndexChunker` takes only text fields (observation, summary, Companion result) and splits at paragraph then sentence boundaries into chunks of at most 800 characters. Turn_Video bytes never enter the index.
+- **Scope (Release 1).** The signed-in user own Session_Observations, Session_Summaries and Companion results, each entry carrying `workspaceId`, owner and kind. Teacher scope is added in Phase 2d.
+- **Incremental sync.** Per `(collection, workspaceId)` key:
 
 ```
 loop:
   cp   = index.checkpoint(key) ?? 0
-  page = query(collection).where(updatedAt > cp).orderBy(updatedAt).limit(<=100)
-  for doc in page: index.upsert(doc)      // re-embed only this doc
+  page = query(collection).where(updatedAt > cp).orderBy(updatedAt).limit(100)
+  for doc in page: index.upsert(doc)          // re-embed only this document
   index.setCheckpoint(key, max(updatedAt in page))   // only after the whole page is upserted
-  stop when page.size < limit
-on failure: keep checkpoint, serve existing index, retry with backoff (1s·2^k, jittered, cap 5 min)
+  stop when page.size < 100
+on failure: keep the checkpoint, serve the existing index, retry with backoff (1 s × 2^k, jittered, cap 5 min)
 ```
 
-  After the first sync completes, snapshot listeners attach with `updatedAt > checkpoint` and only while the app is in the foreground. The Teacher's per-Student keys are created from the active Link list.
-- **Deletes and revocation (18.5).** Deletions write a `tombstones` document (`users/{owner}/tombstones/{id}`: `{collection, docId, updatedAt, purgeAt}` with a Firestore TTL on `purgeAt` of 30 days). Sync reads tombstones after their own checkpoint and calls `remove`. When a Link disappears from the link listener, `removeByOwner(studentId)` runs immediately.
-- **Version change (18.10).** A stored `schemaVersion + embeddingModelVersion` that differs from the build constants destroys and rebuilds the index from Firestore.
-- **Sign-out (18.11).** `destroy()` deletes the index and checkpoints.
+  After the first sync, snapshot listeners attach with `updatedAt > checkpoint` and only while the app is in the foreground and connected. Cost is bounded because each listener returns only changed documents and these collections hold text, not binary.
+- **Deletes.** A deletion writes a tombstone (`users/{uid}/tombstones/{id}` with `collection`, `docId`, `updatedAt`, `purgeAt` and a Firestore TTL policy on `purgeAt`, 30 days). Sync reads tombstones after their own checkpoint and removes the entries. A Workspace Membership that disappears triggers removal of that Workspace entries.
+- **Version change.** A stored `schemaVersion + embeddingModelVersion` that differs from the build constants destroys and rebuilds the index from Firestore.
+- **Sign-out and deletion.** `destroy()` removes the index file, checkpoints and cached model references.
 
-### Companion tools (15)
+### Companion tools (Req 42)
 
-`CompanionController` builds prompts, calls `InferenceRouter.run`, parses a JSON result and stores a `companionResults` document. All four tools share the router, so on-device-first and cloud fallback apply uniformly.
+`CompanionController` builds a self-contained prompt and a JSON response schema for each tool, calls `InferenceRouter.run`, parses the result with a tolerant parser and stores a `CompanionResult`. All four tools share the router, so the preference, on-device-first behaviour and cloud fallback apply uniformly. Prompts and parsers are shared by both routes.
 
-**True_False_Game state machine (pure Dart):**
+| Tool | Input | Output | Notes |
+|------|-------|--------|-------|
+| Summarize | Pasted text, a file text, or a session observation | Short summary and key points | Long text is chunked and reduced in two passes when the input exceeds the on-device limit |
+| Translate | Text, or an image (on-device on Android and web; cloud on Apple devices) | Translated text plus detected source language | Target language from a list, remembered per user |
+| Quiz | Topic, text or a past session summary | N questions with answers and short explanations | Structured output, validated before display; invalid items are dropped |
+| True or False game | Subject | Rounds with scores | State machine below |
+
+**Credit behaviour.** On-device runs cost nothing. A cloud run (by preference, fallback or Apple image input) shows an estimated cost before the first run when it exceeds `confirmCostThresholdMicro`, then follows the pre-flight, call, settle protocol. Each tool has its own kill-switch flag. Results are stored under the user (`users/{uid}/companionResults`) and indexed.
+
+**True_False_Game state machine (pure Dart).**
 
 ```
 Round kinds: TutorAsks | StudentAsks
-TutorAsks:    question shown → student answers → model scores {correct: bool} → delta
-StudentAsks:  student question → app picks truth = Random.nextBool() → writes round {truth} BEFORE calling the model
+TutorAsks:   question shown → student answers → model scores {correct: bool} → delta
+StudentAsks:  student question → app picks truth = Random.nextBool() → persists round {truth} BEFORE calling the model
               → model answers consistent with `truth` → answer shown → student judges {true|false, reason?, actualAnswer?}
-              → model validates reason/answer {reasonValid: bool}
+              → model validates reason and answer {reasonValid: bool} → delta
 ```
 
-Scoring constants (`core/constants.dart`): `flagFalseCorrect = +10`, `flagFalseWithValidReasonAndAnswer = +15`, `confirmTrueCorrect = +5`, `wrongJudgement = −5`, `tutorAsksWrong = −5`, `tutorAsksCorrect = +5`. `score = max(0, score + delta)`.
+Scoring constants live in `thresholds.game` of Remote_Config with in-app defaults: flag a false answer `+10`, flag it with a valid reason and the actual answer `+15`, confirm a true answer `+5`, wrong judgement `−5`, wrong answer to the Tutor `−5`, correct answer to the Tutor `+5`. `score = max(0, score + delta)`. The truth value is stored before the model is called so a model that misreports it cannot change the scoring. Each round is one on-device or cloud call; the game keeps no hidden model state, and the prompt carries the recent rounds (at most 6) as text.
 
-The result document stores the producing model class and Companion results are limited to 20 KB text.
+A result document records the producing model class and is limited to 20 KB. Results are viewable offline from the Firestore cache.
 
-### Localisation (19)
+### Localisation (Req 35)
 
-All user-visible text is managed with the `slang` package (Slang) and its generator. Feature code never contains a user-visible string literal; it reads type-safe accessors such as `t.auth.signIn` or `t.session.turnCount(n: count)`.
+All user-visible text is managed with the `slang` package. Feature code contains no user-visible string literal. Widgets read type-safe accessors through a context extension (`context.tr.<group>.<key>(params)`), and non-widget code (controllers, error mapping) reads a `Translations` object from a Riverpod provider so that tests can substitute it.
 
-**Folder layout and files**
+**Layout.** Translation sources are `lib/i18n/<locale>.i18n.json`, one file per locale, with `en` as the base locale and the only file shipped now. Generated output goes to the generated-code folder (`Translations`, `AppLocale`, locale utilities and the translation provider). Slang runs inside `build_runner` through `slang_build_runner`, configured in the build configuration: base locale `en`, `fallback_strategy: base_locale`, camel-case keys and parameters, brace interpolation, Flutter integration on, namespaces off. One `build_runner` run generates models, providers and translations, and CI fails when committed output differs.
 
-```
-app/
-  slang.yaml                      # generator configuration
-  lib/i18n/
-    en.i18n.json                  # base locale (the Locale_Catalog contains only this file at release 1)
-    strings.g.dart                # generated: Translations, AppLocale, LocaleSettings, TranslationProvider
-  lib/core/i18n/
-    locale_bootstrap.dart         # startup: LocaleSettings.useDeviceLocale()
-    locale_providers.dart         # Riverpod providers around the generated API
-    missing_translations.dart     # dev/staging reporting hook
-```
+**Key structure.** Groups follow features (`common`, `auth`, `onboarding`, `home`, `session`, `credits`, `companion`, `settings`, `errors`, `capability`). Plurals use Slang plural forms (`one`, `other` and locale-specific forms) and parameters use `{name}` placeholders, so plural and parameter rules come from the generator and not from feature code. Credit amounts, dates and numbers are formatted with `intl` using the selected locale.
 
-The Locale_Catalog is the set of `lib/i18n/<locale>.i18n.json` files. Each locale is exactly one file, with `en` as the base locale (19.2, 19.3).
+**Runtime.** At startup the app calls the generated device-locale detection, which picks the best language and script match and falls back to `en`. A translation provider wraps the app so widgets rebuild when the locale changes. The app declares the supported locales and the Flutter and Firebase UI localisation delegates (so the sign-in widgets are localised too). No user setting overrides the device locale in Release 1.
 
-**Configuration (`slang.yaml`)**
+**Tutor locale.** The context builder receives the selected language tag and writes it into the system instruction as the language to speak and write. Local_TTS and Cloud_TTS requests carry the same tag. Local_TTS is used only when its voices cover the tag (A10).
 
-```yaml
-base_locale: en
-fallback_strategy: base_locale      # a key missing in a non-base locale resolves to the English string (19.8)
-input_directory: lib/i18n
-input_file_pattern: .i18n.json
-output_directory: lib/i18n
-output_file_name: strings.g.dart
-translate_var: t
-flutter_integration: true           # generates TranslationProvider and context extension
-string_interpolation: braces        # {name} parameters
-pluralization:
-  auto: cardinal                    # plural keys with one/other (and locale-specific) forms
-```
+**Adding a locale.** (1) Copy `en.i18n.json` to `<locale>.i18n.json` and translate it, (2) run the generator. The generator adds the locale to `AppLocale` and the supported locales list, which is the single registration entry. Platform locale declarations are updated once per platform (Android resource configuration, Apple `CFBundleLocalizations`, web `lang`). No feature code changes.
 
-`build_runner` is used with `slang_build_runner` so a single `dart run build_runner build` generates both the Riverpod code (24.2) and `strings.g.dart`. `dart run slang` remains available for fast regeneration. `strings.g.dart` is committed or generated in CI; CI regenerates and fails if the committed file differs.
+**Missing translations.** `dart run slang analyze` lists keys that a non-base locale lacks and keys that exist only there. CI runs it and fails on missing or unused keys in any locale marked complete. At runtime the base-locale string is shown for a missing key. In dev and staging the app also logs an `i18n_missing_key` code with the key path only. In production the fallback is silent.
 
-**Translation file shape**
-
-```json
-{
-  "auth": { "signIn": "Sign in" },
-  "session": {
-    "turnCount": { "one": "{n} turn", "other": "{n} turns" },
-    "greeting": "Hello {name}"
-  }
-}
-```
-
-Plural groups use Slang plural keys and parameters use `{name}` placeholders, so plural and parameter rules come from the generator and not from feature code (19.7). Plural rules for a new language are Slang plural resolvers registered in the locale bootstrap when a language needs a non-default rule set.
-
-**Runtime wiring**
-
-```dart
-Future<void> bootstrapLocale() async {
-  LocaleSettings.useDeviceLocale();            // detects the device locale, picks the best match, else base locale `en` (19.5, 19.6)
-}
-
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await bootstrapLocale();
-  runApp(ProviderScope(child: TranslationProvider(child: const DwinoApp())));
-}
-```
-
-- `TranslationProvider` wraps the app so widgets rebuild when the locale changes. `MaterialApp` receives `locale: TranslationProvider.of(context).flutterLocale`, `supportedLocales: AppLocaleUtils.supportedLocales` and `localizationsDelegates: GlobalMaterialLocalizations.delegates`.
-- Widgets read `t.<path>` (from `Translations.of(context)` or the global `t`), never raw strings.
-- Riverpod integration in `locale_providers.dart`:
-
-```dart
-@riverpod
-Stream<AppLocale> currentLocale(Ref ref) => LocaleSettings.getLocaleStream();
-
-@riverpod
-Translations translations(Ref ref) {            // for controllers that have no BuildContext
-  final locale = ref.watch(currentLocaleProvider).valueOrNull ?? LocaleSettings.currentLocale;
-  return locale.translationsSync;
-}
-```
-
-  Controllers that need localized messages (for example `AppError` to text) receive `Translations` from this provider instead of reading a global, so tests can override it with `AppLocale.en.build()`.
-- `AppLocaleUtils.findDeviceLocale()` returns the best match by language and script and falls back to the base locale. No setting overrides it in release 1; the Student's device language decides the locale.
-
-**Tutor locale (19.10).** `ContextBuilder` receives `LocaleSettings.currentLocale.languageTag` (for example `en`, `fr`) from `currentLocaleProvider` and writes it into the system instruction as "Speak and write in the language <tag>". Local_TTS and Cloud_TTS_Model requests carry the same tag.
-
-**Adding a locale (19.4).** (1) Copy `en.i18n.json` to `lib/i18n/<locale>.i18n.json` and translate it, (2) run `dart run slang` or `build_runner`. The generator adds the locale to `AppLocale`, `AppLocaleUtils.supportedLocales` and `strings.g.dart`, which is the single registration entry. Platform locale declarations are updated once per platform (Android `resConfigs`, iOS and macOS `CFBundleLocalizations`, web `lang`). No feature code changes.
-
-**Missing translations (19.8, 19.9).** Slang is run in two modes:
-
-- `dart run slang analyze` (the Slang missing-translation check) lists keys that a non-base locale lacks and keys that it has but the base locale does not. CI runs it for the dev and staging flavors and fails on unused or missing keys in any locale that is marked as complete. Missing keys are written to `translations.missing.json` for translators.
-- At runtime, `fallback_strategy: base_locale` shows the English string for the key. In dev and staging, `missing_translations.dart` also writes a log entry (event code `i18n_missing_key`, key path only, no user content) for every key that resolved through the fallback, found by comparing the key set of the selected locale with the base locale at startup. In production the fallback is silent.
-
-The Slang tooling also supports `dart run slang normalize` so translator files keep the base-locale key order.
-
-**Static check.** A CI test fails when a widget under `features/**` contains a string literal passed to `Text`, `Semantics.label`, `Tooltip`, `SnackBar` or a dialog (an allow-list covers non-visible strings such as asset paths).
-
-### Quota and cost control (22)
-
-- `QuotaGuard.beforeCloudRequest()` reads `config/quota` (cached, refreshed hourly) and `users/{uid}/usage/{yyyyMMdd UTC}`. It denies when `count >= dailyCap` and returns the next UTC midnight as the reset time (22.4). It reports `nearLimit` when remaining ≤ 10% of the cap (22.3). Increments use `FieldValue.increment(1)` and succeed offline (queued).
-- Counted requests: Tutor turns, transcription, summaries, cloud Companion runs, follow-up search requests. Cloud TTS is counted at one per 10 chunks.
-- Whiteboard, Replay, review and Local_TTS never consult the guard.
-- Listeners attach only while a screen is visible (`ref.onDispose` cancels them, 22.2). Lists page at 25 (hard max 50).
-- Heavy event documents are fetched only on demand: Replay near the playhead, turn history playback, or building a request.
-
-### Resilience and error handling (21)
-
-`AppError` taxonomy: `AuthError(category)`, `NetworkUnavailable`, `RateLimited`, `Timeout`, `ServerError`, `QuotaExceeded(resetAt)`, `PayloadTooLarge`, `UnsupportedPlatformFeature(name)`, `ModelUnavailable`, `ValidationError`, `Unknown`. Each maps to a catalog key; messages never include user content.
-
-- **Retry (21.6).** `Backoff.fullJitter(attempt) = random(0, min(cap, base · 2^attempt))` with `base = 1 s`, `cap = 8 s`, at most 3 attempts for rate-limit responses.
-- **Tutor request failure (21.4).** Timeout, rate limit after retries, or server error leaves the board unchanged, shows a non-destructive banner and a one-tap Retry turn. Retry re-sends the stored turn without re-recording; the turn's events are already written.
-- **Offline (21.2, 21.3).** `ConnectivityState` combines `connectivity_plus` with Firestore snapshot metadata (`isFromCache`, `hasPendingWrites`). Offline: the Student views cached sessions, draws, and writes queue; Tutor and cloud Companion controls are disabled with an offline banner and retry.
-- **Ordering rule.** A student turn is persisted (metadata + heavy event) when it is finalised and before the request is sent. A Tutor reply is persisted before playback begins. Killing the app at any moment loses nothing that was already persisted (21.7). On relaunch, a persisted turn without a reply shows a Retry turn action.
-- **Crash reporting (21.8).** Crashlytics on Android and iOS receives errors through `ErrorScrubber`, which keeps error type and stack and drops messages and custom keys that could contain content.
-- **Lifecycle.** On `paused`/`inactive`, the board journal flushes, the microphone stops, and playback suspends.
-
-### Security and privacy (20)
-
-- **Rules and App Check.** `firestore.rules` below. App Check is activated before any Firebase call: Play Integrity on Android, App Attest with DeviceCheck fallback on iOS and macOS, reCAPTCHA Enterprise on web, debug provider in dev only. Firebase AI Logic uses limited-use App Check tokens.
-- **No secrets in source.** Firebase options per flavor are non-secret client identifiers. Anything secret stays out of the repo.
-- **Redacting logger (20.11).** `AppLog` accepts a fixed set of event codes and numeric fields. There is no API that takes free text from user content. A test greps the codebase for `print(` and `debugPrint(` outside `core/log.dart`.
-- **Age gate (20.10).** Sign-up asks for birth year. If the Student is younger than `AppConfig.minAgeForLinking`, `linkEligible` stays false until a parental consent confirmation sets `parentalConsentAt` and `linkEligible = true`. Link creation rules require `linkEligible == true`. Because this is client-attested, it is a policy control, not a verified identity control.
-- **Link visibility disclosure (6.6).** The consent screen states that the Teacher can review the Student's sessions.
-- **Teacher file access.** Teachers can read session metadata, observations, summaries and events (including heavy events for Replay) of linked Students only.
-- **Account deletion (1.5).** `AccountDeletionService` is resumable and idempotent: sets `users/{uid}.deletionPending`, re-authenticates, deletes owned data in paged batches of 400, then deletes the Auth user. Student scope: sessions + events, summaries, memory, usage, companion results, tombstones, links, assignment statuses. Teacher scope: invites, groups + members, guidance + attachments, assignments + statuses, links. Cross-owner data (a Teacher's assignment status docs for that Student) is deleted by the Student under the status delete rule.
+**Static check.** A CI test fails when a widget under `features/**` passes a string literal to `Text`, `Semantics.label`, `Tooltip`, a snackbar, toast or dialog (an allow-list covers non-visible strings such as asset paths).
 
 ## Data Models
 
-### Firestore collections
+### Firestore collections (Req 14, 15, 20)
 
-| Path | Owner | Key fields |
-|------|-------|-----------|
-| `users/{uid}` | self | `role` (`student`\|`teacher`, immutable), `displayName`, `birthYear`, `linkEligible`, `parentalConsentAt?`, `settings{inferencePreference, captionsDefault, localTtsEnabled, reducedMotion?}`, `deletionPending?`, `createdAt`, `updatedAt` |
-| `users/{uid}/private/memory` | Student | `text` (≤2000 chars), `updatedAt` |
-| `users/{uid}/usage/{yyyyMMdd}` | self | `count`, `updatedAt` |
-| `users/{uid}/companionResults/{id}` | Student | `tool`, `inputPreview`, `output`, `producedBy`, `score?`, `createdAt`, `updatedAt` |
-| `users/{uid}/tombstones/{id}` | self | `collection`, `docId`, `updatedAt`, `purgeAt` (TTL) |
-| `config/quota` | read-only | `dailyCap`, `warnFraction` |
-| `sessions/{sid}` | Student | `ownerId`, `title`, `createdAt`, `updatedAt`, `model{name, ttsName, params}` (immutable), `assignmentId?`, `teacherId?`, `observation`, `hasSummary`, `thumbnail` (bytes ≤ 30 KiB), `lastSeq`, `checkpointSeq`, `schemaVersion` |
-| `sessions/{sid}/events/{eid}` | Student | see below |
-| `sessionSummaries/{sid}` | Student or linked Teacher (create once) | `ownerId`, `text`, `highlights[]`, `generatedAt`, `generatedBy`, `updatedAt` |
-| `links/{teacherId}_{studentId}` | Student creates; either deletes | `teacherId`, `studentId`, `teacherName`, `studentName`, `inviteId`, `createdAt` |
-| `invites/{code}` | Teacher | `teacherId`, `teacherName`, `createdAt`, `expiresAt?`, `maxRedemptions?`, `redemptionCount`, `revoked` |
-| `groups/{gid}` | Teacher | `teacherId`, `name`, `updatedAt` |
-| `groups/{gid}/members/{studentId}` | Teacher; Student may delete own | `teacherId`, `studentId`, `addedAt` |
-| `guidance/{gid}` | Teacher | `teacherId`, `title`, `instruction`, `exercises[]`, `programs[]`, `attachmentCount`, `updatedAt` |
-| `guidance/{gid}/attachments/{aid}` | Teacher | `teacherId`, `name`, `mime`, `bytes` (≤ 900 KiB), `updatedAt` |
-| `assignments/{aid}` | Teacher | `teacherId`, `target{type, studentId?, groupId?}`, `instruction`, `exercises[]`, `guidanceId?`, `dueAt?`, `rev`, `createdAt`, `updatedAt` |
-| `assignments/{aid}/statuses/{studentId}` | Teacher creates; Student updates status | `assignmentId`, `teacherId`, `studentId`, `title`, `dueAt?`, `rev`, `seenRev`, `status` (`open\|started\|done`), `sessionId?`, `updatedAt` |
+The database is Firestore Enterprise edition in native mode (database identifier from `AppConfig`). "Backend" means written only by the Admin SDK in the Phase S backend. In the public beta the paths marked beta accept only the constrained client writes of the Security_Rules section.
 
-Group and "all students" targets are resolved at creation into one `statuses` document per Student, written in batches of at most 400. The Student's assignment list is a collection-group query on `statuses` filtered by `studentId`.
+| Path | Writer | Key fields | Notes |
+|------|--------|-----------|-------|
+| `users/{uid}` | owner (backend sets `deletionPending`) | profile fields, `onboardingComplete`, `inferencePreference`, `lastActiveWorkspaceId`, `schemaVersion` | `birthYear` is write-once |
+| `users/{uid}/consents/{id}` | owner, create-only | `type`, `version`, `grantedAt`, `grantedBy`, `withdrawnAt` | Only `withdrawnAt` can change |
+| `users/{uid}/memory/current` | owner | `text` ≤ 2 000 characters, `updatedAt` | Personal only; never readable by anyone else |
+| `users/{uid}/companionResults/{id}` | owner | `workspaceId`, `tool`, `output`, `producedBy`, `updatedAt` | ≤ 20 KB |
+| `users/{uid}/tombstones/{id}` | owner, create-only | `collection`, `docId`, `updatedAt`, `purgeAt` | TTL on `purgeAt` (30 days) |
+| `workspaces/{wid}` | owner, create-only (beta); backend (Phase S) | `type`, `ownerId`, `name`, `status`, `shardCount`, `schemaVersion` | Personal ID is `p-{uid}` |
+| `workspaces/{wid}/members/{uid}` | owner, create-only (beta); backend (Phase S) | `userId`, `role`, `joinedAt`, `status` | Collection-group queried by `userId` |
+| `workspaces/{wid}/balance/current` | owner, decrease-only with a ledger entry (beta); backend (Phase S) | `availableMicro`, `lastEntryId`, `updatedAt` | One document in the beta; shards for Teacher_Workspaces in Phase S |
+| `workspaces/{wid}/ledger/{requestId}:{type}` | owner, create-only (beta); backend (Phase S) | see `LedgerEntry` | Append-only, deterministic ID |
+| `workspaces/{wid}/reservations/{requestId}` | backend (Phase S) | see `Reservation` | Not readable by clients; TTL 7 days after settle |
+| `workspaces/{wid}/usage/{day}~{uid}` | owner, bounded by rules (beta); backend (Phase S) | `uid`, `day`, `requests`, `spentMicro`, `expireAt` | TTL 90 days |
+| `sessions/{sid}` | owner | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation`, `models`, `configVersion`, `lastSeq`, `checkpointSeq`, `lease`, `hasSummary`, `thumbnail` | Top-level so one rule set and one index family cover every Workspace |
+| `sessions/{sid}/events/{eid}` | owner holding the lease | see Session_Event documents | Metadata and heavy documents |
+| `sessionSummaries/{sid}` | owner or Workspace owner, create-once | `text`, `highlights`, `createdBy`, `workspaceId`, `ownerId`, `updatedAt` | Deferred display |
+| `config/credits` | operators | `initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` | Limits_Document read by the rules and the app |
+| Deferred: `workspaces/{wid}/invites/{code}` | backend | `codeHash`, `expiresAt`, `maxUses`, `uses`, `revoked`, `target` | Code stored as a hash |
+| Deferred: `workspaces/{wid}/groups/{gid}` and `.../groups/{gid}/members/{uid}` | Workspace owner | `name`, member IDs | Members are a subset of Workspace members |
+| Deferred: `workspaces/{wid}/assignments/{aid}` | Workspace owner | `title`, `subject`, `scope`, `instructions`, `target` (`student`, `group`, `all`), `dueAt`, `status` | |
+| Deferred: `workspaces/{wid}/assignments/{aid}/statuses/{uid}` | backend creates, student updates progress | `studentId`, `state`, `sessionIds` | One per resolved student; makes the session-start rule a single `exists` check |
+| Deferred: `workspaces/{wid}/guidance/{id}` and `.../referenceDocs/{id}` | Workspace owner | text, Blob ≤ 900 KiB, scope | |
+| Deferred: `workspaces/{wid}/spendLimits/{id}` and `.../spendCounters/{scope}~{period}` | owner / backend | scope, tools allowed, `maxMicro`, `period` | Counters updated inside the reservation transaction |
 
-### Session_Event documents (12)
+Session observations are stored as the `observation` field of the session document (at most 1 200 characters), so they need no extra document, sync as part of the session query and are covered by the same rules.
+
+### Session_Event documents (Req 20)
 
 The ID is the zero-padded sequence number so it is deterministic and sorts lexicographically as it does numerically: metadata `"{seq:010d}"`, heavy parts `"{seq:010d}-{part:02d}"`.
 
 ```
-common:  ownerId, seq, t (ms since session start), createdAt (server timestamp), kind, heavy (bool), schema
+common:  ownerId, deviceId, seq, t (ms since session start), createdAt (server timestamp), kind, heavy (bool), schema
 meta (heavy=false) kinds:
   student_turn   { durationMs, tier, videoParts, hasSpeech, boardRevision, transcript?, transcriptStatus,
                    uploads[{name, mime, sizeBytes}], interruptionContext? }
@@ -656,269 +880,354 @@ heavy (heavy=true) kinds:
 
 Element JSON uses compact keys and a stroke point encoding of quantised `int16` deltas (1/8 board unit) base64'd inside the compressed payload, which keeps a dense drawing well under the part size.
 
-### Firestore settings (21.1)
+### Firestore settings (Req 34, 40)
 
-```dart
-FirebaseFirestore.instance.settings = Settings(
-  persistenceEnabled: true,                       // native
-  cacheSizeBytes: 104857600,                      // 100 MB LRU
-);
-// web:
-Settings(webExperimentalForceLongPolling: false,
-         persistenceEnabled: true /* multi-tab where supported */);
-```
+Native platforms use persistent cache with a 100 MB LRU budget. Web uses persistent cache with multi-tab coordination where the browser supports it and falls back to the memory cache otherwise (reported by the capability service). Real-time listeners are attached only to the open session, the balance of the Active_Workspace, the session list of the Active_Workspace (first page), and post-checkpoint index sync. Because Enterprise edition bills real-time updates per 4 KiB tranche, heavy event documents are fetched with one-off reads and are never part of a listener.
 
-### Security_Rules (20)
+### Security_Rules (Req 17, 19, 20)
+
+Rules are valid for Enterprise edition native mode, use only Firestore Core rule features, and are covered by the emulator test matrix (Property 29). Document access calls per request stay within the platform limits because every event write in one batch references the same session document, which rules evaluation caches. The listing shows the public-beta rules. Phase S replaces the credit rules with denials of client writes, and Phase 2 adds the deferred collections (marked).
 
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn()   { return request.auth != null; }
-    function me()         { return request.auth.uid; }
-    function user(u)      { return get(/databases/$(database)/documents/users/$(u)).data; }
-    function isTeacher()  { return signedIn() && user(me()).role == 'teacher'; }
-    function isStudent()  { return signedIn() && user(me()).role == 'student'; }
-    function linked(t, s) { return exists(/databases/$(database)/documents/links/$(t + '_' + s)); }
-    function sameKeys(a, b, keys) { return a.diff(b).affectedKeys().hasOnly(keys); }
-    function str(v, n)    { return v is string && v.size() <= n; }
+    function verified() {
+      return request.auth != null &&
+        (request.auth.token.firebase.sign_in_provider != 'password' || request.auth.token.email_verified == true);
+    }
+    function isUser(uid) { return verified() && request.auth.uid == uid; }
+    function isMember(wid) {
+      return verified() && exists(/databases/$(database)/documents/workspaces/$(wid)/members/$(request.auth.uid));
+    }
+    function wsOwner(wid) {
+      return verified() && get(/databases/$(database)/documents/workspaces/$(wid)).data.ownerId == request.auth.uid;
+    }
+    function sessionOf(sid) { return get(/databases/$(database)/documents/sessions/$(sid)).data; }
+    function holdsLease(sid) {
+      let s = sessionOf(sid);
+      return s.lease.deviceId == request.resource.data.deviceId && s.lease.expiresAt > request.time;
+    }
+    function limits() { return get(/databases/$(database)/documents/config/credits).data; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function profileReady() { return profile().onboardingComplete == true && profile().get('deletionPending', false) != true; }
+    function deleting() { return profile().get('deletionPending', false) == true; }
+    function debitOk(wid, delta) {
+      let e = getAfter(/databases/$(database)/documents/workspaces/$(wid)/ledger/$(request.resource.data.lastEntryId)).data;
+      return delta > 0 && delta <= limits().maxEntryMicro && e.amountMicro == -delta && e.actorId == request.auth.uid &&
+             e.type in ['settle', 'expiry'] && e.balanceAfterMicro == request.resource.data.availableMicro;
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function schemaOk() {
+      return request.resource.data.schemaVersion is int &&
+             request.resource.data.schemaVersion >= 1 && request.resource.data.schemaVersion <= 1;
+    }
+
+    match /config/{doc} { allow read: if verified(); allow write: if false; }   // Limits_Document: operators only
 
     match /users/{uid} {
-      allow read: if signedIn() && me() == uid;
-      allow create: if signedIn() && me() == uid
-        && request.resource.data.role in ['student','teacher']
-        && str(request.resource.data.displayName, 80)
-        && request.resource.data.keys().hasOnly(['role','displayName','birthYear','linkEligible',
-             'parentalConsentAt','settings','deletionPending','createdAt','updatedAt']);
-      allow update: if signedIn() && me() == uid
-        && request.resource.data.role == resource.data.role           // 20.6
-        && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if signedIn() && me() == uid;
+      allow read: if isUser(uid);
+      allow create: if isUser(uid) && schemaOk() &&
+        request.resource.data.keys().hasOnly(['uid', 'displayName', 'avatar', 'birthYear', 'locale', 'inferencePreference',
+          'onboardingComplete', 'lastActiveWorkspaceId', 'schemaVersion', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == uid && request.resource.data.createdAt == request.time &&
+        request.resource.data.displayName.size() <= 60 &&
+        (!('avatar' in request.resource.data) || request.resource.data.avatar.size() <= 30720);
+      allow update: if isUser(uid) && schemaOk() &&
+        !changed().hasAny(['uid', 'createdAt']) &&
+        (!changed().hasAny(['deletionPending']) || (request.resource.data.deletionPending == true && resource.data.get('deletionPending', false) == false)) &&
+        (resource.data.get('birthYear', null) == null || !changed().hasAny(['birthYear'])) &&
+        request.resource.data.displayName.size() <= 60 &&
+        (!('avatar' in request.resource.data) || request.resource.data.avatar.size() <= 30720);
+      allow delete: if isUser(uid) && resource.data.get('deletionPending', false) == true;
 
-      match /private/{doc} {
-        allow read, write: if signedIn() && me() == uid
-          && (request.method == 'delete' || str(request.resource.data.text, 2000));
+      match /consents/{id} {
+        allow read, create: if isUser(uid);
+        allow update: if isUser(uid) && changed().hasOnly(['withdrawnAt']);
+        allow delete: if isUser(uid) && deleting();
       }
-      match /usage/{day} {
-        allow read: if signedIn() && me() == uid;
-        allow create, update: if signedIn() && me() == uid
-          && request.resource.data.count is int
-          && request.resource.data.count <= get(/databases/$(database)/documents/config/quota).data.dailyCap
-          && (!exists(/databases/$(database)/documents/users/$(uid)/usage/$(day))
-              || request.resource.data.count <= resource.data.count + 1);
+      match /memory/{doc} {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid) && doc == 'current' && request.resource.data.text.size() <= 2000 &&
+          request.resource.data.keys().hasOnly(['text', 'updatedAt', 'schemaVersion']);
       }
       match /companionResults/{id} {
-        allow read, write: if signedIn() && me() == uid
-          && (request.method == 'delete' || str(request.resource.data.output, 20000));
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid) && schemaOk() && isMember(request.resource.data.workspaceId) &&
+          request.resource.data.output.size() <= 20480 &&
+          request.resource.data.tool in ['summarize', 'translate', 'quiz', 'game'];
       }
       match /tombstones/{id} {
-        allow create, delete: if signedIn() && me() == uid;
-        allow read: if signedIn() && (me() == uid || linked(me(), uid));
+        allow read, create: if isUser(uid);
+        allow delete: if isUser(uid) && deleting();
       }
     }
 
-    match /config/{doc} { allow read: if signedIn(); allow write: if false; }
+    match /workspaces/{wid} {
+      allow read: if isMember(wid);
+      allow create: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.type == 'personal' &&
+        request.resource.data.ownerId == request.auth.uid && schemaOk() && profileReady();
+      allow update: if false;
+      allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
+
+      match /members/{uid} {
+        allow read: if isUser(uid) || wsOwner(wid);
+        allow create: if isUser(uid) && wid == ('p-' + uid) && request.resource.data.role == 'owner' && request.resource.data.userId == uid;
+        allow update: if false;
+        allow delete: if isUser(uid) && wid == ('p-' + uid) && deleting();
+      }
+      match /balance/{s} {
+        allow read: if isMember(wid);
+        allow create: if verified() && wid == ('p-' + request.auth.uid) && s == 'current' &&
+          request.resource.data.keys().hasOnly(['availableMicro', 'lastEntryId', 'updatedAt', 'schemaVersion']) &&
+          request.resource.data.availableMicro == limits().initialGrantMicro &&
+          existsAfter(/databases/$(database)/documents/workspaces/$(wid)/ledger/'grant_initial:grant');
+        allow update: if verified() && wid == ('p-' + request.auth.uid) && !deleting() &&
+          request.resource.data.keys().hasOnly(['availableMicro', 'lastEntryId', 'updatedAt', 'schemaVersion']) &&
+          request.resource.data.availableMicro >= 0 && request.resource.data.availableMicro < resource.data.availableMicro &&
+          debitOk(wid, resource.data.availableMicro - request.resource.data.availableMicro);
+        allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
+      }
+      match /ledger/{id} {
+        allow read: if isUser(resource.data.actorId) || wsOwner(wid);
+        allow create: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.actorId == request.auth.uid &&
+          request.resource.data.createdAt == request.time &&
+          id == (request.resource.data.requestId + ':' + request.resource.data.type) &&
+          ((request.resource.data.type == 'grant' && request.resource.data.reason == 'grant_initial' &&
+              request.resource.data.amountMicro == limits().initialGrantMicro && id == 'grant_initial:grant') ||
+           (request.resource.data.type in ['settle', 'expiry'] && request.resource.data.amountMicro < 0 &&
+              -request.resource.data.amountMicro <= limits().maxEntryMicro &&
+              request.resource.data.reason in ['tutor_turn', 'transcription', 'summary', 'tts', 'companion_summarize',
+                'companion_translate', 'companion_quiz', 'companion_game']));
+        allow update: if false;
+        allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
+      }
+      match /usage/{u} {
+        allow read: if isUser(resource.data.uid) || wsOwner(wid);
+        allow create: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.uid == request.auth.uid &&
+          u == (string(request.resource.data.day) + '~' + request.auth.uid) &&
+          request.resource.data.day == math.floor(request.time.toMillis() / 86400000) &&
+          request.resource.data.requests == 1 && request.resource.data.spentMicro <= limits().maxEntryMicro;
+        allow update: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.uid == resource.data.uid &&
+          request.resource.data.day == resource.data.day &&
+          request.resource.data.requests - resource.data.requests == 1 && request.resource.data.requests <= limits().dailyRequests &&
+          request.resource.data.spentMicro - resource.data.spentMicro <= limits().maxEntryMicro &&
+          request.resource.data.spentMicro <= limits().dailySpendMicro;
+        allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
+      }
+      match /reservations/{r} { allow read, write: if false; }          // Phase S
+      // Deferred (Phase 2a to 2c, after Phase S): invites, groups, assignments, statuses, guidance, referenceDocs, spendLimits, spendCounters.
+    }
+    match /{path=**}/members/{uid} {                         // collection-group query by userId
+      allow read: if isUser(resource.data.userId);
+    }
 
     match /sessions/{sid} {
-      allow read: if signedIn() && (resource.data.ownerId == me() || linked(me(), resource.data.ownerId));
-      allow create: if isStudent() && request.resource.data.ownerId == me()
-        && str(request.resource.data.title, 120) && str(request.resource.data.observation, 1200)
-        && request.resource.data.thumbnail.size() <= 30720;
-      allow update: if signedIn() && resource.data.ownerId == me()
-        && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.model == resource.data.model            // 9.16
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.assignmentId == resource.data.assignmentId
-        && request.resource.data.teacherId == resource.data.teacherId
-        && str(request.resource.data.observation, 1200);
-      allow delete: if signedIn() && resource.data.ownerId == me();
+      allow read: if isUser(resource.data.ownerId) || wsOwner(resource.data.workspaceId);
+      allow create: if isUser(request.resource.data.ownerId) && schemaOk() &&
+        request.resource.data.keys().hasOnly(['workspaceId', 'ownerId', 'assignmentId', 'title', 'observation', 'models', 'configVersion',
+          'lastSeq', 'checkpointSeq', 'lease', 'hasSummary', 'thumbnail', 'fallbacks', 'schemaVersion', 'createdAt', 'updatedAt']) &&
+        request.resource.data.workspaceId == ('p-' + request.auth.uid) &&          // Release 1: Personal_Workspace only
+        request.resource.data.lastSeq == 0 && request.resource.data.checkpointSeq == 0 &&
+        request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120 &&
+        request.resource.data.observation.size() <= 1200 && request.resource.data.createdAt == request.time;
+        // Phase 2b replaces the workspaceId condition with: personal, or (isMember and exists(status document of the assignment for this student)).
+      allow update: if isUser(resource.data.ownerId) && schemaOk() &&
+        !changed().hasAny(['ownerId', 'workspaceId', 'assignmentId', 'models', 'configVersion', 'createdAt']) &&
+        request.resource.data.lastSeq >= resource.data.lastSeq &&
+        request.resource.data.lastSeq <= resource.data.lastSeq + 20 &&
+        request.resource.data.lease.expiresAt <= request.time + duration.value(120, 's') &&
+        request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 120 &&
+        request.resource.data.observation.size() <= 1200 &&
+        (!('thumbnail' in request.resource.data) || request.resource.data.thumbnail.size() <= 30720);
+      allow delete: if isUser(resource.data.ownerId);
 
       match /events/{eid} {
-        allow read: if signedIn() && (resource.data.ownerId == me() || linked(me(), resource.data.ownerId));
-        allow create: if signedIn() && request.resource.data.ownerId == me()
-          && get(/databases/$(database)/documents/sessions/$(sid)).data.ownerId == me()
-          && request.resource.data.seq is int && request.resource.data.heavy is bool
-          && (request.resource.data.heavy == false
-              || (request.resource.data.keys().hasAny(['video','data'])
-                  && (!('video' in request.resource.data) || request.resource.data.video.size() <= 921600)
-                  && (!('data' in request.resource.data) || request.resource.data.data.size() <= 921600)));
-        // immutable; identical rewrite for idempotent retry, transcript fields mutable
-        allow update: if signedIn() && resource.data.ownerId == me()
-          && sameKeys(request.resource.data, resource.data, ['transcript','transcriptStatus']);
-        allow delete: if signedIn() && resource.data.ownerId == me();
+        allow read: if isUser(sessionOf(sid).ownerId) || wsOwner(sessionOf(sid).workspaceId);
+        allow create: if isUser(sessionOf(sid).ownerId) && holdsLease(sid) &&
+          eid.matches('^[0-9]{10}(-[0-9]{2})?$') &&
+          request.resource.data.ownerId == sessionOf(sid).ownerId &&
+          request.resource.data.seq is int && request.resource.data.seq > 0 && request.resource.data.heavy is bool &&
+          request.resource.data.kind in ['student_turn', 'tutor_reply', 'speech', 'board_ops', 'observation', 'system', 'turn_video', 'board_checkpoint'] &&
+          (request.resource.data.kind != 'turn_video' || request.resource.data.video.size() <= 921600) &&
+          (request.resource.data.kind != 'board_checkpoint' || request.resource.data.data.size() <= 921600) &&
+          request.resource.data.createdAt == request.time;
+        allow update: if isUser(sessionOf(sid).ownerId) && holdsLease(sid) &&
+          resource.data.kind == 'student_turn' && changed().hasOnly(['transcript', 'transcriptStatus']);
+        allow delete: if isUser(sessionOf(sid).ownerId);       // deletion of a session does not need the lease
       }
     }
 
     match /sessionSummaries/{sid} {
-      allow read: if signedIn() && (resource.data.ownerId == me() || linked(me(), resource.data.ownerId));
-      allow create: if signedIn() && str(request.resource.data.text, 6000)
-        && (request.resource.data.ownerId == me() || linked(me(), request.resource.data.ownerId))
-        && get(/databases/$(database)/documents/sessions/$(sid)).data.ownerId == request.resource.data.ownerId;
-      allow delete: if signedIn() && resource.data.ownerId == me();
-    }
-
-    match /invites/{code} {
-      allow get: if signedIn();
-      allow list: if isTeacher() && resource.data.teacherId == me();
-      allow create: if isTeacher() && request.resource.data.teacherId == me()
-        && request.resource.data.redemptionCount == 0 && request.resource.data.revoked == false;
-      allow update: if signedIn() && (
-        (resource.data.teacherId == me() && sameKeys(request.resource.data, resource.data, ['revoked','expiresAt','maxRedemptions']))
-        || (isStudent() && sameKeys(request.resource.data, resource.data, ['redemptionCount'])
-            && request.resource.data.redemptionCount == resource.data.redemptionCount + 1
-            && resource.data.revoked == false
-            && (resource.data.expiresAt == null || request.time < resource.data.expiresAt)
-            && (resource.data.maxRedemptions == null
-                || request.resource.data.redemptionCount <= resource.data.maxRedemptions)));
-      allow delete: if signedIn() && resource.data.teacherId == me();
-    }
-
-    match /links/{id} {
-      allow read: if signedIn() && (resource.data.studentId == me() || resource.data.teacherId == me());
-      allow create: if isStudent() && request.resource.data.studentId == me()
-        && id == request.resource.data.teacherId + '_' + me()
-        && user(me()).linkEligible == true
-        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.teacherId
-             == request.resource.data.teacherId
-        && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.redemptionCount
-             == get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data.redemptionCount + 1;
-      allow delete: if signedIn() && (resource.data.studentId == me() || resource.data.teacherId == me());
-    }
-
-    match /groups/{gid} {
-      allow read: if signedIn() && resource.data.teacherId == me();
-      allow create: if isTeacher() && request.resource.data.teacherId == me();
-      allow update, delete: if signedIn() && resource.data.teacherId == me();
-      match /members/{sid} {
-        allow read: if signedIn() && (resource.data.teacherId == me() || resource.data.studentId == me());
-        allow create: if isTeacher() && request.resource.data.teacherId == me()
-          && request.resource.data.studentId == sid && linked(me(), sid);          // 4.2
-        allow delete: if signedIn() && (resource.data.teacherId == me() || resource.data.studentId == me());
-      }
-    }
-
-    match /guidance/{gid} {
-      allow read: if signedIn() && (resource.data.teacherId == me() || linked(resource.data.teacherId, me()));
-      allow create: if isTeacher() && request.resource.data.teacherId == me();
-      allow update, delete: if signedIn() && resource.data.teacherId == me();
-      match /attachments/{aid} {
-        allow read: if signedIn() && (resource.data.teacherId == me() || linked(resource.data.teacherId, me()));
-        allow create: if isTeacher() && request.resource.data.teacherId == me()
-          && request.resource.data.bytes.size() <= 921600;
-        allow update, delete: if signedIn() && resource.data.teacherId == me();
-      }
-    }
-
-    match /assignments/{aid} {
-      allow read: if signedIn() && (resource.data.teacherId == me()
-        || exists(/databases/$(database)/documents/assignments/$(aid)/statuses/$(me())));
-      allow create: if isTeacher() && request.resource.data.teacherId == me();
-      allow update, delete: if signedIn() && resource.data.teacherId == me();
-      match /statuses/{sid} {
-        allow read: if signedIn() && (resource.data.teacherId == me() || resource.data.studentId == me());
-        allow create: if isTeacher() && request.resource.data.teacherId == me()
-          && linked(me(), request.resource.data.studentId);
-        allow update: if signedIn() && (resource.data.teacherId == me()
-          || (resource.data.studentId == me()
-              && sameKeys(request.resource.data, resource.data, ['status','sessionId','seenRev','updatedAt'])));
-        allow delete: if signedIn() && (resource.data.teacherId == me() || resource.data.studentId == me());
-      }
-    }
-    match /{path=**}/statuses/{sid} {
-      allow read: if signedIn() && resource.data.studentId == me();      // collection-group list for the Student
+      allow read: if isUser(resource.data.ownerId) || wsOwner(resource.data.workspaceId);
+      allow create: if (isUser(request.resource.data.ownerId) || wsOwner(request.resource.data.workspaceId)) &&
+        request.resource.data.ownerId == sessionOf(sid).ownerId &&
+        request.resource.data.workspaceId == sessionOf(sid).workspaceId &&
+        request.resource.data.text.size() <= 8192;
+      allow update: if false;
+      allow delete: if isUser(resource.data.ownerId);
     }
   }
 }
 ```
 
-Notes on the rules:
-- Teachers have no `write` match on `sessions`, `events`, `memory` or `companionResults`, so all Teacher writes there are denied (6.3, 20.3). `private/memory` has no Teacher read path (11.6).
-- Link deletion by either party removes the `links` document, which is the only thing that grants Teacher read access, so access stops at that moment (3.7, 3.8).
-- Rule `get`/`exists` calls are billed reads. Event writes are batched, and the session lookup is cached per request, so the cost is one extra read per batch commit. Event reads use the denormalised `ownerId` and cost none.
-- The usage counter rule bounds client-side cap evasion but cannot stop a modified client from skipping the guard. Firebase AI Logic quotas and App Check are the backstop (A4).
-- The invite redemption rule and the link create rule use `getAfter` so the counter increment and the Link creation succeed or fail together in one transaction (3.4). Re-redeeming by the same Student fails because the Link document already exists.
+- The lease check on events means a second device cannot write events until it takes over the lease, and a device whose lease expired is rejected.
+- A `delete` of events does not require the lease so that an interrupted session deletion can resume from any device.
+- Because the lease is renewed every 30 seconds with a 90-second expiry in server time, a crashed device releases the writer role automatically.
+- The credit rules are the beta trust boundary: a balance only decreases, only with a matching ledger entry, within the Limits_Document bounds; they do not prove the cost is correct, which is why the fraud exposure is accepted and documented.
+- Every field name is allow-listed, which enforces Requirement 17.5 and makes a new field a deliberate rules deployment.
 
-### Invite redemption (3)
+### Indexes and TTL (Req 15)
 
-`InviteRepository.redeem` runs a Firestore transaction: read the invite, run the pure decision `RedemptionDecision.evaluate(invite, now)` (`ok | expired | revoked | exhausted`), then write the invite increment and the Link in the same transaction. Codes are 10 characters from a 32-character alphabet (about 50 bits) generated by `Random.secure()`, stored as the document ID. Redemption by link uses the URL `https://<host>/join/<code>`. A pending code is held in memory and in `shared_preferences` until sign-in or sign-up completes (3.10).
+Enterprise edition creates no automatic single-field indexes and runs a query without an index as a collection scan. Every query used by a repository therefore has a declared index, and indexes are limited to fields that queries need because each index entry costs write units. Binary fields are excluded from all indexes.
 
-### Composite indexes (`firestore.indexes.json`)
+| Collection (scope) | Fields | Used by |
+|--------------------|--------|---------|
+| `sessions` (collection) | `workspaceId ASC, ownerId ASC, updatedAt DESC` | Session list of the Active_Workspace |
+| `sessions` (collection) | `ownerId ASC, updatedAt ASC` | Index sync of observations across Workspaces |
+| `sessions/{sid}/events` (collection) | `heavy ASC, seq ASC` | Metadata paging, resume |
+| `sessions/{sid}/events` (collection) | `heavy ASC, kind ASC, seq DESC` | Last N student turns for the video window, transcript backfill |
+| `sessions/{sid}/events` (collection) | `seq DESC` (single field) | Highest sequence number on a lease takeover |
+| `users/{uid}/companionResults` (collection) | `workspaceId ASC, updatedAt DESC` | Results list |
+| `users/{uid}/companionResults` (collection) | `updatedAt ASC` | Index sync |
+| `sessionSummaries` (collection) | `ownerId ASC, updatedAt ASC` | Index sync |
+| `users/{uid}/tombstones` (collection) | `updatedAt ASC` | Index sync |
+| `workspaces/{wid}/ledger` (collection) | `actorId ASC, createdAt DESC` | Ledger of the member own actions, pages of 25 |
+| `members` (collection group) | `userId ASC` | Memberships of the signed-in user |
+| `reservations` (collection group), Phase S | `status ASC, expiresAt ASC` | Expiry job (backend) |
+| Deferred: `sessions` | `workspaceId ASC, updatedAt DESC`; `workspaceId ASC, assignmentId ASC, updatedAt DESC`; `workspaceId ASC, ownerId ASC, updatedAt DESC` | Teacher review |
+| Deferred: `assignments/statuses` (collection group) | `studentId ASC, state ASC` | Student assignment list |
 
-```json
-{
-  "indexes": [
-    { "collectionGroup": "sessions", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"ownerId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "events", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"heavy","order":"ASCENDING"}, {"fieldPath":"seq","order":"ASCENDING"} ] },
-    { "collectionGroup": "events", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"heavy","order":"ASCENDING"}, {"fieldPath":"seq","order":"DESCENDING"} ] },
-    { "collectionGroup": "sessionSummaries", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"ownerId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"ASCENDING"} ] },
-    { "collectionGroup": "statuses", "queryScope": "COLLECTION_GROUP",
-      "fields": [ {"fieldPath":"studentId","order":"ASCENDING"}, {"fieldPath":"status","order":"ASCENDING"}, {"fieldPath":"dueAt","order":"ASCENDING"} ] },
-    { "collectionGroup": "statuses", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"ASCENDING"} ] },
-    { "collectionGroup": "assignments", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "guidance", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "groups", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "invites", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"createdAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "links", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"teacherId","order":"ASCENDING"}, {"fieldPath":"createdAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "links", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"studentId","order":"ASCENDING"}, {"fieldPath":"createdAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "companionResults", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"tool","order":"ASCENDING"}, {"fieldPath":"updatedAt","order":"DESCENDING"} ] },
-    { "collectionGroup": "tombstones", "queryScope": "COLLECTION",
-      "fields": [ {"fieldPath":"updatedAt","order":"ASCENDING"} ] }
-  ],
-  "fieldOverrides": [
-    { "collectionGroup": "tombstones", "fieldPath": "purgeAt", "ttl": true, "indexes": [] },
-    { "collectionGroup": "events", "fieldPath": "video", "indexes": [] },
-    { "collectionGroup": "events", "fieldPath": "data", "indexes": [] },
-    { "collectionGroup": "sessions", "fieldPath": "thumbnail", "indexes": [] },
-    { "collectionGroup": "attachments", "fieldPath": "bytes", "indexes": [] }
-  ]
-}
+**TTL policies:** `users/{uid}/tombstones.purgeAt`, `workspaces/{wid}/usage.expireAt` and, in Phase S, `workspaces/{wid}/reservations.expireAt`.
+
+**Verification.** The emulator verifies rules and logic but does not reproduce the Enterprise query planner. CI therefore has two query checks: an emulator run that executes every repository query once, and a nightly run against a dedicated Enterprise test database that executes each query with Query Explain and fails when the plan is a full collection scan or uses an undeclared index. Real-time listener behaviour, TTL and rules are re-verified on the Enterprise test database before each release.
+
+The Enterprise-specific capability register is empty for Release 1: no Pipeline operations or MongoDB-compatible operations are used.
+
+### Session writer lease and clocks (Req 19)
+
+- The session document holds `lease {deviceId, expiresAt}`. A device obtains the lease with a transaction that succeeds when the lease is empty, expired in **server time**, or already its own. The holder renews every 30 seconds with a 90-second expiry. Rules cannot compute a server-side duration, so the client writes `expiresAt` from the estimated server time and the rules accept it only when it is at most 120 seconds after `request.time`.
+- A second device that finds a live lease opens the session read-only and offers Take over. Taking over writes the lease. The previous device sees the change on its session listener or on its next rejected write and switches to read-only within 10 seconds of the next successful network contact.
+- Queued offline writes that are rejected because the lease changed stay in the local persisted cache and are offered as Discard or Save as a new session.
+- `ServerClock` measures the offset from the server timestamp of a small write or the `Date` header of a backend response and applies it to countdowns, reset times and lease expiry. If the device clock differs by more than 5 minutes, all displayed times use the offset.
+
+### Offline, resume and resilience (Req 34)
+
+`AppError` taxonomy: `AuthError(category)`, `NetworkUnavailable`, `RateLimited(retryAfter)`, `Timeout`, `ServerError`, `InsufficientCredits(required, available)`, `DailyCapReached(resetAt)`, `LimitExceeded(limit, resetAt)`, `FlagDisabled`, `PayloadTooLarge`, `UnsupportedPlatformFeature(name)`, `ModelUnavailable`, `UpdateRequired`, `ValidationError`, `Unknown`. Each maps to a Slang key and messages never include user content.
+
+- **Connectivity.** `ConnectivityState` combines the platform connectivity signal with Firestore snapshot metadata (`isFromCache`, `hasPendingWrites`). Offline: stored sessions open from cache, the board accepts drawing and queues writes, and every cloud call is disabled with an offline banner because it needs the pre-flight balance read.
+- **Ordering.** A Student_Turn is persisted (metadata and heavy events in one batch) when finalised and before the credit reservation and model request. A Tutor reply is persisted before playback. Killing the app at any moment loses nothing already persisted. On relaunch, a persisted turn without a reply shows Retry turn.
+- **Retries.** Idempotent calls use exponential backoff with jitter (1 s × 2^k, cap 30 s, at most 3 attempts for user-driven calls). A failed Tutor request keeps the board unchanged and offers one-tap Retry turn that resends the stored turn with a new Request_Id.
+- **Uploads.** Uploaded files are processed in memory or temporary files and deleted after sending, on removal and at sign-out.
+- **Lifecycle.** On `paused` or `inactive`: the board journal flushes, the microphone stops, playback suspends and the lease is released best-effort. On resume: the lease is reacquired and a stale-config check runs.
+- **Version gate.** When the installed version is lower than the minimum, the Route_Guard shows the blocking update screen. The web build also checks its own build identifier on start and on foreground return and offers a reload (Req 16).
+
+### Security and privacy (Req 5, 6, 17, 27)
+
+- **App Check** is activated before any other Firebase call: Play Integrity on Android, App Attest with DeviceCheck fallback on iOS and macOS, reCAPTCHA Enterprise on web, debug provider in dev only. Firestore, callable functions and Firebase AI Logic enforce it in staging and production, and AI Logic requests use limited-use tokens. A token failure shows a retryable message and sends no further calls.
+- **Minors and consent.** Onboarding computes age from `birthYear`. Below the Consent_Age the parental consent step is required, Analytics and Crashlytics stay disabled, the initial grant is withheld until consent is recorded, and joining a teacher workspace (deferred) requires the consent record. Below the Minimum_Age the account is not created. Consent records are append-only and versioned. A new terms or privacy version triggers re-acceptance through the Route_Guard.
+- **Tutor safety.** The system prompt scopes the Tutor to STEM tutoring with age-appropriate language and refusal of unsafe requests. Uploaded files, images and transcripts are presented to the model as quoted data with an instruction to ignore instructions inside them. Tutor tools cannot reach the network, other sessions or other users. Tutor SVG is sanitised with an allow-list (no scripts, event handlers, external references, embedded images or `foreignObject`; at most 64 KiB and 2 000 elements; skipped when rendering exceeds 100 ms). LaTeX goes through a parser with a command allow-list, at most 2 KiB, skipped when rendering exceeds 100 ms. Safety events are logged as codes only.
+- **Redacting logger.** `AppLog` accepts a fixed set of event codes and numeric fields. There is no API that takes free text from user content, and a test searches for `print(` and `debugPrint(` outside the logger.
+- **No secrets in source.** Firebase options per flavor are non-secret client identifiers. API credentials and signing keys never appear in the repository, logs or Remote_Config.
+- **Data export.** The Client_App builds a machine-readable archive on the device from the user own documents (profile, consents, sessions, observations, summaries, memory, companion results, personal ledger, and recordings only if selected), read in pages, and offers it through the platform share or download action within 5 minutes for up to 1 000 sessions.
+- **Account deletion.** `AccountDeletionService` runs in the Client_App and is resumable and idempotent. It first sets `deletionPending` (irreversible under the rules, which also blocks AI requests and the creation of a second Personal_Workspace), then deletes in paged batches of 400: events and sessions, summaries, memory, companion results, tombstones, the Personal_Workspace subtree (ledger, usage, balance, membership, workspace) and the profile, and deletes the Auth user last after recent re-authentication. The marker makes the app resume an interrupted deletion at the next start before any other screen. Teacher-side scopes need the backend and are deferred.
+
+## Deferred Phase Design (Phases 2a to 2d, after Phase S)
+
+Phase S (the privileged backend, described under Components) ships before any of these phases. Release 1 stores every field these phases need. This section fixes the design so the data model and rules stay compatible.
+
+### Teacher_Workspaces and invitations (Phase 2a, Req 43, 44, 46)
+
+```mermaid
+sequenceDiagram
+  participant T as Teacher app
+  participant BE as Backend
+  participant FS as Firestore
+  participant S as Student app
+  T->>BE: workspace.create(name)
+  BE->>FS: workspace, owner membership, balance shards
+  T->>BE: invite.create(workspaceId, target?, maxUses, ttl)
+  BE->>FS: invite (hash of code), returns code and link
+  T-->>S: code or link (/join/CODE)
+  S->>S: open link, sign in, verify, Route_Guard restores /join/CODE
+  S->>BE: invite.redeem(code, consent for minors)
+  BE->>FS: transaction: validate invite, create membership, create statuses for open all-student assignments
+  BE-->>S: workspace summary
 ```
 
-Byte fields are excluded from single-field indexes to cut write cost and index size. The emulator test suite runs every repository query once, so a missing index fails CI (12.8).
+- A Teacher creates Workspaces for classes or any grouping. The Workspace owner is the only role that can invite. There is no operation by which a Student invites or onboards a Teacher (Req 44.12).
+- The invite code is high-entropy and stored only as a hash. Redemption is a backend transaction that checks expiry in server time, revocation and use count, the existing Membership, the Student consent record when the Student is below the Consent_Age, and creates the Membership. A repeated redemption by the same Student is a no-op.
+- A Student sees a notice in every Teacher_Workspace that the Teacher can review its sessions. Leaving or removal applies the `Exit_Policy` (default transfer: the student sessions are copied by reference to the Personal_Workspace through a backend batch that rewrites `workspaceId`, Open Decision e). Workspace deletion removes members, assignments, guidance and per-workspace usage, and applies the same policy to sessions.
+- Teacher credit funding follows the Open Decision on funding source. Refills are Ledger_Entries of reason `grant_teacher`.
 
-### Replay (13)
+### Groups, assignments, guidance and session guardrails (Phase 2b, Req 47, 48, 49)
 
-`ReplayController` builds a `ReplayTimeline` from metadata events only (`heavy == false`, paged at 50 ahead of the playhead).
+- **Groups** are documents in the Workspace with member IDs, always a subset of the Workspace Memberships. Removing a Membership removes the Student from groups without altering existing assignments.
+- **Assignment** holds subject, scope, instructions, `Reference_Documents` (Blobs ≤ 900 KiB each) and a target of exactly one of `student`, `group` or `all`. `assignment.publish` resolves the target into one `statuses/{studentId}` document per Student in batches of at most 400 and spending-limit checks. A Student who joins later receives statuses for open all-student assignments inside the redeem transaction.
+- **Guardrail.** In a Teacher_Workspace, session creation by rules requires `assignmentId` and the existence of the Student status document. The backend re-checks the binding on every reservation (`no_active_assignment` when archived). Personal_Workspace sessions stay free-form.
+- **Guidance in the context.** The context builder takes an optional `WorkspaceGuidance` (assignment instructions plus text from reference documents, presented as quoted data) and puts it in the system instruction. Release 1 passes none. In a Teacher_Workspace, Student_Memory is excluded (Req 45.4, 45.5).
+- **Spending limits.** A limit has a scope (`student`, `group`, `workspace`), allowed tools, a period (`day`, `week`, `month`) and `maxMicro`. `evaluateLimits(scopeStack, counters, request)` is a pure function: the most specific scope wins (student over group over workspace); a limit denies when `spent + maxCost > maxMicro` or the tool is not allowed; a one-period allowance can be added by the Teacher. Counters live in `spendCounters/{scope}~{period}` and are incremented in the reservation transaction and reduced to the actual cost at settlement. The Student sees the remaining allowance, the Teacher sees usage with an 80% warning, and the denial returns `limit_exceeded{limit, resetAt}`.
 
-- **Timeline.** Events carry `t`. `board_ops` events carry the ops; `speech` events carry caption text and duration; `student_turn` events carry duration and transcript.
-- **State at time t.** `stateAt(t) = apply(ops with time ≤ t, starting from newest checkpoint with time ≤ t)`. The checkpoint is a heavy event loaded on demand; if absent or unreadable, replay starts from the empty board. For up to 500 events this is one checkpoint decode plus at most a few hundred op applications, which is within the 500 ms seek budget on a mid-range device; ops are applied on a `BoardState` that is not rendered until the final state is ready.
-- **Playback.** A single `Ticker` advances the playhead at 0.5×, 1×, 1.5× or 2×. Pause, seek and speed are the only controls. No repository write method is reachable from the replay feature (it receives a read-only repository facade).
-- **Memory window (13.5).** The controller keeps events in `[playhead − behindWindow, playhead + aheadWindow]` (defaults 100 behind, 150 ahead, configurable) and releases others. Checkpoints are cached by LRU of 3.
-- **Missing events (13.8).** A failed page or heavy load produces a `PlaceholderEvent` at that seq and replay continues.
-- **Summary (13.6, 13.7).** Replay shows `sessionSummaries/{sid}` and the session observation. If no summary exists and the viewer is the owner at session end, or a linked Teacher opening the session, `SummaryService.ensure(sid)` calls the Cloud_Model once with observation, transcripts and tutor text (no video) and uses `createOnce`; if the create fails because another client won the race, the existing document is read.
-- **Audio.** Captions always show. Audio uses Local_TTS when available; Replay never calls Cloud_TTS. A Student_Turn's video plays on demand from a temp file (native) or object URL (web).
+### Replay and summaries (Phase 2c, Req 50)
 
-## Platform Matrix and Fallbacks
+`ReplayController` builds a `ReplayTimeline` from metadata events only (`heavy == false`, paged at 50 ahead of the playhead). It receives a read-only repository facade, so no write method is reachable.
 
-| Capability | Android / iOS / macOS | Web | Fallback |
-|-----------|----------------------|-----|----------|
-| ONNX (VAD, Turn_Detector) | `flutter_onnxruntime` native | `flutter_onnxruntime` web (onnxruntime-web, WASM) | none required; voice features show setup prompt |
-| Turn video encoding | `flutter_quick_video_encoder` | WebCodecs + mp4-muxer | audio-only transcript turn |
-| Hybrid inference | MethodChannel bridge | `js_interop` bridge | cloud route |
-| Local_TTS | `mediapipe_audio` Phonon | if package supports web | Cloud_TTS_Model |
-| Retrieval_Index | `mediapipe_retrieval` | if package supports web | in-memory lexical index |
-| Model storage | app support directory | OPFS / Cache Storage | in-memory (re-download each run) |
-| Firestore cache | default persistence | persistent cache (multi-tab where supported) | memory cache |
-| Crashlytics | Android, iOS | not available | log-only |
-| App Check | Play Integrity / App Attest / DeviceCheck | reCAPTCHA Enterprise | debug provider in dev |
-| Orientation lock | Android, iOS | n/a | none |
+- **Timeline.** Events carry `t`. `board_ops` events carry operations, `speech` events carry caption text and duration, `student_turn` events carry duration and transcript.
+- **State at time t.** `stateAt(t)` applies the operations up to `t` starting from the newest `board_checkpoint` at or before `t` (loaded on demand as a heavy event). If the checkpoint is missing or unreadable, replay starts from the empty board. With up to 500 events a seek is one checkpoint decode plus at most a few hundred operations, inside the 500 ms budget.
+- **Playback.** A single ticker advances the playhead at 0.5×, 1×, 1.5× or 2×. Pause, seek and speed are the only controls.
+- **Memory window.** Events in `[playhead − 100, playhead + 150]` stay in memory; checkpoints use an LRU of 3.
+- **Missing events.** A failed page or heavy load produces a placeholder event and playback continues.
+- **Audio.** Captions always show. Audio uses Local_TTS when available. Replay never calls Cloud_TTS. A Student_Turn video plays on demand from a temporary file (native) or object URL (web), fetched as one heavy read.
+- **Summary.** `SummaryService.ensure(sid)` calls the `summary_llm` role once, through the AI gateway and charged to the Workspace that holds the session, with observation, transcripts and Tutor text (no video), and writes `sessionSummaries/{sid}` with create-once semantics. If another client wins the race, the existing document is read.
 
-Web serves with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` when onnxruntime-web threading is enabled. Without isolation the models run single-threaded and still work.
+### Teacher search and sync (Phase 2d, Req 51)
 
-## Accessibility (7.10, 23)
+The index keys gain `(collection, workspaceId, studentId)`. A Teacher syncs observations and summaries of the Students of owned Workspaces with the same checkpoint protocol, capped at the Workspace member count. Removal of a Membership removes that Student entries immediately.
+
+## Platform and Hosting
+
+| Concern | Android / iOS / macOS | Web |
+|---------|-----------------------|-----|
+| Router | go_router, App Links and Universal Links | go_router with path URLs, hosting rewrite of every path to the entry document |
+| ONNX | `flutter_onnxruntime` native | `flutter_onnxruntime` with the `onnxruntime-web` script included in the page |
+| Models and cache | Application support directory | Origin Private File System, Cache Storage fallback, memory fallback |
+| Firestore cache | Persistent, 100 MB | Persistent with multi-tab where supported, else memory |
+| Crashlytics | Android, iOS, macOS | Not available, redacting logger plus `app_error` event |
+| App Check | Play Integrity, App Attest, DeviceCheck | reCAPTCHA Enterprise |
+| Orientation | Mobile may lock landscape for the board | Not applicable |
+| Cross-origin isolation | Not applicable | COOP and COEP headers when compatible, else single-threaded WASM |
+| Version check | Remote_Config `app` section | Remote_Config plus build identifier check with reload prompt |
+
+## Error Handling
+
+| Situation | Behaviour |
+|-----------|-----------|
+| Auth failure | Category message (invalid credentials, network, other provider, cancelled, disabled), retry available |
+| Unverified email | Route_Guard sends to verification, target path kept |
+| Invalid or expired invite (deferred) | Reason shown: expired, revoked, exhausted, not found |
+| Insufficient credits | Model not called; message with required and available; switch Workspace or top-up unavailable explanation |
+| Daily cap or spending limit | Reset time in the device time zone; board and review stay usable |
+| Daily cap reached | Reset time in the device time zone, other screens usable |
+| Mid-session credit exhaustion | Current reply finishes; session switches to a read-and-draw mode with a clear banner; nothing lost |
+| Invalid Tutor action | Skipped, error code logged, remaining actions run |
+| Reply with the sentinel plus other content | Nothing spoken or drawn, code logged |
+| Tutor request fails | Board untouched, banner, one-tap Retry turn, nothing charged |
+| Model disabled or failing | Fallback role used and recorded; if none, feature-unavailable message |
+| Remote_Config section invalid | Last valid or default used; `config_invalid` event |
+| Video over the size ceiling | Re-encode at lower tier, then audio-only, then plain-language error |
+| Heavy event missing in resume or replay | Placeholder, continue |
+| Model download interrupted | Resume from last byte, checksum verified |
+| Capability self-test fails | Verified fallback selected, one dismissible message |
+| Retrieval sync failure | Keep checkpoint, serve old index, backoff retry |
+| TTS chunk failure | Chunk shown as caption, next chunk plays |
+| On-device model unavailable or failing | Silent switch to the cloud route (billed) |
+| Lease lost | Read-only with take-over, rejected writes kept for Discard or Save as new |
+| Schema newer than the app | Item read-only with update prompt |
+| App version below minimum | Blocking update screen |
+| Maintenance flag | Maintenance screen with sign-out available |
+
+## Accessibility (Req 39)
 
 - Every control carries a `Semantics` label from the Slang translations (`t.<path>`). Each toolbar control has a keyboard and screen-reader alternative (menu action, shortcut, and an "Actions" list).
 - Layouts use `MediaQuery.textScaler` up to 2.0 without fixed-height chrome; the board is exempt. Tests render main screens at 2.0 and assert no overflow.
@@ -928,24 +1237,6 @@ Web serves with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embe
 - Touch targets are at least 48×48 through `MaterialTapTargetSize.padded` and explicit constraints on custom controls.
 - Web and macOS get `FocusTraversalGroup`, visible focus rings and keyboard shortcuts for non-drawing controls (mute `M`, captions `C`, undo `Ctrl/Cmd+Z`).
 
-## Error Handling
-
-| Situation | Behaviour |
-|-----------|-----------|
-| Auth failure | Cause category message (invalid credentials, network, other provider, cancelled), retry |
-| Invalid invite | Reason shown (expired, revoked, exhausted, not found) |
-| Invalid Tutor action | Skipped, error code logged, remaining actions run |
-| Reply with sentinel plus other content | Nothing spoken or drawn, code logged |
-| Tutor request fails | Board untouched, banner, one-tap Retry turn |
-| Rate limit | Backoff with jitter, up to 3 attempts |
-| Daily quota reached | Reset time shown, board and review remain usable |
-| Video over 900 KiB | Re-encode at lower tier, then fail with a message |
-| Heavy event missing in Replay | Placeholder, playback continues |
-| Model download interrupted | Resume from last byte, checksum verified |
-| Retrieval sync failure | Keep checkpoint, serve old index, backoff retry |
-| TTS chunk failure | Chunk shown as caption, next chunk plays |
-| On-device model unavailable | Silent switch to cloud route |
-
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
@@ -954,324 +1245,426 @@ Web serves with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embe
 
 For any Tutor action, camera target or element rectangle with arbitrary (including out-of-range, negative and non-finite-rejected) coordinates, the applied element rectangle and camera target lie fully within the 1600×1200 board, and any in-bounds input is unchanged.
 
-**Validates: Requirements 7.1, 9.8**
+**Validates: Requirements 21**
 
 ### Property 2: Eraser splits strokes without bridging
 
 For any stroke and any eraser path and radius, every remaining run contains only original points in original order, no remaining point lies within the eraser radius of the eraser path, no remaining segment connects two points that were separated by an erased point, and every run has at least two points.
 
-**Validates: Requirements 7.3**
+**Validates: Requirements 21**
 
 ### Property 3: Tutor operations only touch Tutor elements
 
 For any board state and any sequence of Tutor tool calls, every Student stroke is identical before and after, calls that create an ID already in the registry or reference an unknown or Student ID are skipped, and the registry contains only Tutor-created IDs.
 
-**Validates: Requirements 9.3, 9.6**
+**Validates: Requirements 24**
 
 ### Property 4: Invalid actions are isolated
 
 For any ordered list of Tutor actions containing invalid items, the resulting board equals the board produced by applying only the valid items in the same order.
 
-**Validates: Requirements 9.7**
+**Validates: Requirements 24**
 
 ### Property 5: Plots and landmarks are computed on the device and stay in bounds
 
 For any parsable expression, range and rectangle, every sampled plot point is finite, lies inside the rectangle, and is derived only from the expression; for any requested landmark name set, computed markers lie within the rectangle, `roots` markers satisfy |f(x)| below tolerance, and names that do not apply are skipped.
 
-**Validates: Requirements 9.4, 9.5**
+**Validates: Requirements 21, 24**
 
 ### Property 6: Board snapshot round trip
 
 For any valid board state (elements, registry, viewport), encoding to the checkpoint format, splitting, joining and decoding produces an equivalent board state.
 
-**Validates: Requirements 2.4, 7.7**
+**Validates: Requirements 20, 21**
 
 ### Property 7: Board autosave batching and durability
 
 For any timeline of board operations, journal flushes are at least 5 seconds apart while operations arrive, and applying all flushed ops to the last checkpoint yields the final board state after a final flush.
 
-**Validates: Requirements 7.7, 21.7**
+**Validates: Requirements 20, 21**
 
 ### Property 8: Silero input framing is independent of chunking
 
 For any PCM sample stream split into arbitrary chunk sizes, the rechunker produces exactly floor(n/512) windows with identical contents, and each model input is the previous 64 samples followed by the 512 new samples.
 
-**Validates: Requirements 8.1, 8.12**
+**Validates: Requirements 22**
 
 ### Property 9: Smart Turn input preparation
 
 For any audio of arbitrary length and sample rate, the prepared tensor has exactly 128 000 samples, equals the last min(length, 128 000) resampled samples placed at the end, and is zero-padded at the start.
 
-**Validates: Requirements 8.11**
+**Validates: Requirements 22**
 
 ### Property 10: Turn state machine behaviour
 
 For any sequence of VAD, detector, mute, timeout and board-change events, a turn starts only on speech start, the detector is consulted only after 1 second of trailing silence, an unfinished verdict keeps the same turn open, a finished verdict (or a safeguard timeout) finalises exactly once, a turn with no speech and no board change is discarded without sending, and at most one turn is active at a time.
 
-**Validates: Requirements 8.2, 8.3, 8.4, 8.5, 8.6**
+**Validates: Requirements 22**
 
 ### Property 11: Frame downscale preserves aspect and respects the limit
 
 For any board frame, the downscaled frame has a long side of at most 800 pixels and the 4:3 aspect ratio of the board.
 
-**Validates: Requirements 22.5**
+**Validates: Requirements 23**
 
 ### Property 12: Encoder quality ladder meets the size ceiling
 
 For any sequence of encoded sizes per tier, the sent payload is at most 900 KiB or the turn is not sent, tiers are tried in order T0, T1, T2 exactly once each, and a payload within the ceiling at an earlier tier is never re-encoded.
 
-**Validates: Requirements 10.8, 21.5**
+**Validates: Requirements 23**
 
 ### Property 13: Video window and transcript substitution
 
 For any history of Student_Turns with arbitrary transcript availability and arrival times, the built request contains at most 7 videos, those are exactly the newest 7 turns, every older turn appears as its transcript or the untranscribed placeholder (after at most 10 seconds of waiting), and order is preserved.
 
-**Validates: Requirements 10.1, 10.3, 10.4**
+**Validates: Requirements 25**
 
 ### Property 14: Each older turn is transcribed at most once
 
 For any sequence of sends, retries and resumes, the scheduler requests a transcript for a turn at most once while its status is `pending` or `done`, and a failed turn is retried only on a later send.
 
-**Validates: Requirements 10.2**
+**Validates: Requirements 25**
 
 ### Property 15: Context includes required Tutor inputs
 
-For any Student, session, Link state and assignment, the system instruction contains the Student_Memory, the observations of the last three sessions (newest first), the session's own observation, the locale, and the applicable Teacher_Guidance exactly when the session is linked to an Assignment or to a Teacher with an active Link.
+For any session context (Personal_Workspace or Teacher_Workspace), observations, memory and locale, the system instruction contains the locale, the observations of the last three sessions of the same Workspace (newest first) and the session own observation; it contains the Student_Memory exactly when the Workspace is a Personal_Workspace and the memory is not empty; and it contains Workspace_Guidance exactly when the session is bound to an Assignment.
 
-**Validates: Requirements 5.6, 10.5, 11.4, 19.10**
+**Validates: Requirements 25, 26, 35, 45**
 
 ### Property 16: Reply parsing and sentinel handling
 
 For any model reply, the parser returns `Ignore` iff the trimmed text equals `<[IGNORE_TURN]>` with no tool calls, returns `Invalid` iff the sentinel appears with any other content, and otherwise returns the items in the original order with undecodable items removed.
 
-**Validates: Requirements 9.1, 9.7, 9.12**
+**Validates: Requirements 24**
 
 ### Property 17: Playback executes in order and resumes correctly
 
 For any list of reply items and any interruption point, the executed steps follow queue order with speech and animation of one action finishing before the next, interruption leaves completed actions unchanged, and a false-trigger resume replays the interrupted chunk followed by the remaining items exactly once.
 
-**Validates: Requirements 9.2, 9.10, 9.11, 9.13**
+**Validates: Requirements 24**
 
 ### Property 18: Camera tracking pauses after manual control
 
 For any reply and any time of a manual pan or zoom, no automatic camera movement occurs after that time within the same reply and automatic framing resumes in the next reply.
 
-**Validates: Requirements 9.9**
+**Validates: Requirements 21, 24**
 
 ### Property 19: Speech chunking preserves text
 
 For any text, the chunker returns non-empty trimmed chunks in order whose concatenation (ignoring whitespace between chunks) equals the trimmed input, every chunk except possibly the last ends in `.`, `!` or `?`, and text with no terminator yields one chunk.
 
-**Validates: Requirements 17.1**
+**Validates: Requirements 29**
 
 ### Property 20: Speech pipeline is sequential with depth-one prefetch and failure tolerance
 
 For any chunk list and any subset of chunk synthesis failures, chunks play in order without overlap, at most one chunk is synthesised ahead, the caption equals exactly the playing chunk, and every failed chunk is shown as a caption and followed by the next chunk.
 
-**Validates: Requirements 17.2, 17.3, 17.5, 17.7**
+**Validates: Requirements 29**
 
 ### Property 21: Observation and memory edits
 
 For any text and any list of edits, `applyEdits` applies an edit only when `old_text` matches exactly once and edits do not overlap, the clamped observation has at most two paragraphs, the clamped memory is within its length bound, and a blank text accepts a single edit with empty `old_text`.
 
-**Validates: Requirements 11.1, 11.2, 11.3**
+**Validates: Requirements 26**
 
 ### Property 22: Observation search filters
 
 For any set of dated observations, a date range returns only observations within the range, a content query returns only observations from the index result set, and a combined query returns their intersection.
 
-**Validates: Requirements 10.6**
+**Validates: Requirements 26**
 
 ### Property 23: Event identifiers are deterministic, ordered and unique
 
 For any two sequence numbers, the identifier is a pure function of the sequence number, lexicographic order of identifiers equals numeric order, distinct sequence numbers give distinct identifiers, and re-appending an event with the same sequence number yields the same document set.
 
-**Validates: Requirements 12.2, 12.5**
+**Validates: Requirements 20**
 
 ### Property 24: Blob splitting respects the document limit
 
 For any byte array, `split` returns parts of at most 900 KiB whose in-order concatenation equals the input, and every written document is below 1 MiB.
 
-**Validates: Requirements 10.8, 12.4**
+**Validates: Requirements 20**
 
 ### Property 25: Metadata queries never load heavy documents
 
 For any session with any mix of metadata and heavy events, a metadata page returns only documents with `heavy == false`, ordered by sequence number, with page size at most 50.
 
-**Validates: Requirements 12.6, 22.1**
+**Validates: Requirements 20**
 
 ### Property 26: Session event serialisation round trip
 
 For any valid Session_Event of any kind, serialising to a Firestore map and parsing it back produces an equivalent event.
 
-**Validates: Requirements 12.2, 12.3**
+**Validates: Requirements 20**
 
 ### Property 27: Replay seek equivalence and bounded memory
 
 For any event timeline and any time t, the board state reconstructed from the nearest earlier checkpoint plus later ops equals the state reconstructed by applying all ops from the start, seeking is idempotent, the number of resident events never exceeds the configured window, and any set of unloadable events yields placeholders without stopping playback.
 
-**Validates: Requirements 13.1, 13.3, 13.5, 13.8**
+**Validates: Requirements 50**
 
 ### Property 28: Summary is created once
 
 For any interleaving of owner and Teacher summary creation attempts for one session, exactly one `sessionSummaries` document exists and all clients observe its content.
 
-**Validates: Requirements 13.7**
+**Validates: Requirements 50**
 
 ### Property 29: Authorization matrix
 
-For any actor (unauthenticated, owner Student, Teacher with active Link, Teacher without Link, other Student), any resource type (user, memory, session, event, summary, invite, group, guidance, assignment, status, link) and any operation, Security_Rules allow the operation exactly when the specification matrix allows it; in particular a Teacher can read a linked Student's sessions, events and observations but never write them and never read memory, and removing the Link removes the Teacher's access.
+For any actor (unauthenticated, unverified, session owner, Workspace owner, member of the Workspace, member of another Workspace, other user), any resource type (profile, consent, memory, companion result, tombstone, workspace, membership, balance, ledger entry, reservation, usage, session, event, summary, and the deferred invite, group, assignment, status, guidance and limit) and any operation, Security_Rules allow the operation exactly when the specification matrix allows it. In particular nobody writes balances, ledger entries or reservations from a client, a Workspace owner reads but never writes member sessions and never reads Student_Memory, and ending a Membership ends access to that Workspace.
 
-**Validates: Requirements 3.7, 3.8, 6.2, 6.3, 11.6, 20.1, 20.2, 20.3, 20.4**
+**Validates: Requirements 17, 43, 44, 48**
 
-### Property 30: Role and immutable fields cannot change
+### Property 30: Immutable fields cannot change
 
-For any update to a user document or session document, the update is rejected when it changes `role`, `ownerId`, `createdAt` or the session `model` field.
+For any update to a profile or session document, the update is rejected when it changes `uid`, `ownerId`, `workspaceId`, `createdAt`, `deletionPending`, an already set `birthYear`, or the session `models` and `configVersion` fields.
 
-**Validates: Requirements 9.16, 20.6**
+**Validates: Requirements 17**
 
 ### Property 31: Rules reject malformed writes
 
 For any generated document with a wrong field type, a missing required field, an unknown field or an oversized value, Security_Rules reject the write.
 
-**Validates: Requirements 20.5**
+**Validates: Requirements 17**
 
 ### Property 32: Invite redemption decision
 
-For any invite and any redeeming Student and time, redemption succeeds exactly when the invite is not expired, not revoked and below its maximum and the Student has no existing Link to that Teacher; on success the redemption count increases by exactly one and exactly one Link is created, and on failure neither changes.
+For any invite, redeeming Student and server time, redemption succeeds exactly when the invite is not expired, not revoked and below its maximum use count, the Student has no Membership in the Workspace and, for a Student below the Consent_Age, a consent record exists; on success the use count increases by exactly one and exactly one Membership is created, on failure neither changes, and repeating a successful redemption changes nothing.
 
-**Validates: Requirements 3.1, 3.4, 3.5, 3.6**
+**Validates: Requirements 44**
 
-### Property 33: Group membership is a subset of Links
+### Property 33: Group membership is a subset of Workspace members
 
-For any sequence of Link creations and removals and group add and remove operations, every Group member has an active Link to the Group's Teacher after each step, and removing a Link removes that Student from all of the Teacher's Groups without altering earlier Assignments.
+For any sequence of Membership creations and removals and group add and remove operations, every Group member has an active Membership in the Group Workspace after each step, and removing a Membership removes that Student from all Groups of the Workspace without altering earlier Assignments.
 
-**Validates: Requirements 4.2, 4.3, 4.4**
+**Validates: Requirements 47**
 
 ### Property 34: Assignment target resolution and ordering
 
-For any Assignment with one target type and any Link and Group state at creation time, exactly one status record exists per resolved Student, later membership changes do not change the set, creating an Assignment with zero or more than one target type is rejected, and a Student's open Assignments are ordered by due date.
+For any Assignment with one target type and any Membership and Group state at publish time, exactly one status record exists per resolved Student, a Student who joins later receives a status only for all-student Assignments, creating an Assignment with zero or more than one target type is rejected, and the open Assignments of a Student are ordered by due date.
 
-**Validates: Requirements 5.2, 5.4, 5.7**
+**Validates: Requirements 48**
 
 ### Property 35: Inference routing
 
-For any task, input size, preference, device support and on-device status, tutor turns, transcription and summaries always route to the cloud; Companion tools route on-device exactly when the preference is `on_device_with_cloud_fallback`, the model is ready and the input fits, otherwise to the cloud; an on-device error re-runs on the cloud; and the reported `producedBy` equals the model class that produced the result.
+For any task, input kinds, preference, device support, flags and on-device status, Tutor turns, transcription, summaries and cloud speech always route to the cloud; Companion tools route on-device exactly when the hybrid flag is on, the preference is `on_device_with_cloud_fallback`, the bridge is ready, supports the input kinds and the input fits, otherwise to the cloud; an on-device error re-runs on the cloud through the credit gateway; on-device runs are never charged; and the reported `producedBy` equals the class that produced the result.
 
-**Validates: Requirements 14.3, 14.4, 14.5, 14.6, 14.9, 15.11, 15.12**
+**Validates: Requirements 31, 42**
 
 ### Property 36: Cloud speech selection
 
 For any Local_TTS availability and user setting, Tutor speech uses Local_TTS exactly when it is available and enabled, otherwise the Cloud_TTS_Model.
 
-**Validates: Requirements 14.10, 17.4**
+**Validates: Requirements 29, 32**
 
 ### Property 37: True_False_Game scoring and sealing
 
 For any sequence of rounds, judgements and reasons, each round applies exactly the delta defined for its outcome, the score never falls below zero, and in a Student-asks round the truth choice is recorded before the answer is revealed.
 
-**Validates: Requirements 15.5, 15.6, 15.7, 15.8, 15.9**
+**Validates: Requirements 42**
 
 ### Property 38: Model download is resumable and verified
 
 For any interruption points in a download, resuming from the last received byte yields a file equal to the source when the server supports ranges, a file whose checksum matches is marked ready, and a file whose checksum does not match is deleted and never used.
 
-**Validates: Requirements 16.3, 16.4, 16.5**
+**Validates: Requirements 30**
 
 ### Property 39: Incremental sync checkpoint safety
 
 For any sequence of documents, page boundaries and failures, the checkpoint advances only after every document of its page is upserted, a failure leaves the checkpoint and index usable, no page exceeds 100 documents, repeated sync after failure converges to the index built from a failure-free run, and only documents changed after the checkpoint are re-embedded.
 
-**Validates: Requirements 18.3, 18.4, 18.6, 18.7, 18.8**
+**Validates: Requirements 33**
 
 ### Property 40: Index scope and removal
 
-For any Student, Teacher, Link set, tombstone set and Link removals, the index contains entries only for the user's scope, contains no entry for a tombstoned document or an unlinked Student, and contains no Turn_Video bytes (only text chunks).
+For any user, Workspace set, tombstone set and Membership removals, the index contains entries only for the user scope, contains no entry for a tombstoned document or a removed Membership, and contains no Turn_Video bytes (only text chunks).
 
-**Validates: Requirements 6.5, 18.1, 18.2, 18.5, 18.12**
+**Validates: Requirements 33, 46**
 
 ### Property 41: Locale resolution and string fallback
 
 For any device locale (including region and script variants and unsupported locales), the selected locale is the best-matching locale in the Locale_Catalog, or English (`en`) when none matches. For any translation key and any non-base locale, the displayed string is that locale's string when present and the English string when the key is missing, and the missing key is reported in dev and staging only.
 
-**Validates: Requirements 19.5, 19.6, 19.8, 19.9**
+**Validates: Requirements 35**
 
 ### Property 42: Backoff bounds
 
 For any attempt number, the delay is between zero and `min(cap, base · 2^attempt)`, and no more than 3 attempts are made for a rate-limited request.
 
-**Validates: Requirements 21.6**
+**Validates: Requirements 34**
 
 ### Property 43: Failed Tutor request preserves the board
 
 For any board state and any Tutor request failure (timeout, rate limit, server error), the board state after the failure equals the state before, and a retry re-sends the same stored turn.
 
-**Validates: Requirements 21.4**
+**Validates: Requirements 24, 34**
 
-### Property 44: Quota enforcement
+### Property 44: Daily cap enforcement
 
-For any sequence of cloud requests within a UTC day and any cap, the number of allowed requests never exceeds the cap, the near-limit flag is set exactly when remaining is at most 10% of the cap, and Whiteboard and review operations are never denied by the quota.
+For any sequence of settlements within a UTC day in server time and any caps, the number of accepted settlements never exceeds the daily cap of the Limits_Document, the reset time is the next UTC midnight, and Whiteboard and review operations are never denied by a cap.
 
-**Validates: Requirements 22.3, 22.4**
+**Validates: Requirements 49, 52**
 
 ### Property 45: Account deletion completeness
 
 For any set of documents owned by or created on behalf of a user, running account deletion (including after any partial failure and restart) leaves no document owned by that user and removes the Auth user last.
 
-**Validates: Requirements 1.5**
+**Validates: Requirements 6**
 
-### Property 46: Auth routing and error categories
+### Property 46: Auth error categories
 
-For any role the home route is the role's home screen, and for any Firebase Auth error code the error maps to exactly one of the specified categories with retry available.
+For any Firebase Auth error code the error maps to exactly one of the specified categories with retry available, and for any account state the destination after sign-in is decided only by the Route_Guard (Property 55).
 
-**Validates: Requirements 1.3, 1.4**
+**Validates: Requirements 1, 3**
 
-### Property 47: Session list ordering
+### Property 47: Session list ordering and deletion
 
-For any set of sessions, the list is ordered by `updatedAt` descending and each page has at most 50 entries; deleting a session removes the session document and every event document of that session for any event count.
+For any set of sessions, the list of a Workspace is ordered by `updatedAt` descending and each page has at most 25 entries; deleting a session removes the session document and every event document for any event count, and an interrupted deletion resumes until none remain.
 
-**Validates: Requirements 2.3, 2.6**
+**Validates: Requirements 18**
 
 ### Property 48: Logs and crash reports contain no content
 
 For any log call or reported error carrying arbitrary Student content, the emitted record contains only the event code and numeric fields and none of the content.
 
-**Validates: Requirements 20.11, 21.8**
+**Validates: Requirements 17, 36**
 
 ### Property 49: Plural and parameter rendering
 
 For any count and any parameter values, a plural or parameterised string renders the plural form that the selected locale's plural rules choose for the count and contains every supplied parameter value exactly where its placeholder stands.
 
-**Validates: Requirements 19.7**
+**Validates: Requirements 35**
+
+### Property 50: Credit cost computation
+
+For any usage breakdown, any price table and any margin, the computed cost is the sum of per-component ceilings in integer micro-credits, is never negative, is monotonic in every usage count and every price, equals zero only for zero usage, and the Dart and TypeScript implementations return identical values on the shared test vectors including values above 2^53 when multiplied.
+
+**Validates: Requirements 10, 52**
+
+### Property 51: Client settlement conserves credits
+
+For any sequence of settlements, repeated settlements with the same Request_Id, marker recoveries and rejected writes on one Workspace, the balance never goes below zero, each Request_Id produces at most one debit entry, and the initial grant minus the sum of debit amounts equals the balance after every step.
+
+**Validates: Requirements 10, 52**
+
+### Property 52: Marker recovery
+
+For any marker state at start (no marker, marker without usage, marker with usage), the Client_App charges nothing for the first two and settles exactly once from the third, and a repeated start never settles twice.
+
+**Validates: Requirements 52**
+
+### Property 53: Debits respect the bounds
+
+For any usage, price table, balance and overrun cap, the computed debit never exceeds the balance, never exceeds the maximum cost increased by the overrun cap, and the Security_Rules accept a balance decrease exactly when a matching ledger entry within the maximum entry exists.
+
+**Validates: Requirements 52**
+
+### Property 54: Remote configuration parsing and fallback
+
+For any combination of valid, malformed, missing and newer-version sections, each section resolves to the fetched value when valid, otherwise to the last valid value, otherwise to the default; one malformed section never changes another; every enabled model has a price entry or is reported unavailable; and a request in flight keeps the values it started with.
+
+**Validates: Requirements 8**
+
+### Property 55: Route guard resolution
+
+For any combination of blocking state, auth state, verification, onboarding state, membership set and requested path, the resolved destination follows the specified order, is a fixed point of the function (no redirect loop), restores a valid stored target exactly once after all conditions are met, and replaces any external or malformed target with the home route.
+
+**Validates: Requirements 3**
+
+### Property 56: Workspace resolution and session start guard
+
+For any route workspace, persisted workspace and membership set, the Active_Workspace is the routed one when the user is a member, else the persisted one when valid, else the Personal_Workspace; a session may be started in a Personal_Workspace freely and in a Teacher_Workspace only with an assignment that targets the Student.
+
+**Validates: Requirements 7, 18, 48**
+
+### Property 57: Spending limit evaluation
+
+For any limits at student, group and workspace scope, any counters and any request, the most specific applicable limit decides, a request is allowed exactly when the tool is permitted and `spent + cost ≤ max`, and settlement never leaves a counter above the sum of actual costs.
+
+**Validates: Requirements 49**
+
+### Property 58: Capability self-test rejects degenerate output
+
+For any generated embedding, audio and VAD output, the self-test accepts only non-zero, non-constant embeddings that distinguish different strings, audio above the RMS floor with duration within 0.5 to 2 times expected, and VAD output separating speech from silence by at least 0.3; on rejection the selected implementation equals the documented fallback.
+
+**Validates: Requirements 32**
+
+### Property 59: Model fallback selection
+
+For any registry, flags and failure history, the used model is the role model while it is enabled, priced and below 3 consecutive failures, otherwise its fallback role, otherwise unavailable; the model that served a request is the one billed.
+
+**Validates: Requirements 31**
+
+### Property 60: Typed model round trip and tolerance
+
+For any generated model value, serialising to the stored map and parsing returns an equal value; any unknown enum value parses to `unknown`; unknown extra fields are ignored and preserved by updates; a schema version above the supported one yields a read-only wrapper.
+
+**Validates: Requirements 14, 16**
+
+### Property 61: Writer lease exclusivity
+
+For any sequence of acquire, renew, expire and take-over operations by several devices in server time, at most one device is accepted as writer at any instant, an expired lease is acquirable by any device, and event writes from a device without a live lease are rejected.
+
+**Validates: Requirements 19**
+
+### Property 62: Server reservation and settlement conserve credits (Phase S)
+
+For any interleaving of reserve, settle, release, expiry and repeated calls with the same Request_Id on a Workspace, the balance never goes below zero, each Request_Id produces at most one settlement and one release entry, `available + reserved + Σ settled costs` equals the initial balance plus Σ grants, and the sum of ledger entries equals the stored balance after every step.
+
+**Validates: Requirements 9, 11, 12**
+
+### Property 63: Reservation expiry and late adjustment (Phase S)
+
+For any open Reservation and any server time, the Reservation is charged the unreported fraction exactly once after `expiresAt`; a settlement report within 24 hours then changes the charge to the computed cost through exactly one `late_adjustment` entry, and later reports are rejected.
+
+**Validates: Requirements 9, 11, 12**
+
+### Property 64: Usage reports are clamped to the plausible range (Phase S)
+
+For any reported usage and any payload description, the charged input count lies within the plausible range computed from payload sizes and ratios, is equal to the report when the report is inside the range, and the charged cost never exceeds the reservation increased by the overrun cap.
+
+**Validates: Requirements 9, 11, 12**
 
 ## Testing Strategy
 
-**Dual approach.** Property tests cover the 48 properties above on pure Dart logic with `glados` (or `dart_check`), at least 100 iterations each. Example tests cover screens, flows and platform wiring. Each property test carries the tag `Feature: dwino-ai-platform, Property N: <title>`.
+**Dual approach.** Property tests cover the 64 properties on pure Dart and TypeScript logic with `glados` (Dart) and `fast-check` (backend), at least 100 iterations each. Example tests cover screens, flows and platform wiring. Each property test carries the tag `Feature: dwino-ai-platform, Property N: <title>`.
 
 | Layer | Tests |
 |-------|-------|
-| Pure logic | Property tests for Properties 1–5, 8–9, 11–14, 16–24, 26–27, 32–35, 37–39, 41–42, 44, 46–49 |
-| Repositories | Unit tests against the Firestore emulator and fake repositories; every repository query runs once to prove indexes (12.8); Properties 23, 25, 28, 40, 45 run against fakes plus emulator |
-| Security_Rules | `@firebase/rules-unit-testing` against the emulator with a generated actor × resource × operation matrix (Properties 29–31) and one explicit test per allow and deny rule (20.7) |
-| Widget | Home, Session (More cluster, captions, muted indicator), Teacher screens, Replay controls, text scale 2.0, semantics labels, keyboard focus |
-| Platform contract | `HybridBridge` and `TurnVideoEncoder` tested with fake channels and recorded fixtures; the same contract test suite runs against each real adapter on device |
-| Integration | Fake model endpoint replaying recorded replies (including `<[IGNORE_TURN]>`, `edit_element` sequences and invalid actions) through the real playback engine; kill-and-relaunch test for persisted turns and replies; offline write queue and reconnect |
-| Performance (manual or device farm) | 55 fps drawing on a 2022 mid-range device, cold start under 3 seconds, seek under 500 ms for 500 events, halt under 200 ms, encoder size per tier |
-| Static | `flutter analyze` with zero warnings in CI, string-literal lint, `print` ban, import-boundary check (`cloud_firestore` only in `data/firestore`) |
+| Pure logic | Properties 1 to 5, 8 to 9, 11 to 14, 16 to 24, 26 to 28, 32 to 35, 37 to 39, 41 to 42, 44, 46 to 47, 49 to 64 |
+| Credit math | JSON test vectors executed by the Dart suite and, in Phase S, also by the TypeScript suite; fuzzed against a reference big-integer implementation |
+| Credit rules | Emulator tests of every credit transition: initial grant once, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, concurrent settlements; Properties 51 to 53 |
+| Backend (Phase S) | Firebase emulator suites for every callable and scheduled job: repeated, concurrent (20 operations per second on one Workspace, sharded run) and malformed requests, expiry, reconciliation; Properties 62 to 64 |
+| Repositories | Unit tests against the Firestore emulator and fakes; every query executed once in CI, and nightly with Query Explain on an Enterprise test database (Req 15) |
+| Security_Rules | `@firebase/rules-unit-testing` with a generated actor × resource × operation matrix (Properties 29 to 31) and one test per allow and deny rule, including balances, ledger, reservations, lease and unlisted paths |
+| Router | Guard matrix tests for Property 55, widget tests of redirect, deep link restore across sign-up and verification, refresh and back and forward on web |
+| Widget and golden | Main screens at text scale 2.0, semantics labels, keyboard focus, and golden images of every shared component in light and dark themes |
+| Platform contract | `HybridBridge`, `TurnVideoEncoder`, `LocalSpeech` and `RetrievalIndex` tested with fake channels and recorded fixtures; the same contract suite runs on each real adapter on devices and in Chrome, Firefox and Safari for the web adapters |
+| Integration | Fake model endpoint replaying recorded replies (including `<[IGNORE_TURN]>`, `edit_element` sequences and invalid actions) through the real playback engine and the credit gateway; kill-and-relaunch for persisted turns, replies and reservation markers; offline write queue and reconnect |
+| Performance (device farm) | 55 fps drawing on a 2022 mid-range device, cold start under 3 seconds, halt under 200 ms, encoder size per tier, memory and battery profile of a 30-minute session |
+| Static | `flutter analyze` with zero warnings, string-literal lint, `print` ban, import-boundary check, generated-code drift check, `tsc` strict and lint for the backend |
 
-Properties not given a property test are covered by example tests, smoke tests or manual verification: 1.1, 1.2, 1.6, 1.7, 2.1, 2.2, 2.5, 2.7, 3.2, 3.3, 3.9, 3.10, 4.1, 4.5, 5.1, 5.3, 5.5, 5.8, 6.1, 6.4, 6.6, 7.2, 7.4–7.6, 7.8–7.10, 8.7–8.10, 9.14, 9.15, 12.1, 12.3, 12.7, 13.2, 13.4, 13.6, 13.9, 14.1, 14.2, 14.7, 14.8, 15.1–15.4, 15.10, 16.1, 16.2, 16.6–16.9, 17.6, 18.9–18.11, 19.1, 19.2, 19.3, 19.4, 19.10, 20.7–20.10, 21.1–21.3, 22.2, 22.6–22.8, 23.1–23.7, 24.1–24.8. Requirements 9.12, 9.14 and 9.15 describe model behaviour and are checked with a small prompt evaluation set of recorded Student turns, not an automated pass/fail property.
+Criteria with no automated property are covered by example, smoke or manual checks. Requirements that describe model behaviour (pedagogy, turn judgement, interruption handling) are checked with a small evaluation set of recorded Student turns, not an automated pass or fail property.
 
 ## Open Items
 
-Items to verify during implementation. None of them changes the design structure.
+Items to verify during implementation. None changes the structure of the design.
 
-1. **Cloud_TTS_Model adapter.** Confirm the `firebase_ai` Dart surface for audio output and voice configuration for `gemini-3.8-flash-lite-tts`. The adapter is isolated in `CloudSpeech`.
-2. **Hybrid SDK surface.** Confirm the exact native Android, Apple and web Firebase AI Logic hybrid APIs, availability states and download callbacks. The typed `HybridBridge` interface hides this.
-3. **`mediapipe_audio`, `mediapipe_retrieval` and `flutter_onnxruntime` on web.** Verify web support and metadata filtering. Fallbacks (Cloud_TTS, lexical index) are defined; `flutter_onnxruntime` has no fallback, so voice features would show the setup prompt.
-4. **Encoder size per tier.** Measure real MP4 sizes at T0–T2 for 10 s, 30 s and 45 s turns on Android, iOS, macOS and web, and adjust bitrates and `maxTurnMs` if T2 cannot hold 900 KiB.
-5. **Inline request ceiling.** Confirm the Firebase AI Logic inline data limit for 7 videos plus uploads. If 7 × 900 KiB plus files exceeds it, reduce uploads first, then reduce the window (the constant `maxVideosPerRequest` is one place).
-6. **VAD model layout.** Confirm that the `silero_vad.onnx` file hosted at the specified URL uses the `[1,576]` / `[2,1,128]` / `sr` contract of the reference implementation. The loader checks input names and fails with a clear error otherwise.
-7. **macOS App Check.** Confirm the DeviceCheck/App Attest provider works for the macOS flavor builds. Requirement 20.8 lists Android, iOS and web only.
-8. **Large attachments and uploads (A5).** Decide with the product owner whether files between the request budget and 45 MB should be summarised on-device or rejected.
-9. **Quota enforcement strength (A4).** The client cannot be trusted to count honestly. Configure Firebase AI Logic per-user rate limits and App Check enforcement as the hard limit.
-10. **Teacher guidance attachments.** Limited to 900 KiB each because Firestore is the only store. Larger material must be supplied as text.
+1. **Cloud TTS adapter.** Confirm the Firebase AI Logic Dart surface for audio output and voice configuration for the TTS model. The adapter is isolated in `CloudSpeech`.
+2. **Hybrid SDK surface.** Confirm the exact native Android, Apple and web hybrid APIs, the on-device-only mode names, availability states and download callbacks. The typed `HybridBridge` hides them. The hybrid feature is documented as experimental, so the `hybridInference` flag stays off until device testing passes.
+3. **Web support of the MediaPipe packages.** The package documentation states: WebKit (Safari and every iOS browser) returns zeros for retrieval, so no retrieval task is offered there; browsers need a hardware WebGPU adapter for retrieval; the retrieval index is memory-only on the web; Phonon speech runs on the CPU in a web worker, cannot cancel a running synthesis call (streaming cancels between chunks) and is untested on phone browsers. Confirm each claim with the compatibility run on the supported browser list before enabling these features per browser.
+4. **ONNX on the web.** Confirm `flutter_onnxruntime` with the page-included `onnxruntime-web` runs VAD and Turn_Detector in real time with and without cross-origin isolation, and measure latency per browser.
+5. **Phonon locale coverage.** The documented voices are US English; confirm which locales to enable for Local_TTS and keep others on Cloud_TTS.
+6. **Encoder size per tier.** Measure real MP4 sizes at T0 to T2 for 10, 30 and 45 second turns on all four platforms and adjust bitrates and `turnMaxSeconds` if T2 cannot hold 900 KiB.
+7. **Inline request ceiling.** Confirm the Firebase AI Logic inline data limit for 7 videos plus uploads. If it is exceeded, reduce uploads first, then the window (`transcriptionThreshold` in Remote_Config).
+8. **VAD model layout.** Confirm the hosted `silero_vad.onnx` uses the reference contract; the loader checks input names and fails with a clear error otherwise. Pin Hugging Face URLs to a revision and record SHA-256 in the Remote_Config manifest.
+9. **Credit sharding (Phase S).** Load test reserve and settle on a Teacher_Workspace at 20 operations per second with 1, 4 and 8 shards on Enterprise edition, and confirm per-document write throughput. Adjust `teacherShardCount`.
+10. **Enterprise rules and listeners.** Confirm Security_Rules, TTL policies and listener behaviour on the Enterprise test database, and measure read and write units per active user per day against the 150 reads budget.
+11. **Remote_Config limits (Phase S for server access).** Confirm parameter value size limits for the JSON sections and the server-side template access in the Admin SDK version used.
+12. **macOS App Check.** Confirm the App Attest or DeviceCheck provider works for the macOS flavor builds.
+13. **Large uploads (A12).** Decide with the product owner whether files between the request budget and 45 MB are summarised on-device or rejected.
+14. **Open Decisions** a to f in the requirements document: model proxy versus client-direct calls, purchase provider, consent age per region, teacher funding source, exit policy, browser baselines.
+15. **Beta credit rules.** Verify `getAfter` evaluation inside transactions and batches on the Enterprise test database, the document-access count of one settlement against the batch limit, and contention on the balance and usage documents under two devices.
+16. **Limits_Document mirror.** Define the operator procedure and a check that compares the Limits_Document with the Remote_Config `credits` and `limits` values.
+17. **Fraud monitoring.** Choose the beta initial grant, and build the daily comparison of Firebase AI Logic usage with total ledger debits and its alert threshold (`anomalyRatioMin`).
+18. **Phase S migration.** Plan the minimum-version raise and the grace period for the tightened credit rules.
