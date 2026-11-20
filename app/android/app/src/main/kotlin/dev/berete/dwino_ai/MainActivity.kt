@@ -1,4 +1,4 @@
-package dev.berete.dwino_ai
+package dev.berete.dwinoai
 
 import io.flutter.embedding.android.FlutterActivity
 

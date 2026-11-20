@@ -1,0 +1,35 @@
+app:
+  android:
+    flavorDimensions: "app"
+
+flavors:
+  dev:
+    app:
+      name: "Dwino AI Dev"
+    android:
+      applicationId: "dev.berete.dwinoai.dev"
+    ios:
+      bundleId: "dev.berete.dwinoai.dev"
+    macos:
+      bundleId: "dev.berete.dwinoai.dev"
+    windows: {}
+  staging:
+    app:
+      name: "Dwino AI Staging"
+    android:
+      applicationId: "dev.berete.dwinoai.staging"
+    ios:
+      bundleId: "dev.berete.dwinoai.staging"
+    macos:
+      bundleId: "dev.berete.dwinoai.staging"
+    windows: {}
+  production:
+    app:
+      name: "Dwino AI"
+    android:
+      applicationId: "dev.berete.dwinoai"
+    ios:
+      bundleId: "dev.berete.dwinoai"
+    macos:
+      bundleId: "dev.berete.dwinoai"
+    windows: {}

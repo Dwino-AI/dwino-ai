@@ -1,0 +1,6 @@
+#include "../../Flutter/devRelease.xcconfig"
+#include "Warnings.xcconfig"
+
+ASSET_PREFIX=dev
+BUNDLE_NAME=Dwino AI Dev
+BUNDLE_DISPLAY_NAME=Dwino AI Dev
