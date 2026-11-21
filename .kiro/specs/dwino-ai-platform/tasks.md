@@ -245,7 +245,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 53: Debits respect the bounds**
     - **Validates: Requirements 52**
 
-  - [ ] 10.10 Write property test for daily cap enforcement
+  - [x] 10.10 Write property test for daily cap enforcement
     - **Property 44: Daily cap enforcement**
     - **Validates: Requirements 49, 52**
 
