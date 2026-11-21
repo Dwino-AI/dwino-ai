@@ -47,3 +47,27 @@ compares what the project's model usage is worth with the credits that the ledge
 A low ratio means credits are used without being debited: look at the day's ledger entries per workspace, then at
 the accounts that were granted credits (`creditRequests`, ledger entries with reason `grant_*`) before deciding to
 suspend or reduce them.
+
+## Credit requests and grants
+
+Credits enter a workspace only through these commands (Requirement 53). Amounts are given in credits (up to six
+decimals) and stored in micro-credits.
+
+```sh
+npm run credits -- list    --flavor production                      # pending requests, oldest first
+npm run credits -- approve --flavor production --workspace p-<uid> --credits 5 --attempt 1 [--note "Welcome"]
+npm run credits -- reject  --flavor production --workspace p-<uid> --attempt 1 --note "Tell us how you will use it"
+npm run credits -- grant   --flavor production --workspace <wid> --credits 2 --reason grant_promo --id spring-2026
+```
+
+- **approve** raises the balance, writes the ledger entry `cr-{workspaceId}-{attempt}:grant` (type `grant`, reason
+  `grant_request`, actor `operator`) and marks the request approved with `grantedMicro`, in one transaction. Running
+  it again for the same attempt changes nothing. Pass `--attempt` from the list, so a resubmission that arrived in the
+  meantime is not approved by mistake.
+- **reject** sets the status and the optional note (shown to the user). The user can then submit again, which starts
+  the next attempt.
+- **grant** gives credits outside a request: `grant_promo`, `grant_adjustment`, `grant_teacher` (Teacher_Workspace
+  allocation) or `grant_purchase`. `--id` makes it idempotent: the entry is `op-{id}:grant`, so running the same
+  command twice grants once.
+
+`npm run test:emulator` runs these against the Firestore emulator.

@@ -212,6 +212,21 @@
           "asc"
         ]
       ]
+    },
+    {
+      "name": "creditRequests.pending (operator)",
+      "source": "tools/operator/src/grants.ts",
+      "path": "creditRequests",
+      "scope": "COLLECTION",
+      "eq": {
+        "status": "pending"
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
     }
   ],
   "sourceMarkers": {

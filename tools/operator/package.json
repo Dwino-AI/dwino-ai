@@ -7,7 +7,9 @@
     "limits:seed": "tsx src/seed-limits.ts",
     "limits:check": "tsx src/check-limits.ts",
     "anomaly:check": "tsx src/check-anomaly.ts",
-    "test": "vitest run"
+    "credits": "tsx src/credits-cli.ts",
+    "test": "vitest run src/limits.test.ts src/anomaly.test.ts",
+    "test:emulator": "npx -y firebase-tools@15 emulators:exec --project demo-dwino --only firestore --config ../../firebase.json './node_modules/.bin/vitest run'"
   },
   "dependencies": {
     "firebase-admin": "^13"

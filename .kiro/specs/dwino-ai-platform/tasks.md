@@ -258,7 +258,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - `CreditRequest` model, `CreditRequestRepository` and its Firestore implementation (`creditRequests/{workspaceId}`: submit, resubmit after a decision, watch the status), the pure `CreditRequestPolicy` (one open request, blocked below the Consent_Age without consent, the `creditRequests` flag, offline), providers, the rules and the review-queue index
     - _Requirements: 53, 10, 52_
 
-  - [ ] 10.13 Add operator tooling to review requests and grant credits
+  - [x] 10.13 Add operator tooling to review requests and grant credits
     - Admin SDK script (`tools/operator`) that lists pending requests oldest first, approves with an amount or rejects with a note; an approval raises the balance, writes the `grant_request` ledger entry and marks the request approved in one transaction, once per submission; the same script grants credits outside a request (promo, adjustment, Teacher_Workspace allocation) with the matching reason code
     - _Requirements: 53, 10, 45_
 
