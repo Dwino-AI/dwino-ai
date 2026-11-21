@@ -620,7 +620,7 @@ packages:
     source: git
     version: "3.0.0"
   firebase_ui_oauth:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: firebase_ui_oauth
       sha256: "49b0e7189a495bbad304332ec13611962e27c6f1c8556333b541d70a267d2183"

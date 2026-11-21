@@ -122,7 +122,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 54: Remote configuration parsing and fallback**
     - **Validates: Requirements 8**
 
-- [-] 6. Authentication, verification, onboarding and account lifecycle
+- [x] 6. Authentication, verification, onboarding and account lifecycle
   - [x] 6.1 Implement the auth service and sign-in screens
     - Use the sign-in widgets for email and password, Google and Apple with the localisation delegates, themed with the design system, mapping Firebase errors to categories (invalid credentials, network, other provider, cancelled, disabled)
     - Sign-out cancels listeners, clears the Retrieval_Index reference and cached state
@@ -137,7 +137,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Disable Analytics and Crashlytics collection for users below the Consent_Age until consent
     - _Requirements: 4, 5_
 
-  - [ ] 6.4 Implement account lifecycle screens
+  - [x] 6.4 Implement account lifecycle screens
     - Provider linking and unlinking, email change with re-authentication, re-authentication prompt for sensitive operations, data export request, memory clear, and the account deletion flow that drives the client deletion service
     - _Requirements: 2, 5, 6_
 

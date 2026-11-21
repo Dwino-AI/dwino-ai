@@ -9,12 +9,14 @@ enum AuthState { unknown, signedOut, signedIn }
 class AuthSnapshot {
   final AuthState state;
   final String? uid;
+  final String? email;
   final bool emailVerified;
   final List<String> providerIds;
 
   const AuthSnapshot({
     required this.state,
     this.uid,
+    this.email,
     this.emailVerified = false,
     this.providerIds = const [],
   });
@@ -27,6 +29,7 @@ class AuthSnapshot {
     return AuthSnapshot(
       state: AuthState.signedIn,
       uid: user.uid,
+      email: user.email,
       emailVerified: user.emailVerified,
       providerIds: [for (final info in user.providerData) info.providerId],
     );

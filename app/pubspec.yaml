@@ -21,6 +21,7 @@ dependencies:
   firebase_analytics: ^13.1.0
   firebase_ui_auth: ^4.0.0 # overwritten bellow
   firebase_ui_localizations: ^3.0.0
+  firebase_ui_oauth: ^3.0.0
   google_sign_in: ^7.2.0
   slang: ^4.19.2
   slang_flutter: ^4.19.0

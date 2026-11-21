@@ -57,6 +57,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$system$en system = Translations$system$en.internal(_root);
   late final Translations$nav$en nav = Translations$nav$en.internal(_root);
   late final Translations$home$en home = Translations$home$en.internal(_root);
+  late final Translations$account$en account = Translations$account$en.internal(_root);
 }
 
 // Path: common
@@ -421,6 +422,12 @@ class Translations$nav$en {
 
   /// en: 'Sign out'
   String get signOut => 'Sign out';
+
+  /// en: 'Account'
+  String get account => 'Account';
+
+  /// en: 'Sign-in methods, email, your data and deleting your account'
+  String get accountDescription => 'Sign-in methods, email, your data and deleting your account';
 }
 
 // Path: home
@@ -436,6 +443,189 @@ class Translations$home$en {
 
   /// en: 'Paid by {name}'
   String payingWorkspace({required Object name}) => 'Paid by ${name}';
+}
+
+// Path: account
+class Translations$account$en {
+  Translations$account$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Account'
+  String get title => 'Account';
+
+  /// en: 'Sign-in methods'
+  String get signInMethods => 'Sign-in methods';
+
+  /// en: 'Email and password'
+  String get methodPassword => 'Email and password';
+
+  /// en: 'Google'
+  String get methodGoogle => 'Google';
+
+  /// en: 'Apple'
+  String get methodApple => 'Apple';
+
+  /// en: 'Link'
+  String get link => 'Link';
+
+  /// en: 'Unlink'
+  String get unlink => 'Unlink';
+
+  /// en: 'Linked'
+  String get linked => 'Linked';
+
+  /// en: 'Sign-in method linked.'
+  String get linkedSuccess => 'Sign-in method linked.';
+
+  /// en: 'Sign-in method removed.'
+  String get unlinkedSuccess => 'Sign-in method removed.';
+
+  /// en: 'This is your only sign-in method. Link another one before you remove it, or you could not sign in again.'
+  String get lastMethod =>
+      'This is your only sign-in method. Link another one before you remove it, or you could not sign in again.';
+
+  /// en: 'Remove this sign-in method?'
+  String get unlinkTitle => 'Remove this sign-in method?';
+
+  /// en: 'You will no longer be able to sign in with it.'
+  String get unlinkMessage => 'You will no longer be able to sign in with it.';
+
+  /// en: 'Sign in with email and password'
+  String get setPasswordTitle => 'Sign in with email and password';
+
+  /// en: 'Password'
+  String get newPassword => 'Password';
+
+  /// en: 'Repeat the password'
+  String get confirmPassword => 'Repeat the password';
+
+  /// en: 'Use at least {count} characters.'
+  String passwordTooShort({required Object count}) => 'Use at least ${count} characters.';
+
+  /// en: 'The passwords do not match.'
+  String get passwordsDiffer => 'The passwords do not match.';
+
+  /// en: 'Email'
+  String get email => 'Email';
+
+  /// en: 'Change email'
+  String get changeEmail => 'Change email';
+
+  /// en: 'New email address'
+  String get newEmail => 'New email address';
+
+  /// en: 'Enter a valid email address.'
+  String get emailInvalid => 'Enter a valid email address.';
+
+  /// en: 'We send a link to the new address. Your current address keeps working until you open it.'
+  String get changeEmailHelp =>
+      'We send a link to the new address. Your current address keeps working until you open it.';
+
+  /// en: 'Check your new inbox and open the link to finish the change.'
+  String get changeEmailSent => 'Check your new inbox and open the link to finish the change.';
+
+  /// en: 'Your email comes from your Google or Apple account. Link email and password to change it here.'
+  String get changeEmailProviderOnly =>
+      'Your email comes from your Google or Apple account. Link email and password to change it here.';
+
+  /// en: 'Send link'
+  String get send => 'Send link';
+
+  /// en: 'Save'
+  String get save => 'Save';
+
+  /// en: 'Confirm it is you'
+  String get reauthTitle => 'Confirm it is you';
+
+  /// en: 'For your security, sign in again to continue. What you entered is kept.'
+  String get reauthMessage => 'For your security, sign in again to continue. What you entered is kept.';
+
+  /// en: 'Your password'
+  String get reauthPassword => 'Your password';
+
+  /// en: 'Continue with password'
+  String get reauthWithPassword => 'Continue with password';
+
+  /// en: 'Continue with Google'
+  String get reauthWithGoogle => 'Continue with Google';
+
+  /// en: 'Continue with Apple'
+  String get reauthWithApple => 'Continue with Apple';
+
+  /// en: 'Your data'
+  String get dataSection => 'Your data';
+
+  /// en: 'Export my data'
+  String get exportData => 'Export my data';
+
+  /// en: 'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.'
+  String get exportDescription =>
+      'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.';
+
+  /// en: 'Include recordings'
+  String get includeRecordings => 'Include recordings';
+
+  /// en: 'Preparing your archive…'
+  String get exportPreparing => 'Preparing your archive…';
+
+  /// en: 'Your archive is ready.'
+  String get exportReady => 'Your archive is ready.';
+
+  /// en: 'We could not build the archive. Try again.'
+  String get exportFailed => 'We could not build the archive. Try again.';
+
+  /// en: 'Clear tutor memory'
+  String get clearMemory => 'Clear tutor memory';
+
+  /// en: 'The tutor forgets what it noted about you across sessions.'
+  String get clearMemoryDescription => 'The tutor forgets what it noted about you across sessions.';
+
+  /// en: 'Clear the tutor memory?'
+  String get clearMemoryTitle => 'Clear the tutor memory?';
+
+  /// en: 'This cannot be undone. Your sessions are not affected.'
+  String get clearMemoryMessage => 'This cannot be undone. Your sessions are not affected.';
+
+  /// en: 'Tutor memory cleared.'
+  String get memoryCleared => 'Tutor memory cleared.';
+
+  /// en: 'Clear'
+  String get clear => 'Clear';
+
+  /// en: 'Delete account'
+  String get dangerSection => 'Delete account';
+
+  /// en: 'Delete my account'
+  String get deleteAccount => 'Delete my account';
+
+  /// en: 'Permanently deletes your profile, sessions, memory, study results, workspace and credits.'
+  String get deleteDescription =>
+      'Permanently deletes your profile, sessions, memory, study results, workspace and credits.';
+
+  /// en: 'Delete your account?'
+  String get deleteTitle => 'Delete your account?';
+
+  /// en: 'This cannot be undone. All your data and remaining credits are deleted and you are signed out everywhere.'
+  String get deleteMessage =>
+      'This cannot be undone. All your data and remaining credits are deleted and you are signed out everywhere.';
+
+  /// en: 'Delete everything'
+  String get deleteConfirm => 'Delete everything';
+
+  /// en: 'Deleting your account'
+  String get deletingTitle => 'Deleting your account';
+
+  /// en: 'Keep the app open. If it stops, deletion continues the next time you open it.'
+  String get deletingMessage => 'Keep the app open. If it stops, deletion continues the next time you open it.';
+
+  /// en: 'Deletion did not finish. It will continue when you open the app again.'
+  String get deleteFailed => 'Deletion did not finish. It will continue when you open the app again.';
+
+  /// en: 'That did not work. Try again.'
+  String get operationFailed => 'That did not work. Try again.';
 }
 
 // Path: core.widgets
@@ -622,8 +812,72 @@ extension on Translations {
       'nav.credits' => 'Credits',
       'nav.settings' => 'Settings',
       'nav.signOut' => 'Sign out',
+      'nav.account' => 'Account',
+      'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
       'home.emptyMessage' => 'Your tutor sessions will appear here.',
       'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
+      'account.title' => 'Account',
+      'account.signInMethods' => 'Sign-in methods',
+      'account.methodPassword' => 'Email and password',
+      'account.methodGoogle' => 'Google',
+      'account.methodApple' => 'Apple',
+      'account.link' => 'Link',
+      'account.unlink' => 'Unlink',
+      'account.linked' => 'Linked',
+      'account.linkedSuccess' => 'Sign-in method linked.',
+      'account.unlinkedSuccess' => 'Sign-in method removed.',
+      'account.lastMethod' =>
+        'This is your only sign-in method. Link another one before you remove it, or you could not sign in again.',
+      'account.unlinkTitle' => 'Remove this sign-in method?',
+      'account.unlinkMessage' => 'You will no longer be able to sign in with it.',
+      'account.setPasswordTitle' => 'Sign in with email and password',
+      'account.newPassword' => 'Password',
+      'account.confirmPassword' => 'Repeat the password',
+      'account.passwordTooShort' => ({required Object count}) => 'Use at least ${count} characters.',
+      'account.passwordsDiffer' => 'The passwords do not match.',
+      'account.email' => 'Email',
+      'account.changeEmail' => 'Change email',
+      'account.newEmail' => 'New email address',
+      'account.emailInvalid' => 'Enter a valid email address.',
+      'account.changeEmailHelp' =>
+        'We send a link to the new address. Your current address keeps working until you open it.',
+      'account.changeEmailSent' => 'Check your new inbox and open the link to finish the change.',
+      'account.changeEmailProviderOnly' =>
+        'Your email comes from your Google or Apple account. Link email and password to change it here.',
+      'account.send' => 'Send link',
+      'account.save' => 'Save',
+      'account.reauthTitle' => 'Confirm it is you',
+      'account.reauthMessage' => 'For your security, sign in again to continue. What you entered is kept.',
+      'account.reauthPassword' => 'Your password',
+      'account.reauthWithPassword' => 'Continue with password',
+      'account.reauthWithGoogle' => 'Continue with Google',
+      'account.reauthWithApple' => 'Continue with Apple',
+      'account.dataSection' => 'Your data',
+      'account.exportData' => 'Export my data',
+      'account.exportDescription' =>
+        'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.',
+      'account.includeRecordings' => 'Include recordings',
+      'account.exportPreparing' => 'Preparing your archive…',
+      'account.exportReady' => 'Your archive is ready.',
+      'account.exportFailed' => 'We could not build the archive. Try again.',
+      'account.clearMemory' => 'Clear tutor memory',
+      'account.clearMemoryDescription' => 'The tutor forgets what it noted about you across sessions.',
+      'account.clearMemoryTitle' => 'Clear the tutor memory?',
+      'account.clearMemoryMessage' => 'This cannot be undone. Your sessions are not affected.',
+      'account.memoryCleared' => 'Tutor memory cleared.',
+      'account.clear' => 'Clear',
+      'account.dangerSection' => 'Delete account',
+      'account.deleteAccount' => 'Delete my account',
+      'account.deleteDescription' =>
+        'Permanently deletes your profile, sessions, memory, study results, workspace and credits.',
+      'account.deleteTitle' => 'Delete your account?',
+      'account.deleteMessage' =>
+        'This cannot be undone. All your data and remaining credits are deleted and you are signed out everywhere.',
+      'account.deleteConfirm' => 'Delete everything',
+      'account.deletingTitle' => 'Deleting your account',
+      'account.deletingMessage' => 'Keep the app open. If it stops, deletion continues the next time you open it.',
+      'account.deleteFailed' => 'Deletion did not finish. It will continue when you open the app again.',
+      'account.operationFailed' => 'That did not work. Try again.',
       _ => null,
     };
   }
