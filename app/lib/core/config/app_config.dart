@@ -19,8 +19,6 @@ class AppConfig {
   final bool collectionRequiresConsent;
   final Duration remoteConfigMinFetchInterval;
 
-  /// Report translation keys that resolved through the base-locale fallback.
-  final bool reportMissingTranslations;
   final String backendRegion;
 
   const AppConfig({
@@ -31,7 +29,6 @@ class AppConfig {
     required this.crashlyticsCollectionDefault,
     required this.collectionRequiresConsent,
     required this.remoteConfigMinFetchInterval,
-    required this.reportMissingTranslations,
     required this.backendRegion,
   });
 
@@ -44,7 +41,6 @@ class AppConfig {
       crashlyticsCollectionDefault = _isDebug,
       collectionRequiresConsent = false,
       remoteConfigMinFetchInterval = Duration.zero,
-      reportMissingTranslations = true,
       backendRegion = _backendRegion;
 
   const AppConfig.staging()
@@ -55,7 +51,6 @@ class AppConfig {
       crashlyticsCollectionDefault = true,
       collectionRequiresConsent = false,
       remoteConfigMinFetchInterval = const Duration(minutes: 15),
-      reportMissingTranslations = true,
       backendRegion = _backendRegion;
 
   /// Collection starts only after consent is stored.
@@ -67,7 +62,6 @@ class AppConfig {
       crashlyticsCollectionDefault = false,
       collectionRequiresConsent = true,
       remoteConfigMinFetchInterval = const Duration(hours: 3),
-      reportMissingTranslations = false,
       backendRegion = _backendRegion;
 
   /// The config of the environment this build was generated for.

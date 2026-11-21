@@ -15,7 +15,6 @@ enum LogCode {
   collectionFailed,
   flutterError,
   platformError,
-  i18nMissingKey,
   configInvalid,
   unhandled,
 }

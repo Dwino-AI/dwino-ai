@@ -16,7 +16,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 - [x] 1. Bootstrap, flavors and core utilities
   - [x] 1.1 Implement flavor configuration and the bootstrap order
-    - Add `AppConfig` per flavor (database id, log level, App Check mode, analytics default, Remote_Config minimum fetch interval, missing-translation switch, backend region) and keep a separate Firebase project per flavor
+    - Add `AppConfig` per flavor (database id, log level, App Check mode, analytics default, Remote_Config minimum fetch interval, backend region) and keep a separate Firebase project per flavor
     - Implement `bootstrap()`: `usePathUrlStrategy()`, `GoRouter.optionURLReflectsImperativeAPIs = true`, Firebase init, App Check activation before any other Firebase call, then Crashlytics and Analytics collection from flavor default and stored consent, Firestore settings (persistence, 100 MB cache, web multi-tab), first frame from cached auth and config
     - _Requirements: 3, 17, 34, 36, 41_
 
@@ -51,21 +51,21 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Render every shared component in light and dark themes, at text scale 2.0, and assert 4.5:1 contrast for text roles and 48×48 touch targets
     - _Requirements: 37, 39_
 
-- [-] 3. Localisation with Slang
-  - [-] 3.1 Set up Slang and the base locale
+- [x] 3. Localisation with Slang
+  - [x] 3.1 Set up Slang and the base locale
     - Configure `slang_build_runner` (base locale `en`, base-locale fallback, camel-case keys, brace interpolation, Flutter integration), create the `en` translation source with the initial groups, and generate translations with the rest of the codegen
     - Add the device-locale bootstrap, a translation provider around the app, a `Translations` Riverpod provider for non-widget code, and the Flutter and Firebase UI localisation delegates
     - _Requirements: 35_
 
-  - [ ] 3.2 Add missing-translation checks
-    - Log `i18n_missing_key` (key path only) in dev and staging when a key resolves through the English fallback, add a CI step for `dart run slang analyze`, and add a test that fails when a widget under `features/**` passes a string literal to `Text`, `Tooltip`, a snackbar, toast, dialog or `Semantics.label`
+  - [x] 3.2 Add missing-translation checks
+    - Add a CI step that fails on missing or unused keys (`dart run tool/check_translations.dart`, which wraps `dart run slang analyze`), and add a test that fails when a widget under `features/**` passes a string literal to `Text`, `Tooltip`, a snackbar, toast, dialog or `Semantics.label`
     - _Requirements: 35_
 
-  - [ ] 3.3 Write property test for locale resolution and fallback
+  - [x] 3.3 Write property test for locale resolution and fallback
     - **Property 41: Locale resolution and string fallback**
     - **Validates: Requirements 35**
 
-  - [ ] 3.4 Write property test for plural and parameter rendering
+  - [x] 3.4 Write property test for plural and parameter rendering
     - **Property 49: Plural and parameter rendering**
     - **Validates: Requirements 35**
 

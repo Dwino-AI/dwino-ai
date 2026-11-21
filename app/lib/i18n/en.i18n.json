@@ -16,7 +16,11 @@
     "downloadReady": "Ready",
     "downloadVerifying": "Verifying…",
     "downloadFailed": "Download failed",
-    "creditsLow": "Low balance"
+    "creditsLow": "Low balance",
+    "minutesAgo(plural, param=count)": {
+      "one": "{count} minute ago",
+      "other": "{count} minutes ago"
+    }
   },
   "core": {
     "widgets": {
@@ -34,7 +38,8 @@
       "title": "Welcome to Dwino AI",
       "tagline": "Your personal STEM tutor",
       "invitation": "Sign in to start learning"
-    }
+    },
+    "welcomeBack": "Welcome back, {name}"
   },
   "errors": {
     "networkUnavailable": "No connection. Check your network and try again.",

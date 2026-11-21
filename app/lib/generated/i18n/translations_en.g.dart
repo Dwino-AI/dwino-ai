@@ -113,6 +113,13 @@ class Translations$common$en {
 
   /// en: 'Low balance'
   String get creditsLow => 'Low balance';
+
+  /// en: '(one) {{count} minute ago} (other) {{count} minutes ago}'
+  String minutesAgo({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    count,
+    one: '${count} minute ago',
+    other: '${count} minutes ago',
+  );
 }
 
 // Path: core
@@ -152,6 +159,9 @@ class Translations$auth$en {
   String get errorBannerDisplayed => 'Verification was cancelled.';
 
   late final Translations$auth$welcome$en welcome = Translations$auth$welcome$en.internal(_root);
+
+  /// en: 'Welcome back, {name}'
+  String welcomeBack({required Object name}) => 'Welcome back, ${name}';
 }
 
 // Path: errors
@@ -289,6 +299,11 @@ extension on Translations {
       'common.downloadVerifying' => 'Verifying…',
       'common.downloadFailed' => 'Download failed',
       'common.creditsLow' => 'Low balance',
+      'common.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+        count,
+        one: '${count} minute ago',
+        other: '${count} minutes ago',
+      ),
       'core.widgets.networkImageLoading' => 'Loading image…',
       'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
       'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',
@@ -299,6 +314,7 @@ extension on Translations {
       'auth.welcome.title' => 'Welcome to Dwino AI',
       'auth.welcome.tagline' => 'Your personal STEM tutor',
       'auth.welcome.invitation' => 'Sign in to start learning',
+      'auth.welcomeBack' => ({required Object name}) => 'Welcome back, ${name}',
       'errors.networkUnavailable' => 'No connection. Check your network and try again.',
       'errors.rateLimited' => 'Too many requests. Please wait a moment and try again.',
       'errors.timeout' => 'This is taking too long. Please try again.',

@@ -126,7 +126,7 @@ Generated output is kept apart from hand-written code. Freezed is configured for
 
 ### Flavors and Firebase projects
 
-The dev, staging and production flavors each bind to one Firebase project. A flavor-level `AppConfig` carries the Firestore database identifier, log verbosity, App Check provider mode (real attestation in every production build, debug token in dev and staging), analytics collection default, the Remote_Config minimum fetch interval (0 s dev, 15 min staging, 3 h production), the missing-translation reporting switch and the callable backend region. Nothing secret is in `AppConfig`.
+The dev, staging and production flavors each bind to one Firebase project. A flavor-level `AppConfig` carries the Firestore database identifier, log verbosity, App Check provider mode (real attestation in every production build, debug token in dev and staging), analytics collection default, the Remote_Config minimum fetch interval (0 s dev, 15 min staging, 3 h production), the callable backend region. Nothing secret is in `AppConfig`.
 
 ### Startup path (Req 34, 40)
 
@@ -804,13 +804,13 @@ All user-visible text is managed with the `slang` package. Feature code contains
 
 **Key structure.** Groups follow features (`common`, `auth`, `onboarding`, `home`, `session`, `credits`, `companion`, `settings`, `errors`, `capability`). Plurals use Slang plural forms (`one`, `other` and locale-specific forms) and parameters use `{name}` placeholders, so plural and parameter rules come from the generator and not from feature code. Credit amounts, dates and numbers are formatted with `intl` using the selected locale.
 
-**Runtime.** At startup the app calls the generated device-locale detection, which picks the best language and script match and falls back to `en`. A translation provider wraps the app so widgets rebuild when the locale changes. The app declares the supported locales and the Flutter and Firebase UI localisation delegates (so the sign-in widgets are localised too). No user setting overrides the device locale in Release 1.
+**Runtime.** At startup the app calls Slang's generated device-locale detection, which picks the best language and script match and falls back to `en`. A translation provider wraps the app so widgets rebuild when the locale changes. The app declares the supported locales and the Flutter and Firebase UI localisation delegates (so the sign-in widgets are localised too). No user setting overrides the device locale in Release 1.
 
 **Tutor locale.** The context builder receives the selected language tag and writes it into the system instruction as the language to speak and write. Local_TTS and Cloud_TTS requests carry the same tag. Local_TTS is used only when its voices cover the tag (A10).
 
 **Adding a locale.** (1) Copy `en.i18n.json` to `<locale>.i18n.json` and translate it, (2) run the generator. The generator adds the locale to `AppLocale` and the supported locales list, which is the single registration entry. Platform locale declarations are updated once per platform (Android resource configuration, Apple `CFBundleLocalizations`, web `lang`). No feature code changes.
 
-**Missing translations.** `dart run slang analyze` lists keys that a non-base locale lacks and keys that exist only there. CI runs it and fails on missing or unused keys in any locale marked complete. At runtime the base-locale string is shown for a missing key. In dev and staging the app also logs an `i18n_missing_key` code with the key path only. In production the fallback is silent.
+**Missing translations.** `dart run slang analyze` lists keys that a non-base locale lacks and keys that exist only there. CI runs it and fails on missing or unused keys in any locale marked complete. At runtime the base-locale string is shown for a missing key (Slang resolves the fallback at compile time, so no runtime key check or logging exists). `dart run tool/check_translations.dart` runs the analysis and fails on any finding.
 
 **Static check.** A CI test fails when a widget under `features/**` passes a string literal to `Text`, `Semantics.label`, `Tooltip`, a snackbar, toast or dialog (an allow-list covers non-visible strings such as asset paths).
 
@@ -1483,7 +1483,7 @@ For any user, Workspace set, tombstone set and Membership removals, the index co
 
 ### Property 41: Locale resolution and string fallback
 
-For any device locale (including region and script variants and unsupported locales), the selected locale is the best-matching locale in the Locale_Catalog, or English (`en`) when none matches. For any translation key and any non-base locale, the displayed string is that locale's string when present and the English string when the key is missing, and the missing key is reported in dev and staging only.
+For any device locale (including region and script variants and unsupported locales), Slang's locale parsing returns a locale of the Locale_Catalog, or English (`en`) when none matches. For any translation key and any non-base locale, the displayed string is that locale's string when present and the English string when the key is missing; the build fails when a non-base locale lacks a key or has an extra one.
 
 **Validates: Requirements 35**
 

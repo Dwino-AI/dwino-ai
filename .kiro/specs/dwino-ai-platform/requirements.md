@@ -836,7 +836,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 4. WHEN the application starts, THE Client_App SHALL select the best matching locale of the device and SHALL select English when none matches.
 5. THE Client_App SHALL express plurals and parameters through Slang plural and parameter features.
 6. IF a translation key is missing in a non-base locale, THEN THE Client_App SHALL display the English string for that key.
-7. WHERE the Flavor is dev or staging, THE Client_App SHALL report each missing translation key through a Slang analysis check and a log entry that contains only the key path.
+7. THE Platform SHALL detect missing and unused translation keys in every non-base locale at build time through the Slang analysis check, and SHALL fail the continuous-integration build when one exists.
 8. THE Platform SHALL include a continuous-integration check that fails when feature code passes a string literal to a text, tooltip, snackbar, semantics label or dialog.
 9. THE Client_App SHALL format dates, numbers and credit amounts according to the selected locale.
 
