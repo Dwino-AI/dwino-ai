@@ -1,0 +1,16 @@
+{
+  "name": "dwino-query-plan-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npx -y firebase-tools@15 emulators:exec --project demo-dwino --only firestore --config ../../firebase.json 'npx vitest run'",
+    "explain": "tsx explain.ts"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4",
+    "@google-cloud/firestore": "^7.11.0",
+    "firebase": "^11",
+    "tsx": "^4",
+    "vitest": "^3"
+  }
+}

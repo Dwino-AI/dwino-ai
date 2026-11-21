@@ -40,6 +40,10 @@
 >      Play Integrity API, and upload a first build (Play Integrity only attests Play-distributed installs).
 >    - Add the **app signing key SHA-256** to the Android app in Firebase project settings and register the app in
 >      App Check with the Play Integrity provider. Use the same SHA-256 in `assetlinks.json` above.
+> 4. **Nightly query-plan check (GitHub).** Create a Firestore Enterprise test database with the same
+>    `firestore.indexes.json` deployed, a service account that can read it, and add the repository secrets
+>    `FIRESTORE_TEST_PROJECT`, `FIRESTORE_TEST_DATABASE` and `FIRESTORE_TEST_SERVICE_ACCOUNT` (the key JSON).
+>    The workflow `query-plan-nightly.yml` fails until they exist. The per-push `query-plan` job needs nothing.
 
 An AI-powered e-learning platform built around a human-like STEM tutor.
 

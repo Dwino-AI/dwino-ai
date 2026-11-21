@@ -1,0 +1,31 @@
+name: Query plan (Enterprise)
+# Runs Query Explain for every repository query on an Enterprise test database and fails on a collection scan or an
+# index that firestore.indexes.json does not declare. Needs the repository secrets listed in the README TODO.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+jobs:
+  explain:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: tests/query-plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIRESTORE_TEST_SERVICE_ACCOUNT }}
+      - name: Query Explain on the Enterprise test database
+        env:
+          FIRESTORE_PROJECT: ${{ secrets.FIRESTORE_TEST_PROJECT }}
+          FIRESTORE_DATABASE: ${{ secrets.FIRESTORE_TEST_DATABASE }}
+        run: bun run explain

@@ -175,7 +175,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 56: Workspace resolution and session start guard**
     - **Validates: Requirements 7, 18, 48**
 
-- [-] 9. Firestore rules, indexes and emulator setup
+- [x] 9. Firestore rules, indexes and emulator setup
   - [x] 9.1 Write `firestore.rules` for the public beta
     - Implement the rules from the design for profiles, consents, memory, companion results, tombstones, the Limits_Document, the Personal_Workspace with members, a zero-balance creation, debits by members, ledger and usage (constrained client writes), credit requests, sessions with the lease check, events and summaries, with shape, size and schema validation, monotonic `deletionPending`, deletion rules and deny-by-default
     - _Requirements: 15, 17, 19, 20, 52_
@@ -201,7 +201,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Balance created at zero only, no client path raises a balance, credit request create, resubmit and forbidden status changes, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, deletion after the marker, and concurrent settlements from two devices
     - _Requirements: 17, 52_
 
-  - [ ] 9.7 Add the Enterprise query-plan CI job
+  - [x] 9.7 Add the Enterprise query-plan CI job
     - Run every repository query once in the emulator and nightly with Query Explain on an Enterprise test database, failing on a collection scan or an undeclared index
     - _Requirements: 15_
 
