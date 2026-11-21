@@ -1,0 +1,19 @@
+{
+  "name": "dwino-operator-tools",
+  "private": true,
+  "type": "module",
+  "description": "Operator scripts that use the Firebase Admin SDK (outside the Security_Rules). See README.md.",
+  "scripts": {
+    "limits:seed": "tsx src/seed-limits.ts",
+    "limits:check": "tsx src/check-limits.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "firebase-admin": "^13"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "vitest": "^3"
+  }
+}

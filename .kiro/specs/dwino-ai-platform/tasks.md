@@ -210,7 +210,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Integer micro-credit cost computation with per-component ceilings and a big-integer fallback on the web, cost and maximum-cost functions, and JSON test vectors that the Phase S port reuses
     - _Requirements: 10, 52_
 
-  - [ ] 10.2 Implement Personal_Workspace creation and the Limits_Document
+  - [x] 10.2 Implement Personal_Workspace creation and the Limits_Document
     - One batch at onboarding completion: workspace, owner Membership and a balance of zero (no grant, no ledger entry), with idempotent retry
     - Operator procedure and seed script for `config/credits` per flavor, and a check that compares it with Remote_Config
     - _Requirements: 7, 10, 52_
