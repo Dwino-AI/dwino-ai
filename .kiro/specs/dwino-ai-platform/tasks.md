@@ -232,7 +232,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 50: Credit cost computation**
     - **Validates: Requirements 10, 52**
 
-  - [ ] 10.7 Write property test for client settlement conservation
+  - [x] 10.7 Write property test for client settlement conservation
     - Run against the emulator with repeated, concurrent and interleaved settlements
     - **Property 51: Client settlement conserves credits**
     - **Validates: Requirements 10, 52**
