@@ -125,3 +125,46 @@ Map<String, dynamic> _$DailyUsageToJson(_DailyUsage instance) =>
       'spentMicro': instance.spentMicro,
       'expireAt': ?const TimestampConverter().toJson(instance.expireAt),
     };
+
+_CreditRequest _$CreditRequestFromJson(Map<String, dynamic> json) =>
+    _CreditRequest(
+      id: json['id'] as String,
+      workspaceId: json['workspaceId'] as String,
+      requesterId: json['requesterId'] as String,
+      purpose: json['purpose'] as String,
+      organization: json['organization'] as String?,
+      status:
+          $enumDecodeNullable(
+            _$CreditRequestStatusEnumMap,
+            json['status'],
+            unknownValue: CreditRequestStatus.unknown,
+          ) ??
+          CreditRequestStatus.pending,
+      attempt: (json['attempt'] as num?)?.toInt() ?? 1,
+      decisionNote: json['decisionNote'] as String?,
+      grantedMicro: (json['grantedMicro'] as num?)?.toInt(),
+      decidedAt: const OptionalTimestampConverter().fromJson(json['decidedAt']),
+      schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? 1,
+      createdAt: const ServerTimestampConverter().fromJson(json['createdAt']),
+      updatedAt: const ServerTimestampConverter().fromJson(json['updatedAt']),
+    );
+
+Map<String, dynamic> _$CreditRequestToJson(_CreditRequest instance) =>
+    <String, dynamic>{
+      'workspaceId': instance.workspaceId,
+      'requesterId': instance.requesterId,
+      'purpose': instance.purpose,
+      'organization': ?instance.organization,
+      'status': _$CreditRequestStatusEnumMap[instance.status]!,
+      'attempt': instance.attempt,
+      'schemaVersion': instance.schemaVersion,
+      'createdAt': ?const ServerTimestampConverter().toJson(instance.createdAt),
+      'updatedAt': ?const ServerTimestampConverter().toJson(instance.updatedAt),
+    };
+
+const _$CreditRequestStatusEnumMap = {
+  CreditRequestStatus.pending: 'pending',
+  CreditRequestStatus.approved: 'approved',
+  CreditRequestStatus.rejected: 'rejected',
+  CreditRequestStatus.unknown: 'unknown',
+};

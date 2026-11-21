@@ -1,6 +1,8 @@
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/companion_repository.dart';
+import 'package:dwino_ai/core/data/repositories/credit_request_repository.dart';
 import 'package:dwino_ai/core/data/repositories/credits_repository.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_credit_request_repository.dart';
 import 'package:dwino_ai/core/data/repositories/event_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_content_repositories.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_credits_repository.dart';
@@ -32,6 +34,10 @@ WorkspaceRepository workspaceRepository(Ref ref) => FirestoreWorkspaceRepository
 
 @Riverpod(keepAlive: true)
 CreditsRepository creditsRepository(Ref ref) => FirestoreCreditsRepository(ref.watch(firestoreRefsProvider));
+
+@Riverpod(keepAlive: true)
+CreditRequestRepository creditRequestRepository(Ref ref) =>
+    FirestoreCreditRequestRepository(ref.watch(firestoreRefsProvider));
 
 @Riverpod(keepAlive: true)
 SessionRepository sessionRepository(Ref ref) =>

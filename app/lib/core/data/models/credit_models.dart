@@ -10,6 +10,7 @@ part '../../../generated/core/data/models/credit_models.g.dart';
 abstract class Balance with _$Balance {
   const factory Balance({
     required int availableMicro,
+
     /// Empty until the first ledger entry (a new balance starts at zero with no entry).
     @Default('') String lastEntryId,
     @Default(1) int schemaVersion,
@@ -22,11 +23,8 @@ abstract class Balance with _$Balance {
 /// `config/credits`. Written by operators, read by the rules and the app.
 @freezed
 abstract class LimitsDocument with _$LimitsDocument {
-  const factory LimitsDocument({
-    required int maxEntryMicro,
-    required int dailyRequests,
-    required int dailySpendMicro,
-  }) = _LimitsDocument;
+  const factory LimitsDocument({required int maxEntryMicro, required int dailyRequests, required int dailySpendMicro}) =
+      _LimitsDocument;
 
   factory LimitsDocument.fromJson(Map<String, Object?> json) => _$LimitsDocumentFromJson(json);
 }
@@ -86,4 +84,35 @@ abstract class DailyUsage with _$DailyUsage {
   factory DailyUsage.fromJson(Map<String, Object?> json) => _$DailyUsageFromJson(json);
 
   static String idFor(int day, String uid) => '$day~$uid';
+}
+
+/// `creditRequests/{workspaceId}`, one per Workspace. The requester creates it as pending and resubmits after a
+/// decision; operators set the decision fields with the Admin SDK (Requirement 53).
+@freezed
+abstract class CreditRequest with _$CreditRequest {
+  const factory CreditRequest({
+    /// The document id, which is the Workspace id.
+    @JsonKey(includeToJson: false) required String id,
+    required String workspaceId,
+    required String requesterId,
+    required String purpose,
+    String? organization,
+    @JsonKey(unknownEnumValue: CreditRequestStatus.unknown)
+    @Default(CreditRequestStatus.pending)
+    CreditRequestStatus status,
+    @Default(1) int attempt,
+
+    /// Operator fields; never written by the client.
+    @JsonKey(includeToJson: false) String? decisionNote,
+    @JsonKey(includeToJson: false) int? grantedMicro,
+    @JsonKey(includeToJson: false) @OptionalTimestampConverter() DateTime? decidedAt,
+    @Default(1) int schemaVersion,
+    @ServerTimestampConverter() DateTime? createdAt,
+    @ServerTimestampConverter() DateTime? updatedAt,
+  }) = _CreditRequest;
+
+  factory CreditRequest.fromJson(Map<String, Object?> json) => _$CreditRequestFromJson(json);
+
+  static const int maxPurposeLength = 500;
+  static const int maxOrganizationLength = 120;
 }

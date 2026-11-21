@@ -49,6 +49,9 @@ enum LedgerReason {
 }
 
 @JsonEnum(fieldRename: FieldRename.snake)
+enum CreditRequestStatus { pending, approved, rejected, unknown }
+
+@JsonEnum(fieldRename: FieldRename.snake)
 enum CompanionTool { summarize, translate, quiz, game, unknown }
 
 /// Which class of model produced a result.
@@ -64,5 +67,4 @@ enum EncoderTier { t0, t1, t2, unknown }
 
 /// The stored (snake_case) name of an enum value, the same string json_serializable writes. Used when an update
 /// sends a single field instead of a whole document.
-String wireName(Enum value) =>
-    value.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
+String wireName(Enum value) => value.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');

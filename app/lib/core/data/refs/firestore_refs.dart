@@ -69,11 +69,8 @@ class FirestoreRefs {
     toJson: (v) => v.toJson(),
   );
 
-  CollectionReference<Workspace> get workspaces => typedCollection<Workspace>(
-    db.collection('workspaces'),
-    fromJson: Workspace.fromJson,
-    toJson: (v) => v.toJson(),
-  );
+  CollectionReference<Workspace> get workspaces =>
+      typedCollection<Workspace>(db.collection('workspaces'), fromJson: Workspace.fromJson, toJson: (v) => v.toJson());
 
   CollectionReference<Membership> members(String workspaceId) => typedCollection<Membership>(
     db.collection('workspaces/$workspaceId/members'),
@@ -112,6 +109,12 @@ class FirestoreRefs {
     fromJson: LimitsDocument.fromJson,
     toJson: (v) => v.toJson(),
   ).doc('credits');
+
+  CollectionReference<CreditRequest> get creditRequests => typedCollection<CreditRequest>(
+    db.collection('creditRequests'),
+    fromJson: CreditRequest.fromJson,
+    toJson: (v) => v.toJson(),
+  );
 
   CollectionReference<Versioned<TutorSession>> get sessions => versionedCollection<TutorSession>(
     db.collection('sessions'),

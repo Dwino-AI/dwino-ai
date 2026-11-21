@@ -254,7 +254,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 45: Account deletion completeness**
     - **Validates: Requirements 6**
 
-  - [ ] 10.12 Implement credit requests
+  - [x] 10.12 Implement credit requests
     - `CreditRequest` model, `CreditRequestRepository` and its Firestore implementation (`creditRequests/{workspaceId}`: submit, resubmit after a decision, watch the status), the pure `CreditRequestPolicy` (one open request, blocked below the Consent_Age without consent, the `creditRequests` flag, offline), providers, the rules and the review-queue index
     - _Requirements: 53, 10, 52_
 

@@ -192,6 +192,54 @@ final class CreditsRepositoryProvider
 
 String _$creditsRepositoryHash() => r'895bb5f1a64b204c8d4a2c43748930427f649b64';
 
+@ProviderFor(creditRequestRepository)
+final creditRequestRepositoryProvider = CreditRequestRepositoryProvider._();
+
+final class CreditRequestRepositoryProvider
+    extends
+        $FunctionalProvider<
+          CreditRequestRepository,
+          CreditRequestRepository,
+          CreditRequestRepository
+        >
+    with $Provider<CreditRequestRepository> {
+  CreditRequestRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'creditRequestRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$creditRequestRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<CreditRequestRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CreditRequestRepository create(Ref ref) {
+    return creditRequestRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CreditRequestRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CreditRequestRepository>(value),
+    );
+  }
+}
+
+String _$creditRequestRepositoryHash() =>
+    r'ee409e6a69a92376067118dbf291253045b54297';
+
 @ProviderFor(sessionRepository)
 final sessionRepositoryProvider = SessionRepositoryProvider._();
 

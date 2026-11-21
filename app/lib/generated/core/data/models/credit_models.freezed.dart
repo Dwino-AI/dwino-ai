@@ -312,4 +312,84 @@ int get hashCode {
 
 
 
+
+/// @nodoc
+mixin _$CreditRequest {
+
+/// The document id, which is the Workspace id.
+@JsonKey(includeToJson: false) String get id; String get workspaceId; String get requesterId; String get purpose; String? get organization;@JsonKey(unknownEnumValue: CreditRequestStatus.unknown) CreditRequestStatus get status; int get attempt;/// Operator fields; never written by the client.
+@JsonKey(includeToJson: false) String? get decisionNote;@JsonKey(includeToJson: false) int? get grantedMicro;@JsonKey(includeToJson: false)@OptionalTimestampConverter() DateTime? get decidedAt; int get schemaVersion;@ServerTimestampConverter() DateTime? get createdAt;@ServerTimestampConverter() DateTime? get updatedAt;
+
+  /// Serializes this CreditRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CreditRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreditRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.requesterId, _this.requesterId) || other.requesterId == _this.requesterId)&&(identical(other.purpose, _this.purpose) || other.purpose == _this.purpose)&&(identical(other.organization, _this.organization) || other.organization == _this.organization)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.attempt, _this.attempt) || other.attempt == _this.attempt)&&(identical(other.decisionNote, _this.decisionNote) || other.decisionNote == _this.decisionNote)&&(identical(other.grantedMicro, _this.grantedMicro) || other.grantedMicro == _this.grantedMicro)&&(identical(other.decidedAt, _this.decidedAt) || other.decidedAt == _this.decidedAt)&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CreditRequest;
+  return Object.hash(runtimeType,_this.id,_this.workspaceId,_this.requesterId,_this.purpose,_this.organization,_this.status,_this.attempt,_this.decisionNote,_this.grantedMicro,_this.decidedAt,_this.schemaVersion,_this.createdAt,_this.updatedAt);
+}
+
+
+
+}
+
+
+
+
+
+/// @nodoc
+@JsonSerializable()
+
+class _CreditRequest implements CreditRequest {
+  const _CreditRequest({@JsonKey(includeToJson: false) required this.id, required this.workspaceId, required this.requesterId, required this.purpose, this.organization, @JsonKey(unknownEnumValue: CreditRequestStatus.unknown) this.status = CreditRequestStatus.pending, this.attempt = 1, @JsonKey(includeToJson: false) this.decisionNote, @JsonKey(includeToJson: false) this.grantedMicro, @JsonKey(includeToJson: false)@OptionalTimestampConverter() this.decidedAt, this.schemaVersion = 1, @ServerTimestampConverter() this.createdAt, @ServerTimestampConverter() this.updatedAt});
+  factory _CreditRequest.fromJson(Map<String, dynamic> json) => _$CreditRequestFromJson(json);
+
+/// The document id, which is the Workspace id.
+@override@JsonKey(includeToJson: false) final  String id;
+@override final  String workspaceId;
+@override final  String requesterId;
+@override final  String purpose;
+@override final  String? organization;
+@override@JsonKey(unknownEnumValue: CreditRequestStatus.unknown) final  CreditRequestStatus status;
+@override@JsonKey() final  int attempt;
+/// Operator fields; never written by the client.
+@override@JsonKey(includeToJson: false) final  String? decisionNote;
+@override@JsonKey(includeToJson: false) final  int? grantedMicro;
+@override@JsonKey(includeToJson: false)@OptionalTimestampConverter() final  DateTime? decidedAt;
+@override@JsonKey() final  int schemaVersion;
+@override@ServerTimestampConverter() final  DateTime? createdAt;
+@override@ServerTimestampConverter() final  DateTime? updatedAt;
+
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CreditRequestToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreditRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.requesterId, requesterId) || other.requesterId == requesterId)&&(identical(other.purpose, purpose) || other.purpose == purpose)&&(identical(other.organization, organization) || other.organization == organization)&&(identical(other.status, status) || other.status == status)&&(identical(other.attempt, attempt) || other.attempt == attempt)&&(identical(other.decisionNote, decisionNote) || other.decisionNote == decisionNote)&&(identical(other.grantedMicro, grantedMicro) || other.grantedMicro == grantedMicro)&&(identical(other.decidedAt, decidedAt) || other.decidedAt == decidedAt)&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,workspaceId,requesterId,purpose,organization,status,attempt,decisionNote,grantedMicro,decidedAt,schemaVersion,createdAt,updatedAt);
+}
+
+
+
+}
+
+
+
+
 // dart format on
