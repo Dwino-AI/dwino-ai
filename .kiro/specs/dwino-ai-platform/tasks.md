@@ -849,7 +849,7 @@ Start only after Release 1 is tested and validated.
 
 ## Notes
 
-- Tasks marked with `*` are optional and can be skipped for faster delivery
+- All test tasks are required (they were previously marked optional); each task is finished only when its tests pass
 - Release 1 (the public beta) contains tasks 1-28. Tasks 29-38 are deferred. Phase S (tasks 29-30, the privileged backend and server-enforced credits) is the first road-map item after the beta and precedes all teacher phases
 - Teacher, workspace-joining, assignment, spending-limit and Replay requirements (43 to 51) and Phase S requirements (9, 11, 12) are referenced only by deferred tasks, except for the stored fields that Release 1 must carry
 - Each task references requirement numbers of the requirements document for traceability
