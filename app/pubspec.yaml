@@ -90,6 +90,7 @@ dev_dependencies:
   riverpod_generator: ^4.0.10
   fake_cloud_firestore: ^4.5.0
   json_schema: ^5.2.2
+  fake_async: ^1.3.3
 
 dependency_overrides:
   firebase_ui_auth:
@@ -110,6 +111,7 @@ flutter:
 
   assets:
     - assets/config/config_default.json
+    - assets/selftest/
 
   fonts:
     - family: GoogleSansFlex

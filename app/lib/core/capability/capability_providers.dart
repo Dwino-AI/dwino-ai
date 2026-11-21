@@ -5,7 +5,9 @@ import 'package:dwino_ai/core/capability/capability_resolver.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
+import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/features/tutor/voice/voice_models.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
@@ -27,7 +29,7 @@ Future<ProbeSnapshot> Function() probeRunner(Ref ref) =>
 /// The Self_Tests of the features that exist. Each feature task adds its case here (VAD and Turn_Detector, the video
 /// encoder, Local_TTS, the Retrieval_Index, hybrid inference).
 @Riverpod(keepAlive: true)
-List<SelfTestCase> selfTestCases(Ref ref) => const [];
+List<SelfTestCase> selfTestCases(Ref ref) => [...ref.watch(voiceSelfTestsProvider)];
 
 class _PrefsSelfTestStore implements SelfTestStore {
   static const key = 'capability.self_tests.v1';
@@ -86,6 +88,28 @@ class CapabilityController extends _$CapabilityController {
     );
   }
 
+  /// Runs the Self_Tests that have no verdict yet. Called when the Model_Pack becomes ready, because the voice
+  /// tests could not run before.
+  Future<void> retestUnverified() async {
+    final matrix = state.matrix;
+    final cache = _cache;
+    if (matrix == null || cache == null) return;
+    final cases = [
+      for (final c in ref.read(selfTestCasesProvider))
+        if (matrix.states[c.feature] != FeatureState.unavailable &&
+            !(state.outcomes[c.feature]?.result == SelfTestResult.passed ||
+                state.outcomes[c.feature]?.result == SelfTestResult.failed))
+          c,
+    ];
+    await SelfTestRunner(cache: cache).run(
+      cases,
+      onOutcome: (feature, outcome) {
+        state = state.copyWith(outcomes: {...state.outcomes, feature: outcome});
+        _log(CapabilityProbe(feature: feature.code, result: outcome.result.name, selfTest: true));
+      },
+    );
+  }
+
   /// Updates one probe after the fact, for example the hybrid bridge reporting its status (task 23).
   void updateProbe(Probe probe, bool value) {
     final snapshot = state.probes;
@@ -118,6 +142,9 @@ bool unsupportedBrowser(Ref ref) => ref.watch(capabilityControllerProvider.selec
 /// Starts the probes after the first frame. Watched by the app root.
 @Riverpod(keepAlive: true)
 void capabilityStartup(Ref ref) {
+  ref.listen(modelPackReadyProvider, (_, ready) {
+    if (ready) unawaited(ref.read(capabilityControllerProvider.notifier).retestUnverified());
+  });
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(ref.read(capabilityControllerProvider.notifier).start());
   });

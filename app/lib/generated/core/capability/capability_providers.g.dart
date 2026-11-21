@@ -118,7 +118,7 @@ final class SelfTestCasesProvider
   }
 }
 
-String _$selfTestCasesHash() => r'd7a0f180fff7d5da6e3260031f3c6bfb061e8855';
+String _$selfTestCasesHash() => r'4a11d4ed84458008a50e609e5fd9f46a222b2760';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
 /// never blocks a screen.
@@ -160,7 +160,7 @@ final class CapabilityControllerProvider
 }
 
 String _$capabilityControllerHash() =>
-    r'7f840c908894c8ffa9f99577bffd2768cd602803';
+    r'794ec54f6e7c82ec9ef940ac255c8afa66cbf2f9';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
 /// never blocks a screen.
@@ -274,7 +274,7 @@ final class CapabilityStartupProvider
   }
 }
 
-String _$capabilityStartupHash() => r'ca0e155b6fe31e6e5e8e56f8e809ab46a912d95d';
+String _$capabilityStartupHash() => r'b74a4ed6bf3047239f107abd2726399ed7f32794';
 
 /// Whether [feature] may be used itself (probe and Self_Test passed). Otherwise use its fallback.
 
