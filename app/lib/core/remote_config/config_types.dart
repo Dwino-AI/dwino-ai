@@ -63,6 +63,9 @@ enum Flag {
   analytics,
   maintenance,
   teacherWorkspaces,
+
+  /// Turns on to make every client discard its cached Self_Test results and run them again (Requirement 32.12).
+  selfTestRefresh,
 }
 
 enum AppPlatform { android, ios, macos, web }

@@ -1,4 +1,5 @@
 import 'package:dwino_ai/bootstrap/platform_support.dart';
+import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/remote_config/section_parsers.dart' show compareVersions;
@@ -21,10 +22,6 @@ TargetPathStore targetPathStore(Ref ref) => TargetPathStore(ref.watch(sharedPref
 /// The installed version (for the minimum-version gate).
 @Riverpod(keepAlive: true)
 Future<String> appVersion(Ref ref) async => (await PackageInfo.fromPlatform()).version;
-
-/// True when the browser misses a required capability. Filled in by the capability service (task 14).
-@Riverpod(keepAlive: true)
-bool unsupportedBrowser(Ref ref) => false;
 
 AppPlatform? get _platform {
   if (kIsWeb) return AppPlatform.web;

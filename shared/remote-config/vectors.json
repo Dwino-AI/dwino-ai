@@ -249,7 +249,8 @@
     "analytics": true,
     "maintenance": false,
     "teacherWorkspaces": false,
-    "creditRequests": true
+    "creditRequests": true,
+     "selfTestRefresh": false
    }
   }
  },
@@ -1491,7 +1492,8 @@
     "analytics": true,
     "maintenance": false,
     "teacherWorkspaces": false,
-    "creditRequests": true
+    "creditRequests": true,
+     "selfTestRefresh": false
    }
   }
  },
@@ -1516,7 +1518,8 @@
     "analytics": true,
     "maintenance": false,
     "teacherWorkspaces": false,
-    "creditRequests": true
+    "creditRequests": true,
+     "selfTestRefresh": false
    }
   }
  },
@@ -1543,7 +1546,8 @@
     "maintenance": false,
     "teacherWorkspaces": false,
     "future": true,
-    "creditRequests": true
+    "creditRequests": true,
+     "selfTestRefresh": false
    }
   }
  },

@@ -221,7 +221,8 @@
       "analytics": true,
       "maintenance": false,
       "teacherWorkspaces": false,
-      "creditRequests": true
+      "creditRequests": true,
+      "selfTestRefresh": false
     }
   },
   "cfg_app": {

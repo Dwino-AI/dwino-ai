@@ -89,53 +89,6 @@ final class AppVersionProvider
 
 String _$appVersionHash() => r'59b58cc8214f60571dfe517b1f68cfc1aed29718';
 
-/// True when the browser misses a required capability. Filled in by the capability service (task 14).
-
-@ProviderFor(unsupportedBrowser)
-final unsupportedBrowserProvider = UnsupportedBrowserProvider._();
-
-/// True when the browser misses a required capability. Filled in by the capability service (task 14).
-
-final class UnsupportedBrowserProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// True when the browser misses a required capability. Filled in by the capability service (task 14).
-  UnsupportedBrowserProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'unsupportedBrowserProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$unsupportedBrowserHash();
-
-  @$internal
-  @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  bool create(Ref ref) {
-    return unsupportedBrowser(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$unsupportedBrowserHash() =>
-    r'034b0e90ac9056b72f588484e6e865682e5c0cc7';
-
 /// Combines every source the Route_Guard reads into one immutable snapshot. The stored Target_Path is read by the
 /// redirect itself, so storing or clearing it never triggers a refresh.
 

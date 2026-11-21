@@ -303,7 +303,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Assert that no event or error payload contains content fields and that collection is off for minors without consent
     - _Requirements: 36_
 
-- [ ] 14. Capability detection and fallbacks
+- [x] 14. Capability detection and fallbacks
   - [ ] 14.1 Implement Capability_Probes and the support matrix
     - Feature probes for microphone, AudioWorklet, WebAssembly and threads, cross-origin isolation, WebGPU, WebCodecs, MediaRecorder, IndexedDB, Origin Private File System, Cache Storage and hybrid availability, native OS and architecture probes, matrix overrides from Remote_Config, and the unsupported-browser screen with minimum versions
     - _Requirements: 32_

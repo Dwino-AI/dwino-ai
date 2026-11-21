@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/capability/capability_providers.dart';
+import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/workspace_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
@@ -6,6 +8,7 @@ import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/credit_format.dart';
 import 'package:dwino_ai/core/widgets/app_scaffold.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/states.dart' show StatusKind;
 import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/core/widgets/workspace_switcher.dart';
 import 'package:dwino_ai/features/credits/credit_request_policy.dart';
@@ -71,6 +74,26 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     }
   }
 
+  void _announce(Set<Feature> features) {
+    if (features.isEmpty) return;
+    final t = context.tr.capability;
+    for (final feature in features) {
+      Toast.show(
+        context,
+        switch (feature) {
+          Feature.vad => t.fallbackVad,
+          Feature.turnDetector => t.fallbackTurnDetector,
+          Feature.localTts => t.fallbackLocalTts,
+          Feature.videoEncoder => t.fallbackVideoEncoder,
+          Feature.retrieval || Feature.hybrid => '',
+        },
+        kind: StatusKind.info,
+        afterFrame: true,
+      );
+    }
+    ref.read(capabilityControllerProvider.notifier).markAnnounced(features);
+  }
+
   WorkspaceOption _option(String id, String uid) {
     final ws = ref.watch(workspaceProvider(id)).value;
     final balance = ref.watch(creditBalanceProvider(id)).value;
@@ -92,6 +115,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     final uid = ref.watch(currentUidProvider);
     if (uid == null) return const SizedBox.shrink();
     _checkFallback(uid);
+    // A feature whose fallback was selected is announced once per run (Requirement 32.13).
+    ref.listen(capabilityControllerProvider.select((s) => s.unannounced), (_, features) => _announce(features));
     final ids = <String>{
       Workspace.personalId(uid),
       for (final m in ref.watch(membershipsProvider).value ?? const []) m.workspaceId,

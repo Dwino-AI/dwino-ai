@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
+import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -23,6 +24,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(creditRecoveryProvider);
     // Applies the `analytics` kill switch whenever Remote_Config changes it.
     ref.watch(telemetrySyncProvider);
+    // Capability probes and Self_Tests start after the first frame, off the critical path (Requirement 32.8).
+    ref.watch(capabilityStartupProvider);
     return MaterialApp.router(
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,

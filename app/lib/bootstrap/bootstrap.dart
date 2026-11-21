@@ -3,6 +3,8 @@ import 'package:dwino_ai/app.dart';
 import 'package:dwino_ai/bootstrap/app_check.dart';
 import 'package:dwino_ai/bootstrap/consent_storage.dart';
 import 'package:dwino_ai/bootstrap/telemetry.dart';
+import 'package:dwino_ai/core/capability/capability_providers.dart';
+import 'package:dwino_ai/core/capability/probes/platform_probes.dart';
 import 'package:dwino_ai/core/config/app_config.dart';
 import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart';
@@ -86,6 +88,7 @@ Future<void> bootstrap({
         bootstrapStateProvider.overrideWithValue(BootstrapState(appCheckActive: appCheckActive)),
         remoteSettingsServiceProvider.overrideWithValue(settingsService),
         sharedPreferencesProvider.overrideWithValue(prefs),
+        probeRunnerProvider.overrideWithValue(runPlatformProbes),
       ],
       child: TranslationProvider(child: const MainApp()),
     ),

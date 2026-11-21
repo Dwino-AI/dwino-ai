@@ -59,6 +59,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$home$en home = Translations$home$en.internal(_root);
   late final Translations$account$en account = Translations$account$en.internal(_root);
   late final Translations$credits$en credits = Translations$credits$en.internal(_root);
+  late final Translations$capability$en capability = Translations$capability$en.internal(_root);
 }
 
 // Path: common
@@ -411,6 +412,12 @@ class Translations$system$en {
   /// en: 'Your last workspace is no longer available, so we opened your personal workspace.'
   String get workspaceFallbackNotice =>
       'Your last workspace is no longer available, so we opened your personal workspace.';
+
+  /// en: 'Supported browsers'
+  String get minimumVersionsTitle => 'Supported browsers';
+
+  /// en: '{browser} {version} or newer'
+  String minimumVersion({required Object browser, required Object version}) => '${browser} ${version} or newer';
 }
 
 // Path: nav
@@ -574,8 +581,8 @@ class Translations$account$en {
   /// en: 'Your data'
   String get dataSection => 'Your data';
 
-  /// en: 'Usage statistics and crash reports'
-  String get privacyTitle => 'Usage statistics and crash reports';
+  /// en: 'Usage and crash reports'
+  String get privacyTitle => 'Usage and crash reports';
 
   /// en: 'Choose what you share to help us improve Dwino AI.'
   String get privacyDescription => 'Choose what you share to help us improve Dwino AI.';
@@ -754,6 +761,31 @@ class Translations$credits$en {
   String dailyCap({required Object time}) => 'You reached today’s usage limit. It resets at ${time}.';
 
   late final Translations$credits$request$en request = Translations$credits$request$en.internal(_root);
+}
+
+// Path: capability
+class Translations$capability$en {
+  Translations$capability$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Voice isn't available on this device, so you can draw on the board but the tutor can't hear you.'
+  String get fallbackVad =>
+      'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.';
+
+  /// en: 'Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.'
+  String get fallbackTurnDetector =>
+      'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.';
+
+  /// en: 'On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.'
+  String get fallbackLocalTts =>
+      'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.';
+
+  /// en: 'Video recording isn't available here, so the tutor hears you but can't see your recorded board.'
+  String get fallbackVideoEncoder =>
+      'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.';
 }
 
 // Path: core.widgets
@@ -1068,6 +1100,11 @@ extension on Translations {
       'system.notAvailableYet' => 'This part of Dwino AI is not available yet.',
       'system.workspaceFallbackNotice' =>
         'Your last workspace is no longer available, so we opened your personal workspace.',
+      'system.minimumVersionsTitle' => 'Supported browsers',
+      'system.minimumVersion' => ({
+        required Object browser,
+        required Object version,
+      }) => '${browser} ${version} or newer',
       'nav.home' => 'Home',
       'nav.search' => 'Search',
       'nav.credits' => 'Credits',
@@ -1115,7 +1152,7 @@ extension on Translations {
       'account.reauthWithGoogle' => 'Continue with Google',
       'account.reauthWithApple' => 'Continue with Apple',
       'account.dataSection' => 'Your data',
-      'account.privacyTitle' => 'Usage statistics and crash reports',
+      'account.privacyTitle' => 'Usage and crash reports',
       'account.privacyDescription' => 'Choose what you share to help us improve Dwino AI.',
       'account.privacyMinor' =>
         'A parent or guardian must agree before anything is shared. Until then nothing is collected.',
@@ -1221,6 +1258,14 @@ extension on Translations {
       'credits.request.unavailable' => 'Credit requests are paused right now. Please try again later.',
       'credits.request.offline' => 'You are offline. Connect to the internet to send a request.',
       'credits.request.open' => 'Ask for credits',
+      'capability.fallbackVad' =>
+        'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.',
+      'capability.fallbackTurnDetector' =>
+        'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
+      'capability.fallbackLocalTts' =>
+        'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
+      'capability.fallbackVideoEncoder' =>
+        'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.',
       _ => null,
     };
   }
