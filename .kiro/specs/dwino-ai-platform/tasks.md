@@ -25,11 +25,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Route the logging pipeline to `AppLog` and ban `print` and `debugPrint` outside it
     - _Requirements: 17, 19, 34_
 
-  - [ ]* 1.3 Write property test for backoff bounds
+  - [ ] 1.3 Write property test for backoff bounds
     - **Property 42: Backoff bounds**
     - **Validates: Requirements 34**
 
-  - [ ]* 1.4 Write property test for content-free logs
+  - [ ] 1.4 Write property test for content-free logs
     - **Property 48: Logs and crash reports contain no content**
     - **Validates: Requirements 17, 36**
 
@@ -47,7 +47,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Breakpoint-driven layouts for compact, medium, expanded and large widths, content max widths, pointer hover and focus states, keyboard shortcut scaffolding, and shared-axis and fade page transitions
     - _Requirements: 37, 38, 39_
 
-  - [ ]* 2.4 Write golden and contrast tests for shared components
+  - [ ] 2.4 Write golden and contrast tests for shared components
     - Render every shared component in light and dark themes, at text scale 2.0, and assert 4.5:1 contrast for text roles and 48×48 touch targets
     - _Requirements: 37, 39_
 
@@ -61,11 +61,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Log `i18n_missing_key` (key path only) in dev and staging when a key resolves through the English fallback, add a CI step for `dart run slang analyze`, and add a test that fails when a widget under `features/**` passes a string literal to `Text`, `Tooltip`, a snackbar, toast, dialog or `Semantics.label`
     - _Requirements: 35_
 
-  - [ ]* 3.3 Write property test for locale resolution and fallback
+  - [ ] 3.3 Write property test for locale resolution and fallback
     - **Property 41: Locale resolution and string fallback**
     - **Validates: Requirements 35**
 
-  - [ ]* 3.4 Write property test for plural and parameter rendering
+  - [ ] 3.4 Write property test for plural and parameter rendering
     - **Property 49: Plural and parameter rendering**
     - **Validates: Requirements 35**
 
@@ -84,27 +84,27 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Updates send only changed fields so unknown fields are preserved; `cloud_firestore` is imported only under the Firestore implementation folder
     - _Requirements: 14, 18, 19, 20, 26_
 
-  - [ ]* 4.4 Write model round-trip and tolerance tests
+  - [ ] 4.4 Write model round-trip and tolerance tests
     - **Property 60: Typed model round trip and tolerance**
     - **Validates: Requirements 14, 16**
 
-  - [ ]* 4.5 Write property test for event identifiers
+  - [ ] 4.5 Write property test for event identifiers
     - **Property 23: Event identifiers are deterministic, ordered and unique**
     - **Validates: Requirements 20**
 
-  - [ ]* 4.6 Write property test for blob splitting
+  - [ ] 4.6 Write property test for blob splitting
     - **Property 24: Blob splitting respects the document limit**
     - **Validates: Requirements 14, 20**
 
-  - [ ]* 4.7 Write property test for metadata paging
+  - [ ] 4.7 Write property test for metadata paging
     - **Property 25: Metadata queries never load heavy documents**
     - **Validates: Requirements 20**
 
-  - [ ]* 4.8 Write property test for event serialisation
+  - [ ] 4.8 Write property test for event serialisation
     - **Property 26: Session event serialisation round trip**
     - **Validates: Requirements 20**
 
-  - [ ]* 4.9 Write property test for writer lease exclusivity
+  - [ ] 4.9 Write property test for writer lease exclusivity
     - **Property 61: Writer lease exclusivity**
     - **Validates: Requirements 19**
 
@@ -118,7 +118,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Capture the resolved model, price version and limits per request so in-flight requests never change
     - _Requirements: 8, 36_
 
-  - [ ]* 5.3 Write property test for configuration parsing and fallback
+  - [ ] 5.3 Write property test for configuration parsing and fallback
     - **Property 54: Remote configuration parsing and fallback**
     - **Validates: Requirements 8**
 
@@ -141,7 +141,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Provider linking and unlinking, email change with re-authentication, re-authentication prompt for sensitive operations, data export request, memory clear, and the account deletion flow that drives the client deletion service
     - _Requirements: 2, 5, 6_
 
-  - [ ]* 6.5 Write property test for auth error categories
+  - [ ] 6.5 Write property test for auth error categories
     - **Property 46: Auth error categories**
     - **Validates: Requirements 1, 3**
 
@@ -154,11 +154,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Define the path table, one long-lived router with a refresh listenable over the guard inputs, workspace-bound routes under the workspace path, blocking screens (update, maintenance, unsupported browser), no-access and not-found pages, page transitions, deep links, and hosting rewrites and link association files
     - _Requirements: 3, 16, 32_
 
-  - [ ]* 7.3 Write property test for the route guard
+  - [ ] 7.3 Write property test for the route guard
     - **Property 55: Route guard resolution**
     - **Validates: Requirements 3**
 
-  - [ ]* 7.4 Write router widget tests
+  - [ ] 7.4 Write router widget tests
     - Cover redirect through sign-up and verification back to a deep link, refresh on a nested route, browser back and forward on web, and no-access for a foreign workspace path
     - _Requirements: 3_
 
@@ -171,7 +171,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Show name, type and Available_Balance in the switcher, switch by navigating to the equivalent path under the other workspace, persist the choice once, and show the paying Workspace on every workspace-bound screen
     - _Requirements: 7, 13_
 
-  - [ ]* 8.3 Write property test for workspace resolution and session start guard
+  - [ ] 8.3 Write property test for workspace resolution and session start guard
     - **Property 56: Workspace resolution and session start guard**
     - **Validates: Requirements 7, 18, 48**
 
@@ -184,24 +184,24 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Declare every Release 1 index from the design (no automatic single-field indexes on Enterprise), byte-field exclusions, TTL policies for tombstones and usage, and emulator configuration for rules
     - _Requirements: 15, 20_
 
-  - [ ]* 9.3 Write property test for the authorization matrix
+  - [ ] 9.3 Write property test for the authorization matrix
     - Use `@firebase/rules-unit-testing` with a generated actor, resource and operation matrix plus one test per allow and deny rule
     - **Property 29: Authorization matrix (Release 1 subset)**
     - **Validates: Requirements 17**
 
-  - [ ]* 9.4 Write property test for immutable fields
+  - [ ] 9.4 Write property test for immutable fields
     - **Property 30: Role and immutable fields cannot change**
     - **Validates: Requirements 17**
 
-  - [ ]* 9.5 Write property test for malformed writes
+  - [ ] 9.5 Write property test for malformed writes
     - **Property 31: Rules reject malformed writes**
     - **Validates: Requirements 17**
 
-  - [ ]* 9.6 Write emulator tests for credit transitions
+  - [ ] 9.6 Write emulator tests for credit transitions
     - Initial grant once, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, deletion after the marker, and concurrent settlements from two devices
     - _Requirements: 17, 52_
 
-  - [ ]* 9.7 Add the Enterprise query-plan CI job
+  - [ ] 9.7 Add the Enterprise query-plan CI job
     - Run every repository query once in the emulator and nightly with Query Explain on an Enterprise test database, failing on a collection scan or an undeclared index
     - _Requirements: 15_
 
@@ -228,28 +228,28 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Operator script that compares Firebase AI Logic usage with total ledger debits per day and alerts below `anomalyRatioMin`, and the documented statement that a modified client can skip debits during the public beta
     - _Requirements: 52_
 
-  - [ ]* 10.6 Write property tests for credit math
+  - [ ] 10.6 Write property tests for credit math
     - **Property 50: Credit cost computation**
     - **Validates: Requirements 10, 52**
 
-  - [ ]* 10.7 Write property test for client settlement conservation
+  - [ ] 10.7 Write property test for client settlement conservation
     - Run against the emulator with repeated, concurrent and interleaved settlements
     - **Property 51: Client settlement conserves credits**
     - **Validates: Requirements 10, 52**
 
-  - [ ]* 10.8 Write property test for marker recovery
+  - [ ] 10.8 Write property test for marker recovery
     - **Property 52: Marker recovery**
     - **Validates: Requirements 52**
 
-  - [ ]* 10.9 Write property test for debit bounds
+  - [ ] 10.9 Write property test for debit bounds
     - **Property 53: Debits respect the bounds**
     - **Validates: Requirements 52**
 
-  - [ ]* 10.10 Write property test for daily cap enforcement
+  - [ ] 10.10 Write property test for daily cap enforcement
     - **Property 44: Daily cap enforcement**
     - **Validates: Requirements 49, 52**
 
-  - [ ]* 10.11 Write property test for account deletion completeness
+  - [ ] 10.11 Write property test for account deletion completeness
     - Run against the emulator with partial failures and restarts
     - **Property 45: Account deletion completeness**
     - **Validates: Requirements 6**
@@ -270,11 +270,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Balance chip, credits screen with ledger paging and daily breakdown, estimated-cost confirmation above the threshold, low-balance and exhausted states, mid-session exhaustion handling that finishes the current reply and keeps the board usable, daily cap messages with reset times, and the explained unavailable top-up entry
     - _Requirements: 10, 13, 52_
 
-  - [ ]* 12.4 Write property test for model fallback selection
+  - [ ] 12.4 Write property test for model fallback selection
     - **Property 59: Model fallback selection**
     - **Validates: Requirements 31**
 
-  - [ ]* 12.5 Write AI gateway tests
+  - [ ] 12.5 Write AI gateway tests
     - Fake credit service and model endpoint covering insufficient credits, partial response, retry with the same Request_Id, crash recovery from a marker, and offline settlement replay
     - _Requirements: 34, 52_
 
@@ -284,7 +284,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add screen-view tracking through the router and the dashboards and alerts list for settlement failures, the ratio of debited credits to model usage, ledger anomalies, fallback rate and crash-free sessions
     - _Requirements: 5, 36_
 
-  - [ ]* 13.2 Write unit tests for event privacy
+  - [ ] 13.2 Write unit tests for event privacy
     - Assert that no event or error payload contains content fields and that collection is off for minors without consent
     - _Requirements: 36_
 
@@ -297,7 +297,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Background self-tests within 10 seconds after the first frame for VAD, Turn_Detector, Local_TTS, Retrieval_Index embeddings, the video encoder and hybrid inference, degenerate-output rejection, 7-day cached results per version, runtime demotion after 3 failures, selected fallback per feature and the one-time dismissible fallback message
     - _Requirements: 32_
 
-  - [ ]* 14.3 Write property test for self-test rejection
+  - [ ] 14.3 Write property test for self-test rejection
     - **Property 58: Capability self-test rejects degenerate output**
     - **Validates: Requirements 32**
 
@@ -315,7 +315,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Download cards with bytes, percentage, speed, remaining time, cancel and retry; keep board features usable while the Model_Pack is missing
     - _Requirements: 30, 37_
 
-  - [ ]* 15.4 Write property test for resumable verified downloads
+  - [ ] 15.4 Write property test for resumable verified downloads
     - **Property 38: Model download is resumable and verified**
     - **Validates: Requirements 30**
 
@@ -340,15 +340,15 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Expose turn state to the UI as a non-covering status indicator and a muted indicator
     - _Requirements: 22, 23_
 
-  - [ ]* 16.5 Write property test for VAD input framing
+  - [ ] 16.5 Write property test for VAD input framing
     - **Property 8: Silero input framing is independent of chunking**
     - **Validates: Requirements 22**
 
-  - [ ]* 16.6 Write property test for Smart Turn input preparation
+  - [ ] 16.6 Write property test for Smart Turn input preparation
     - **Property 9: Smart Turn input preparation**
     - **Validates: Requirements 22**
 
-  - [ ]* 16.7 Write property test for the turn state machine
+  - [ ] 16.7 Write property test for the turn state machine
     - **Property 10: Turn state machine behaviour**
     - **Validates: Requirements 22, 23**
 
@@ -358,7 +358,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Create sessions in under 2 s, recording workspace, resolved models per role, Remote_Config version and generation settings; acquire the writer lease on open and show the paying Workspace
     - _Requirements: 18, 19, 20_
 
-  - [ ]* 17.2 Write property test for session list ordering and deletion
+  - [ ] 17.2 Write property test for session list ordering and deletion
     - **Property 47: Session list ordering and deletion**
     - **Validates: Requirements 18**
 
@@ -386,11 +386,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Resume from the checkpoint plus later ops; run compression off the UI thread
     - _Requirements: 18, 20, 21, 34, 40_
 
-  - [ ]* 18.6 Write property test for coordinate bounds
+  - [ ] 18.6 Write property test for coordinate bounds
     - **Property 1: Board coordinates stay in bounds**
     - **Validates: Requirements 21, 24**
 
-  - [ ]* 18.7 Write property test for the eraser
+  - [ ] 18.7 Write property test for the eraser
     - **Property 2: Eraser splits strokes without bridging**
     - **Validates: Requirements 21**
 
@@ -399,19 +399,19 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Accept no coordinates from the Tutor
     - _Requirements: 24_
 
-  - [ ]* 18.9 Write property test for plots and landmarks
+  - [ ] 18.9 Write property test for plots and landmarks
     - **Property 5: Plots and landmarks are computed on the device and stay in bounds**
     - **Validates: Requirements 24**
 
-  - [ ]* 18.10 Write property test for board snapshot round trip
+  - [ ] 18.10 Write property test for board snapshot round trip
     - **Property 6: Board snapshot round trip**
     - **Validates: Requirements 18, 21**
 
-  - [ ]* 18.11 Write property test for autosave batching
+  - [ ] 18.11 Write property test for autosave batching
     - **Property 7: Board autosave batching and durability**
     - **Validates: Requirements 21, 34**
 
-  - [ ]* 18.12 Write property test for camera tracking
+  - [ ] 18.12 Write property test for camera tracking
     - **Property 18: Camera tracking pauses after manual control**
     - **Validates: Requirements 24**
 
@@ -434,11 +434,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Wire the voice pipeline, frame sampler, encoder and turn persistence (metadata plus `turn_video` events in one batch) before sending
     - _Requirements: 20, 23, 34_
 
-  - [ ]* 19.5 Write property test for frame downscale
+  - [ ] 19.5 Write property test for frame downscale
     - **Property 11: Frame downscale preserves aspect and respects the limit**
     - **Validates: Requirements 23**
 
-  - [ ]* 19.6 Write property test for the quality ladder
+  - [ ] 19.6 Write property test for the quality ladder
     - **Property 12: Encoder quality ladder meets the size ceiling**
     - **Validates: Requirements 23**
 
@@ -491,52 +491,52 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Board-first layout with slim top bar (title and paying Workspace), control cluster (mute, captions, upload, overflow with undo, redo and end session), caption pill, listening and thinking indicators, offline, retry, credit and cap banners, lease read-only mode with take over, landscape lock on Android and iOS, keyboard shortcuts on web and macOS, and the Student_Memory view and clear screen
     - _Requirements: 13, 19, 21, 24, 26, 29, 34, 38, 39_
 
-  - [ ]* 21.11 Write property test for reply parsing
+  - [ ] 21.11 Write property test for reply parsing
     - **Property 16: Reply parsing and sentinel handling**
     - **Validates: Requirements 24**
 
-  - [ ]* 21.12 Write property test for observation and memory edits
+  - [ ] 21.12 Write property test for observation and memory edits
     - **Property 21: Observation and memory edits**
     - **Validates: Requirements 26**
 
-  - [ ]* 21.13 Write property test for speech chunking
+  - [ ] 21.13 Write property test for speech chunking
     - **Property 19: Speech chunking preserves text**
     - **Validates: Requirements 29**
 
-  - [ ]* 21.14 Write property test for the video window
+  - [ ] 21.14 Write property test for the video window
     - **Property 13: Video window and transcript substitution**
     - **Validates: Requirements 25**
 
-  - [ ]* 21.15 Write property test for transcription scheduling
+  - [ ] 21.15 Write property test for transcription scheduling
     - **Property 14: Each older turn is transcribed at most once**
     - **Validates: Requirements 25**
 
-  - [ ]* 21.16 Write property test for context contents
+  - [ ] 21.16 Write property test for context contents
     - Cover locale, last 3 observations of the same Workspace, current observation and Student_Memory only in a Personal_Workspace; the guidance clause is added in Phase 2b
     - **Property 15: Context includes required Tutor inputs**
     - **Validates: Requirements 25, 26, 35, 45**
 
-  - [ ]* 21.17 Write property test for speech engine selection
+  - [ ] 21.17 Write property test for speech engine selection
     - **Property 36: Cloud speech selection**
     - **Validates: Requirements 29**
 
-  - [ ]* 21.18 Write property test for the speech pipeline
+  - [ ] 21.18 Write property test for the speech pipeline
     - **Property 20: Speech pipeline is sequential with depth-one prefetch and failure tolerance**
     - **Validates: Requirements 29**
 
-  - [ ]* 21.19 Write property test for playback order and resume
+  - [ ] 21.19 Write property test for playback order and resume
     - **Property 17: Playback executes in order and resumes correctly**
     - **Validates: Requirements 24**
 
-  - [ ]* 21.20 Write property test for Tutor operations on Tutor elements
+  - [ ] 21.20 Write property test for Tutor operations on Tutor elements
     - **Property 3: Tutor operations only touch Tutor elements**
     - **Validates: Requirements 24**
 
-  - [ ]* 21.21 Write property test for invalid action isolation
+  - [ ] 21.21 Write property test for invalid action isolation
     - **Property 4: Invalid actions are isolated**
     - **Validates: Requirements 24**
 
-  - [ ]* 21.22 Write property test for failed requests preserving the board
+  - [ ] 21.22 Write property test for failed requests preserving the board
     - **Property 43: Failed Tutor request preserves the board**
     - **Validates: Requirements 34**
 
@@ -568,7 +568,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Two option cards with descriptions (on-device models are less powerful), stored in the profile and cached offline, on-device status with prepare and progress, the model downloads page, and a Local_TTS and semantic search opt-in
     - _Requirements: 31, 30, 37_
 
-  - [ ]* 23.7 Write property test for inference routing
+  - [ ] 23.7 Write property test for inference routing
     - **Property 35: Inference routing**
     - **Validates: Requirements 31, 42**
 
@@ -586,15 +586,15 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Search screen with ranked results and a semantic or keyword label, and `search_session_observations` wired into `TutorSessionController`
     - _Requirements: 25, 33_
 
-  - [ ]* 24.4 Write property test for sync checkpoint safety
+  - [ ] 24.4 Write property test for sync checkpoint safety
     - **Property 39: Incremental sync checkpoint safety**
     - **Validates: Requirements 33**
 
-  - [ ]* 24.5 Write property test for index scope and removal
+  - [ ] 24.5 Write property test for index scope and removal
     - **Property 40: Index scope and removal (Student scope)**
     - **Validates: Requirements 33**
 
-  - [ ]* 24.6 Write property test for observation search filters
+  - [ ] 24.6 Write property test for observation search filters
     - **Property 22: Observation search filters**
     - **Validates: Requirements 25**
 
@@ -611,15 +611,15 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - `flutter analyze` with zero warnings, generated-code drift check, string-literal lint, `print` ban, import-boundary check, Slang analyze, rules emulator tests and the Enterprise query-plan job
     - _Requirements: 15, 35, 41_
 
-  - [ ]* 25.4 Write widget tests for the main screens
+  - [ ] 25.4 Write widget tests for the main screens
     - Sign-in, verification, onboarding, home, session screen, credits and settings at text scale 2.0 with semantics and focus assertions
     - _Requirements: 37, 39, 41_
 
-  - [ ]* 25.5 Write integration tests with fake endpoints
+  - [ ] 25.5 Write integration tests with fake endpoints
     - Replay recorded model replies (including `<[IGNORE_TURN]>`, edits and invalid actions) through the playback engine and the AI gateway, persisted turn recovery after relaunch, and offline queue and reconnect
     - _Requirements: 24, 34, 11_
 
-  - [ ]* 25.6 Write repository query tests
+  - [ ] 25.6 Write repository query tests
     - Run every Release 1 repository query once to prove declared indexes and paging limits
     - _Requirements: 15, 20_
 
@@ -645,7 +645,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Round UI, judgement with optional reason and actual answer, score display and result storage
     - _Requirements: 42, 37_
 
-  - [ ]* 27.5 Write property test for game scoring
+  - [ ] 27.5 Write property test for game scoring
     - **Property 37: True_False_Game scoring and sealing**
     - **Validates: Requirements 42**
 
@@ -653,7 +653,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Extend `IndexChunker` and `IndexSyncService` with the companion results collection
     - _Requirements: 33, 42_
 
-  - [ ]* 27.7 Write unit tests for Companion prompts and parsers
+  - [ ] 27.7 Write unit tests for Companion prompts and parsers
     - Cover malformed model output, the 20 KB limit, on-device to cloud fallback billing, and image input restrictions per platform
     - _Requirements: 42_
 
@@ -685,20 +685,20 @@ Required before Teacher_Workspaces. Replaces the client-managed credit implement
     - Client implementation behind the `serverCredits` flag, raise of the Remote_Config minimum version, grace period accepting both paths, then the tightened rules that deny client writes to balances, ledger entries and usage
     - _Requirements: 9, 11, 16, 17_
 
-  - [ ]* 29.6 Write property test for server reservation and settlement
+  - [ ] 29.6 Write property test for server reservation and settlement
     - Run against the emulator with repeated, concurrent and interleaved calls, including 20 operations per second on one Workspace
     - **Property 62: Server reservation and settlement conserve credits (Phase S)**
     - **Validates: Requirements 9, 11, 12**
 
-  - [ ]* 29.7 Write property test for reservation expiry
+  - [ ] 29.7 Write property test for reservation expiry
     - **Property 63: Reservation expiry and late adjustment (Phase S)**
     - **Validates: Requirements 11**
 
-  - [ ]* 29.8 Write property test for usage clamping
+  - [ ] 29.8 Write property test for usage clamping
     - **Property 64: Usage reports are clamped to the plausible range (Phase S)**
     - **Validates: Requirements 12**
 
-  - [ ]* 29.9 Write backend emulator tests
+  - [ ] 29.9 Write backend emulator tests
     - Cover every operation with malformed requests, missing App Check, unverified identity, version mismatch and rate limiting
     - _Requirements: 9_
 
@@ -730,15 +730,15 @@ Start only after Release 1 is tested and validated.
     - Delete owned workspaces, memberships, invites and per-workspace usage in batches of 400 and apply the Exit_Policy to student sessions
     - _Requirements: 6, 46_
 
-  - [ ]* 31.6 Write property test for invite redemption
+  - [ ] 31.6 Write property test for invite redemption
     - **Property 32: Invite redemption decision**
     - **Validates: Requirements 44**
 
-  - [ ]* 31.7 Extend the authorization matrix for teacher workspaces
+  - [ ] 31.7 Extend the authorization matrix for teacher workspaces
     - **Property 29: Authorization matrix (teacher extension)**
     - **Validates: Requirements 17, 43, 44**
 
-  - [ ]* 31.8 Extend the account deletion property test to teacher scope
+  - [ ] 31.8 Extend the account deletion property test to teacher scope
     - **Property 45: Account deletion completeness (teacher extension)**
     - **Validates: Requirements 6, 46**
 
@@ -772,19 +772,19 @@ Start only after Release 1 is tested and validated.
     - Rules and indexes for groups, assignments, statuses, guidance, reference documents, limits and counters
     - _Requirements: 17, 47, 48, 49_
 
-  - [ ]* 33.7 Write property test for group membership
+  - [ ] 33.7 Write property test for group membership
     - **Property 33: Group membership is a subset of Workspace members**
     - **Validates: Requirements 47**
 
-  - [ ]* 33.8 Write property test for assignment targets
+  - [ ] 33.8 Write property test for assignment targets
     - **Property 34: Assignment target resolution and ordering**
     - **Validates: Requirements 48**
 
-  - [ ]* 33.9 Extend the context property test with guidance
+  - [ ] 33.9 Extend the context property test with guidance
     - **Property 15: Context includes required Tutor inputs (guidance extension)**
     - **Validates: Requirements 25, 45, 48**
 
-  - [ ]* 33.10 Write property test for spending limits
+  - [ ] 33.10 Write property test for spending limits
     - **Property 57: Spending limit evaluation**
     - **Validates: Requirements 49**
 
@@ -814,11 +814,11 @@ Start only after Release 1 is tested and validated.
     - Replay entry from the Student's session list and the summary trigger when a session ends
     - _Requirements: 50_
 
-  - [ ]* 35.6 Write property test for replay seeking
+  - [ ] 35.6 Write property test for replay seeking
     - **Property 27: Replay seek equivalence and bounded memory**
     - **Validates: Requirements 50**
 
-  - [ ]* 35.7 Write property test for single summary creation
+  - [ ] 35.7 Write property test for single summary creation
     - **Property 28: Summary is created once**
     - **Validates: Requirements 50**
 
@@ -836,11 +836,11 @@ Start only after Release 1 is tested and validated.
     - Offline banners, accessibility, text scale, focus and touch targets on teacher screens, crash scrubbing coverage, and teacher rules, string-literal lint and query-plan checks in CI
     - _Requirements: 17, 39, 51_
 
-  - [ ]* 37.3 Extend the index scope property test to teachers
+  - [ ] 37.3 Extend the index scope property test to teachers
     - **Property 40: Index scope and removal (teacher extension)**
     - **Validates: Requirements 33, 46, 51**
 
-  - [ ]* 37.4 Write teacher widget and integration tests
+  - [ ] 37.4 Write teacher widget and integration tests
     - Invite and redemption, assignment propagation, spending limit denial, membership removal revoking access and index entries, and Replay controls at text scale 2.0
     - _Requirements: 43, 44, 47, 48, 49, 50_
 
