@@ -9,6 +9,12 @@ targets:
         options:
           override: true 
 
+      json_serializable:
+        options:
+          # Optional fields are omitted when null (the Security_Rules check `'field' in data`), and nested models
+          # serialise to maps.
+          include_if_null: false
+          explicit_to_json: true
       freezed:
         options:
           # Tells Freezed not to format .freezed.dart files.

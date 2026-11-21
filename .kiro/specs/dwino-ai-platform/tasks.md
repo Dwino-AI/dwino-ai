@@ -69,42 +69,42 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 49: Plural and parameter rendering**
     - **Validates: Requirements 35**
 
-- [ ] 4. Typed models, converters and repositories
-  - [ ] 4.1 Create the freezed models and Firestore converters
+- [x] 4. Typed models, converters and repositories
+  - [x] 4.1 Create the freezed models and Firestore converters
     - Add immutable `freezed` plus `json_serializable` models for User_Profile, ConsentRecord, Workspace, Membership, Balance, LimitsDocument, LedgerEntry, DailyUsage, TutorSession, SessionEvent (sealed union with an unknown member), StudentMemory, CompanionResult, SessionSummary and Tombstone
     - Add converters for Timestamp, server timestamp sentinel, Blob to `Uint8List`, unknown-enum fallback, and a forward-version wrapper that renders read-only; implement `EventId`, `BlobSplitter` (900 KiB parts) and the debug size assertion
     - _Requirements: 14, 16, 20_
 
-  - [ ] 4.2 Define repository interfaces and typed collection references
+  - [x] 4.2 Define repository interfaces and typed collection references
     - Create one interface per aggregate (profile, workspace, credits, session, event, memory, companion, summary, config, credit service) and the typed `withConverter` references; paged reads take a cursor and a limit (default 25, maximum 50)
     - _Requirements: 14, 41_
 
-  - [ ] 4.3 Implement the Firestore repositories
+  - [x] 4.3 Implement the Firestore repositories
     - Implement profile (including write-once `birthYear` handling and consent records), workspace and membership reads, credits (balance listener, ledger paging, usage), session (create, rename, paged delete, lease acquire, renew and take over), event (idempotent batch append, metadata paging with `heavy == false`, on-demand heavy load, transcript update), memory, companion and summary repositories
     - Updates send only changed fields so unknown fields are preserved; `cloud_firestore` is imported only under the Firestore implementation folder
     - _Requirements: 14, 18, 19, 20, 26_
 
-  - [ ] 4.4 Write model round-trip and tolerance tests
+  - [x] 4.4 Write model round-trip and tolerance tests
     - **Property 60: Typed model round trip and tolerance**
     - **Validates: Requirements 14, 16**
 
-  - [ ] 4.5 Write property test for event identifiers
+  - [x] 4.5 Write property test for event identifiers
     - **Property 23: Event identifiers are deterministic, ordered and unique**
     - **Validates: Requirements 20**
 
-  - [ ] 4.6 Write property test for blob splitting
+  - [x] 4.6 Write property test for blob splitting
     - **Property 24: Blob splitting respects the document limit**
     - **Validates: Requirements 14, 20**
 
-  - [ ] 4.7 Write property test for metadata paging
+  - [x] 4.7 Write property test for metadata paging
     - **Property 25: Metadata queries never load heavy documents**
     - **Validates: Requirements 20**
 
-  - [ ] 4.8 Write property test for event serialisation
+  - [x] 4.8 Write property test for event serialisation
     - **Property 26: Session event serialisation round trip**
     - **Validates: Requirements 20**
 
-  - [ ] 4.9 Write property test for writer lease exclusivity
+  - [x] 4.9 Write property test for writer lease exclusivity
     - **Property 61: Writer lease exclusivity**
     - **Validates: Requirements 19**
 

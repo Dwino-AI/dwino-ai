@@ -267,17 +267,17 @@ Every stored or transferred model is an immutable `freezed` class with `json_ser
 - **Timestamps.** A `Timestamp` converter maps to `DateTime` (UTC). A nullable `serverTimestamp` field is written as the server timestamp sentinel when null on create and omitted on update, and is read back as a `DateTime`. While a write is pending, the field reads as null and the UI uses the local estimate.
 - **Binary.** A `Blob` converter maps Firestore bytes to `Uint8List`. No base64 string is ever stored. Binary fields are marked non-indexed.
 - **Enums** use `@JsonKey(unknownEnumValue: X.unknown)`, so an unknown stored value never throws.
-- **Unions** (Session_Event kinds, Tutor reply items) are sealed classes with a `kind` discriminator and an `UnknownEvent` member that keeps the raw map, so an older app reads a newer document read-only.
+- **Unions** (Session_Event kinds, Tutor reply items) are sealed classes with a `kind` discriminator and an `UnknownPayload` member that keeps the raw map, so an older app reads a newer document read-only.
 - **Unknown fields.** Updates send only the changed fields with `update`, so fields the app does not know are never overwritten (Req 14.6). Whole-document `set` is used only on create.
-- **Schema version.** Every versioned document carries `schemaVersion`. Reading a version above the app supports yields a `Forward` wrapper that renders read-only with an update prompt and blocks writes (Req 16.3).
+- **Schema version.** Every versioned document carries `schemaVersion`. Reading a version above the app supports yields a `Forward` wrapper (the raw map and the version) instead of a model; it renders read-only with an update prompt and cannot be written back (Req 16.3). User profiles and sessions use the wrapper (`Versioned<T>`); other documents decode directly.
 - **Size.** `toFirestore` asserts the estimated encoded size is below 1 MiB (900 KiB per binary field) in debug builds, and `BlobSplitter` handles larger payloads.
 
 **Model catalog.**
 
 | Model | Key fields |
 |-------|-----------|
-| `UserProfile` | `uid`, `displayName`, `avatar` (Blob, ≤ 30 KiB, optional), `birthYear`, `locale`, `inferencePreference`, `onboardingComplete`, `consentRecordIds`, `lastActiveWorkspaceId`, `deletionPending`, `schemaVersion`, `createdAt`, `updatedAt` |
-| `ConsentRecord` | `type` (`terms`, `privacy`, `parental`, `analytics`), `version`, `grantedAt`, `withdrawnAt`, `grantedBy` (`self` or `parent`) |
+| `UserProfile` | `uid`, `displayName`, `avatar` (Blob, ≤ 30 KiB, optional), `birthYear`, `locale`, `inferencePreference`, `onboardingComplete`, `lastActiveWorkspaceId`, `deletionPending`, `schemaVersion`, `createdAt`, `updatedAt` (consent records live in the `consents` subcollection, not on the profile) |
+| `ConsentRecord` | `type` (`terms`, `privacy`, `parental`, `analytics`), `version`, `grantedAt`, `withdrawnAt`, `grantedBy` (`self` or `parent`), `guardianName` and `guardianEmail` (parental consent only) |
 | `Workspace` | `type` (`personal`, `teacher`), `ownerId`, `name`, `status` (`active`, `suspended`, `deleting`), `shardCount`, `schemaVersion`, `createdAt`, `updatedAt` |
 | `Membership` | `workspaceId`, `userId`, `role` (`owner`, `student`), `joinedAt`, `status` |
 | `Balance` | `availableMicro`, `lastEntryId`, `updatedAt`, `schemaVersion` (Phase S adds shards and `reservedMicro`) |
@@ -285,7 +285,7 @@ Every stored or transferred model is an immutable `freezed` class with `json_ser
 | `Reservation` (Phase S) | `requestId`, `workspaceId`, `shard`, `actorId`, `sessionId`, `modelRole`, `modelId`, `priceVersion`, `reservedMicro`, `estimate`, `status` (`open`, `settled`, `released`, `expired`), `expiresAt` |
 | `LedgerEntry` | `entryId`, `type`, `amountMicro` (signed), `balanceAfterMicro`, `reason`, `modelId`, `priceVersion`, `usage`, `sessionId`, `requestId`, `actorId`, `relatedEntryId`, `createdAt` |
 | `DailyUsage` | `day`, `requests`, `spentMicro` per scope |
-| `TutorSession` | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation` (≤ 1 200 characters), `models` (resolved per role), `fallbacks`, `configVersion`, `generation`, `lastSeq`, `checkpointSeq`, `lease` (`deviceId`, `expiresAt`), `hasSummary`, `thumbnail` (Blob ≤ 30 KiB), `schemaVersion`, `createdAt`, `updatedAt` |
+| `TutorSession` | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation` (≤ 1 200 characters), `models` (resolved per role), `fallbacks`, `configVersion`, `lastSeq`, `checkpointSeq`, `lease` (`deviceId`, `expiresAt`), `hasSummary`, `thumbnail` (Blob ≤ 30 KiB), `schemaVersion`, `createdAt`, `updatedAt` |
 | `SessionEvent` | sealed union, see Session_Event documents |
 | `StudentMemory` | `text` (≤ 2 000 characters), `updatedAt` |
 | `CompanionResult` | `workspaceId`, `tool`, `input` summary, `output`, `producedBy` (`onDevice` or `cloud`), `modelId?`, `score?`, `createdAt`, `updatedAt` (≤ 20 KB) |

@@ -75,6 +75,7 @@ dev_dependencies:
   freezed: ^4.0.1
   json_serializable: ^6.15.2
   riverpod_generator: ^4.0.10
+  fake_cloud_firestore: ^4.5.0
 
 dependency_overrides:
   firebase_ui_auth:
