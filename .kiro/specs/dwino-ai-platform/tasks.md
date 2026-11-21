@@ -205,7 +205,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Run every repository query once in the emulator and nightly with Query Explain on an Enterprise test database, failing on a collection scan or an undeclared index
     - _Requirements: 15_
 
-- [ ] 10. Client-managed credits (public beta)
+- [x] 10. Client-managed credits (public beta)
   - [x] 10.1 Implement `CreditMath`
     - Integer micro-credit cost computation with per-component ceilings and a big-integer fallback on the web, cost and maximum-cost functions, and JSON test vectors that the Phase S port reuses
     - _Requirements: 10, 52_
@@ -262,7 +262,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Admin SDK script (`tools/operator`) that lists pending requests oldest first, approves with an amount or rejects with a note; an approval raises the balance, writes the `grant_request` ledger entry and marks the request approved in one transaction, once per submission; the same script grants credits outside a request (promo, adjustment, Teacher_Workspace allocation) with the matching reason code
     - _Requirements: 53, 10, 45_
 
-  - [ ] 10.14 Write property test for the credit request lifecycle
+  - [x] 10.14 Write property test for the credit request lifecycle
     - Run against the emulator (rules) and the grant script with repeated and interleaved submissions, decisions and grants
     - **Property 65: Credit request lifecycle**
     - **Validates: Requirements 53, 10, 52**
