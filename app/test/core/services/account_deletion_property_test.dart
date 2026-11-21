@@ -54,14 +54,17 @@ Future<void> _seed(FakeFirebaseFirestore db, String uid, _Shape s) async {
   for (var i = 0; i < s.results; i++) {
     await db.doc('users/$uid/companionResults/r$i').set({'workspaceId': wid});
   }
-  await db.doc('workspaces/$wid').set({'ownerId': uid});
-  await db.doc('workspaces/$wid/members/$uid').set({'userId': uid});
-  await db.doc('workspaces/$wid/balance/current').set({'availableMicro': 1});
-  await db.doc('workspaces/$wid/usage/1~$uid').set({'uid': uid});
-  for (var i = 0; i < s.ledger; i++) {
-    await db.doc('workspaces/$wid/ledger/e$i:settle').set({'amountMicro': -1});
+  // The rules create the workspace only for a user with a profile, so a user without one has none.
+  if (s.hasProfile) {
+    await db.doc('workspaces/$wid').set({'ownerId': uid});
+    await db.doc('workspaces/$wid/members/$uid').set({'userId': uid});
+    await db.doc('workspaces/$wid/balance/current').set({'availableMicro': 1});
+    await db.doc('workspaces/$wid/usage/1~$uid').set({'uid': uid});
+    for (var i = 0; i < s.ledger; i++) {
+      await db.doc('workspaces/$wid/ledger/e$i:settle').set({'amountMicro': -1});
+    }
+    if (s.hasRequest) await db.doc('creditRequests/$wid').set({'requesterId': uid});
   }
-  if (s.hasRequest) await db.doc('creditRequests/$wid').set({'requesterId': uid});
   for (var i = 0; i < s.sessions; i++) {
     await db.doc('sessions/$uid-s$i').set({
       'ownerId': uid,
