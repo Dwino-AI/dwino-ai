@@ -2,11 +2,8 @@ import 'package:dwino_ai/bootstrap/platform_support.dart';
 import 'package:dwino_ai/core/config/app_config.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:dwino_ai/core/env.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-
-/// reCAPTCHA Enterprise site key for the web build. It is a public identifier, passed with
-/// `--dart-define=RECAPTCHA_SITE_KEY=...`.
-const _recaptchaSiteKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
 
 /// Activates App Check. Must run before any other Firebase call. Returns whether it is active.
 Future<bool> activateAppCheck(AppConfig config) async {
@@ -14,23 +11,25 @@ Future<bool> activateAppCheck(AppConfig config) async {
     AppLog.info(LogCode.appCheckSkipped);
     return false;
   }
-  final debug = config.appCheckMode == AppCheckMode.debug;
+  final debug = config.useAppCheckDebugProvider;
+  final debugToken = Env.appCheckDebugToken;
   WebProvider? webProvider;
   if (kIsWeb) {
+    final siteKey = Env.recaptchaSiteKey;
     if (debug) {
-      webProvider = WebDebugProvider();
-    } else if (_recaptchaSiteKey.isEmpty) {
+      webProvider = WebDebugProvider(debugToken: debugToken);
+    } else if (siteKey == null || siteKey.isEmpty) {
       AppLog.warning(LogCode.appCheckSkipped);
       return false;
     } else {
-      webProvider = ReCaptchaEnterpriseProvider(_recaptchaSiteKey);
+      webProvider = ReCaptchaEnterpriseProvider(siteKey);
     }
   }
   try {
     await FirebaseAppCheck.instance.activate(
       providerWeb: webProvider,
-      providerAndroid: debug ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
-      providerApple: debug ? const AppleDebugProvider() : const AppleAppAttestWithDeviceCheckFallbackProvider(),
+      providerAndroid: debug ? AndroidDebugProvider(debugToken: debugToken) : const AndroidPlayIntegrityProvider(),
+      providerApple: debug ? AppleDebugProvider(debugToken: debugToken) : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );
     AppLog.info(LogCode.appCheckActivated);
     return true;

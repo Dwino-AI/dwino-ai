@@ -7,6 +7,7 @@ import 'package:dwino_ai/core/config/app_config.dart';
 import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart';
 import 'package:dwino_ai/core/constants.dart';
+import 'package:dwino_ai/core/env.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
@@ -26,10 +27,15 @@ import 'package:go_router/go_router.dart';
 /// flavor default and the stored consent (never the other way round), and the first frame renders from cached state
 /// with no network call.
 Future<void> bootstrap({
-  required AppConfig config,
+  required AppEnv expectedEnv,
   required FirebaseOptions firebaseOptions,
   required List<AuthProvider> authProviders,
 }) async {
+  // Each entry point is tied to its Firebase project. Refuse to start when the compiled .env file is another one.
+  if (Env.currentEnv != expectedEnv) {
+    throw StateError('Built with the ${Env.currentEnv.name} env file but started the ${expectedEnv.name} entry point');
+  }
+  final config = AppConfig.current();
   usePathUrlStrategy(); // Removes the # prefix from URLs on web.
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);

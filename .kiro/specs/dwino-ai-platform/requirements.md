@@ -477,9 +477,9 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 6. THE Security_Rules SHALL reject any change to `role`, `ownerId`, `workspaceId`, `createdAt` and the session model record after creation.
 7. THE Security_Rules SHALL deny unlisted collections by default.
 8. THE Platform SHALL include automated Security_Rules tests against the Firebase emulator for each allow and deny rule, generated from an actor, resource and operation matrix.
-9. THE Platform SHALL activate App_Check before any other Firebase call, with Play Integrity on Android, App Attest with DeviceCheck fallback on iOS and macOS, and reCAPTCHA Enterprise on web, and SHALL use the debug provider only in the dev Flavor.
+9. THE Platform SHALL activate App_Check before any other Firebase call. Every build of the production Flavor, debug or release, SHALL use Play Integrity on Android, App Attest with DeviceCheck fallback on iOS and macOS, and reCAPTCHA Enterprise on web, and the production environment file SHALL contain no debug token. Every build of the dev and staging Flavors SHALL use the App_Check debug provider with the debug token of its Flavor, until real attestation is enabled for those Flavors.
 10. IF App_Check token retrieval fails in an enforced Flavor, THEN THE Client_App SHALL display a localized message with a retry action and SHALL NOT call the backend services without a token.
-11. THE Platform SHALL keep API credentials and signing keys out of source code, logs and Remote_Config.
+11. THE Platform SHALL keep API credentials and signing keys out of source code, logs and Remote_Config. THE Client_App SHALL read keys and tokens (Google OAuth client id, App_Check debug token, reCAPTCHA site key) from one git-ignored environment file per Flavor, compiled in with obfuscation, with only the file of the building Flavor included in a build, and SHALL refuse to start when that file belongs to another Flavor than the entry point.
 12. THE Platform SHALL NOT write Student speech, video, board content or personal data to client logs.
 
 ### Requirement 18: Tutor session management in the Personal_Workspace

@@ -1,15 +1,12 @@
 import 'package:dwino_ai/bootstrap/bootstrap.dart';
-import 'package:dwino_ai/core/config/app_config.dart';
-import 'package:dwino_ai/features/auth/auth_utils.dart';
+import 'package:dwino_ai/core/env.dart';
 import 'package:dwino_ai/generated/firebase_configs/firebase_options.dev.dart';
+import 'package:firebase_ui_auth/firebase_ui_auth.dart';
 
 void main() async {
   await bootstrap(
-    config: const AppConfig.dev(),
+    expectedEnv: AppEnv.dev,
     firebaseOptions: DefaultFirebaseOptions.currentPlatform,
-    authProviders: getAuthProviders(
-      appleClientId: DefaultFirebaseOptions.currentPlatform.iosClientId,
-      webClientId: 'TODO: get it from dev project console',
-    ),
+    authProviders: [EmailAuthProvider()], // TODO: add oauth for dev env after initial beta launch
   );
 }

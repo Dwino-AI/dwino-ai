@@ -5,6 +5,9 @@ targets:
         options:
           build_extensions:
             '^lib/{{}}.dart': 'lib/generated/{{}}.g.dart'
+      envied_generator|envied:
+        options:
+          override: true 
 
       freezed:
         options:

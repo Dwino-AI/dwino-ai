@@ -1,18 +1,13 @@
+import 'package:dwino_ai/core/env.dart';
 import 'package:logging/logging.dart' show Level;
 
-enum Flavor { dev, staging, production }
-
-/// Which App Check provider family a flavor uses. Debug tokens exist only in dev.
-enum AppCheckMode { debug, attested }
-
-/// Flavor-level constants. Contains no secrets: everything here is safe to ship in the client.
+/// Per-environment constants (the environment comes from [Env.currentEnv]). Contains no secrets: everything here is safe to ship in the client.
 class AppConfig {
-  final Flavor flavor;
+  final AppEnv env;
 
   /// Firestore database identifier of the flavor's Firebase project.
   final String firestoreDatabaseId;
   final Level logLevel;
-  final AppCheckMode appCheckMode;
 
   /// Analytics collection default when no consent decision is stored.
   final bool analyticsCollectionDefault;
@@ -29,10 +24,9 @@ class AppConfig {
   final String backendRegion;
 
   const AppConfig({
-    required this.flavor,
+    required this.env,
     required this.firestoreDatabaseId,
     required this.logLevel,
-    required this.appCheckMode,
     required this.analyticsCollectionDefault,
     required this.crashlyticsCollectionDefault,
     required this.collectionRequiresConsent,
@@ -43,10 +37,9 @@ class AppConfig {
 
   /// Analytics off, Crashlytics on in debug builds only, no minimum fetch interval.
   const AppConfig.dev()
-    : flavor = Flavor.dev,
+    : env = AppEnv.dev,
       firestoreDatabaseId = _databaseId,
       logLevel = Level.ALL,
-      appCheckMode = AppCheckMode.debug,
       analyticsCollectionDefault = false,
       crashlyticsCollectionDefault = _isDebug,
       collectionRequiresConsent = false,
@@ -55,10 +48,9 @@ class AppConfig {
       backendRegion = _backendRegion;
 
   const AppConfig.staging()
-    : flavor = Flavor.staging,
+    : env = AppEnv.staging,
       firestoreDatabaseId = _databaseId,
       logLevel = Level.INFO,
-      appCheckMode = AppCheckMode.attested,
       analyticsCollectionDefault = true,
       crashlyticsCollectionDefault = true,
       collectionRequiresConsent = false,
@@ -68,10 +60,9 @@ class AppConfig {
 
   /// Collection starts only after consent is stored.
   const AppConfig.production()
-    : flavor = Flavor.production,
+    : env = AppEnv.production,
       firestoreDatabaseId = _databaseId,
       logLevel = Level.WARNING,
-      appCheckMode = AppCheckMode.attested,
       analyticsCollectionDefault = false,
       crashlyticsCollectionDefault = false,
       collectionRequiresConsent = true,
@@ -79,7 +70,18 @@ class AppConfig {
       reportMissingTranslations = false,
       backendRegion = _backendRegion;
 
-  bool get isDev => flavor == Flavor.dev;
+  /// The config of the environment this build was generated for.
+  factory AppConfig.current() => switch (Env.currentEnv) {
+    AppEnv.dev => const AppConfig.dev(),
+    AppEnv.staging => const AppConfig.staging(),
+    AppEnv.production => const AppConfig.production(),
+  };
+
+  bool get isDev => env == AppEnv.dev;
+
+  /// Every production build, debug or release, uses the real App Check providers. Dev and staging use the
+  /// debug provider.
+  bool get useAppCheckDebugProvider => env != AppEnv.production;
 }
 
 const _databaseId = 'default';
