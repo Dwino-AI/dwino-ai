@@ -28,3 +28,22 @@ The Security_Rules bound every debit with this document. It mirrors Remote_Confi
    published Remote_Config template (`--from-defaults` uses the values bundled with the app).
 3. `npm run limits:check -- --flavor <flavor>` compares the stored document with Remote_Config and exits with 1 on a
    difference. Run it after every Remote_Config publish and before every release.
+
+## Beta fraud monitoring
+
+A modified app can skip debits during the public beta (see `docs/release-notes/public-beta.md`). The daily report
+compares what the project's model usage is worth with the credits that the ledgers debited:
+
+1. Export the day's Firebase AI Logic usage (token counts per model from Cloud Monitoring or the billing export) and
+   price it with the `cfg_pricing` Price_Table into micro-credits. Write one `YYYY-MM-DD,micro-credits` line per UTC
+   day into a file, for example `usage.csv`.
+2. `npm run anomaly:check -- --flavor production --usage usage.csv` sums the debits of each day across every
+   Workspace (collection-group query on `ledger`, index declared in `firestore.indexes.json`), divides them by the
+   usage and prints one line per day. It exits with 1 when a day's ratio is below `anomalyRatioMin` of `cfg_credits`
+   (`--from-defaults` reads the bundled value instead of the published template).
+3. Run it from a scheduler (cron, Cloud Scheduler job, CI schedule) and alert on a non-zero exit. A day without usage
+   never alerts.
+
+A low ratio means credits are used without being debited: look at the day's ledger entries per workspace, then at
+the accounts that were granted credits (`creditRequests`, ledger entries with reason `grant_*`) before deciding to
+suspend or reduce them.

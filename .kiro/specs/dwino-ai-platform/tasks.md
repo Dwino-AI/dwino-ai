@@ -224,7 +224,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - On-device builder of the machine-readable export archive with optional recordings, offered through share or download
     - _Requirements: 5, 6_
 
-  - [ ] 10.5 Add beta fraud monitoring tooling and release-note text
+  - [x] 10.5 Add beta fraud monitoring tooling and release-note text
     - Operator script that compares Firebase AI Logic usage with total ledger debits per day and alerts below `anomalyRatioMin`, and the documented statement that a modified client can skip debits during the public beta
     - _Requirements: 52_
 

@@ -309,7 +309,9 @@ step with Remote Config.
 
 **Known risk:** a modified app can skip charges. This is accepted for the beta and limited by granting credits only on
 approved requests, App Check, Firebase AI Logic rate limits and a daily comparison of model usage with charged credits.
-A Cloud Functions backend that enforces credits on the server follows the teacher phases (Phase S).
+A Cloud Functions backend that enforces credits on the server follows the teacher phases (Phase S). The release-note
+statement is in [`docs/release-notes/public-beta.md`](docs/release-notes/public-beta.md); the daily comparison script
+is in [`tools/operator`](tools/operator/README.md).
 
 Placeholder prices (per million tokens unless noted): text, image and video in 0.5 credit; audio in 1; cached in
 0.125; all output 3. Speech: 0.01 credit per 1,000 characters in and 0.025 per second of audio out.

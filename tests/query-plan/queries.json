@@ -195,6 +195,23 @@
           "desc"
         ]
       ]
+    },
+    {
+      "name": "ledger.debitsByDay (operator)",
+      "source": "tools/operator/src/anomaly.ts",
+      "path": "ledger",
+      "scope": "COLLECTION_GROUP",
+      "range": {
+        "field": "createdAt",
+        "op": ">=",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "createdAt",
+          "asc"
+        ]
+      ]
     }
   ],
   "sourceMarkers": {

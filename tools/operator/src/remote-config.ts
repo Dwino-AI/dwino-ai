@@ -27,3 +27,18 @@ export async function fromTemplate(appName: string): Promise<MirroredConfig> {
   const defaults = JSON.parse(readFileSync(DEFAULTS_PATH, 'utf8')) as Record<string, Record<string, unknown>>;
   return pick(read('cfg_credits') ?? defaults.cfg_credits, read('cfg_limits') ?? defaults.cfg_limits);
 }
+
+/** `anomalyRatioMin` of `cfg_credits`: from the published template, or from the bundled defaults when no app is given. */
+export async function anomalyRatioMin(appName?: string): Promise<number> {
+  const defaults = JSON.parse(readFileSync(DEFAULTS_PATH, 'utf8')) as Record<string, Record<string, unknown>>;
+  let credits: Record<string, unknown> = defaults.cfg_credits;
+  if (appName) {
+    const app = getApps().find((a) => a.name === appName);
+    const parameter = app ? (await getRemoteConfig(app).getTemplate()).parameters.cfg_credits?.defaultValue : undefined;
+    const value = (parameter as { value?: string } | undefined)?.value;
+    if (value) credits = JSON.parse(value) as Record<string, unknown>;
+  }
+  const min = credits.anomalyRatioMin;
+  if (typeof min !== 'number' || !(min > 0 && min <= 1)) throw new Error('cfg_credits.anomalyRatioMin must be in (0, 1]');
+  return min;
+}
