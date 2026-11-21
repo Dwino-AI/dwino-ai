@@ -35,6 +35,9 @@ class ModelFallback {
   final FallbackReason reason;
   final String? sessionId;
   const ModelFallback({required this.role, required this.to, required this.reason, this.sessionId});
+
+  /// The code of the `system` Session_Event the session appends, for example `model_fallback:tutor_llm:failures`.
+  String get eventCode => 'model_fallback:${role.wire}:${reason.name}';
 }
 
 /// Calls cloud models by role: picks the model from the Model_Registry, retries rate limits with backoff, counts

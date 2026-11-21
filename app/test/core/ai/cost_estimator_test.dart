@@ -1,9 +1,11 @@
 import 'dart:typed_data';
+
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/ai/cost_estimator.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import '../../helpers/config_fixtures.dart';
 
 void main() {
@@ -45,7 +47,9 @@ void main() {
     final r = request([TextPart('x' * 4000)]); // 1000 tokens
     final max = estimator.maxCost(r, model, llm, defaultSettings.credits);
     // input 1000 × 0.5 + output maxOutputTokens × 3 per million, plus 20 %, capped.
-    final expected = (((1000 * 500000 + 999999) ~/ 1000000 + (model.maxOutputTokens * 3000000 + 999999) ~/ 1000000) * 120 + 99) ~/ 100;
+    final expected =
+        (((1000 * 500000 + 999999) ~/ 1000000 + (model.maxOutputTokens * 3000000 + 999999) ~/ 1000000) * 120 + 99) ~/
+        100;
     expect(max, expected.clamp(0, defaultSettings.credits.maxReservationMicro));
   });
 

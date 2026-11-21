@@ -276,7 +276,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Estimate input tokens by modality from Remote_Config ratios, run the credit pre-flight, persist the marker, call the model, deliver the response, then settle through `CreditService` with usage metadata and payload sizes; keep unsent settlements and replay them in order; recover markers on start; disable cloud calls offline
     - _Requirements: 10, 34, 52_
 
-  - [ ] 12.2 Implement `CloudClient`
+  - [x] 12.2 Implement `CloudClient`
     - Build models from the registry, use limited-use App Check tokens, read usage metadata, map errors, count consecutive failures per role and switch to the fallback role with a session event and analytics event, and report unavailability when no fallback exists
     - _Requirements: 8, 31_
 
