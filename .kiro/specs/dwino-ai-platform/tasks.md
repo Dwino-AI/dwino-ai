@@ -25,11 +25,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Route the logging pipeline to `AppLog` and ban `print` and `debugPrint` outside it
     - _Requirements: 17, 19, 34_
 
-  - [ ] 1.3 Write property test for backoff bounds
+  - [x] 1.3 Write property test for backoff bounds
     - **Property 42: Backoff bounds**
     - **Validates: Requirements 34**
 
-  - [ ] 1.4 Write property test for content-free logs
+  - [x] 1.4 Write property test for content-free logs
     - **Property 48: Logs and crash reports contain no content**
     - **Validates: Requirements 17, 36**
 
