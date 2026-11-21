@@ -228,7 +228,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Operator script that compares Firebase AI Logic usage with total ledger debits per day and alerts below `anomalyRatioMin`, and the documented statement that a modified client can skip debits during the public beta
     - _Requirements: 52_
 
-  - [ ] 10.6 Write property tests for credit math
+  - [x] 10.6 Write property tests for credit math
     - **Property 50: Credit cost computation**
     - **Validates: Requirements 10, 52**
 
