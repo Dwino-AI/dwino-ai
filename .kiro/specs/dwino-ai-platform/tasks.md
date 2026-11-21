@@ -215,7 +215,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Operator procedure and seed script for `config/credits` per flavor, and a check that compares it with Remote_Config
     - _Requirements: 7, 10, 52_
 
-  - [ ] 10.3 Implement `ClientCreditService`
+  - [x] 10.3 Implement `ClientCreditService`
     - Define the `CreditService` interface selected by the `serverCredits` flag; implement pre-flight (server read, cap and balance checks, cost confirmation threshold), the Client_Settlement transaction (idempotency read, clamp to balance and overrun cap, ledger entry, balance, usage counters), marker persistence and recovery, ordered offline settlement replay, and at most 2 in-flight cloud requests
     - _Requirements: 10, 13, 52_
 

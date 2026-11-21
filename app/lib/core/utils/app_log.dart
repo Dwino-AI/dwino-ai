@@ -19,6 +19,9 @@ enum LogCode {
   configFetchFailed,
   unhandled,
   signOutStepFailed,
+  creditSettlementDeferred,
+  creditSettlementRejected,
+  creditMarkerRecovered,
 }
 
 /// Redacting logger: event code, an optional exception type name, and numeric fields only.
