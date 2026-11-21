@@ -1,5 +1,46 @@
 # Dwino AI
 
+> [!IMPORTANT]
+> **TODO before release (accounts and hosting, not code):**
+>
+> 1. **Host the link files on `app.dwinoai.com`.** The app already opens `https://app.dwinoai.com/<path>` and
+>    `dwinoai://app/<path>` on the same route. Verified links also need these two files, served over HTTPS with
+>    `Content-Type: application/json` and no redirect. If the web app is deployed with Firebase Hosting, put them in
+>    `app/web/.well-known/` and `firebase.json` already sets the header.
+>    - `/.well-known/assetlinks.json` (Android App Links). Use the **SHA-256 of the signing key per app**; for Play
+>      builds that is the *app signing key* from Play Console, Test and release, App integrity:
+>      ```json
+>      [
+>        { "relation": ["delegate_permission/common.handle_all_urls"],
+>          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai",
+>                      "sha256_cert_fingerprints": ["<PRODUCTION_SHA256>"] } },
+>        { "relation": ["delegate_permission/common.handle_all_urls"],
+>          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai.staging",
+>                      "sha256_cert_fingerprints": ["<STAGING_SHA256>"] } },
+>        { "relation": ["delegate_permission/common.handle_all_urls"],
+>          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai.dev",
+>                      "sha256_cert_fingerprints": ["<DEV_SHA256>"] } }
+>      ]
+>      ```
+>    - `/.well-known/apple-app-site-association` (no file extension; iOS and macOS Universal Links). Team ID
+>      `ZJFQA8WC4Z` is the one in the Xcode project:
+>      ```json
+>      { "applinks": { "details": [ {
+>          "appIDs": ["ZJFQA8WC4Z.dev.berete.dwinoai", "ZJFQA8WC4Z.dev.berete.dwinoai.staging", "ZJFQA8WC4Z.dev.berete.dwinoai.dev"],
+>          "components": [ { "/": "/*" } ] } ] } }
+>      ```
+> 2. **Apple Developer account.**
+>    - Enable the **Associated Domains** capability on the App IDs `dev.berete.dwinoai`, `.staging` and `.dev`
+>      (iOS and macOS). The entitlement `applinks:app.dwinoai.com` is already in `ios/Runner/Runner.entitlements`
+>      and the macOS entitlements; signing fails until the provisioning profiles include it.
+>    - Enable **App Attest** on the same App IDs, create a **DeviceCheck key** (.p8), and register the iOS and macOS
+>      apps in Firebase console, App Check, with App Attest and DeviceCheck (key file, Key ID, Team ID).
+> 3. **Google Play Console.**
+>    - Create the app `dev.berete.dwinoai`, link the Firebase project's Google Cloud project under App integrity,
+>      Play Integrity API, and upload a first build (Play Integrity only attests Play-distributed installs).
+>    - Add the **app signing key SHA-256** to the Android app in Firebase project settings and register the app in
+>      App Check with the Play Integrity provider. Use the same SHA-256 in `assetlinks.json` above.
+
 An AI-powered e-learning platform built around a human-like STEM tutor.
 
 - **The tutor:** a student talks to the tutor and works with it on a shared whiteboard. The student draws and speaks;
@@ -29,8 +70,8 @@ invitations, assignments, spending limits and session review.
 
 | Feature | Purpose | Status |
 |---------|---------|--------|
-| Accounts | Email, Google and Apple sign-in, email verification, account deletion | Partly built |
-| Onboarding and consent | Name, birth year, terms, parental consent for minors | Planned |
+| Accounts | Email, Google and Apple sign-in, email verification, account deletion | Sign-in and verification built; account screen planned |
+| Onboarding and consent | Name, birth year, terms, parental consent for minors | Built |
 | Workspaces | Each user has a personal workspace holding their credits and sessions | Data layer built |
 | Credits | Every AI request costs credits from the active workspace | Data layer and config built |
 | Credit requests | A new account has no credits: users apply in the app and operators grant them | Planned |

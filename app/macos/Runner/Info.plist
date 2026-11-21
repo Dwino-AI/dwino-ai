@@ -28,5 +28,18 @@
     <string>MainMenu</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
-  </dict>
+  	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>dwinoai</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>dwinoai</string>
+			</array>
+		</dict>
+	</array>
+</dict>
 </plist>

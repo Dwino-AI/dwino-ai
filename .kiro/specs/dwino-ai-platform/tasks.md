@@ -145,12 +145,12 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 46: Auth error categories**
     - **Validates: Requirements 1, 3**
 
-- [-] 7. Routing and Route_Guard
+- [x] 7. Routing and Route_Guard
   - [x] 7.1 Implement the pure guard and Target_Path handling
     - Create `GuardInputs` and `resolveRedirect` with the evaluation order from the design, internal-path validation, 24-hour persisted Target_Path, and fixed-point behaviour
     - _Requirements: 3_
 
-  - [-] 7.2 Wire go_router
+  - [x] 7.2 Wire go_router
     - Define the path table, one long-lived router with a refresh listenable over the guard inputs, workspace-bound routes under the workspace path, blocking screens (update, maintenance, unsupported browser), no-access and not-found pages, page transitions, deep links, and hosting rewrites and link association files
     - _Requirements: 3, 16, 32_
 

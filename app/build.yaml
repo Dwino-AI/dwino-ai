@@ -46,6 +46,8 @@ targets:
           key_map_case: camel
           param_case: camel
           string_interpolation: braces
+          # No build time in the output, so CI's generated-code drift check is stable.
+          timestamp: false
           format:
             enabled: true
             width: 120
