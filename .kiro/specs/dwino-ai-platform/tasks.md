@@ -241,7 +241,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 52: Marker recovery**
     - **Validates: Requirements 52**
 
-  - [ ] 10.9 Write property test for debit bounds
+  - [x] 10.9 Write property test for debit bounds
     - **Property 53: Debits respect the bounds**
     - **Validates: Requirements 52**
 
