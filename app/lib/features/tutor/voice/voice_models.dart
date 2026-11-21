@@ -9,6 +9,8 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/utils/idle_resource.dart';
 import 'package:dwino_ai/features/tutor/voice/onnx/onnx_loader.dart';
 import 'package:dwino_ai/features/tutor/voice/silero_vad.dart';
+import 'package:dwino_ai/features/tutor/voice/smart_turn.dart';
+import 'package:dwino_ai/features/tutor/voice/turn_detector_self_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -27,6 +29,23 @@ IdleResource<VadModel> vadResource(Ref ref) {
       return SileroOnnxModel.create(await openOnnxSession(store, kVadFileId));
     },
     dispose: (model) => model.dispose(),
+  );
+  ref.onDispose(resource.disposeNow);
+  return resource;
+}
+
+/// Id of the Turn_Detector file in the Remote_Config manifest.
+const String kTurnDetectorFileId = 'smart-turn-v3.2-int8.onnx';
+
+/// The Turn_Detector session, with the same lifetime rules as the VAD.
+@Riverpod(keepAlive: true)
+IdleResource<TurnDetector> turnDetectorResource(Ref ref) {
+  final resource = IdleResource<TurnDetector>(
+    create: () async {
+      final store = await ref.read(modelFileStoreProvider.future);
+      return SmartTurnOnnx.create(await openOnnxSession(store, kTurnDetectorFileId));
+    },
+    dispose: (detector) => detector.dispose(),
   );
   ref.onDispose(resource.disposeNow);
   return resource;
@@ -57,12 +76,18 @@ Future<Float32List> loadSelfTestSpeech() async {
 @Riverpod(keepAlive: true)
 List<SelfTestCase> voiceSelfTests(Ref ref) {
   final resource = ref.watch(vadResourceProvider);
+  final detector = ref.watch(turnDetectorResourceProvider);
   return [
     VadSelfTest(
       openModel: resource.acquire,
       closeModel: () async => resource.release(),
       speechClip: loadSelfTestSpeech,
       separation: ref.watch(thresholdsConfigProvider.select((t) => t.selfTest.speechSilenceSeparation)),
+    ),
+    TurnDetectorSelfTest(
+      openModel: detector.acquire,
+      closeModel: () async => detector.release(),
+      sample: loadSelfTestSpeech,
     ),
   ];
 }

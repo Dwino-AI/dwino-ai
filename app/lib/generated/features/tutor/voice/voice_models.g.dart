@@ -63,6 +63,59 @@ final class VadResourceProvider
 
 String _$vadResourceHash() => r'09f026d52e64f52a43c5e7945a39520394bfdfb3';
 
+/// The Turn_Detector session, with the same lifetime rules as the VAD.
+
+@ProviderFor(turnDetectorResource)
+final turnDetectorResourceProvider = TurnDetectorResourceProvider._();
+
+/// The Turn_Detector session, with the same lifetime rules as the VAD.
+
+final class TurnDetectorResourceProvider
+    extends
+        $FunctionalProvider<
+          IdleResource<TurnDetector>,
+          IdleResource<TurnDetector>,
+          IdleResource<TurnDetector>
+        >
+    with $Provider<IdleResource<TurnDetector>> {
+  /// The Turn_Detector session, with the same lifetime rules as the VAD.
+  TurnDetectorResourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'turnDetectorResourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$turnDetectorResourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<IdleResource<TurnDetector>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  IdleResource<TurnDetector> create(Ref ref) {
+    return turnDetectorResource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(IdleResource<TurnDetector> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<IdleResource<TurnDetector>>(value),
+    );
+  }
+}
+
+String _$turnDetectorResourceHash() =>
+    r'60083c5e33430779f80f555db5c25d175c820ab0';
+
 /// A fresh gate from the Remote_Config thresholds.
 
 @ProviderFor(vadThresholds)
@@ -168,4 +221,4 @@ final class VoiceSelfTestsProvider
   }
 }
 
-String _$voiceSelfTestsHash() => r'0364313f73c7def7b6e82c82019484aedb9d0b60';
+String _$voiceSelfTestsHash() => r'bb27134ec2349054d4bde55b7cd3f9887a1adad0';

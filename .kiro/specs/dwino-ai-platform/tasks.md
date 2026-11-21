@@ -346,7 +346,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add the pure `SileroSpeechGate` (threshold 0.5, min speech 250 ms, silence 1000 ms), a lazily created single session, and release 60 s after the last session screen closes
     - _Requirements: 22, 40_
 
-  - [ ] 16.3 Implement Smart Turn detection
+  - [x] 16.3 Implement Smart Turn detection
     - Add audio preparation (resample to 16 kHz mono, last 8 s, left zero-pad to 128 000 samples) and run `smart-turn-v3.2-int8.onnx` through `flutter_onnxruntime`; complete when probability is at least 0.5
     - _Requirements: 22_
 
