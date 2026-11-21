@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dwino_ai/core/data/models/enums.dart';
@@ -163,6 +164,7 @@ class MemoryPendingCallStore implements PendingCallStore {
 class InFlightLimiter {
   final int max;
   int _active = 0;
+  final _waiting = <Completer<void>>[];
   InFlightLimiter({this.max = 2});
   int get active => _active;
   bool tryAcquire() {
@@ -171,7 +173,19 @@ class InFlightLimiter {
     return true;
   }
 
+  /// Waits for a free slot. Slots are handed out in arrival order.
+  Future<void> acquire() {
+    if (tryAcquire()) return Future.value();
+    final waiter = Completer<void>();
+    _waiting.add(waiter);
+    return waiter.future;
+  }
+
   void release() {
-    if (_active > 0) _active--;
+    if (_waiting.isNotEmpty) {
+      _waiting.removeAt(0).complete(); // the slot passes to the next waiter
+    } else if (_active > 0) {
+      _active--;
+    }
   }
 }

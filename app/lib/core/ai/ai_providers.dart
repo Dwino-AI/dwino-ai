@@ -1,0 +1,46 @@
+import 'package:dwino_ai/core/ai/ai_gateway.dart';
+import 'package:dwino_ai/core/ai/cloud_client.dart';
+import 'package:dwino_ai/core/ai/firebase_ai_endpoint.dart';
+import 'package:dwino_ai/core/credits/credit_providers.dart';
+import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/services/connectivity_provider.dart';
+import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+part '../../generated/core/ai/ai_providers.g.dart';
+
+@Riverpod(keepAlive: true)
+ModelEndpoint modelEndpoint(Ref ref) => FirebaseAiEndpoint();
+
+/// One client per signed-in user, so failure counts and fallbacks never carry over to another account.
+@Riverpod(keepAlive: true)
+CloudClient cloudClient(Ref ref) {
+  ref.watch(currentUidProvider);
+  final client = CloudClient(
+    endpoint: ref.watch(modelEndpointProvider),
+    models: () => ref.read(modelsConfigProvider),
+    pricing: () => ref.read(pricingConfigProvider),
+  );
+  ref.onDispose(client.dispose);
+  return client;
+}
+
+@Riverpod(keepAlive: true)
+AiGateway aiGateway(Ref ref) {
+  final markers = ref.watch(clientCreditServiceProvider);
+  return AiGateway(
+    cloud: ref.watch(cloudClientProvider),
+    credits: ref.watch(creditServiceProvider),
+    markers: markers,
+    pricing: () => ref.read(pricingConfigProvider),
+    creditsConfig: () => ref.read(creditsConfigProvider),
+    flag: (f) => ref.read(flagEnabledProvider(f)),
+    online: () => ref.read(onlineProvider).value ?? true,
+  );
+}
+
+/// Recovers credit markers once per signed-in user, at start (Requirement 52.7). Watched by the app root.
+@Riverpod(keepAlive: true)
+Future<void> creditRecovery(Ref ref) async {
+  if (ref.watch(currentUidProvider) == null) return;
+  await ref.watch(aiGatewayProvider).recover();
+}

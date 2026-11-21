@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
@@ -17,6 +18,8 @@ class MainApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Sign-out clean-up and the revoked-account check live for the whole app.
     ref.watch(authSessionWatcherProvider);
+    // Settles cloud calls that finished before a crash or restart, once per signed-in user (Requirement 52.7).
+    ref.watch(creditRecoveryProvider);
     return MaterialApp.router(
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,

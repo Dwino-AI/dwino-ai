@@ -68,6 +68,7 @@ dependencies:
   archive: ^4.0.7
   share_plus: ^13.1.0
   connectivity_plus: ^7.0.0
+  firebase_ai: ^5.2.0
 
 dev_dependencies:
   flutter_test:

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dwino_ai/core/credits/credit_markers.dart';
 import 'package:dwino_ai/core/credits/pending_calls.dart';
 import 'package:dwino_ai/core/credits/settlement_plan.dart';
 import 'package:dwino_ai/core/data/models/credit_models.dart';
@@ -32,7 +33,7 @@ const Duration kUnsettledBlockAfter = Duration(minutes: 5);
 
 /// The public-beta credit accounting (Requirement 52): the client debits credits itself inside Firestore
 /// transactions that the Security_Rules constrain.
-class ClientCreditService implements CreditService {
+class ClientCreditService implements CreditService, CreditMarkers {
   final FirestoreRefs _refs;
   final ServerClock _clock;
   final PendingCallStore _pending;
@@ -42,6 +43,7 @@ class ClientCreditService implements CreditService {
   final Future<void> Function(Duration) _sleep;
 
   /// At most 2 cloud requests run at once; the gateway acquires a slot before each call.
+  @override
   final InFlightLimiter inFlight;
   Future<void>? _draining;
 
@@ -196,9 +198,11 @@ class ClientCreditService implements CreditService {
   // ---- markers, recovery and ordered replay ----
 
   /// Persists the marker before the model call (Requirement 52.7).
+  @override
   Future<void> begin(PendingCall call) => _pending.put(call);
 
   /// Records the usage of a completed response in the marker, so a crash after delivery still settles.
+  @override
   Future<void> reportUsage(String requestId, {required Map<String, int> usage, required int costMicro}) async {
     final call = (await _pending.all()).where((c) => c.requestId == requestId).firstOrNull;
     if (call == null) return;
@@ -206,10 +210,12 @@ class ClientCreditService implements CreditService {
   }
 
   /// A request that failed before any response charges nothing.
+  @override
   Future<void> discard(String requestId) => _pending.remove(requestId);
 
   /// Settles the reported call [requestId] now. Returns null when the settlement could not reach the server: the
   /// report stays queued and [drain] retries it in order.
+  @override
   Future<SettlementResult?> settlePending(String requestId) async {
     // An earlier report goes first, so settlements keep the order of the calls.
     final calls = [
@@ -297,6 +303,7 @@ class ClientCreditService implements CreditService {
 
   /// At start: a marker without usage is discarded and charges nothing, a marker with usage is settled once
   /// (Requirement 52.7). Running it again never settles twice, because the ledger entry id is the idempotency key.
+  @override
   Future<void> recover() async {
     for (final call in await _pending.all()) {
       if (!call.hasUsage) {

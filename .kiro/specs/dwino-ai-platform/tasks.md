@@ -272,7 +272,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. AI gateway, Cloud client and credit experience
-  - [ ] 12.1 Implement the cost estimator and `AiGateway`
+  - [x] 12.1 Implement the cost estimator and `AiGateway`
     - Estimate input tokens by modality from Remote_Config ratios, run the credit pre-flight, persist the marker, call the model, deliver the response, then settle through `CreditService` with usage metadata and payload sizes; keep unsent settlements and replay them in order; recover markers on start; disable cloud calls offline
     - _Requirements: 10, 34, 52_
 
