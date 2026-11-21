@@ -57,7 +57,7 @@ class ModelGen {
 
   ConsentRecord consentRecord() => ConsentRecord(
     id: id,
-    type: pick([ConsentType.terms, ConsentType.privacy, ConsentType.parental, ConsentType.analytics]),
+    type: pick([ConsentType.terms, ConsentType.privacy, ConsentType.parental, ConsentType.analytics, ConsentType.crashReports]),
     version: str,
     grantedBy: pick([GrantedBy.self, GrantedBy.parent]),
     grantedAt: time,

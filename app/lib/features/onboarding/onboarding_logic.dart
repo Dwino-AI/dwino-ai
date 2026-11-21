@@ -55,28 +55,27 @@ class ConsentState {
   final bool privacyCurrent;
   final bool parentalConsent;
 
-  /// The analytics choice: null when not decided.
+  /// The usage analytics choice: null when not decided.
   final bool? analytics;
 
+  /// The crash report choice, decided separately: null when not decided.
+  final bool? crashReports;
   const ConsentState({
     required this.termsCurrent,
     required this.privacyCurrent,
     required this.parentalConsent,
     required this.analytics,
+    this.crashReports,
   });
-
   factory ConsentState.from(List<ConsentRecord> records, ConsentConfig config) {
-    final analytics = [
-      for (final r in records)
-        if (r.type == ConsentType.analytics) r,
-    ];
-    bool? analyticsChoice;
-    if (analytics.isNotEmpty) analyticsChoice = latestConsent(records, ConsentType.analytics) != null;
+    // Granted while an unwithdrawn record exists, refused when only withdrawn ones exist, undecided without any.
+    bool? choice(ConsentType type) => records.any((r) => r.type == type) ? latestConsent(records, type) != null : null;
     return ConsentState(
       termsCurrent: latestConsent(records, ConsentType.terms)?.version == config.termsVersion,
       privacyCurrent: latestConsent(records, ConsentType.privacy)?.version == config.privacyVersion,
       parentalConsent: latestConsent(records, ConsentType.parental) != null,
-      analytics: analyticsChoice,
+      analytics: choice(ConsentType.analytics),
+      crashReports: choice(ConsentType.crashReports),
     );
   }
 
@@ -100,6 +99,7 @@ class OnboardingDraft {
   final bool preferencesDone;
   final bool legalAccepted;
   final bool? analytics;
+  final bool? crashReports;
   final String guardianName;
   final String guardianEmail;
   final bool guardianConfirmed;
@@ -112,6 +112,7 @@ class OnboardingDraft {
     this.preferencesDone = false,
     this.legalAccepted = false,
     this.analytics,
+    this.crashReports,
     this.guardianName = '',
     this.guardianEmail = '',
     this.guardianConfirmed = false,
@@ -125,6 +126,7 @@ class OnboardingDraft {
     bool? preferencesDone,
     bool? legalAccepted,
     bool? analytics,
+    bool? crashReports,
     String? guardianName,
     String? guardianEmail,
     bool? guardianConfirmed,
@@ -136,10 +138,14 @@ class OnboardingDraft {
     preferencesDone: preferencesDone ?? this.preferencesDone,
     legalAccepted: legalAccepted ?? this.legalAccepted,
     analytics: analytics ?? this.analytics,
+    crashReports: crashReports ?? this.crashReports,
     guardianName: guardianName ?? this.guardianName,
     guardianEmail: guardianEmail ?? this.guardianEmail,
     guardianConfirmed: guardianConfirmed ?? this.guardianConfirmed,
   );
+
+  /// Both telemetry choices are made.
+  bool get telemetryDecided => analytics != null && crashReports != null;
 
   bool get profileDone => isValidDisplayName(displayName) && birthYear != null;
 
@@ -151,8 +157,7 @@ class OnboardingDraft {
   }
 
   /// Guardian details are complete when both fields are filled and the guardian confirmed.
-  bool get guardianComplete =>
-      guardianConfirmed && guardianName.trim().isNotEmpty && isPlausibleEmail(guardianEmail);
+  bool get guardianComplete => guardianConfirmed && guardianName.trim().isNotEmpty && isPlausibleEmail(guardianEmail);
 
   Map<String, Object?> toJson() => {
     'displayName': displayName,
@@ -162,6 +167,7 @@ class OnboardingDraft {
     'preferencesDone': preferencesDone,
     'legalAccepted': legalAccepted,
     'analytics': analytics,
+    'crashReports': crashReports,
     'guardianName': guardianName,
     'guardianEmail': guardianEmail,
     'guardianConfirmed': guardianConfirmed,
@@ -182,6 +188,7 @@ class OnboardingDraft {
       preferencesDone: read<bool>('preferencesDone') ?? false,
       legalAccepted: read<bool>('legalAccepted') ?? false,
       analytics: read<bool>('analytics'),
+      crashReports: read<bool>('crashReports'),
       guardianName: read<String>('guardianName') ?? '',
       guardianEmail: read<String>('guardianEmail') ?? '',
       guardianConfirmed: read<bool>('guardianConfirmed') ?? false,

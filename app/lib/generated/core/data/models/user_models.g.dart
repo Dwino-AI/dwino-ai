@@ -93,6 +93,7 @@ const _$ConsentTypeEnumMap = {
   ConsentType.privacy: 'privacy',
   ConsentType.parental: 'parental',
   ConsentType.analytics: 'analytics',
+  ConsentType.crashReports: 'crash_reports',
   ConsentType.unknown: 'unknown',
 };
 

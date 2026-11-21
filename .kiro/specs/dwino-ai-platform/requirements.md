@@ -194,13 +194,13 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 1. THE Platform SHALL store identity and preferences in the User_Profile and SHALL store credits, members and billing context in Workspaces only.
 2. THE User_Profile SHALL hold display name, avatar, birth year, locale, role, model preference (Inference_Preference), settings, consent records, `createdAt`, `updatedAt` and `schemaVersion`.
 3. WHEN a new user completes sign-in with a verified identity, THE Platform SHALL create the User_Profile and the Personal_Workspace exactly once.
-4. THE onboarding SHALL collect display name (1 to 80 characters), birth year, acceptance of the terms of service and privacy policy, and the analytics consent choice, in no more than 4 screens.
+4. THE onboarding SHALL collect display name (1 to 80 characters), birth year,acceptance of the terms of service and privacy policy, and two separate consent choices, one for usage analytics and one for crash reports, in no more than 4 screens.
 5. WHEN a user accepts the terms of service and privacy policy, THE Client_App SHALL record the accepted document versions and the acceptance time in the User_Profile.
 6. WHEN Remote_Config publishes a newer terms or privacy version, THE Route_Guard SHALL require acceptance of the new version before any other protected route.
 7. THE Client_App SHALL create every new user in Release 1 with the role `student`.
 8. THE Platform SHALL keep the role unchanged after onboarding.
 9. THE Client_App SHALL strip control characters from the display name and store the result as entered otherwise.
-10. THE Client_App SHALL let the user edit display name, avatar, locale preference, Inference_Preference, caption and Local_TTS defaults, theme mode and analytics consent from the settings screen, and SHALL persist each change within 2 seconds on a connected device.
+10. THE Client_App SHALL let the user edit display name, avatar, locale preference, Inference_Preference,caption and Local_TTS defaults, theme mode, and the usage analytics and crash report consents (each on its own) from the settings screen, and SHALL persist each change within 2 seconds on a connected device.
 11. WHERE the user has not completed onboarding, THE Client_App SHALL keep the onboarding state resumable at the first incomplete step after an application restart.
 12. WHEN onboarding completes, THE Client_App SHALL navigate to the stored Target_Path or to the Student home.
 
@@ -856,8 +856,8 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 3. THE catalog SHALL contain events for screen views, Tutor_Session start and end, Tutor turn (outcome, duration bucket, latency bucket), model fallback, credit consumption (reason, model role, amount bucket), model and Model_Pack download progress and failure, capability and self-test outcomes, configuration validation failures and errors (category and code).
 4. THE Client_App SHALL send no free text, no user content, no file names, no email address, no display name and no user identifier as an Analytics_Event parameter or user property.
 5. THE Client_App SHALL limit user properties to role, Flavor, locale, Workspace type and application version.
-6. THE Client_App SHALL start with analytics and crash collection off for users who have not given consent, and SHALL start collection only after the analytics consent choice is recorded as granted.
-7. WHEN the user withdraws analytics consent, THE Client_App SHALL stop collection within 1 second and reset the analytics instance identifier.
+6. THE Client_App SHALL treat usage analytics (Firebase Analytics) and crash reports (Firebase Crashlytics) as two separate consent choices, SHALL start each collection off for users who have not given its consent, and SHALL start each only after its own consent choice is recorded as granted, so that granting or refusing one never changes the other.
+7. WHEN the user withdraws the usage analytics consent, THE Client_App SHALL stop Analytics collection within 1 second and reset the analytics instance identifier; WHEN the user withdraws the crash report consent, THE Client_App SHALL stop Crashlytics collection within 1 second and delete unsent crash reports.
 8. THE Client_App SHALL configure collection per Flavor: Analytics off and Crashlytics off in dev unless a developer enables them, on with debug reporting in staging, and on in production subject to consent.
 9. THE Client_App SHALL pass Crashlytics errors through a scrubber that keeps error type and stack and drops messages and custom keys that could contain content.
 10. THE Client_App SHALL attach the Request_Id of a failing AI request to the matching analytics error code and the matching Ledger_Entry, so that one request can be traced across the Client_App and, from Phase S, the Privileged_Backend logs.

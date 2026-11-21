@@ -7,7 +7,7 @@ import 'package:json_annotation/json_annotation.dart';
 enum InferencePreference { cloudOnly, onDeviceWithCloudFallback, unknown }
 
 @JsonEnum(fieldRename: FieldRename.snake)
-enum ConsentType { terms, privacy, parental, analytics, unknown }
+enum ConsentType { terms, privacy, parental, analytics, crashReports, unknown }
 
 @JsonEnum(fieldRename: FieldRename.snake)
 enum GrantedBy { self, parent, unknown }

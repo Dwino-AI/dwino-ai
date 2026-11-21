@@ -309,9 +309,21 @@ class Translations$onboarding$en {
   /// en: 'Help us improve Dwino AI'
   String get analyticsTitle => 'Help us improve Dwino AI';
 
-  /// en: 'Share anonymous usage and crash data. It never contains your work, voice or name.'
+  /// en: 'Choose what you share. Neither ever contains your work, voice or name, and you can change your mind in settings.'
   String get analyticsDescription =>
-      'Share anonymous usage and crash data. It never contains your work, voice or name.';
+      'Choose what you share. Neither ever contains your work, voice or name, and you can change your mind in settings.';
+
+  /// en: 'Usage statistics'
+  String get usageDataTitle => 'Usage statistics';
+
+  /// en: 'Which screens and features are used, so we know what to improve.'
+  String get usageDataDescription => 'Which screens and features are used, so we know what to improve.';
+
+  /// en: 'Crash reports'
+  String get crashReportsTitle => 'Crash reports';
+
+  /// en: 'Technical details when the app crashes or fails, so we can fix it.'
+  String get crashReportsDescription => 'Technical details when the app crashes or fails, so we can fix it.';
 
   /// en: 'Share'
   String get analyticsYes => 'Share';
@@ -1006,8 +1018,11 @@ extension on Translations {
       'onboarding.readTerms' => 'Read the Terms of Service',
       'onboarding.readPrivacy' => 'Read the Privacy Policy',
       'onboarding.analyticsTitle' => 'Help us improve Dwino AI',
-      'onboarding.analyticsDescription' =>
-        'Share anonymous usage and crash data. It never contains your work, voice or name.',
+      'onboarding.analyticsDescription' => 'Choose what you share. Neither ever contains your work, voice or name, and you can change your mind in settings.',
+      'onboarding.usageDataTitle' => 'Usage statistics',
+      'onboarding.usageDataDescription' => 'Which screens and features are used, so we know what to improve.',
+      'onboarding.crashReportsTitle' => 'Crash reports',
+      'onboarding.crashReportsDescription' => 'Technical details when the app crashes or fails, so we can fix it.',
       'onboarding.analyticsYes' => 'Share',
       'onboarding.analyticsNo' => 'Don\'t share',
       'onboarding.parentalTitle' => 'A parent or guardian must agree',

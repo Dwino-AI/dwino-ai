@@ -279,7 +279,7 @@ Every stored or transferred model is an immutable `freezed` class with `json_ser
 | Model | Key fields |
 |-------|-----------|
 | `UserProfile` | `uid`, `displayName`, `avatar` (Blob, ≤ 30 KiB, optional), `birthYear`, `locale`, `inferencePreference`, `onboardingComplete`, `lastActiveWorkspaceId`, `deletionPending`, `schemaVersion`, `createdAt`, `updatedAt` (consent records live in the `consents` subcollection, not on the profile) |
-| `ConsentRecord` | `type` (`terms`, `privacy`, `parental`, `analytics`), `version`, `grantedAt`, `withdrawnAt`, `grantedBy` (`self` or `parent`), `guardianName` and `guardianEmail` (parental consent only) |
+| `ConsentRecord` | `type` (`terms`, `privacy`, `parental`, `analytics`, `crash_reports`; usage analytics and crash reports are separate choices), `version`, `grantedAt`, `withdrawnAt`, `grantedBy` (`self` or `parent`), `guardianName` and `guardianEmail` (parental consent only) |
 | `Workspace` | `type` (`personal`, `teacher`), `ownerId`, `name`, `status` (`active`, `suspended`, `deleting`), `shardCount`, `schemaVersion`, `createdAt`, `updatedAt` |
 | `Membership` | `workspaceId`, `userId`, `role` (`owner`, `student`), `joinedAt`, `status` |
 | `Balance` | `availableMicro`, `lastEntryId`, `updatedAt`, `schemaVersion` (Phase S adds shards and `reservedMicro`) |
@@ -415,7 +415,7 @@ The list matches the operations the requirements allow. Everything else (session
 ### Analytics and crash reporting (Req 36)
 
 - `AnalyticsService` is the only code that touches Firebase Analytics, and `CrashService` the only code that touches Crashlytics. Both take a typed event or error and enforce the privacy rules before sending. There is no API that accepts free text from user content.
-- **Collection defaults.** Dev: Analytics off, Crashlytics on in debug only. Staging: on. Production: on after the stored consent. Users under the Consent_Age have both disabled until parental consent (Req 5). The `analytics` flag is a kill switch. Advertising identifiers and ad features are disabled.
+- **Collection defaults.** Dev: Analytics off, Crashlytics on in debug only. Staging: on.Production: each channel on after its own stored consent. Usage analytics (Analytics) and crash reports (Crashlytics) are separate consent choices with separate `analytics` and `crash_reports` records and separate local copies; a refusal of one never affects the other. Users under the Consent_Age have both disabled until parental consent (Req 5). The `analytics` flag is a kill switch. Advertising identifiers and ad features are disabled.
 - **Platforms.** Analytics: Android, iOS, macOS, web. Crashlytics: Android, iOS, macOS; on the web, errors go to the redacting logger and to a single `app_error` Analytics_Event with a code.
 - **Error scrubbing.** `ErrorScrubber` keeps the exception type, stack trace and an `AppError` code, and drops messages and custom keys that could carry content.
 - **Event taxonomy.** Names are snake_case and parameters are enums, codes or numeric buckets only.

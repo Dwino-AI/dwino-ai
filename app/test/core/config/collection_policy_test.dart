@@ -1,23 +1,47 @@
+import 'package:dwino_ai/bootstrap/consent_storage.dart';
 import 'package:dwino_ai/core/config/app_config.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart';
 import 'package:dwino_ai/core/utils/server_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const prod = AppConfig.production();
   const staging = AppConfig.staging();
   const dev = AppConfig.dev();
 
-  test('production collects only after consent', () {
-    expect(CollectionPolicy.resolve(prod, const StoredConsent()).analytics, isFalse);
-    expect(CollectionPolicy.resolve(prod, const StoredConsent(analytics: true)).crashlytics, isTrue);
+  test('production collects each channel only after its own consent', () {
+    final none = CollectionPolicy.resolve(prod, const StoredConsent());
+    expect((none.analytics, none.crashlytics), (false, false));
+    final analyticsOnly = CollectionPolicy.resolve(prod, const StoredConsent(analytics: true, crashReports: false));
+    expect((analyticsOnly.analytics, analyticsOnly.crashlytics), (true, false));
+    final crashOnly = CollectionPolicy.resolve(prod, const StoredConsent(analytics: false, crashReports: true));
+    expect((crashOnly.analytics, crashOnly.crashlytics), (false, true));
+    final undecidedCrash = CollectionPolicy.resolve(prod, const StoredConsent(analytics: true));
+    expect(undecidedCrash.crashlytics, isFalse);
+  });
+
+  test('a refusal turns off only its own channel in staging', () {
+    final p = CollectionPolicy.resolve(staging, const StoredConsent(crashReports: false));
+    expect((p.analytics, p.crashlytics), (true, false));
+  });
+
+  test('the stored choices are kept separately, and an older single choice covers both until split', () async {
+    SharedPreferences.setMockInitialValues({'consent.analytics': true});
+    final prefs = await SharedPreferences.getInstance();
+    final storage = ConsentStorage(prefs);
+    expect((storage.read().analytics, storage.read().crashReports), (true, true));
+    await storage.write(const StoredConsent(analytics: true, crashReports: false));
+    expect((storage.read().analytics, storage.read().crashReports), (true, false));
+    await storage.write(const StoredConsent());
+    expect((storage.read().analytics, storage.read().crashReports), (null, null));
   });
 
   test('minors and explicit refusals disable everything in every environment', () {
     for (final c in [prod, staging, dev]) {
       for (final consent in [
-        const StoredConsent(analytics: true, blockedForMinor: true),
-        const StoredConsent(analytics: false),
+        const StoredConsent(analytics: true, crashReports: true, blockedForMinor: true),
+        const StoredConsent(analytics: false, crashReports: false),
       ]) {
         final p = CollectionPolicy.resolve(c, consent);
         expect(p.analytics || p.crashlytics, isFalse);

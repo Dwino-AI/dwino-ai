@@ -71,13 +71,30 @@ class OnboardingController extends _$OnboardingController {
       await addParentalConsent(guardianName: draft.guardianName, guardianEmail: draft.guardianEmail, uid: uid);
     }
     final analytics = draft.analytics;
+    final crashReports = draft.crashReports;
+    // Each telemetry channel has its own record; a refusal writes nothing (no record means not granted).
     if (analytics == true && consents.analytics != true) {
-      await profiles.addConsent(uid, ConsentRecord(id: '', type: ConsentType.analytics, version: config.privacyVersion));
+      await profiles.addConsent(
+        uid,
+        ConsentRecord(id: '', type: ConsentType.analytics, version: config.privacyVersion),
+      );
+    }
+    if (crashReports == true && consents.crashReports != true) {
+      await profiles.addConsent(
+        uid,
+        ConsentRecord(id: '', type: ConsentType.crashReports, version: config.privacyVersion),
+      );
     }
     // Collection stays off for a minor until a parent consents (Requirement 5.6).
     await ref
         .read(telemetryConsentProvider.notifier)
-        .apply(StoredConsent(analytics: analytics, blockedForMinor: userBand == AgeBand.minor && !parental));
+        .apply(
+          StoredConsent(
+            analytics: analytics,
+            crashReports: crashReports,
+            blockedForMinor: userBand == AgeBand.minor && !parental,
+          ),
+        );
 
     final name = sanitizeDisplayName(draft.displayName);
     if (existing == null) {
@@ -101,9 +118,7 @@ class OnboardingController extends _$OnboardingController {
         onboardingComplete: true,
       );
     }
-    await ref
-        .read(workspaceRepositoryProvider)
-        .ensurePersonalWorkspace(uid, name: existing?.displayName ?? name);
+    await ref.read(workspaceRepositoryProvider).ensurePersonalWorkspace(uid, name: existing?.displayName ?? name);
     await ref.read(sharedPreferencesProvider).remove(_key);
     ref.invalidate(currentConsentsProvider);
   }
@@ -125,9 +140,7 @@ class OnboardingController extends _$OnboardingController {
           ),
         );
     final telemetry = ref.read(telemetryConsentProvider);
-    await ref
-        .read(telemetryConsentProvider.notifier)
-        .apply(StoredConsent(analytics: telemetry.analytics, blockedForMinor: false));
+    await ref.read(telemetryConsentProvider.notifier).apply(telemetry.copyWith(blockedForMinor: false));
     ref.invalidate(currentConsentsProvider);
   }
 }

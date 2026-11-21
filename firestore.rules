@@ -81,7 +81,7 @@ service cloud.firestore {
         allow read: if isUser(uid);
         allow create: if isUser(uid) &&
           request.resource.data.keys().hasOnly(['type', 'version', 'grantedBy', 'grantedAt', 'guardianName', 'guardianEmail']) &&
-          request.resource.data.type in ['terms', 'privacy', 'parental', 'analytics'] &&
+          request.resource.data.type in ['terms', 'privacy', 'parental', 'analytics', 'crash_reports'] &&
           request.resource.data.version is string && request.resource.data.version.size() <= 32 &&
           request.resource.data.grantedAt == request.time &&
           (!('guardianName' in request.resource.data) || request.resource.data.guardianName.size() <= 80) &&

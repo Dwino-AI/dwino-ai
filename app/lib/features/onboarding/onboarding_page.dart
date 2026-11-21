@@ -48,7 +48,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     }
 
     final Widget body = switch (step) {
-      OnboardingStep.profile => _ProfileStep(draft: draft, controller: controller, years: selectableBirthYears(DateTime.now().year, consent)),
+      OnboardingStep.profile => _ProfileStep(
+        draft: draft,
+        controller: controller,
+        years: selectableBirthYears(DateTime.now().year, consent),
+      ),
       OnboardingStep.preferences => _PreferencesStep(draft: draft, controller: controller),
       OnboardingStep.consent => _ConsentStep(
         draft: draft,
@@ -64,7 +68,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       OnboardingStep.preferences => true,
       OnboardingStep.consent =>
         draft.legalAccepted &&
-            (reacceptOnly || draft.analytics != null) &&
+            (reacceptOnly || draft.telemetryDecided) &&
             (band != AgeBand.minor || !draft.guardianConfirmed || draft.guardianComplete),
     };
 
@@ -105,7 +109,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     child: LinearProgressIndicator(value: (index + 1) / total),
                   ),
                   const SizedBox(height: DwinoSpacing.sm),
-                  Text(t.progress(current: index + 1, total: total), style: Theme.of(context).textTheme.labelMedium),
+                  Text(
+                    t.progress(current: index + 1, total: total),
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
                   const SizedBox(height: DwinoSpacing.xl),
                 ],
                 body,
@@ -113,7 +120,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 Row(
                   children: [
                     if (index > 0)
-                      TextAction(label: t.back, onPressed: _saving ? null : () => setState(() => _step = OnboardingStep.values[index - 1])),
+                      TextAction(
+                        label: t.back,
+                        onPressed: _saving ? null : () => setState(() => _step = OnboardingStep.values[index - 1]),
+                      ),
                     const Spacer(),
                     PrimaryButton(
                       label: step == OnboardingStep.consent ? t.finish : t.next,
@@ -269,7 +279,11 @@ class _ConsentStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(t.analyticsDescription),
-                const SizedBox(height: DwinoSpacing.md),
+                const SizedBox(height: DwinoSpacing.lg),
+                // Two separate choices: usage statistics and crash reports (Requirement 36.6).
+                Text(t.usageDataTitle, style: Theme.of(context).textTheme.titleSmall),
+                Text(t.usageDataDescription, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: DwinoSpacing.sm),
                 SegmentedChoice<bool?>(
                   value: draft.analytics,
                   options: [
@@ -277,6 +291,18 @@ class _ConsentStep extends StatelessWidget {
                     ChoiceOption(value: false, label: t.analyticsNo),
                   ],
                   onChanged: (v) => controller.update((d) => d.copyWith(analytics: v)),
+                ),
+                const SizedBox(height: DwinoSpacing.lg),
+                Text(t.crashReportsTitle, style: Theme.of(context).textTheme.titleSmall),
+                Text(t.crashReportsDescription, style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: DwinoSpacing.sm),
+                SegmentedChoice<bool?>(
+                  value: draft.crashReports,
+                  options: [
+                    ChoiceOption(value: true, label: t.analyticsYes),
+                    ChoiceOption(value: false, label: t.analyticsNo),
+                  ],
+                  onChanged: (v) => controller.update((d) => d.copyWith(crashReports: v)),
                 ),
               ],
             ),
@@ -360,7 +386,10 @@ class _TooYoungState extends State<_TooYoung> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                EmptyState(icon: Icons.lock_outline, message: t.tooYoungMessage(age: widget.minimumAge)),
+                EmptyState(
+                  icon: Icons.lock_outline,
+                  message: t.tooYoungMessage(age: widget.minimumAge),
+                ),
                 const SizedBox(height: DwinoSpacing.lg),
                 SecondaryButton(label: t.tooYoungAction, loading: _busy, onPressed: _busy ? null : _leave),
               ],

@@ -329,11 +329,13 @@ Placeholder prices (per million tokens unless noted): text, image and video in 0
 
 Student speech is stored as short video clips inside session events; a data export includes recordings only if chosen.
 Everything is denied by default, each field is checked by the rules, documents stay under 1 MiB (binary fields under
-900 KiB), and logs and crash reports carry codes and numbers only, never student content.
+900 KiB), and logs and crash reports carry codes and numbers only, never student content. Usage statistics
+(Analytics) and crash reports (Crashlytics) are two separate choices in onboarding; each starts only after its own
+consent in production.
 
 **Minors.** Only birth year is asked, and the youngest possible age is assumed. Under **13** no account is created.
 From 13 to under **16** a parent or guardian must confirm consent; until then the tutor, Companion tools and
-analytics are blocked and they cannot request credits. Confirm both ages legally for each region.
+analytics and crash reports are blocked and they cannot request credits. Confirm both ages legally for each region.
 
 **User rights.** Export all data (built on the device), delete a session or the tutor memory any time, or delete the
 account (resumable, finished within 24 hours). Daily usage records expire after 90 days and deletion markers after 30.

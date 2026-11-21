@@ -51,6 +51,7 @@ void main() {
     expect(s.privacyCurrent, isFalse);
     expect(s.legalCurrent, isFalse);
     expect(s.analytics, isFalse);
+    expect(s.crashReports, isNull); // a separate choice, not decided here
     expect(s.parentalConsent, isFalse);
     expect(minorBlocked(AgeBand.minor, s), isTrue);
     expect(minorBlocked(AgeBand.adult, s), isFalse);
@@ -61,11 +62,22 @@ void main() {
     expect(empty.firstIncomplete, OnboardingStep.profile);
     final named = empty.copyWith(displayName: 'Ada', birthYear: 2000);
     expect(named.firstIncomplete, OnboardingStep.preferences);
-    final done = named.copyWith(preferencesDone: true, inferencePreference: InferencePreference.onDeviceWithCloudFallback);
+    final done = named.copyWith(
+      preferencesDone: true,
+      inferencePreference: InferencePreference.onDeviceWithCloudFallback,
+    );
     expect(done.firstIncomplete, OnboardingStep.consent);
     final back = OnboardingDraft.fromJson(done.toJson());
     expect(back.firstIncomplete, OnboardingStep.consent);
     expect(back.inferencePreference, InferencePreference.onDeviceWithCloudFallback);
     expect(OnboardingDraft.fromJson({'birthYear': 'x', 'inferencePreference': 'zzz'}).birthYear, isNull);
+  });
+  test('usage statistics and crash reports are decided separately', () {
+    final s = ConsentState.from([_r(ConsentType.crashReports, '2026-01')], _cfg);
+    expect((s.analytics, s.crashReports), (null, true));
+    const draft = OnboardingDraft(analytics: false);
+    expect(draft.telemetryDecided, isFalse);
+    final both = OnboardingDraft.fromJson({...draft.toJson(), 'crashReports': true});
+    expect((both.analytics, both.crashReports, both.telemetryDecided), (false, true, true));
   });
 }

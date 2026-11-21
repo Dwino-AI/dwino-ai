@@ -135,6 +135,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - [x] 6.3 Implement onboarding
     - Three-step onboarding (display name and birth year, inference preference and locale, consent) with persisted progress, Minimum_Age block, parental consent for users below the Consent_Age, and creation of the User_Profile and consent records
     - Disable Analytics and Crashlytics collection for users below the Consent_Age until consent
+    - Usage analytics and crash reports are two separate consent choices, each with its own consent record and local copy
     - _Requirements: 4, 5_
 
   - [x] 6.4 Implement account lifecycle screens
@@ -294,7 +295,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 - [ ] 13. Analytics and crash reporting
   - [ ] 13.1 Implement `AnalyticsService` and `CrashService`
-    - Typed events and parameters from the taxonomy with no free-text API, consent and flag awareness, per-flavor defaults, disabled collection below the Consent_Age, no advertising identifiers, `ErrorScrubber` (type, stack, code only), Crashlytics on Android, iOS and macOS and a coded `app_error` event on web
+    - Typed events and parameters from the taxonomy with no free-text API, awareness of the two separate consents (usage analytics for `AnalyticsService`, crash reports for `CrashService`) and of the flag, per-flavor defaults, disabled collection below the Consent_Age, no advertising identifiers, `ErrorScrubber` (type, stack, code only), Crashlytics on Android, iOS and macOS and a coded `app_error` event on web
     - Add screen-view tracking through the router and the dashboards and alerts list for settlement failures, the ratio of debited credits to model usage, ledger anomalies, fallback rate and crash-free sessions
     - _Requirements: 5, 36_
 
