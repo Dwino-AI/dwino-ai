@@ -139,7 +139,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 4, 5_
 
   - [x] 6.4 Implement account lifecycle screens
-    - Provider linking and unlinking, email change with re-authentication, re-authentication prompt for sensitive operations, data export request, memory clear, and the account deletion flow that drives the client deletion service
+    - Provider linking and unlinking, email change with re-authentication, a privacy entry that opens a sheet to change the usage statistics and crash report consents separately, re-authentication prompt for sensitive operations, data export request, memory clear, and the account deletion flow that drives the client deletion service
     - _Requirements: 2, 5, 6_
 
   - [x] 6.5 Write property test for auth error categories

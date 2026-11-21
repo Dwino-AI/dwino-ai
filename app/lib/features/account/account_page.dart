@@ -12,6 +12,7 @@ import 'package:dwino_ai/features/account/account_auth.dart';
 import 'package:dwino_ai/features/account/account_providers.dart';
 import 'package:dwino_ai/features/account/account_rules.dart';
 import 'package:dwino_ai/features/account/deletion_progress.dart';
+import 'package:dwino_ai/features/account/privacy_settings.dart';
 import 'package:dwino_ai/features/auth/auth_error_categories.dart';
 import 'package:dwino_ai/features/auth/auth_snapshot.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_logic.dart' show isPlausibleEmail;
@@ -100,6 +101,12 @@ class AccountPage extends ConsumerWidget {
                 title: t.exportData,
                 subtitle: t.exportDescription,
                 onTap: actions.exportData,
+              ),
+              ListRow(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: t.privacyTitle,
+                subtitle: t.privacyDescription,
+                onTap: () => showPrivacySettings(context),
               ),
               ListRow(
                 leading: const Icon(Icons.psychology_outlined),

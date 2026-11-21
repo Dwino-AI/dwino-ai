@@ -574,6 +574,20 @@ class Translations$account$en {
   /// en: 'Your data'
   String get dataSection => 'Your data';
 
+  /// en: 'Usage statistics and crash reports'
+  String get privacyTitle => 'Usage statistics and crash reports';
+
+  /// en: 'Choose what you share to help us improve Dwino AI.'
+  String get privacyDescription => 'Choose what you share to help us improve Dwino AI.';
+
+  /// en: 'A parent or guardian must agree before anything is shared. Until then nothing is collected.'
+  String get privacyMinor =>
+      'A parent or guardian must agree before anything is shared. Until then nothing is collected.';
+
+  /// en: 'Your choice applies on this device. We will save it to your account when you are back online.'
+  String get privacySaveFailed =>
+      'Your choice applies on this device. We will save it to your account when you are back online.';
+
   /// en: 'Export my data'
   String get exportData => 'Export my data';
 
@@ -1101,6 +1115,12 @@ extension on Translations {
       'account.reauthWithGoogle' => 'Continue with Google',
       'account.reauthWithApple' => 'Continue with Apple',
       'account.dataSection' => 'Your data',
+      'account.privacyTitle' => 'Usage statistics and crash reports',
+      'account.privacyDescription' => 'Choose what you share to help us improve Dwino AI.',
+      'account.privacyMinor' =>
+        'A parent or guardian must agree before anything is shared. Until then nothing is collected.',
+      'account.privacySaveFailed' =>
+        'Your choice applies on this device. We will save it to your account when you are back online.',
       'account.exportData' => 'Export my data',
       'account.exportDescription' =>
         'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.',
