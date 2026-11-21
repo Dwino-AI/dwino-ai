@@ -163,7 +163,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 3_
 
 - [ ] 8. Workspaces and the active workspace
-  - [ ] 8.1 Implement workspace state
+  - [x] 8.1 Implement workspace state
     - Memberships provider (collection-group query), Active_Workspace resolution from the route, persisted last choice and Personal_Workspace fallback with a notice, and the credit balance provider for the Active_Workspace
     - _Requirements: 7_
 
@@ -171,7 +171,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Show name, type and Available_Balance in the switcher, switch by navigating to the equivalent path under the other workspace, persist the choice once, and show the paying Workspace on every workspace-bound screen
     - _Requirements: 7, 13_
 
-  - [ ] 8.3 Write property test for workspace resolution and session start guard
+  - [x] 8.3 Write property test for workspace resolution and session start guard
     - **Property 56: Workspace resolution and session start guard**
     - **Validates: Requirements 7, 18, 48**
 
