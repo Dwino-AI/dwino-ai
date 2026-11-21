@@ -8,6 +8,9 @@ import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart';
 import 'package:dwino_ai/core/constants.dart';
 import 'package:dwino_ai/core/env.dart';
+import 'package:dwino_ai/core/services/preferences_provider.dart';
+import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/features/auth/auth_error_categories.dart';
 import 'package:dwino_ai/core/remote_config/default_config.dart';
 import 'package:dwino_ai/core/remote_config/firebase_config_repository.dart';
 import 'package:dwino_ai/core/remote_config/last_valid_store.dart';
@@ -70,6 +73,8 @@ Future<void> bootstrap({
   await settingsService.initialize();
 
   FirebaseUIAuth.configureProviders(authProviders, app: FirebaseAuth.instance.app);
+  // Sign-in errors show our category messages instead of the raw Firebase text (Requirement 1.8).
+  ErrorText.localizeError = (context, e) => AuthError(categorizeAuthCode(e.code)).message(context.tr);
   LocaleSettings.useDeviceLocaleSync();
 
   runApp(
@@ -78,6 +83,7 @@ Future<void> bootstrap({
         appConfigProvider.overrideWithValue(config),
         bootstrapStateProvider.overrideWithValue(BootstrapState(appCheckActive: appCheckActive)),
         remoteSettingsServiceProvider.overrideWithValue(settingsService),
+        sharedPreferencesProvider.overrideWithValue(prefs),
       ],
       child: TranslationProvider(child: const MainApp()),
     ),

@@ -39,7 +39,8 @@
       "tagline": "Your personal STEM tutor",
       "invitation": "Sign in to start learning"
     },
-    "welcomeBack": "Welcome back, {name}"
+    "welcomeBack": "Welcome back, {name}",
+    "signedOutAccountDisabled": "You were signed out because this account is disabled or was deleted."
   },
   "errors": {
     "networkUnavailable": "No connection. Check your network and try again.",

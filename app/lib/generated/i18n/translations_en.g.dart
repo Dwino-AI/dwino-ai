@@ -162,6 +162,9 @@ class Translations$auth$en {
 
   /// en: 'Welcome back, {name}'
   String welcomeBack({required Object name}) => 'Welcome back, ${name}';
+
+  /// en: 'You were signed out because this account is disabled or was deleted.'
+  String get signedOutAccountDisabled => 'You were signed out because this account is disabled or was deleted.';
 }
 
 // Path: errors
@@ -315,6 +318,7 @@ extension on Translations {
       'auth.welcome.tagline' => 'Your personal STEM tutor',
       'auth.welcome.invitation' => 'Sign in to start learning',
       'auth.welcomeBack' => ({required Object name}) => 'Welcome back, ${name}',
+      'auth.signedOutAccountDisabled' => 'You were signed out because this account is disabled or was deleted.',
       'errors.networkUnavailable' => 'No connection. Check your network and try again.',
       'errors.rateLimited' => 'Too many requests. Please wait a moment and try again.',
       'errors.timeout' => 'This is taking too long. Please try again.',

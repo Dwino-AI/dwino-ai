@@ -123,12 +123,12 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 8**
 
 - [-] 6. Authentication, verification, onboarding and account lifecycle
-  - [-] 6.1 Implement the auth service and sign-in screens
+  - [x] 6.1 Implement the auth service and sign-in screens
     - Use the sign-in widgets for email and password, Google and Apple with the localisation delegates, themed with the design system, mapping Firebase errors to categories (invalid credentials, network, other provider, cancelled, disabled)
     - Sign-out cancels listeners, clears the Retrieval_Index reference and cached state
     - _Requirements: 1_
 
-  - [-] 6.2 Implement email verification
+  - [x] 6.2 Implement email verification
     - Verification screen with open-mail, resend with 60 s cooldown, change address, polling and foreground detection, verification email continue URL carrying the Target_Path, and sign-in provider counting as verified for Google and Apple
     - _Requirements: 1, 3_
 
@@ -141,7 +141,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Provider linking and unlinking, email change with re-authentication, re-authentication prompt for sensitive operations, data export request, memory clear, and the account deletion flow that drives the client deletion service
     - _Requirements: 2, 5, 6_
 
-  - [ ] 6.5 Write property test for auth error categories
+  - [x] 6.5 Write property test for auth error categories
     - **Property 46: Auth error categories**
     - **Validates: Requirements 1, 3**
 

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:dwino_ai/features/auth/auth_session.dart';
 import 'package:dwino_ai/features/auth/auth_snapshot.dart';
+import 'package:dwino_ai/core/utils/app_error.dart' show AuthErrorCategory;
 import 'package:dwino_ai/core/utils/context_extensions.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
@@ -54,6 +56,11 @@ class _LoginPageState extends State<LoginPage> {
         isLoading: _waitingForFullAuth,
         child: Consumer(
           builder: (context, ref, _) {
+            // An automatic sign-out (disabled, deleted or revoked account) is explained once (Requirement 1.11).
+            if (ref.watch(signOutReasonProvider) == AuthErrorCategory.accountDisabled) {
+              Toast.show(context, context.tr.auth.signedOutAccountDisabled, kind: StatusKind.warning, afterFrame: true);
+              WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(signOutReasonProvider.notifier).set(null));
+            }
             return SignInScreen(
               auth: _auth,
               maxWidth: widget.maxWidth,

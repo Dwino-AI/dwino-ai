@@ -18,6 +18,7 @@ enum LogCode {
   configInvalid,
   configFetchFailed,
   unhandled,
+  signOutStepFailed,
 }
 
 /// Redacting logger: event code, an optional exception type name, and numeric fields only.
