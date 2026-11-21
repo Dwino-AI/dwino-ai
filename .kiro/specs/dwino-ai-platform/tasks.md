@@ -293,13 +293,13 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Fake credit service and model endpoint covering insufficient credits, partial response, retry with the same Request_Id, crash recovery from a marker, and offline settlement replay
     - _Requirements: 34, 52_
 
-- [ ] 13. Analytics and crash reporting
+- [x] 13. Analytics and crash reporting
   - [x] 13.1 Implement `AnalyticsService` and `CrashService`
     - Typed events and parameters from the taxonomy with no free-text API, awareness of the two separate consents (usage analytics for `AnalyticsService`, crash reports for `CrashService`) and of the flag, per-flavor defaults, disabled collection below the Consent_Age, no advertising identifiers, `ErrorScrubber` (type, stack, code only), Crashlytics on Android, iOS and macOS and a coded `app_error` event on web
     - Add screen-view tracking through the router and the dashboards and alerts list for settlement failures, the ratio of debited credits to model usage, ledger anomalies, fallback rate and crash-free sessions
     - _Requirements: 5, 36_
 
-  - [ ] 13.2 Write unit tests for event privacy
+  - [x] 13.2 Write unit tests for event privacy
     - Assert that no event or error payload contains content fields and that collection is off for minors without consent
     - _Requirements: 36_
 
