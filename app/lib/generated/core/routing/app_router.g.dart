@@ -48,7 +48,7 @@ final class RouteScreensProvider
   }
 }
 
-String _$routeScreensHash() => r'76af0d26ebcb881e37630177bb3a163117eb1e9d';
+String _$routeScreensHash() => r'b14c56f633b3add74a252467be83c3257273f3d5';
 
 /// Extra navigator observers (for example screen-view analytics).
 

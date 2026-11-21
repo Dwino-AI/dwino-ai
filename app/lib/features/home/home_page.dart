@@ -1,13 +1,82 @@
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/features/credits/credit_request_policy.dart';
+import 'package:dwino_ai/features/credits/credit_request_providers.dart';
+import 'package:dwino_ai/features/credits/credit_view_logic.dart';
+import 'package:dwino_ai/features/credits/credit_widgets.dart';
+import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Session list of the Active_Workspace. The list, New Session and the credit request entry come with tasks 12 and 17.
-class HomePage extends StatelessWidget {
+/// Session list of the Active_Workspace. The list and New Session come with task 17. Until then it shows the empty
+/// state, which offers the credit request while the Workspace has no credits (Requirement 53.3), and opens the
+/// request dialog once after onboarding (Requirement 53.2).
+class HomePage extends ConsumerStatefulWidget {
   final String workspaceId;
   const HomePage({super.key, required this.workspaceId});
+  @override
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  bool _dialogScheduled = false;
+
+  void _maybeOfferRequest(CreditRequestInputs? inputs) {
+    if (_dialogScheduled || inputs == null) return;
+    final shown = ref.read(creditRequestDialogShownProvider);
+    if (!CreditRequestPolicy.offerAfterOnboarding(inputs, alreadyShown: shown)) return;
+    _dialogScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await ref.read(creditRequestDialogShownProvider.notifier).markShown();
+      if (mounted) await showCreditRequestForm(context, widget.workspaceId);
+    });
+  }
 
   @override
-  Widget build(BuildContext context) =>
-      Center(child: EmptyState(icon: Icons.draw_outlined, message: context.tr.home.emptyMessage));
+  Widget build(BuildContext context) {
+    final inputs = ref.watch(creditRequestInputsProvider(widget.workspaceId));
+    _maybeOfferRequest(inputs);
+    final balance = ref.watch(creditBalanceProvider(widget.workspaceId)).value;
+    final low = ref.watch(creditsConfigProvider).lowBalanceMicro;
+    final state = balance == null ? null : balanceState(balance.availableMicro, low);
+    final entry = inputs == null ? CreditRequestEntry.hidden : CreditRequestPolicy.entry(inputs);
+    final t = context.tr;
+    final offerForm =
+        entry == CreditRequestEntry.available ||
+        entry == CreditRequestEntry.rejected ||
+        entry == CreditRequestEntry.approved;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (state == BalanceState.low)
+          Padding(
+            padding: const EdgeInsets.all(DwinoSpacing.lg),
+            child: StatusBanner(
+              kind: StatusKind.warning,
+              message: t.credits.low(amount: balanceText(balance!.availableMicro)),
+            ),
+          ),
+        if (state == BalanceState.exhausted && !offerForm && entry != CreditRequestEntry.hidden)
+          Padding(
+            padding: const EdgeInsets.all(DwinoSpacing.lg),
+            child: CreditRequestStatusView(workspaceId: widget.workspaceId),
+          ),
+        Expanded(
+          child: Center(
+            child: state == BalanceState.exhausted && offerForm
+                ? EmptyState(
+                    icon: Icons.bolt_outlined,
+                    message: t.home.noCredits,
+                    actionLabel: t.credits.request.open,
+                    onAction: () => showCreditRequestForm(context, widget.workspaceId),
+                  )
+                : EmptyState(icon: Icons.draw_outlined, message: t.home.emptyMessage),
+          ),
+        ),
+      ],
+    );
+  }
 }

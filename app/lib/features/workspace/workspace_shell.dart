@@ -8,6 +8,9 @@ import 'package:dwino_ai/core/widgets/app_scaffold.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/core/widgets/workspace_switcher.dart';
+import 'package:dwino_ai/features/credits/credit_request_policy.dart';
+import 'package:dwino_ai/features/credits/credit_request_providers.dart';
+import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -57,15 +60,29 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     await ref.read(profileRepositoryProvider).update(uid, lastActiveWorkspaceId: workspaceId);
   }
 
+  /// The balance chip opens the credit request form while the Workspace has no credits and a request can be sent
+  /// (Requirement 53.3), otherwise the credits screen.
+  void _openCredits() {
+    final inputs = ref.read(creditRequestInputsProvider(widget.workspaceId));
+    if (inputs != null && inputs.availableMicro <= 0 && CreditRequestPolicy.canSubmit(inputs)) {
+      showCreditRequestForm(context, widget.workspaceId);
+    } else {
+      context.go(AppPaths.credits(widget.workspaceId));
+    }
+  }
+
   WorkspaceOption _option(String id, String uid) {
     final ws = ref.watch(workspaceProvider(id)).value;
     final balance = ref.watch(creditBalanceProvider(id)).value;
     return WorkspaceOption(
       id: id,
       name: ws?.name ?? '',
-      isPersonal: (ws?.type ?? (id == Workspace.personalId(uid) ? WorkspaceType.personal : WorkspaceType.teacher)) ==
+      isPersonal:
+          (ws?.type ?? (id == Workspace.personalId(uid) ? WorkspaceType.personal : WorkspaceType.teacher)) ==
           WorkspaceType.personal,
-      balanceLabel: balance == null ? '–' : formatCredits(balance.availableMicro, locale: LocaleSettings.currentLocale.languageTag),
+      balanceLabel: balance == null
+          ? '–'
+          : formatCredits(balance.availableMicro, locale: LocaleSettings.currentLocale.languageTag),
       lowBalance: balance?.low ?? false,
     );
   }
@@ -93,7 +110,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         active: active,
         options: [for (final id in ids) id == widget.workspaceId ? active : _option(id, uid)],
         onSelected: (o) => _switchTo(uid, o.id),
-        onOpenCredits: () => context.go(AppPaths.credits(widget.workspaceId)),
+        onOpenCredits: () => _openCredits(),
       ),
       actions: [
         IconAction(icon: Icons.settings_outlined, tooltip: t.settings, onPressed: () => context.go(AppPaths.settings)),
@@ -106,4 +123,3 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 /// Session start rule exposed to screens (Property 56).
 bool canStartSessionIn(Workspace? workspace) =>
     workspace != null && canStartSession(type: workspace.type, hasAssignmentForStudent: false);
-

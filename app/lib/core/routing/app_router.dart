@@ -6,6 +6,7 @@ import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
 import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
+import 'package:dwino_ai/features/credits/credits_page.dart';
 import 'package:dwino_ai/features/home/home_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
 import 'package:dwino_ai/features/settings/settings_page.dart';
@@ -66,8 +67,8 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   workspaceShell: (id, location, child) => WorkspaceShell(workspaceId: id, location: location, child: child),
   home: (id) => HomePage(workspaceId: id),
   session: (_, _) => const NotAvailableYet(),
-  // Search, credits, memory and tools arrive with their tasks.
-  workspaceScreen: (_, _) => const NotAvailableYet(),
+  // Search, memory and tools arrive with their tasks.
+  workspaceScreen: (id, name) => name == 'credits' ? CreditsPage(workspaceId: id) : const NotAvailableYet(),
 );
 
 /// Extra navigator observers (for example screen-view analytics).

@@ -280,7 +280,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Build models from the registry, use limited-use App Check tokens, read usage metadata, map errors, count consecutive failures per role and switch to the fallback role with a session event and analytics event, and report unavailability when no fallback exists
     - _Requirements: 8, 31_
 
-  - [ ] 12.3 Build the credit experience
+  - [x] 12.3 Build the credit experience
     - Balance chip, credits screen with ledger paging and daily breakdown, estimated-cost confirmation above the threshold, low-balance and exhausted states, mid-session exhaustion handling that finishes the current reply and keeps the board usable, daily cap messages with reset times, and the explained unavailable top-up entry; the credit request: a dismissible dialog with the application form shown once after onboarding when the balance is zero and no request exists, the same form from the credits screen, the balance chip, the empty home state and the insufficient-credits message while the Workspace has no credits, and the request status (pending, approved, or rejected with the operator's note)
     - _Requirements: 10, 13, 52, 53_
 

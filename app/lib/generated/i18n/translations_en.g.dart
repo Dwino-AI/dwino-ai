@@ -58,6 +58,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$nav$en nav = Translations$nav$en.internal(_root);
   late final Translations$home$en home = Translations$home$en.internal(_root);
   late final Translations$account$en account = Translations$account$en.internal(_root);
+  late final Translations$credits$en credits = Translations$credits$en.internal(_root);
 }
 
 // Path: common
@@ -443,6 +444,9 @@ class Translations$home$en {
 
   /// en: 'Paid by {name}'
   String payingWorkspace({required Object name}) => 'Paid by ${name}';
+
+  /// en: 'You have no credits yet. Ask for credits to start learning with the tutor.'
+  String get noCredits => 'You have no credits yet. Ask for credits to start learning with the tutor.';
 }
 
 // Path: account
@@ -628,6 +632,104 @@ class Translations$account$en {
   String get operationFailed => 'That did not work. Try again.';
 }
 
+// Path: credits
+class Translations$credits$en {
+  Translations$credits$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Credits'
+  String get title => 'Credits';
+
+  /// en: 'Available balance'
+  String get available => 'Available balance';
+
+  /// en: '{amount} credits'
+  String creditsAmount({required Object amount}) => '${amount} credits';
+
+  /// en: 'Your balance is low: {amount} credits left. Ask for more before it runs out.'
+  String low({required Object amount}) =>
+      'Your balance is low: ${amount} credits left. Ask for more before it runs out.';
+
+  /// en: 'You have no credits left. The tutor stops answering until credits arrive. Drawing, your sessions and settings keep working.'
+  String get exhausted =>
+      'You have no credits left. The tutor stops answering until credits arrive. Drawing, your sessions and settings keep working.';
+
+  /// en: 'Buy credits'
+  String get topUpTitle => 'Buy credits';
+
+  /// en: 'Buying credits is not available yet. Send a credit request instead.'
+  String get topUpUnavailable => 'Buying credits is not available yet. Send a credit request instead.';
+
+  /// en: 'Your spending'
+  String get spendingTitle => 'Your spending';
+
+  /// en: 'Today'
+  String get today => 'Today';
+
+  /// en: 'This week'
+  String get thisWeek => 'This week';
+
+  /// en: 'This month'
+  String get thisMonth => 'This month';
+
+  /// en: 'By activity'
+  String get byReason => 'By activity';
+
+  /// en: 'By session'
+  String get bySession => 'By session';
+
+  /// en: 'Outside sessions'
+  String get outsideSessions => 'Outside sessions';
+
+  /// en: 'Session {id}'
+  String sessionLabel({required Object id}) => 'Session ${id}';
+
+  /// en: 'Nothing spent yet.'
+  String get noSpending => 'Nothing spent yet.';
+
+  /// en: 'History'
+  String get historyTitle => 'History';
+
+  /// en: 'No credit activity yet.'
+  String get historyEmpty => 'No credit activity yet.';
+
+  /// en: 'Load more'
+  String get loadMore => 'Load more';
+
+  /// en: 'We could not load your credit history.'
+  String get loadFailed => 'We could not load your credit history.';
+
+  late final Translations$credits$reasons$en reasons = Translations$credits$reasons$en.internal(_root);
+
+  /// en: 'Use credits?'
+  String get confirmTitle => 'Use credits?';
+
+  /// en: 'This request can cost up to {amount} credits. You pay only for what it actually uses.'
+  String confirmMessage({required Object amount}) =>
+      'This request can cost up to ${amount} credits. You pay only for what it actually uses.';
+
+  /// en: 'Continue'
+  String get confirmAction => 'Continue';
+
+  /// en: '{name} does not have enough credits for this request. It needs up to {required} credits and {available} are left.'
+  String insufficient({required Object name, required Object required, required Object available}) =>
+      '${name} does not have enough credits for this request. It needs up to ${required} credits and ${available} are left.';
+
+  /// en: 'Your turn is kept. Send it when credits are available.'
+  String get insufficientKept => 'Your turn is kept. Send it when credits are available.';
+
+  /// en: 'Send'
+  String get send => 'Send';
+
+  /// en: 'You reached today’s usage limit. It resets at {time}.'
+  String dailyCap({required Object time}) => 'You reached today’s usage limit. It resets at ${time}.';
+
+  late final Translations$credits$request$en request = Translations$credits$request$en.internal(_root);
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -683,6 +785,136 @@ class Translations$errors$auth$en {
 
   /// en: 'We could not sign you in. Please try again.'
   String get other => 'We could not sign you in. Please try again.';
+}
+
+// Path: credits.reasons
+class Translations$credits$reasons$en {
+  Translations$credits$reasons$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Credits granted'
+  String get grantRequest => 'Credits granted';
+
+  /// en: 'Purchase'
+  String get grantPurchase => 'Purchase';
+
+  /// en: 'From your teacher'
+  String get grantTeacher => 'From your teacher';
+
+  /// en: 'Promotion'
+  String get grantPromo => 'Promotion';
+
+  /// en: 'Adjustment'
+  String get grantAdjustment => 'Adjustment';
+
+  /// en: 'Tutor reply'
+  String get tutorTurn => 'Tutor reply';
+
+  /// en: 'Transcription'
+  String get transcription => 'Transcription';
+
+  /// en: 'Session summary'
+  String get summary => 'Session summary';
+
+  /// en: 'Tutor voice'
+  String get tts => 'Tutor voice';
+
+  /// en: 'Summarize'
+  String get companionSummarize => 'Summarize';
+
+  /// en: 'Translate'
+  String get companionTranslate => 'Translate';
+
+  /// en: 'Quiz'
+  String get companionQuiz => 'Quiz';
+
+  /// en: 'True or false game'
+  String get companionGame => 'True or false game';
+
+  /// en: 'Released'
+  String get release => 'Released';
+
+  /// en: 'Unfinished request'
+  String get expiryCharge => 'Unfinished request';
+
+  /// en: 'Correction'
+  String get lateAdjustment => 'Correction';
+
+  /// en: 'Other'
+  String get unknown => 'Other';
+}
+
+// Path: credits.request
+class Translations$credits$request$en {
+  Translations$credits$request$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Ask for credits'
+  String get title => 'Ask for credits';
+
+  /// en: 'Dwino AI is free during the beta. Tell us how you will use it and we will add credits to your workspace.'
+  String get intro =>
+      'Dwino AI is free during the beta. Tell us how you will use it and we will add credits to your workspace.';
+
+  /// en: 'What will you use Dwino AI for?'
+  String get purpose => 'What will you use Dwino AI for?';
+
+  /// en: 'For example: homework help in maths and physics.'
+  String get purposeHelp => 'For example: homework help in maths and physics.';
+
+  /// en: 'Write 1 to 500 characters.'
+  String get purposeInvalid => 'Write 1 to 500 characters.';
+
+  /// en: 'School or organization (optional)'
+  String get organization => 'School or organization (optional)';
+
+  /// en: 'Use at most 120 characters.'
+  String get organizationInvalid => 'Use at most 120 characters.';
+
+  /// en: 'Send request'
+  String get submit => 'Send request';
+
+  /// en: 'Not now'
+  String get later => 'Not now';
+
+  /// en: 'Request sent. Credits appear here as soon as it is approved.'
+  String get submitted => 'Request sent. Credits appear here as soon as it is approved.';
+
+  /// en: 'We could not send the request. Try again.'
+  String get failed => 'We could not send the request. Try again.';
+
+  /// en: 'Your credit request is being reviewed.'
+  String get pending => 'Your credit request is being reviewed.';
+
+  /// en: 'Your request was approved and {amount} credits were added.'
+  String approved({required Object amount}) => 'Your request was approved and ${amount} credits were added.';
+
+  /// en: 'Your last request was not approved.'
+  String get rejected => 'Your last request was not approved.';
+
+  /// en: 'Note from our team: {note}'
+  String rejectedNote({required Object note}) => 'Note from our team: ${note}';
+
+  /// en: 'Send a new request'
+  String get requestAgain => 'Send a new request';
+
+  /// en: 'A parent or guardian must agree before you can ask for credits.'
+  String get needsConsent => 'A parent or guardian must agree before you can ask for credits.';
+
+  /// en: 'Credit requests are paused right now. Please try again later.'
+  String get unavailable => 'Credit requests are paused right now. Please try again later.';
+
+  /// en: 'You are offline. Connect to the internet to send a request.'
+  String get offline => 'You are offline. Connect to the internet to send a request.';
+
+  /// en: 'Ask for credits'
+  String get open => 'Ask for credits';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -816,6 +1048,7 @@ extension on Translations {
       'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
       'home.emptyMessage' => 'Your tutor sessions will appear here.',
       'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
+      'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
       'account.title' => 'Account',
       'account.signInMethods' => 'Sign-in methods',
       'account.methodPassword' => 'Email and password',
@@ -878,6 +1111,81 @@ extension on Translations {
       'account.deletingMessage' => 'Keep the app open. If it stops, deletion continues the next time you open it.',
       'account.deleteFailed' => 'Deletion did not finish. It will continue when you open the app again.',
       'account.operationFailed' => 'That did not work. Try again.',
+      'credits.title' => 'Credits',
+      'credits.available' => 'Available balance',
+      'credits.creditsAmount' => ({required Object amount}) => '${amount} credits',
+      'credits.low' => ({
+        required Object amount,
+      }) => 'Your balance is low: ${amount} credits left. Ask for more before it runs out.',
+      'credits.exhausted' => 'You have no credits left. The tutor stops answering until credits arrive. Drawing, your sessions and settings keep working.',
+      'credits.topUpTitle' => 'Buy credits',
+      'credits.topUpUnavailable' => 'Buying credits is not available yet. Send a credit request instead.',
+      'credits.spendingTitle' => 'Your spending',
+      'credits.today' => 'Today',
+      'credits.thisWeek' => 'This week',
+      'credits.thisMonth' => 'This month',
+      'credits.byReason' => 'By activity',
+      'credits.bySession' => 'By session',
+      'credits.outsideSessions' => 'Outside sessions',
+      'credits.sessionLabel' => ({required Object id}) => 'Session ${id}',
+      'credits.noSpending' => 'Nothing spent yet.',
+      'credits.historyTitle' => 'History',
+      'credits.historyEmpty' => 'No credit activity yet.',
+      'credits.loadMore' => 'Load more',
+      'credits.loadFailed' => 'We could not load your credit history.',
+      'credits.reasons.grantRequest' => 'Credits granted',
+      'credits.reasons.grantPurchase' => 'Purchase',
+      'credits.reasons.grantTeacher' => 'From your teacher',
+      'credits.reasons.grantPromo' => 'Promotion',
+      'credits.reasons.grantAdjustment' => 'Adjustment',
+      'credits.reasons.tutorTurn' => 'Tutor reply',
+      'credits.reasons.transcription' => 'Transcription',
+      'credits.reasons.summary' => 'Session summary',
+      'credits.reasons.tts' => 'Tutor voice',
+      'credits.reasons.companionSummarize' => 'Summarize',
+      'credits.reasons.companionTranslate' => 'Translate',
+      'credits.reasons.companionQuiz' => 'Quiz',
+      'credits.reasons.companionGame' => 'True or false game',
+      'credits.reasons.release' => 'Released',
+      'credits.reasons.expiryCharge' => 'Unfinished request',
+      'credits.reasons.lateAdjustment' => 'Correction',
+      'credits.reasons.unknown' => 'Other',
+      'credits.confirmTitle' => 'Use credits?',
+      'credits.confirmMessage' => ({
+        required Object amount,
+      }) => 'This request can cost up to ${amount} credits. You pay only for what it actually uses.',
+      'credits.confirmAction' => 'Continue',
+      'credits.insufficient' => ({
+        required Object name,
+        required Object required,
+        required Object available,
+      }) => '${name} does not have enough credits for this request. It needs up to ${required} credits and ${available} are left.',
+      'credits.insufficientKept' => 'Your turn is kept. Send it when credits are available.',
+      'credits.send' => 'Send',
+      'credits.dailyCap' => ({required Object time}) => 'You reached today’s usage limit. It resets at ${time}.',
+      'credits.request.title' => 'Ask for credits',
+      'credits.request.intro' =>
+        'Dwino AI is free during the beta. Tell us how you will use it and we will add credits to your workspace.',
+      'credits.request.purpose' => 'What will you use Dwino AI for?',
+      'credits.request.purposeHelp' => 'For example: homework help in maths and physics.',
+      'credits.request.purposeInvalid' => 'Write 1 to 500 characters.',
+      'credits.request.organization' => 'School or organization (optional)',
+      'credits.request.organizationInvalid' => 'Use at most 120 characters.',
+      'credits.request.submit' => 'Send request',
+      'credits.request.later' => 'Not now',
+      'credits.request.submitted' => 'Request sent. Credits appear here as soon as it is approved.',
+      'credits.request.failed' => 'We could not send the request. Try again.',
+      'credits.request.pending' => 'Your credit request is being reviewed.',
+      'credits.request.approved' => ({
+        required Object amount,
+      }) => 'Your request was approved and ${amount} credits were added.',
+      'credits.request.rejected' => 'Your last request was not approved.',
+      'credits.request.rejectedNote' => ({required Object note}) => 'Note from our team: ${note}',
+      'credits.request.requestAgain' => 'Send a new request',
+      'credits.request.needsConsent' => 'A parent or guardian must agree before you can ask for credits.',
+      'credits.request.unavailable' => 'Credit requests are paused right now. Please try again later.',
+      'credits.request.offline' => 'You are offline. Connect to the internet to send a request.',
+      'credits.request.open' => 'Ask for credits',
       _ => null,
     };
   }
