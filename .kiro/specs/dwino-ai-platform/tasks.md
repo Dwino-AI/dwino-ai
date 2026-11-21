@@ -219,7 +219,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Define the `CreditService` interface selected by the `serverCredits` flag; implement pre-flight (server read, cap and balance checks, cost confirmation threshold), the Client_Settlement transaction (idempotency read, clamp to balance and overrun cap, ledger entry, balance, usage counters), marker persistence and recovery, ordered offline settlement replay, and at most 2 in-flight cloud requests
     - _Requirements: 10, 13, 52_
 
-  - [ ] 10.4 Implement `AccountDeletionService` and the data export builder
+  - [x] 10.4 Implement `AccountDeletionService` and the data export builder
     - Resumable idempotent deletion driven by the `deletionPending` marker in batches of 400, resumed at start before any other screen, with the Auth user deleted last after re-authentication
     - On-device builder of the machine-readable export archive with optional recordings, offered through share or download
     - _Requirements: 5, 6_

@@ -1,30 +1,210 @@
 {
   "comment": "Every Firestore query the app's repositories issue. Keep it in sync with app/lib/core/data/repositories/firestore (a Dart test compares the number of query-building calls per file with sourceMarkers). Single-field and composite indexes are never automatic on Enterprise, so each filtered or ordered query needs a declared index.",
   "queries": [
-    { "name": "companionResults.list", "source": "firestore_content_repositories.dart", "path": "users/u1/companionResults", "scope": "COLLECTION",
-      "eq": { "workspaceId": "p-u1" }, "orderBy": [["updatedAt", "desc"]] },
-    { "name": "companionResults.changedSince", "source": "firestore_content_repositories.dart", "path": "users/u1/companionResults", "scope": "COLLECTION",
-      "range": { "field": "updatedAt", "op": ">", "value": 0 }, "orderBy": [["updatedAt", "asc"]] },
-    { "name": "ledger.byActor", "source": "firestore_credits_repository.dart", "path": "workspaces/p-u1/ledger", "scope": "COLLECTION",
-      "eq": { "actorId": "u1" }, "orderBy": [["createdAt", "desc"]] },
-    { "name": "events.metadataPage", "source": "firestore_event_repository.dart", "path": "sessions/s1/events", "scope": "COLLECTION",
-      "eq": { "heavy": false }, "range": { "field": "seq", "op": ">=", "value": 1 }, "orderBy": [["seq", "asc"]] },
-    { "name": "events.lastStudentTurns", "source": "firestore_event_repository.dart", "path": "sessions/s1/events", "scope": "COLLECTION",
-      "eq": { "heavy": false, "kind": "student_turn" }, "orderBy": [["seq", "desc"]] },
-    { "name": "events.highestSeq", "source": "firestore_event_repository.dart", "path": "sessions/s1/events", "scope": "COLLECTION",
-      "orderBy": [["seq", "desc"]] },
-    { "name": "sessions.list", "source": "firestore_session_repository.dart", "path": "sessions", "scope": "COLLECTION",
-      "eq": { "workspaceId": "p-u1", "ownerId": "u1" }, "orderBy": [["updatedAt", "desc"]] },
-    { "name": "members.byUser", "source": "firestore_workspace_repository.dart", "path": "members", "scope": "COLLECTION_GROUP",
-      "eq": { "userId": "u1" } },
-    { "name": "consents.all", "source": "firestore_profile_repository.dart", "path": "users/u1/consents", "scope": "COLLECTION", "unfiltered": true },
-    { "name": "events.deleteBatch", "source": "firestore_session_repository.dart", "path": "sessions/s1/events", "scope": "COLLECTION", "unfiltered": true }
+    {
+      "name": "companionResults.list",
+      "source": "core/data/repositories/firestore/firestore_content_repositories.dart",
+      "path": "users/u1/companionResults",
+      "scope": "COLLECTION",
+      "eq": {
+        "workspaceId": "p-u1"
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "desc"
+        ]
+      ]
+    },
+    {
+      "name": "companionResults.changedSince",
+      "source": "core/data/repositories/firestore/firestore_content_repositories.dart",
+      "path": "users/u1/companionResults",
+      "scope": "COLLECTION",
+      "range": {
+        "field": "updatedAt",
+        "op": ">",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "ledger.byActor",
+      "source": "core/data/repositories/firestore/firestore_credits_repository.dart",
+      "path": "workspaces/p-u1/ledger",
+      "scope": "COLLECTION",
+      "eq": {
+        "actorId": "u1"
+      },
+      "orderBy": [
+        [
+          "createdAt",
+          "desc"
+        ]
+      ]
+    },
+    {
+      "name": "events.metadataPage",
+      "source": "core/data/repositories/firestore/firestore_event_repository.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "eq": {
+        "heavy": false
+      },
+      "range": {
+        "field": "seq",
+        "op": ">=",
+        "value": 1
+      },
+      "orderBy": [
+        [
+          "seq",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "events.lastStudentTurns",
+      "source": "core/data/repositories/firestore/firestore_event_repository.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "eq": {
+        "heavy": false,
+        "kind": "student_turn"
+      },
+      "orderBy": [
+        [
+          "seq",
+          "desc"
+        ]
+      ]
+    },
+    {
+      "name": "events.highestSeq",
+      "source": "core/data/repositories/firestore/firestore_event_repository.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "orderBy": [
+        [
+          "seq",
+          "desc"
+        ]
+      ]
+    },
+    {
+      "name": "sessions.list",
+      "source": "core/data/repositories/firestore/firestore_session_repository.dart",
+      "path": "sessions",
+      "scope": "COLLECTION",
+      "eq": {
+        "workspaceId": "p-u1",
+        "ownerId": "u1"
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "desc"
+        ]
+      ]
+    },
+    {
+      "name": "members.byUser",
+      "source": "core/data/repositories/firestore/firestore_workspace_repository.dart",
+      "path": "members",
+      "scope": "COLLECTION_GROUP",
+      "eq": {
+        "userId": "u1"
+      }
+    },
+    {
+      "name": "consents.all",
+      "source": "core/data/repositories/firestore/firestore_profile_repository.dart",
+      "path": "users/u1/consents",
+      "scope": "COLLECTION",
+      "unfiltered": true
+    },
+    {
+      "name": "events.deleteBatch",
+      "source": "core/data/repositories/firestore/firestore_session_repository.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "unfiltered": true
+    },
+    {
+      "name": "sessions.byOwner",
+      "source": "core/services/firestore_account_deletion.dart",
+      "path": "sessions",
+      "scope": "COLLECTION",
+      "eq": {
+        "ownerId": "u1"
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "sessionSummaries.byOwner",
+      "source": "core/services/firestore_account_deletion.dart",
+      "path": "sessionSummaries",
+      "scope": "COLLECTION",
+      "eq": {
+        "ownerId": "u1"
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "events.metadata.export",
+      "source": "core/services/firestore_data_export.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "eq": {
+        "heavy": false
+      },
+      "orderBy": [
+        [
+          "seq",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "events.recordings.export",
+      "source": "core/services/firestore_data_export.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "eq": {
+        "heavy": true,
+        "kind": "turn_video"
+      },
+      "orderBy": [
+        [
+          "seq",
+          "desc"
+        ]
+      ]
+    }
   ],
   "sourceMarkers": {
-    "firestore_content_repositories.dart": 4,
-    "firestore_credits_repository.dart": 2,
-    "firestore_event_repository.dart": 7,
-    "firestore_session_repository.dart": 3,
-    "firestore_workspace_repository.dart": 2
+    "core/data/repositories/firestore/firestore_session_repository.dart": 3,
+    "core/data/repositories/firestore/firestore_credits_repository.dart": 2,
+    "core/data/repositories/firestore/firestore_workspace_repository.dart": 2,
+    "core/data/repositories/firestore/firestore_content_repositories.dart": 4,
+    "core/data/repositories/firestore/firestore_event_repository.dart": 7,
+    "core/data/refs/firestore_refs.dart": 1,
+    "core/services/firestore_account_deletion.dart": 4,
+    "core/services/firestore_data_export.dart": 9
   }
 }

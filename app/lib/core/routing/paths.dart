@@ -12,6 +12,9 @@ abstract final class AppPaths {
   static const notFound = '/not-found';
   static const settings = '/settings';
 
+  /// Progress of a pending account deletion; the guard sends a user with a pending deletion here.
+  static const accountDeleting = '/account-deleting';
+
   static String workspace(String workspaceId) => '/w/$workspaceId';
   static String home(String workspaceId) => '/w/$workspaceId/home';
   static String credits(String workspaceId) => '/w/$workspaceId/credits';

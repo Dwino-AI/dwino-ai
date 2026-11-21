@@ -1,21 +1,27 @@
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/services/account_data_services.dart';
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/features/account/account_page.dart';
+import 'package:dwino_ai/features/account/account_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Progress of an account deletion run. The same view serves the confirmation flow and the resume at start.
-class DeletionProgressView extends StatefulWidget {
+class DeletionProgressView extends ConsumerStatefulWidget {
   final Stream<DeletionProgress> Function() start;
   final VoidCallback? onFinished;
   const DeletionProgressView({super.key, required this.start, this.onFinished});
   @override
-  State<DeletionProgressView> createState() => _DeletionProgressViewState();
+  ConsumerState<DeletionProgressView> createState() => _DeletionProgressViewState();
 }
 
-class _DeletionProgressViewState extends State<DeletionProgressView> {
+class _DeletionProgressViewState extends ConsumerState<DeletionProgressView> {
   DeletionProgress? _progress;
-  bool _failed = false;
+  Object? _error;
+
   @override
   void initState() {
     super.initState();
@@ -23,16 +29,28 @@ class _DeletionProgressViewState extends State<DeletionProgressView> {
   }
 
   void _run() {
-    setState(() => _failed = false);
+    setState(() => _error = null);
     widget.start().listen(
       (p) {
         if (mounted) setState(() => _progress = p);
         if (p.phase == DeletionPhase.done) widget.onFinished?.call();
       },
-      onError: (_) {
-        if (mounted) setState(() => _failed = true);
+      onError: (Object e) {
+        if (mounted) setState(() => _error = e);
       },
     );
+  }
+
+  bool get _needsSignIn =>
+      _error is FirebaseAuthException && (_error as FirebaseAuthException).code == 'requires-recent-login';
+
+  Future<void> _reauthenticate() async {
+    final ok = await AdaptiveSheet.show<bool>(
+      context: context,
+      title: context.tr.account.reauthTitle,
+      builder: (_) => ReauthSheet(methods: reauthMethods(ref)),
+    );
+    if (ok == true && mounted) _run();
   }
 
   @override
@@ -47,10 +65,15 @@ class _DeletionProgressViewState extends State<DeletionProgressView> {
         children: [
           Semantics(header: true, child: Text(t.deletingTitle, style: theme.textTheme.titleLarge)),
           const SizedBox(height: DwinoSpacing.md),
-          Text(_failed ? t.deleteFailed : t.deletingMessage, style: theme.textTheme.bodyMedium),
+          Text(
+            _error == null ? t.deletingMessage : (_needsSignIn ? t.reauthMessage : t.deleteFailed),
+            style: theme.textTheme.bodyMedium,
+          ),
           const SizedBox(height: DwinoSpacing.xl),
-          if (_failed)
-            SecondaryButton(label: context.tr.common.retry, icon: Icons.refresh, onPressed: _run)
+          if (_error != null)
+            _needsSignIn
+                ? PrimaryButton(label: t.reauthTitle, icon: Icons.lock_outline, onPressed: _reauthenticate)
+                : SecondaryButton(label: context.tr.common.retry, icon: Icons.refresh, onPressed: _run)
           else
             Semantics(
               liveRegion: true,

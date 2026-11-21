@@ -18,6 +18,7 @@ const _paths = [
   '/not-found',
   '/settings',
   '/settings/account',
+  '/account-deleting',
   '/w/p-u1/home',
   '/w/p-u1/credits',
   '/w/p-u1/sessions/s1',
@@ -45,34 +46,40 @@ GuardInputs _apply(GuardInputs i, GuardResult r) => switch (r.target) {
   TargetChange.clear => i.withTarget(null),
 };
 
-
-final _inputs = combine3(
-  combine4(
-    constantFrom(BlockingState.values),
-    constantFrom(GuardAuth.values),
-    boolean(),
-    constantFrom<bool?>([null, false, true]),
-  ),
-  combine3(
-    constantFrom<bool?>([null, false, true]),
-    constantFrom<Set<String>?>([null, <String>{}, {'t-1'}]),
-    constantFrom<String?>([null, 't-1', 'gone', _personal]),
-  ),
-  constantFrom(_targets),
-).map((v) {
-  final ((blocking, auth, verified, onboarding), (legal, members, last), target) = v;
-  return GuardInputs(
-    blocking: blocking,
-    auth: auth,
-    uid: auth == GuardAuth.signedIn ? _uid : null,
-    verified: auth == GuardAuth.signedIn && verified,
-    onboardingComplete: auth == GuardAuth.signedIn ? onboarding : null,
-    legalCurrent: auth == GuardAuth.signedIn ? legal : null,
-    memberships: auth == GuardAuth.signedIn ? members : null,
-    lastWorkspaceId: last,
-    targetPath: target,
-  );
-});
+final _inputs =
+    combine3(
+      combine4(
+        constantFrom(BlockingState.values),
+        constantFrom(GuardAuth.values),
+        boolean(),
+        constantFrom<bool?>([null, false, true]),
+      ),
+      combine4(
+        constantFrom<bool?>([null, false, true]),
+        constantFrom<Set<String>?>([
+          null,
+          <String>{},
+          {'t-1'},
+        ]),
+        constantFrom<String?>([null, 't-1', 'gone', _personal]),
+        boolean(),
+      ),
+      constantFrom(_targets),
+    ).map((v) {
+      final ((blocking, auth, verified, onboarding), (legal, members, last, deleting), target) = v;
+      return GuardInputs(
+        blocking: blocking,
+        auth: auth,
+        uid: auth == GuardAuth.signedIn ? _uid : null,
+        verified: auth == GuardAuth.signedIn && verified,
+        onboardingComplete: auth == GuardAuth.signedIn ? onboarding : null,
+        legalCurrent: auth == GuardAuth.signedIn ? legal : null,
+        memberships: auth == GuardAuth.signedIn ? members : null,
+        lastWorkspaceId: last,
+        deletionPending: auth == GuardAuth.signedIn && deleting,
+        targetPath: target,
+      );
+    });
 
 void main() {
   // Feature: dwino-ai-platform, Property 55: Route guard resolution
@@ -118,6 +125,16 @@ void main() {
         if (protected) expect(destination, AppPaths.verifyEmail);
         return;
       }
+      if (i.deletionPending) {
+        // A pending deletion resumes before every other screen and keeps no Target_Path.
+        expect(destination, AppPaths.accountDeleting);
+        expect(r.target, isNot(TargetChange.store));
+        return;
+      }
+      if (path == AppPaths.accountDeleting) {
+        expect(destination, isNot(AppPaths.accountDeleting));
+        return;
+      }
       if (i.onboardingComplete == null || i.legalCurrent == null) {
         expect(r.redirect, isNull);
         return;
@@ -138,28 +155,31 @@ void main() {
     });
   });
 
-  property('Feature: dwino-ai-platform, Property 55: Route guard resolution (target restored once, external replaced)', () {
-    forAll(_inputs, (i) {
-      if (i.blocking != BlockingState.none || i.auth != GuardAuth.signedIn || !i.verified) return;
-      if (!i.setupComplete || i.memberships == null) return;
-      final first = resolveRedirect(i, AppPaths.root);
-      final valid = sanitizeTargetPath(i.targetPath);
-      final usable = valid != null && workspaceIdOf(valid) != null
-          ? i.allowedWorkspaces.contains(workspaceIdOf(valid))
-          : valid != null;
-      if (usable) {
-        expect(first.redirect, valid);
-        expect(first.target, TargetChange.clear);
-      } else {
-        expect(first.redirect, startsWith('/w/'));
-        expect(first.redirect, endsWith('/home'));
-      }
-      // Once cleared, the root never leads to the old target again.
-      final second = resolveRedirect(_apply(i, first), AppPaths.root);
-      expect(second.redirect, endsWith('/home'));
-      expect(second.target, TargetChange.keep);
-    });
-  });
+  property(
+    'Feature: dwino-ai-platform, Property 55: Route guard resolution (target restored once, external replaced)',
+    () {
+      forAll(_inputs, (i) {
+        if (i.blocking != BlockingState.none || i.auth != GuardAuth.signedIn || !i.verified) return;
+        if (!i.setupComplete || i.memberships == null) return;
+        final first = resolveRedirect(i, AppPaths.root);
+        final valid = sanitizeTargetPath(i.targetPath);
+        final usable = valid != null && workspaceIdOf(valid) != null
+            ? i.allowedWorkspaces.contains(workspaceIdOf(valid))
+            : valid != null;
+        if (usable) {
+          expect(first.redirect, valid);
+          expect(first.target, TargetChange.clear);
+        } else {
+          expect(first.redirect, startsWith('/w/'));
+          expect(first.redirect, endsWith('/home'));
+        }
+        // Once cleared, the root never leads to the old target again.
+        final second = resolveRedirect(_apply(i, first), AppPaths.root);
+        expect(second.redirect, endsWith('/home'));
+        expect(second.target, TargetChange.keep);
+      });
+    },
+  );
 
   test('target paths must be internal routes', () {
     expect(sanitizeTargetPath('/w/p-u1/sessions/s1'), '/w/p-u1/sessions/s1');

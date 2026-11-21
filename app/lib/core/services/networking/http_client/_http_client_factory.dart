@@ -19,13 +19,10 @@ Client createHttpClient({String? userAgent}) {
   // We disable cache for the client, we will used a dedicated cache library to have more control instead.
   if (Platform.isAndroid) {
     if (_cacheDir == null) {
-      throw StateError(
-        "Httpp client not setup properly, please call TexaHttpClient.setup first",
-      );
+      throw StateError("Httpp client not setup properly, please call TexaHttpClient.setup first");
     }
 
-    final cronetPath = Directory('${_cacheDir!.path}/cronet_cache')
-      ..createSync(recursive: true);
+    final cronetPath = Directory('${_cacheDir!.path}/cronet_cache')..createSync(recursive: true);
 
     final engine = CronetEngine.build(
       cacheMode: CacheMode.disk,
@@ -41,17 +38,12 @@ Client createHttpClient({String? userAgent}) {
 
   if (Platform.isIOS || Platform.isMacOS) {
     final config = URLSessionConfiguration.defaultSessionConfiguration()
-      ..cache = URLCache.withCapacity(
-        diskCapacity: _diskCacheMaxSize,
-        memoryCapacity: 2 * 1024 * 1024,
-      )
+      ..cache = URLCache.withCapacity(diskCapacity: _diskCacheMaxSize, memoryCapacity: 2 * 1024 * 1024)
       // dart http client doesn't have default timeout and the only way to set timeout is by using the timeout() method
       // from the Future returned by the http client. Since the cupertino client has a default timeout of 60s we increase it
       // So that we will set timeout following the http package way.
       ..timeoutIntervalForRequest = const Duration(minutes: 10)
-      ..httpAdditionalHeaders = userAgent != null
-          ? {'User-Agent': userAgent}
-          : null;
+      ..httpAdditionalHeaders = userAgent != null ? {'User-Agent': userAgent} : null;
     return CupertinoClient.fromSessionConfiguration(config);
   }
 

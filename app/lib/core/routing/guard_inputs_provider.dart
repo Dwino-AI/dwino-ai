@@ -71,9 +71,12 @@ GuardInputs guardInputs(Ref ref) {
     uid: snapshot.uid,
     verified: snapshot.isVerified,
     // A profile written by a newer app version is read-only here; it has necessarily completed onboarding.
-    onboardingComplete: !loaded ? null : (profileAsync.value?.isForward == true || (profile?.onboardingComplete ?? false)),
+    onboardingComplete: !loaded
+        ? null
+        : (profileAsync.value?.isForward == true || (profile?.onboardingComplete ?? false)),
     legalCurrent: consents == null ? null : ConsentState.from(consents, ref.watch(consentConfigProvider)).legalCurrent,
     memberships: memberships == null ? null : {for (final m in memberships) m.workspaceId},
     lastWorkspaceId: profile?.lastActiveWorkspaceId,
+    deletionPending: profile?.deletionPending == true,
   );
 }

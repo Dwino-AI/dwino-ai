@@ -32,7 +32,13 @@ final _screens = RouteScreens(
   blocking: (kind) => _label('blocking ${kind.name}'),
   noAccess: ({required notFound}) => _label(notFound ? 'not found' : 'no access'),
   settings: (section) => _label('settings $section'),
-  workspaceShell: (id, location, child) => Column(children: [Text('shell $id'), Expanded(child: child)]),
+  accountDeleting: () => _label('account deleting'),
+  workspaceShell: (id, location, child) => Column(
+    children: [
+      Text('shell $id'),
+      Expanded(child: child),
+    ],
+  ),
   home: (id) => _label('home $id'),
   session: (id, sid) => _label('session $id $sid'),
   workspaceScreen: (id, name) => _label('$name $id'),
@@ -77,12 +83,14 @@ Future<(ProviderContainer, GoRouter)> _pump(WidgetTester tester) async {
   // Listened like the app does (MainApp watches it); an unlistened provider is paused.
   final router = container.listen(appRouterProvider, (_, _) {}).read();
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: MaterialApp.router(routerConfig: router)),
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ),
   );
   await tester.pumpAndSettle();
   return (container, router);
 }
-
 
 /// The location the platform sees (the browser URL on web).
 String _location(GoRouter router) => router.routeInformationProvider.value.uri.path;

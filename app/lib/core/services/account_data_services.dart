@@ -1,5 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
+import 'package:dwino_ai/core/services/firestore_account_deletion.dart';
+import 'package:dwino_ai/core/services/firestore_data_export.dart';
+import 'package:dwino_ai/core/services/firestore_provider.dart';
+import 'package:dwino_ai/core/services/share_plus_archive_sharer.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/services/account_data_services.g.dart';
 
@@ -46,11 +53,17 @@ abstract interface class ArchiveSharer {
 }
 
 @Riverpod(keepAlive: true)
-AccountDeletionService accountDeletionService(Ref ref) =>
-    throw UnimplementedError('accountDeletionServiceProvider is implemented by task 10.4');
-@Riverpod(keepAlive: true)
-DataExportService dataExportService(Ref ref) =>
-    throw UnimplementedError('dataExportServiceProvider is implemented by task 10.4');
+AccountDeletionService accountDeletionService(Ref ref) => FirestoreAccountDeletionService(
+  db: ref.watch(firestoreProvider),
+  profiles: ref.watch(profileRepositoryProvider),
+  sessions: ref.watch(sessionRepositoryProvider),
+  // A user that is already gone (a repeated run) needs nothing.
+  deleteAuthUser: () async => FirebaseAuth.instance.currentUser?.delete(),
+);
 
 @Riverpod(keepAlive: true)
-ArchiveSharer archiveSharer(Ref ref) => throw UnimplementedError('archiveSharerProvider is implemented by task 10.4');
+DataExportService dataExportService(Ref ref) =>
+    FirestoreDataExportService(db: ref.watch(firestoreProvider), events: ref.watch(eventRepositoryProvider));
+
+@Riverpod(keepAlive: true)
+ArchiveSharer archiveSharer(Ref ref) => const SharePlusArchiveSharer();

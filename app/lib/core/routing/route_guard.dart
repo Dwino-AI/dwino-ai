@@ -24,6 +24,10 @@ class GuardInputs {
   final Set<String>? memberships;
   final String? lastWorkspaceId;
 
+  /// The user confirmed account deletion and it has not finished (Requirement 6.4). Every screen except the deletion
+  /// progress screen is closed until it completes.
+  final bool deletionPending;
+
   /// The stored Target_Path, if any and not expired.
   final String? targetPath;
 
@@ -36,6 +40,7 @@ class GuardInputs {
     this.legalCurrent,
     this.memberships,
     this.lastWorkspaceId,
+    this.deletionPending = false,
     this.targetPath,
   });
 
@@ -49,6 +54,7 @@ class GuardInputs {
     legalCurrent: legalCurrent,
     memberships: memberships,
     lastWorkspaceId: lastWorkspaceId,
+    deletionPending: deletionPending,
     targetPath: target,
   );
 
@@ -78,6 +84,7 @@ class GuardInputs {
       other.legalCurrent == legalCurrent &&
       _setEquals(other.memberships, memberships) &&
       other.lastWorkspaceId == lastWorkspaceId &&
+      other.deletionPending == deletionPending &&
       other.targetPath == targetPath;
 
   @override
@@ -90,6 +97,7 @@ class GuardInputs {
     legalCurrent,
     memberships == null ? null : Object.hashAllUnordered(memberships!),
     lastWorkspaceId,
+    deletionPending,
     targetPath,
   );
 }
@@ -148,7 +156,8 @@ String _blockingPath(BlockingState b) => switch (b) {
 };
 
 /// The destination for [requested] (a path, without query) under [inputs]. First match wins:
-/// blocking state, auth unknown, signed out, unverified, onboarding or newer terms, setup complete, workspace access.
+/// blocking state, auth unknown, signed out, unverified, pending deletion, onboarding or newer terms, setup complete,
+/// workspace access.
 /// Every redirect target is a fixed point for the same inputs, so no redirect loop exists.
 GuardResult resolveRedirect(GuardInputs inputs, String requested) {
   final path = requested.isEmpty ? AppPaths.root : requested;
@@ -171,7 +180,10 @@ GuardResult resolveRedirect(GuardInputs inputs, String requested) {
   // 3. Signed out.
   if (inputs.auth == GuardAuth.signedOut) {
     if (path == AppPaths.signIn) return const GuardResult.stay();
-    if (protected || AppPaths.setup.contains(path) || AppPaths.blocking.contains(path)) {
+    if (protected ||
+        AppPaths.setup.contains(path) ||
+        AppPaths.blocking.contains(path) ||
+        path == AppPaths.accountDeleting) {
       return send(AppPaths.signIn);
     }
     return const GuardResult.stay();
@@ -180,11 +192,17 @@ GuardResult resolveRedirect(GuardInputs inputs, String requested) {
   // 4. Signed in with an unverified email and password account.
   if (!inputs.verified) {
     if (path == AppPaths.verifyEmail) return const GuardResult.stay();
-    if (protected || AppPaths.setup.contains(path) || AppPaths.blocking.contains(path)) {
+    if (protected ||
+        AppPaths.setup.contains(path) ||
+        AppPaths.blocking.contains(path) ||
+        path == AppPaths.accountDeleting) {
       return send(AppPaths.verifyEmail);
     }
     return const GuardResult.stay();
   }
+  // 4b. A pending account deletion resumes before any other screen. The Target_Path is not kept: the account is going.
+  if (inputs.deletionPending) return goTo(AppPaths.accountDeleting);
+  if (path == AppPaths.accountDeleting) return goTo(AppPaths.root);
 
   // 5. Onboarding incomplete, or a newer terms or privacy version to accept.
   if (inputs.onboardingComplete == null || inputs.legalCurrent == null) return const GuardResult.stay();

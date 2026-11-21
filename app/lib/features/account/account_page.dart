@@ -152,18 +152,9 @@ class _AccountActions {
       await AdaptiveSheet.show<bool>(
         context: context,
         title: _t.account.reauthTitle,
-        builder: (_) => ReauthSheet(methods: _usableMethods()),
+        builder: (_) => ReauthSheet(methods: reauthMethods(ref)),
       ) ??
       false;
-
-  List<SignInMethod> _usableMethods() {
-    final linked = linkedMethods(ref.read(authSnapshotProvider).value?.providerIds ?? const []);
-    final available = ref.read(availableSignInMethodsProvider);
-    return [
-      for (final m in linked)
-        if (m == SignInMethod.password || available.contains(m)) m,
-    ];
-  }
 
   /// A message for [error], or null when the user cancelled.
   String? _message(Object error) {

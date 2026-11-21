@@ -4,6 +4,7 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
+import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
 import 'package:dwino_ai/features/home/home_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
@@ -30,6 +31,7 @@ class RouteScreens {
   final Widget Function(BlockingKind kind) blocking;
   final Widget Function({required bool notFound}) noAccess;
   final Widget Function(String? section) settings;
+  final Widget Function() accountDeleting;
   final Widget Function(String workspaceId, String location, Widget child) workspaceShell;
   final Widget Function(String workspaceId) home;
   final Widget Function(String workspaceId, String sessionId) session;
@@ -43,6 +45,7 @@ class RouteScreens {
     required this.blocking,
     required this.noAccess,
     required this.settings,
+    required this.accountDeleting,
     required this.workspaceShell,
     required this.home,
     required this.session,
@@ -59,6 +62,7 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   blocking: (kind) => BlockingPage(kind: kind),
   noAccess: ({required notFound}) => NoAccessPage(notFound: notFound),
   settings: (section) => SettingsPage(section: section),
+  accountDeleting: () => const AccountDeletingPage(),
   workspaceShell: (id, location, child) => WorkspaceShell(workspaceId: id, location: location, child: child),
   home: (id) => HomePage(workspaceId: id),
   session: (_, _) => const NotAvailableYet(),
@@ -70,7 +74,8 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
 @Riverpod(keepAlive: true)
 List<NavigatorObserver> routerObservers(Ref ref) => const [];
 
-Page<void> _page(GoRouterState state, Widget child) => DwinoPage<void>(key: state.pageKey, name: state.uri.path, child: child);
+Page<void> _page(GoRouterState state, Widget child) =>
+    DwinoPage<void>(key: state.pageKey, name: state.uri.path, child: child);
 
 GoRoute _simple(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, pageBuilder: (context, state) => _page(state, build(state)));
@@ -114,6 +119,7 @@ GoRouter appRouter(Ref ref) {
       _simple(AppPaths.unsupportedBrowser, (_) => screens.blocking(BlockingKind.unsupportedBrowser)),
       _simple(AppPaths.noAccess, (_) => screens.noAccess(notFound: false)),
       _simple(AppPaths.notFound, (_) => screens.noAccess(notFound: true)),
+      _simple(AppPaths.accountDeleting, (_) => screens.accountDeleting()),
       _simple(AppPaths.settings, (_) => screens.settings(null)),
       _simple('${AppPaths.settings}/:section', (s) => screens.settings(s.pathParameters['section'])),
       GoRoute(path: '/w/:workspaceId', redirect: (_, s) => AppPaths.home(s.pathParameters['workspaceId']!)),
@@ -135,8 +141,10 @@ GoRouter appRouter(Ref ref) {
             redirect: (_, s) => const {'summarize', 'translate', 'quiz', 'game'}.contains(s.pathParameters['tool'])
                 ? null
                 : AppPaths.notFound,
-            pageBuilder: (context, s) =>
-                _page(s, screens.workspaceScreen(s.pathParameters['workspaceId']!, 'tools/${s.pathParameters['tool']}')),
+            pageBuilder: (context, s) => _page(
+              s,
+              screens.workspaceScreen(s.pathParameters['workspaceId']!, 'tools/${s.pathParameters['tool']}'),
+            ),
           ),
         ],
       ),
