@@ -1,0 +1,50 @@
+{
+  "common": {
+    "appName": "Dwino AI",
+    "and": "and",
+    "or": "or",
+    "retry": "Try again"
+  },
+  "core": {
+    "widgets": {
+      "networkImageLoading": "Loading image…"
+    }
+  },
+  "auth": {
+    "disclaimerPrefixPreceding": "By signing up, you agree to our",
+    "disclaimerPrefixPreceding2": "By signing in, you agree to our",
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy",
+    "successBannerConfirming": "Your email is verified.",
+    "errorBannerDisplayed": "Verification was cancelled.",
+    "welcome": {
+      "title": "Welcome to Dwino AI",
+      "tagline": "Your personal STEM tutor",
+      "invitation": "Sign in to start learning"
+    }
+  },
+  "errors": {
+    "networkUnavailable": "No connection. Check your network and try again.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "timeout": "This is taking too long. Please try again.",
+    "serverError": "Something went wrong on our side. Please try again.",
+    "insufficientCredits": "You do not have enough credits for this request.",
+    "dailyCapReached": "You reached today's usage limit. It resets soon.",
+    "limitExceeded": "A usage limit was reached for now.",
+    "featureUnavailable": "This feature is temporarily unavailable.",
+    "payloadTooLarge": "This file or recording is too large to send.",
+    "unsupportedFeature": "This feature is not supported on your device.",
+    "modelUnavailable": "The tutor is temporarily unavailable. Other features still work.",
+    "updateRequired": "Please update the app to continue.",
+    "validation": "Some of the information is not valid.",
+    "unknown": "Something went wrong. Please try again.",
+    "auth": {
+      "invalidCredentials": "The email or password is incorrect.",
+      "accountExistsWithOtherProvider": "An account already exists with another sign-in method.",
+      "cancelled": "Sign-in was cancelled.",
+      "tooManyAttempts": "Too many attempts. Please try again later.",
+      "accountDisabled": "This account has been disabled.",
+      "other": "We could not sign you in. Please try again."
+    }
+  }
+}

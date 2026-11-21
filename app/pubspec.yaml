@@ -7,15 +7,94 @@ environment:
   sdk: ^3.13.5
 
 dependencies:
-  firebase_core: ^5.2.0
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  firebase_crashlytics: ^6.1.0
+  firebase_analytics: ^13.1.0
+  firebase_ui_auth: ^4.0.0 # overwritten bellow
+  firebase_ui_localizations: ^3.0.0
+  google_sign_in: ^7.2.0
+  slang: ^4.19.2
+  slang_flutter: ^4.19.0
+  material_symbols_icons: ^4.2951.0
+  intl: ^0.20.2
+  http: ^1.6.0
+  cupertino_http: ^3.0.2
+  cronet_http: ^1.9.0
+  fetch_client: ^1.2.1
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  flutter_riverpod: ^3.5.0
+  adaptive_theme: ^3.8.0
+  flutter_native_splash: ^2.4.8
+  logging: ^1.3.0
+  go_router: ^18.1.4 
+  url_launcher: ^6.3.3
+  flutter_svg: ^2.3.0
+  shimmer: ^3.0.0
+  octo_image: ^2.1.0
+  cross_file: ^0.3.5+4
+  mediapipe_audio: ^0.4.0
+  mediapipe_retrieval: ^0.4.0
+  flutter_onnxruntime: ^1.9.0
+  firebase_app_check: ^0.5.2
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+  riverpod_annotation: ^4.0.8
+  firebase_ui_oauth_apple:
+    git:
+      url: https://github.com/sitatec/FirebaseUI-Flutter.git
+      ref: "0bd79a1"
+      path: packages/firebase_ui_oauth_apple
+  firebase_ui_oauth_google:
+    git:
+      url: https://github.com/sitatec/FirebaseUI-Flutter.git
+      ref: "0bd79a1"
+      path: packages/firebase_ui_oauth_google
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
   flutter_lints: ^6.0.0
   flutter_flavorizr: ^2.6.0
+  build_runner: ^2.15.0
+  slang_build_runner: ^4.19.0
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
+  riverpod_generator: ^4.0.10
+
+dependency_overrides:
+  firebase_ui_auth:
+    git:
+      url: https://github.com/sitatec/FirebaseUI-Flutter.git
+      ref: "0bd79a1"
+      path: packages/firebase_ui_auth
+  firebase_ui_localizations:
+    git:
+      url: https://github.com/sitatec/FirebaseUI-Flutter.git
+      ref: "0bd79a1"
+      path: packages/firebase_ui_localizations
+
 
 flutter:
   uses-material-design: true
+  generate: true
+
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/GoogleSansFlex-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/GoogleSansFlex-SemiBold.ttf
+          weight: 600

@@ -14,13 +14,13 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 ## Release 1, Step 1: Core and AI tutor session
 
-- [ ] 1. Bootstrap, flavors and core utilities
-  - [ ] 1.1 Implement flavor configuration and the bootstrap order
+- [x] 1. Bootstrap, flavors and core utilities
+  - [x] 1.1 Implement flavor configuration and the bootstrap order
     - Add `AppConfig` per flavor (database id, log level, App Check mode, analytics default, Remote_Config minimum fetch interval, missing-translation switch, backend region) and keep a separate Firebase project per flavor
     - Implement `bootstrap()`: `usePathUrlStrategy()`, `GoRouter.optionURLReflectsImperativeAPIs = true`, Firebase init, App Check activation before any other Firebase call, then Crashlytics and Analytics collection from flavor default and stored consent, Firestore settings (persistence, 100 MB cache, web multi-tab), first frame from cached auth and config
     - _Requirements: 3, 17, 34, 36, 41_
 
-  - [ ] 1.2 Implement core utilities
+  - [x] 1.2 Implement core utilities
     - Add `AppError` taxonomy mapped to Slang keys, `Result`, `ServerClock` (offset estimate), `Backoff` (jittered exponential), constants and `AppLog`, a redacting logger that accepts only event codes and numeric fields
     - Route the logging pipeline to `AppLog` and ban `print` and `debugPrint` outside it
     - _Requirements: 17, 19, 34_
@@ -33,8 +33,8 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 48: Logs and crash reports contain no content**
     - **Validates: Requirements 17, 36**
 
-- [ ] 2. Design system and shared components
-  - [ ] 2.1 Implement design tokens and themes
+- [-] 2. Design system and shared components
+  - [-] 2.1 Implement design tokens and themes
     - Add `DwinoTokens` as a theme extension (colour roles, spacing, radius, elevation, motion durations and curves, layout widths), light and dark themes, typography scale with tabular figures, component themes for buttons, inputs, cards, dialogs, sheets and navigation, and reduced-motion handling
     - _Requirements: 37, 38, 39_
 
@@ -51,8 +51,8 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Render every shared component in light and dark themes, at text scale 2.0, and assert 4.5:1 contrast for text roles and 48×48 touch targets
     - _Requirements: 37, 39_
 
-- [ ] 3. Localisation with Slang
-  - [ ] 3.1 Set up Slang and the base locale
+- [-] 3. Localisation with Slang
+  - [-] 3.1 Set up Slang and the base locale
     - Configure `slang_build_runner` (base locale `en`, base-locale fallback, camel-case keys, brace interpolation, Flutter integration), create the `en` translation source with the initial groups, and generate translations with the rest of the codegen
     - Add the device-locale bootstrap, a translation provider around the app, a `Translations` Riverpod provider for non-widget code, and the Flutter and Firebase UI localisation delegates
     - _Requirements: 35_
@@ -122,13 +122,13 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 54: Remote configuration parsing and fallback**
     - **Validates: Requirements 8**
 
-- [ ] 6. Authentication, verification, onboarding and account lifecycle
-  - [ ] 6.1 Implement the auth service and sign-in screens
+- [-] 6. Authentication, verification, onboarding and account lifecycle
+  - [-] 6.1 Implement the auth service and sign-in screens
     - Use the sign-in widgets for email and password, Google and Apple with the localisation delegates, themed with the design system, mapping Firebase errors to categories (invalid credentials, network, other provider, cancelled, disabled)
     - Sign-out cancels listeners, clears the Retrieval_Index reference and cached state
     - _Requirements: 1_
 
-  - [ ] 6.2 Implement email verification
+  - [-] 6.2 Implement email verification
     - Verification screen with open-mail, resend with 60 s cooldown, change address, polling and foreground detection, verification email continue URL carrying the Target_Path, and sign-in provider counting as verified for Google and Apple
     - _Requirements: 1, 3_
 
