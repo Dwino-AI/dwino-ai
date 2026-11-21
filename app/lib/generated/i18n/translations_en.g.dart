@@ -53,6 +53,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$core$en core = Translations$core$en.internal(_root);
   late final Translations$auth$en auth = Translations$auth$en.internal(_root);
   late final Translations$errors$en errors = Translations$errors$en.internal(_root);
+  late final Translations$onboarding$en onboarding = Translations$onboarding$en.internal(_root);
 }
 
 // Path: common
@@ -120,6 +121,9 @@ class Translations$common$en {
     one: '${count} minute ago',
     other: '${count} minutes ago',
   );
+
+  /// en: 'English'
+  String get languageName => 'English';
 }
 
 // Path: core
@@ -220,6 +224,130 @@ class Translations$errors$en {
   late final Translations$errors$auth$en auth = Translations$errors$auth$en.internal(_root);
 }
 
+// Path: onboarding
+class Translations$onboarding$en {
+  Translations$onboarding$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Step {current} of {total}'
+  String progress({required Object current, required Object total}) => 'Step ${current} of ${total}';
+
+  /// en: 'Continue'
+  String get next => 'Continue';
+
+  /// en: 'Back'
+  String get back => 'Back';
+
+  /// en: 'Start learning'
+  String get finish => 'Start learning';
+
+  /// en: 'Tell us about you'
+  String get profileTitle => 'Tell us about you';
+
+  /// en: 'Your name'
+  String get displayName => 'Your name';
+
+  /// en: 'Shown to you and, later, to your teachers.'
+  String get displayNameHelp => 'Shown to you and, later, to your teachers.';
+
+  /// en: 'Enter a name of 1 to 80 characters.'
+  String get displayNameInvalid => 'Enter a name of 1 to 80 characters.';
+
+  /// en: 'Year of birth'
+  String get birthYear => 'Year of birth';
+
+  /// en: 'We only ask for the year, to apply the right privacy rules.'
+  String get birthYearHelp => 'We only ask for the year, to apply the right privacy rules.';
+
+  /// en: 'You are too young for Dwino AI'
+  String get tooYoungTitle => 'You are too young for Dwino AI';
+
+  /// en: 'You must be at least {age} years old to create an account.'
+  String tooYoungMessage({required Object age}) => 'You must be at least ${age} years old to create an account.';
+
+  /// en: 'Delete my sign-in and leave'
+  String get tooYoungAction => 'Delete my sign-in and leave';
+
+  /// en: 'How should the tutor run?'
+  String get preferencesTitle => 'How should the tutor run?';
+
+  /// en: 'Cloud only'
+  String get cloudOnlyTitle => 'Cloud only';
+
+  /// en: 'Every request runs on our servers. Works on every device.'
+  String get cloudOnlyDescription => 'Every request runs on our servers. Works on every device.';
+
+  /// en: 'On this device first'
+  String get onDeviceTitle => 'On this device first';
+
+  /// en: 'Study tools run on your device when it can, and fall back to the cloud.'
+  String get onDeviceDescription => 'Study tools run on your device when it can, and fall back to the cloud.';
+
+  /// en: 'Language'
+  String get language => 'Language';
+
+  /// en: 'Your privacy'
+  String get consentTitle => 'Your privacy';
+
+  /// en: 'I accept the Terms of Service and the Privacy Policy'
+  String get acceptLegal => 'I accept the Terms of Service and the Privacy Policy';
+
+  /// en: 'Read the Terms of Service'
+  String get readTerms => 'Read the Terms of Service';
+
+  /// en: 'Read the Privacy Policy'
+  String get readPrivacy => 'Read the Privacy Policy';
+
+  /// en: 'Help us improve Dwino AI'
+  String get analyticsTitle => 'Help us improve Dwino AI';
+
+  /// en: 'Share anonymous usage and crash data. It never contains your work, voice or name.'
+  String get analyticsDescription =>
+      'Share anonymous usage and crash data. It never contains your work, voice or name.';
+
+  /// en: 'Share'
+  String get analyticsYes => 'Share';
+
+  /// en: 'Don't share'
+  String get analyticsNo => 'Don\'t share';
+
+  /// en: 'A parent or guardian must agree'
+  String get parentalTitle => 'A parent or guardian must agree';
+
+  /// en: 'You are under {age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.'
+  String parentalDescription({required Object age}) =>
+      'You are under ${age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.';
+
+  /// en: 'Parent or guardian name'
+  String get guardianName => 'Parent or guardian name';
+
+  /// en: 'Parent or guardian email'
+  String get guardianEmail => 'Parent or guardian email';
+
+  /// en: 'Enter a valid email address.'
+  String get guardianEmailInvalid => 'Enter a valid email address.';
+
+  /// en: 'I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child'
+  String get guardianConfirm =>
+      'I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child';
+
+  /// en: 'Leave this for later'
+  String get parentalLater => 'Leave this for later';
+
+  /// en: 'We updated our terms'
+  String get newVersionTitle => 'We updated our terms';
+
+  /// en: 'Please review and accept the updated Terms of Service and Privacy Policy to continue.'
+  String get newVersionMessage =>
+      'Please review and accept the updated Terms of Service and Privacy Policy to continue.';
+
+  /// en: 'We could not save your answers. Check your connection and try again.'
+  String get saveFailed => 'We could not save your answers. Check your connection and try again.';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -307,6 +435,7 @@ extension on Translations {
         one: '${count} minute ago',
         other: '${count} minutes ago',
       ),
+      'common.languageName' => 'English',
       'core.widgets.networkImageLoading' => 'Loading image…',
       'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
       'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',
@@ -339,6 +468,50 @@ extension on Translations {
       'errors.auth.tooManyAttempts' => 'Too many attempts. Please try again later.',
       'errors.auth.accountDisabled' => 'This account has been disabled.',
       'errors.auth.other' => 'We could not sign you in. Please try again.',
+      'onboarding.progress' => ({required Object current, required Object total}) => 'Step ${current} of ${total}',
+      'onboarding.next' => 'Continue',
+      'onboarding.back' => 'Back',
+      'onboarding.finish' => 'Start learning',
+      'onboarding.profileTitle' => 'Tell us about you',
+      'onboarding.displayName' => 'Your name',
+      'onboarding.displayNameHelp' => 'Shown to you and, later, to your teachers.',
+      'onboarding.displayNameInvalid' => 'Enter a name of 1 to 80 characters.',
+      'onboarding.birthYear' => 'Year of birth',
+      'onboarding.birthYearHelp' => 'We only ask for the year, to apply the right privacy rules.',
+      'onboarding.tooYoungTitle' => 'You are too young for Dwino AI',
+      'onboarding.tooYoungMessage' => ({
+        required Object age,
+      }) => 'You must be at least ${age} years old to create an account.',
+      'onboarding.tooYoungAction' => 'Delete my sign-in and leave',
+      'onboarding.preferencesTitle' => 'How should the tutor run?',
+      'onboarding.cloudOnlyTitle' => 'Cloud only',
+      'onboarding.cloudOnlyDescription' => 'Every request runs on our servers. Works on every device.',
+      'onboarding.onDeviceTitle' => 'On this device first',
+      'onboarding.onDeviceDescription' => 'Study tools run on your device when it can, and fall back to the cloud.',
+      'onboarding.language' => 'Language',
+      'onboarding.consentTitle' => 'Your privacy',
+      'onboarding.acceptLegal' => 'I accept the Terms of Service and the Privacy Policy',
+      'onboarding.readTerms' => 'Read the Terms of Service',
+      'onboarding.readPrivacy' => 'Read the Privacy Policy',
+      'onboarding.analyticsTitle' => 'Help us improve Dwino AI',
+      'onboarding.analyticsDescription' =>
+        'Share anonymous usage and crash data. It never contains your work, voice or name.',
+      'onboarding.analyticsYes' => 'Share',
+      'onboarding.analyticsNo' => 'Don\'t share',
+      'onboarding.parentalTitle' => 'A parent or guardian must agree',
+      'onboarding.parentalDescription' => ({
+        required Object age,
+      }) => 'You are under ${age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.',
+      'onboarding.guardianName' => 'Parent or guardian name',
+      'onboarding.guardianEmail' => 'Parent or guardian email',
+      'onboarding.guardianEmailInvalid' => 'Enter a valid email address.',
+      'onboarding.guardianConfirm' =>
+        'I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child',
+      'onboarding.parentalLater' => 'Leave this for later',
+      'onboarding.newVersionTitle' => 'We updated our terms',
+      'onboarding.newVersionMessage' =>
+        'Please review and accept the updated Terms of Service and Privacy Policy to continue.',
+      'onboarding.saveFailed' => 'We could not save your answers. Check your connection and try again.',
       _ => null,
     };
   }

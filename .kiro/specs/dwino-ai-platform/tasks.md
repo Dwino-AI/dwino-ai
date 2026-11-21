@@ -132,7 +132,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Verification screen with open-mail, resend with 60 s cooldown, change address, polling and foreground detection, verification email continue URL carrying the Target_Path, and sign-in provider counting as verified for Google and Apple
     - _Requirements: 1, 3_
 
-  - [ ] 6.3 Implement onboarding
+  - [x] 6.3 Implement onboarding
     - Three-step onboarding (display name and birth year, inference preference and locale, consent) with persisted progress, Minimum_Age block, parental consent for users below the Consent_Age, and creation of the User_Profile and consent records
     - Disable Analytics and Crashlytics collection for users below the Consent_Age until consent
     - _Requirements: 4, 5_

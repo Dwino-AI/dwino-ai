@@ -20,7 +20,8 @@
     "minutesAgo(plural, param=count)": {
       "one": "{count} minute ago",
       "other": "{count} minutes ago"
-    }
+    },
+    "languageName": "English"
   },
   "core": {
     "widgets": {
@@ -65,5 +66,44 @@
       "accountDisabled": "This account has been disabled.",
       "other": "We could not sign you in. Please try again."
     }
+  },
+  "onboarding": {
+    "progress": "Step {current} of {total}",
+    "next": "Continue",
+    "back": "Back",
+    "finish": "Start learning",
+    "profileTitle": "Tell us about you",
+    "displayName": "Your name",
+    "displayNameHelp": "Shown to you and, later, to your teachers.",
+    "displayNameInvalid": "Enter a name of 1 to 80 characters.",
+    "birthYear": "Year of birth",
+    "birthYearHelp": "We only ask for the year, to apply the right privacy rules.",
+    "tooYoungTitle": "You are too young for Dwino AI",
+    "tooYoungMessage": "You must be at least {age} years old to create an account.",
+    "tooYoungAction": "Delete my sign-in and leave",
+    "preferencesTitle": "How should the tutor run?",
+    "cloudOnlyTitle": "Cloud only",
+    "cloudOnlyDescription": "Every request runs on our servers. Works on every device.",
+    "onDeviceTitle": "On this device first",
+    "onDeviceDescription": "Study tools run on your device when it can, and fall back to the cloud.",
+    "language": "Language",
+    "consentTitle": "Your privacy",
+    "acceptLegal": "I accept the Terms of Service and the Privacy Policy",
+    "readTerms": "Read the Terms of Service",
+    "readPrivacy": "Read the Privacy Policy",
+    "analyticsTitle": "Help us improve Dwino AI",
+    "analyticsDescription": "Share anonymous usage and crash data. It never contains your work, voice or name.",
+    "analyticsYes": "Share",
+    "analyticsNo": "Don't share",
+    "parentalTitle": "A parent or guardian must agree",
+    "parentalDescription": "You are under {age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.",
+    "guardianName": "Parent or guardian name",
+    "guardianEmail": "Parent or guardian email",
+    "guardianEmailInvalid": "Enter a valid email address.",
+    "guardianConfirm": "I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child",
+    "parentalLater": "Leave this for later",
+    "newVersionTitle": "We updated our terms",
+    "newVersionMessage": "Please review and accept the updated Terms of Service and Privacy Policy to continue.",
+    "saveFailed": "We could not save your answers. Check your connection and try again."
   }
 }

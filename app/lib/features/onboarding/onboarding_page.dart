@@ -1,0 +1,373 @@
+import 'package:dwino_ai/core/constants.dart' show dwinoPrivacyPolicyUrl, dwinoTermsOfServiceUrl;
+import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/design/window_size.dart';
+import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/choices.dart';
+import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/core/widgets/surfaces.dart';
+import 'package:dwino_ai/core/widgets/toast.dart';
+import 'package:dwino_ai/features/onboarding/onboarding_controller.dart';
+import 'package:dwino_ai/features/onboarding/onboarding_logic.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Three steps: who you are, how the tutor runs, consent. A user who only has to accept a newer terms or privacy
+/// version sees the consent step alone.
+class OnboardingPage extends ConsumerStatefulWidget {
+  const OnboardingPage({super.key});
+
+  @override
+  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends ConsumerState<OnboardingPage> {
+  OnboardingStep? _step;
+  bool _saving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(currentProfileProvider).value?.valueOrNull;
+    final draft = ref.watch(onboardingControllerProvider);
+    final controller = ref.read(onboardingControllerProvider.notifier);
+    final consent = ref.watch(consentConfigProvider);
+    final reacceptOnly = profile?.onboardingComplete == true;
+    final step = reacceptOnly ? OnboardingStep.consent : (_step ?? draft.firstIncomplete);
+    final birthYear = profile?.birthYear ?? draft.birthYear;
+    final band = birthYear == null ? null : ageBand(birthYear, DateTime.now().year, consent);
+    final t = context.tr.onboarding;
+
+    if (!reacceptOnly && step != OnboardingStep.profile && band == AgeBand.belowMinimum) {
+      return _TooYoung(minimumAge: consent.minimumAge);
+    }
+
+    final Widget body = switch (step) {
+      OnboardingStep.profile => _ProfileStep(draft: draft, controller: controller, years: selectableBirthYears(DateTime.now().year, consent)),
+      OnboardingStep.preferences => _PreferencesStep(draft: draft, controller: controller),
+      OnboardingStep.consent => _ConsentStep(
+        draft: draft,
+        controller: controller,
+        minor: band == AgeBand.minor,
+        consentAge: consent.consentAge,
+        reacceptOnly: reacceptOnly,
+      ),
+    };
+
+    final canContinue = switch (step) {
+      OnboardingStep.profile => draft.profileDone,
+      OnboardingStep.preferences => true,
+      OnboardingStep.consent =>
+        draft.legalAccepted &&
+            (reacceptOnly || draft.analytics != null) &&
+            (band != AgeBand.minor || !draft.guardianConfirmed || draft.guardianComplete),
+    };
+
+    Future<void> next() async {
+      switch (step) {
+        case OnboardingStep.profile:
+          setState(() => _step = OnboardingStep.preferences);
+        case OnboardingStep.preferences:
+          controller.update((d) => d.copyWith(preferencesDone: true));
+          setState(() => _step = OnboardingStep.consent);
+        case OnboardingStep.consent:
+          setState(() => _saving = true);
+          try {
+            await controller.complete();
+            if (context.mounted) context.go('/');
+          } catch (_) {
+            if (context.mounted) Toast.show(context, t.saveFailed, kind: StatusKind.danger);
+          } finally {
+            if (mounted) setState(() => _saving = false);
+          }
+      }
+    }
+
+    final index = reacceptOnly ? 0 : step.index;
+    final total = reacceptOnly ? 1 : OnboardingStep.values.length;
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(DwinoSpacing.xl),
+          child: ContentFrame(
+            maxWidth: 560,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (total > 1) ...[
+                  Semantics(
+                    label: t.progress(current: index + 1, total: total),
+                    child: LinearProgressIndicator(value: (index + 1) / total),
+                  ),
+                  const SizedBox(height: DwinoSpacing.sm),
+                  Text(t.progress(current: index + 1, total: total), style: Theme.of(context).textTheme.labelMedium),
+                  const SizedBox(height: DwinoSpacing.xl),
+                ],
+                body,
+                const SizedBox(height: DwinoSpacing.xl),
+                Row(
+                  children: [
+                    if (index > 0)
+                      TextAction(label: t.back, onPressed: _saving ? null : () => setState(() => _step = OnboardingStep.values[index - 1])),
+                    const Spacer(),
+                    PrimaryButton(
+                      label: step == OnboardingStep.consent ? t.finish : t.next,
+                      loading: _saving,
+                      onPressed: canContinue && !_saving ? next : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileStep extends StatelessWidget {
+  final OnboardingDraft draft;
+  final OnboardingController controller;
+  final List<int> years;
+  const _ProfileStep({required this.draft, required this.controller, required this.years});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.onboarding;
+    final name = sanitizeDisplayName(draft.displayName);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(t.profileTitle, style: Theme.of(context).textTheme.headlineSmall)),
+        const SizedBox(height: DwinoSpacing.xl),
+        TextFormField(
+          initialValue: draft.displayName,
+          maxLength: kDisplayNameMaxLength,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          decoration: InputDecoration(
+            labelText: t.displayName,
+            helperText: t.displayNameHelp,
+            errorText: draft.displayName.isNotEmpty && !isValidDisplayName(name) ? t.displayNameInvalid : null,
+          ),
+          onChanged: (v) => controller.update((d) => d.copyWith(displayName: sanitizeDisplayName(v))),
+        ),
+        const SizedBox(height: DwinoSpacing.lg),
+        DropdownButtonFormField<int>(
+          initialValue: draft.birthYear,
+          decoration: InputDecoration(labelText: t.birthYear, helperText: t.birthYearHelp),
+          items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
+          onChanged: (y) => controller.update((d) => d.copyWith(birthYear: y)),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreferencesStep extends StatelessWidget {
+  final OnboardingDraft draft;
+  final OnboardingController controller;
+  const _PreferencesStep({required this.draft, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.onboarding;
+    final pref = draft.inferencePreference;
+    final current = draft.locale ?? LocaleSettings.currentLocale.languageTag;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(t.preferencesTitle, style: Theme.of(context).textTheme.headlineSmall)),
+        const SizedBox(height: DwinoSpacing.xl),
+        OptionCard(
+          icon: Icons.cloud_outlined,
+          title: t.cloudOnlyTitle,
+          description: t.cloudOnlyDescription,
+          selected: pref == InferencePreference.cloudOnly,
+          onTap: () => controller.update((d) => d.copyWith(inferencePreference: InferencePreference.cloudOnly)),
+        ),
+        const SizedBox(height: DwinoSpacing.md),
+        OptionCard(
+          icon: Icons.phone_android_outlined,
+          title: t.onDeviceTitle,
+          description: t.onDeviceDescription,
+          selected: pref == InferencePreference.onDeviceWithCloudFallback,
+          onTap: () =>
+              controller.update((d) => d.copyWith(inferencePreference: InferencePreference.onDeviceWithCloudFallback)),
+        ),
+        const SizedBox(height: DwinoSpacing.xl),
+        DropdownButtonFormField<String>(
+          initialValue: current,
+          decoration: InputDecoration(labelText: t.language),
+          items: [
+            for (final l in AppLocale.values)
+              DropdownMenuItem(value: l.languageTag, child: Text(l.buildSync().common.languageName)),
+          ],
+          onChanged: (tag) {
+            if (tag == null) return;
+            LocaleSettings.setLocaleRaw(tag);
+            controller.update((d) => d.copyWith(locale: tag));
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ConsentStep extends StatelessWidget {
+  final OnboardingDraft draft;
+  final OnboardingController controller;
+  final bool minor;
+  final int consentAge;
+  final bool reacceptOnly;
+  const _ConsentStep({
+    required this.draft,
+    required this.controller,
+    required this.minor,
+    required this.consentAge,
+    required this.reacceptOnly,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.onboarding;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(reacceptOnly ? t.newVersionTitle : t.consentTitle, style: theme.textTheme.headlineSmall),
+        ),
+        if (reacceptOnly) ...[const SizedBox(height: DwinoSpacing.sm), Text(t.newVersionMessage)],
+        const SizedBox(height: DwinoSpacing.lg),
+        Wrap(
+          spacing: DwinoSpacing.sm,
+          children: [
+            TextAction(label: t.readTerms, onPressed: () => launchUrl(Uri.parse(dwinoTermsOfServiceUrl))),
+            TextAction(label: t.readPrivacy, onPressed: () => launchUrl(Uri.parse(dwinoPrivacyPolicyUrl))),
+          ],
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: draft.legalAccepted,
+          title: Text(t.acceptLegal),
+          onChanged: (v) => controller.update((d) => d.copyWith(legalAccepted: v ?? false)),
+        ),
+        if (!reacceptOnly) ...[
+          const SizedBox(height: DwinoSpacing.lg),
+          SectionCard(
+            title: t.analyticsTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(t.analyticsDescription),
+                const SizedBox(height: DwinoSpacing.md),
+                SegmentedChoice<bool?>(
+                  value: draft.analytics,
+                  options: [
+                    ChoiceOption(value: true, label: t.analyticsYes),
+                    ChoiceOption(value: false, label: t.analyticsNo),
+                  ],
+                  onChanged: (v) => controller.update((d) => d.copyWith(analytics: v)),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (minor && !reacceptOnly) ...[
+          const SizedBox(height: DwinoSpacing.lg),
+          SectionCard(
+            title: t.parentalTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(t.parentalDescription(age: consentAge)),
+                const SizedBox(height: DwinoSpacing.md),
+                TextFormField(
+                  initialValue: draft.guardianName,
+                  maxLength: kDisplayNameMaxLength,
+                  decoration: InputDecoration(labelText: t.guardianName),
+                  onChanged: (v) => controller.update((d) => d.copyWith(guardianName: sanitizeDisplayName(v))),
+                ),
+                TextFormField(
+                  initialValue: draft.guardianEmail,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: t.guardianEmail,
+                    errorText: draft.guardianEmail.isNotEmpty && !isPlausibleEmail(draft.guardianEmail)
+                        ? t.guardianEmailInvalid
+                        : null,
+                  ),
+                  onChanged: (v) => controller.update((d) => d.copyWith(guardianEmail: v)),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: draft.guardianConfirmed,
+                  title: Text(t.guardianConfirm),
+                  onChanged: (v) => controller.update((d) => d.copyWith(guardianConfirmed: v ?? false)),
+                ),
+                if (!draft.guardianConfirmed) Text(t.parentalLater, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TooYoung extends StatefulWidget {
+  final int minimumAge;
+  const _TooYoung({required this.minimumAge});
+
+  @override
+  State<_TooYoung> createState() => _TooYoungState();
+}
+
+class _TooYoungState extends State<_TooYoung> {
+  bool _busy = false;
+
+  /// No account is kept below the Minimum_Age (Requirement 5.3): the just-created sign-in is deleted. When Firebase
+  /// asks for a recent sign-in first, the user is signed out instead.
+  Future<void> _leave() async {
+    setState(() => _busy = true);
+    final auth = FirebaseAuth.instance;
+    try {
+      await auth.currentUser?.delete();
+    } catch (_) {
+      await auth.signOut();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.onboarding;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ContentFrame(
+            maxWidth: 560,
+            padding: const EdgeInsets.all(DwinoSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EmptyState(icon: Icons.lock_outline, message: t.tooYoungMessage(age: widget.minimumAge)),
+                const SizedBox(height: DwinoSpacing.lg),
+                SecondaryButton(label: t.tooYoungAction, loading: _busy, onPressed: _busy ? null : _leave),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
