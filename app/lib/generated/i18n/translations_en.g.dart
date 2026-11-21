@@ -61,6 +61,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$credits$en credits = Translations$credits$en.internal(_root);
   late final Translations$capability$en capability = Translations$capability$en.internal(_root);
   late final Translations$models$en models = Translations$models$en.internal(_root);
+  late final Translations$turn$en turn = Translations$turn$en.internal(_root);
 }
 
 // Path: common
@@ -845,6 +846,42 @@ class Translations$models$en {
   String remaining({required Object time}) => '${time} left';
 }
 
+// Path: turn
+class Translations$turn$en {
+  Translations$turn$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Listening'
+  String get listening => 'Listening';
+
+  /// en: 'Hearing you'
+  String get capturing => 'Hearing you';
+
+  /// en: 'Sending'
+  String get sending => 'Sending';
+
+  /// en: 'Thinking'
+  String get thinking => 'Thinking';
+
+  /// en: 'Microphone off'
+  String get muted => 'Microphone off';
+
+  /// en: 'Microphone access is off, so you can draw but the tutor can't hear you.'
+  String get permissionDenied => 'Microphone access is off, so you can draw but the tutor can\'t hear you.';
+
+  /// en: 'Turn on'
+  String get permissionAction => 'Turn on';
+
+  /// en: 'The microphone couldn't start. You can keep drawing.'
+  String get micFailed => 'The microphone couldn\'t start. You can keep drawing.';
+
+  /// en: 'Voice isn't set up yet.'
+  String get voiceUnavailable => 'Voice isn\'t set up yet.';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1340,6 +1377,15 @@ extension on Translations {
       'models.sizeOfTotal' => ({required Object received, required Object total}) => '${received} of ${total}',
       'models.speed' => ({required Object speed}) => '${speed}/s',
       'models.remaining' => ({required Object time}) => '${time} left',
+      'turn.listening' => 'Listening',
+      'turn.capturing' => 'Hearing you',
+      'turn.sending' => 'Sending',
+      'turn.thinking' => 'Thinking',
+      'turn.muted' => 'Microphone off',
+      'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
+      'turn.permissionAction' => 'Turn on',
+      'turn.micFailed' => 'The microphone couldn\'t start. You can keep drawing.',
+      'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
       _ => null,
     };
   }

@@ -1,0 +1,74 @@
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
+import 'package:dwino_ai/features/tutor/voice/turn_state_machine.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/material.dart';
+
+enum TurnIndicator { listening, capturing, sending, thinking, muted, unavailable }
+
+/// What the status pill shows. A muted microphone wins over everything except a turn that is already in flight,
+/// because the Student must still see that the Tutor is working on the last turn.
+TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required MicState mic}) {
+  switch (turn) {
+    case TurnState.sending:
+    case TurnState.finalizing:
+      return TurnIndicator.sending;
+    case TurnState.thinking:
+      return TurnIndicator.thinking;
+    case TurnState.capturing:
+    case TurnState.judging:
+      return TurnIndicator.capturing;
+    case TurnState.idle:
+      if (muted) return TurnIndicator.muted;
+      return switch (mic) {
+        MicState.listening => TurnIndicator.listening,
+        MicState.permissionDenied || MicState.failed => TurnIndicator.unavailable,
+        MicState.idle || MicState.closed => TurnIndicator.muted,
+      };
+  }
+}
+
+/// Small pill that tells the turn state without covering the board (Requirement 22.10). Screen readers hear every
+/// change (Requirement 39.9).
+class TurnStatusIndicator extends StatelessWidget {
+  final TurnIndicator indicator;
+  const TurnStatusIndicator({super.key, required this.indicator});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.turn;
+    final c = context.colors;
+    final (icon, label, color) = switch (indicator) {
+      TurnIndicator.listening => (Icons.mic_none, t.listening, c.successText),
+      TurnIndicator.capturing => (Icons.graphic_eq, t.capturing, c.brandText),
+      TurnIndicator.sending => (Icons.arrow_upward, t.sending, c.infoText),
+      TurnIndicator.thinking => (Icons.more_horiz, t.thinking, c.infoText),
+      TurnIndicator.muted => (Icons.mic_off_outlined, t.muted, c.warningText),
+      TurnIndicator.unavailable => (Icons.mic_off_outlined, t.muted, c.warningText),
+    };
+    return Semantics(
+      liveRegion: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.surfaceRaised,
+            borderRadius: BorderRadius.circular(DwinoRadius.pill),
+            border: Border.all(color: c.hairline),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.md, vertical: DwinoSpacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: DwinoSpacing.xs),
+                Text(label, style: Theme.of(context).textTheme.labelMedium),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

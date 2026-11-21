@@ -294,5 +294,16 @@
     "sizeOfTotal": "{received} of {total}",
     "speed": "{speed}/s",
     "remaining": "{time} left"
+  },
+  "turn": {
+    "listening": "Listening",
+    "capturing": "Hearing you",
+    "sending": "Sending",
+    "thinking": "Thinking",
+    "muted": "Microphone off",
+    "permissionDenied": "Microphone access is off, so you can draw but the tutor can't hear you.",
+    "permissionAction": "Turn on",
+    "micFailed": "The microphone couldn't start. You can keep drawing.",
+    "voiceUnavailable": "Voice isn't set up yet."
   }
 }

@@ -350,7 +350,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add audio preparation (resample to 16 kHz mono, last 8 s, left zero-pad to 128 000 samples) and run `smart-turn-v3.2-int8.onnx` through `flutter_onnxruntime`; complete when probability is at least 0.5
     - _Requirements: 22_
 
-  - [ ] 16.4 Implement `TurnStateMachine`
+  - [x] 16.4 Implement `TurnStateMachine`
     - Pure Dart machine with states idle, capturing, judging, finalizing, sending and thinking, 1 s silence trigger, unfinished timeout (4 s), max turn length (45 s), mute handling and silent discard
     - Expose turn state to the UI as a non-covering status indicator and a muted indicator
     - _Requirements: 22, 23_
