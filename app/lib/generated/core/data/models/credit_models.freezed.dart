@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Balance {
 
- int get availableMicro; String get lastEntryId; int get schemaVersion;@ServerTimestampConverter() DateTime? get updatedAt;
+ int get availableMicro;/// Empty until the first ledger entry (a new balance starts at zero with no entry).
+ String get lastEntryId; int get schemaVersion;@ServerTimestampConverter() DateTime? get updatedAt;
 
   /// Serializes this Balance to a JSON map.
   Map<String, dynamic> toJson();
@@ -47,11 +48,12 @@ int get hashCode {
 @JsonSerializable()
 
 class _Balance implements Balance {
-  const _Balance({required this.availableMicro, required this.lastEntryId, this.schemaVersion = 1, @ServerTimestampConverter() this.updatedAt});
+  const _Balance({required this.availableMicro, this.lastEntryId = '', this.schemaVersion = 1, @ServerTimestampConverter() this.updatedAt});
   factory _Balance.fromJson(Map<String, dynamic> json) => _$BalanceFromJson(json);
 
 @override final  int availableMicro;
-@override final  String lastEntryId;
+/// Empty until the first ledger entry (a new balance starts at zero with no entry).
+@override@JsonKey() final  String lastEntryId;
 @override@JsonKey() final  int schemaVersion;
 @override@ServerTimestampConverter() final  DateTime? updatedAt;
 
@@ -83,7 +85,7 @@ int get hashCode {
 /// @nodoc
 mixin _$LimitsDocument {
 
- int get initialGrantMicro; int get maxEntryMicro; int get dailyRequests; int get dailySpendMicro;
+ int get maxEntryMicro; int get dailyRequests; int get dailySpendMicro;
 
   /// Serializes this LimitsDocument to a JSON map.
   Map<String, dynamic> toJson();
@@ -92,14 +94,14 @@ mixin _$LimitsDocument {
 @override
 bool operator ==(Object other) {
   final _this = this as LimitsDocument;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LimitsDocument&&(identical(other.initialGrantMicro, _this.initialGrantMicro) || other.initialGrantMicro == _this.initialGrantMicro)&&(identical(other.maxEntryMicro, _this.maxEntryMicro) || other.maxEntryMicro == _this.maxEntryMicro)&&(identical(other.dailyRequests, _this.dailyRequests) || other.dailyRequests == _this.dailyRequests)&&(identical(other.dailySpendMicro, _this.dailySpendMicro) || other.dailySpendMicro == _this.dailySpendMicro));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LimitsDocument&&(identical(other.maxEntryMicro, _this.maxEntryMicro) || other.maxEntryMicro == _this.maxEntryMicro)&&(identical(other.dailyRequests, _this.dailyRequests) || other.dailyRequests == _this.dailyRequests)&&(identical(other.dailySpendMicro, _this.dailySpendMicro) || other.dailySpendMicro == _this.dailySpendMicro));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LimitsDocument;
-  return Object.hash(runtimeType,_this.initialGrantMicro,_this.maxEntryMicro,_this.dailyRequests,_this.dailySpendMicro);
+  return Object.hash(runtimeType,_this.maxEntryMicro,_this.dailyRequests,_this.dailySpendMicro);
 }
 
 
@@ -114,10 +116,9 @@ int get hashCode {
 @JsonSerializable()
 
 class _LimitsDocument implements LimitsDocument {
-  const _LimitsDocument({required this.initialGrantMicro, required this.maxEntryMicro, required this.dailyRequests, required this.dailySpendMicro});
+  const _LimitsDocument({required this.maxEntryMicro, required this.dailyRequests, required this.dailySpendMicro});
   factory _LimitsDocument.fromJson(Map<String, dynamic> json) => _$LimitsDocumentFromJson(json);
 
-@override final  int initialGrantMicro;
 @override final  int maxEntryMicro;
 @override final  int dailyRequests;
 @override final  int dailySpendMicro;
@@ -130,13 +131,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LimitsDocument&&(identical(other.initialGrantMicro, initialGrantMicro) || other.initialGrantMicro == initialGrantMicro)&&(identical(other.maxEntryMicro, maxEntryMicro) || other.maxEntryMicro == maxEntryMicro)&&(identical(other.dailyRequests, dailyRequests) || other.dailyRequests == dailyRequests)&&(identical(other.dailySpendMicro, dailySpendMicro) || other.dailySpendMicro == dailySpendMicro));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LimitsDocument&&(identical(other.maxEntryMicro, maxEntryMicro) || other.maxEntryMicro == maxEntryMicro)&&(identical(other.dailyRequests, dailyRequests) || other.dailyRequests == dailyRequests)&&(identical(other.dailySpendMicro, dailySpendMicro) || other.dailySpendMicro == dailySpendMicro));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,initialGrantMicro,maxEntryMicro,dailyRequests,dailySpendMicro);
+    return Object.hash(runtimeType,maxEntryMicro,dailyRequests,dailySpendMicro);
 }
 
 

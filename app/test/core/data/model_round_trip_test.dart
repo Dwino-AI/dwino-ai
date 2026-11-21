@@ -171,6 +171,13 @@ void main() {
       }
     });
 
+    test('a new balance starts at zero with no ledger entry', () {
+      final fresh = Balance.fromJson({'availableMicro': 0});
+      expect(fresh.availableMicro, 0);
+      expect(fresh.lastEntryId, '');
+      expect(fresh.toJson()['lastEntryId'], '');
+    });
+
     test('ledger ids follow {requestId}:{type}', () {
       expect(LedgerEntry.idFor('req1', LedgerEntryType.settle), 'req1:settle');
       expect(LedgerEntry.idFor('req1', LedgerEntryType.lateAdjustment), 'req1:late_adjustment');

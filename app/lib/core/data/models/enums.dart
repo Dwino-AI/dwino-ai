@@ -29,7 +29,7 @@ enum LedgerEntryType { grant, hold, settle, release, expiry, lateAdjustment, unk
 
 @JsonEnum(fieldRename: FieldRename.snake)
 enum LedgerReason {
-  grantInitial,
+  grantRequest,
   grantPurchase,
   grantTeacher,
   grantPromo,

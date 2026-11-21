@@ -154,7 +154,6 @@
   },
   "cfg_credits": {
     "v": 1,
-    "initialGrantMicro": 5000000,
     "lowBalanceMicro": 500000,
     "reservationTtlSeconds": 600,
     "reservationMarginPct": 20,
@@ -221,7 +220,8 @@
       "workspaceJoining": false,
       "analytics": true,
       "maintenance": false,
-      "teacherWorkspaces": false
+      "teacherWorkspaces": false,
+      "creditRequests": true
     }
   },
   "cfg_app": {

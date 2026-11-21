@@ -50,7 +50,7 @@ String malformed(ConfigSection section) {
     case ConfigSection.pricing:
       m.remove('tokenRatios');
     case ConfigSection.credits:
-      m.remove('initialGrantMicro');
+      m.remove('lowBalanceMicro');
     case ConfigSection.limits:
       m['turnVideoMaxBytes'] = 'big';
     case ConfigSection.thresholds:

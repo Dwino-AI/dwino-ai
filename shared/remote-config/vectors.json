@@ -167,7 +167,6 @@
   "valid": true,
   "input": {
    "v": 1,
-   "initialGrantMicro": 5000000,
    "lowBalanceMicro": 500000,
    "reservationTtlSeconds": 600,
    "reservationMarginPct": 20,
@@ -249,7 +248,8 @@
     "workspaceJoining": false,
     "analytics": true,
     "maintenance": false,
-    "teacherWorkspaces": false
+    "teacherWorkspaces": false,
+    "creditRequests": true
    }
   }
  },
@@ -1260,7 +1260,6 @@
   "valid": false,
   "input": {
    "v": 1,
-   "initialGrantMicro": 5000000,
    "lowBalanceMicro": 500000,
    "reservationTtlSeconds": 600,
    "reservationMarginPct": 20,
@@ -1279,7 +1278,6 @@
   "valid": false,
   "input": {
    "v": 1,
-   "initialGrantMicro": 5000000,
    "lowBalanceMicro": 500000,
    "reservationTtlSeconds": 600,
    "reservationMarginPct": 501,
@@ -1293,12 +1291,11 @@
   }
  },
  {
-  "name": "credits: missing grant",
+  "name": "credits: missing low-balance threshold",
   "section": "cfg_credits",
   "valid": false,
   "input": {
    "v": 1,
-   "lowBalanceMicro": 500000,
    "reservationTtlSeconds": 600,
    "reservationMarginPct": 20,
    "maxReservationMicro": 2000000,
@@ -1493,7 +1490,8 @@
     "workspaceJoining": false,
     "analytics": true,
     "maintenance": false,
-    "teacherWorkspaces": false
+    "teacherWorkspaces": false,
+    "creditRequests": true
    }
   }
  },
@@ -1517,7 +1515,8 @@
     "workspaceJoining": false,
     "analytics": true,
     "maintenance": false,
-    "teacherWorkspaces": false
+    "teacherWorkspaces": false,
+    "creditRequests": true
    }
   }
  },
@@ -1543,7 +1542,8 @@
     "analytics": true,
     "maintenance": false,
     "teacherWorkspaces": false,
-    "future": true
+    "future": true,
+    "creditRequests": true
    }
   }
  },

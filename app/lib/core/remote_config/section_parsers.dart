@@ -172,7 +172,6 @@ CreditsConfig parseCredits(Map<String, Object?> json) {
   final confirm = o.integer('confirmCostThresholdMicro', min: 0, max: 1 << 50);
   if (confirm > maxReservation) throw const ConfigException('confirmCostThresholdMicro', 'above maxReservationMicro');
   return CreditsConfig(
-    initialGrantMicro: o.integer('initialGrantMicro', min: 0, max: 1 << 50),
     lowBalanceMicro: o.integer('lowBalanceMicro', min: 0, max: 1 << 50),
     reservationTtlSeconds: o.integer('reservationTtlSeconds', min: 30, max: 86400),
     reservationMarginPct: o.integer('reservationMarginPct', min: 0, max: 500),

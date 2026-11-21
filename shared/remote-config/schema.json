@@ -466,11 +466,6 @@
           "minimum": 1,
           "maximum": 1
         },
-        "initialGrantMicro": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 1125899906842624
-        },
         "lowBalanceMicro": {
           "type": "integer",
           "minimum": 0,
@@ -524,7 +519,6 @@
       },
       "required": [
         "v",
-        "initialGrantMicro",
         "lowBalanceMicro",
         "reservationTtlSeconds",
         "reservationMarginPct",

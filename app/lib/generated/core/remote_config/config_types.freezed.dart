@@ -400,7 +400,7 @@ int get hashCode {
 /// @nodoc
 mixin _$CreditsConfig {
 
- int get initialGrantMicro; int get lowBalanceMicro; int get reservationTtlSeconds; int get reservationMarginPct; int get maxReservationMicro; int get overrunCapPct; int get unreportedChargePct; int get confirmCostThresholdMicro; int get teacherShardCount; int get lateAdjustmentWindowHours;/// Alert when debited credits divided by model usage falls below this ratio.
+ int get lowBalanceMicro; int get reservationTtlSeconds; int get reservationMarginPct; int get maxReservationMicro; int get overrunCapPct; int get unreportedChargePct; int get confirmCostThresholdMicro; int get teacherShardCount; int get lateAdjustmentWindowHours;/// Alert when debited credits divided by model usage falls below this ratio.
  double get anomalyRatioMin;
 
 
@@ -408,14 +408,14 @@ mixin _$CreditsConfig {
 @override
 bool operator ==(Object other) {
   final _this = this as CreditsConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreditsConfig&&(identical(other.initialGrantMicro, _this.initialGrantMicro) || other.initialGrantMicro == _this.initialGrantMicro)&&(identical(other.lowBalanceMicro, _this.lowBalanceMicro) || other.lowBalanceMicro == _this.lowBalanceMicro)&&(identical(other.reservationTtlSeconds, _this.reservationTtlSeconds) || other.reservationTtlSeconds == _this.reservationTtlSeconds)&&(identical(other.reservationMarginPct, _this.reservationMarginPct) || other.reservationMarginPct == _this.reservationMarginPct)&&(identical(other.maxReservationMicro, _this.maxReservationMicro) || other.maxReservationMicro == _this.maxReservationMicro)&&(identical(other.overrunCapPct, _this.overrunCapPct) || other.overrunCapPct == _this.overrunCapPct)&&(identical(other.unreportedChargePct, _this.unreportedChargePct) || other.unreportedChargePct == _this.unreportedChargePct)&&(identical(other.confirmCostThresholdMicro, _this.confirmCostThresholdMicro) || other.confirmCostThresholdMicro == _this.confirmCostThresholdMicro)&&(identical(other.teacherShardCount, _this.teacherShardCount) || other.teacherShardCount == _this.teacherShardCount)&&(identical(other.lateAdjustmentWindowHours, _this.lateAdjustmentWindowHours) || other.lateAdjustmentWindowHours == _this.lateAdjustmentWindowHours)&&(identical(other.anomalyRatioMin, _this.anomalyRatioMin) || other.anomalyRatioMin == _this.anomalyRatioMin));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CreditsConfig&&(identical(other.lowBalanceMicro, _this.lowBalanceMicro) || other.lowBalanceMicro == _this.lowBalanceMicro)&&(identical(other.reservationTtlSeconds, _this.reservationTtlSeconds) || other.reservationTtlSeconds == _this.reservationTtlSeconds)&&(identical(other.reservationMarginPct, _this.reservationMarginPct) || other.reservationMarginPct == _this.reservationMarginPct)&&(identical(other.maxReservationMicro, _this.maxReservationMicro) || other.maxReservationMicro == _this.maxReservationMicro)&&(identical(other.overrunCapPct, _this.overrunCapPct) || other.overrunCapPct == _this.overrunCapPct)&&(identical(other.unreportedChargePct, _this.unreportedChargePct) || other.unreportedChargePct == _this.unreportedChargePct)&&(identical(other.confirmCostThresholdMicro, _this.confirmCostThresholdMicro) || other.confirmCostThresholdMicro == _this.confirmCostThresholdMicro)&&(identical(other.teacherShardCount, _this.teacherShardCount) || other.teacherShardCount == _this.teacherShardCount)&&(identical(other.lateAdjustmentWindowHours, _this.lateAdjustmentWindowHours) || other.lateAdjustmentWindowHours == _this.lateAdjustmentWindowHours)&&(identical(other.anomalyRatioMin, _this.anomalyRatioMin) || other.anomalyRatioMin == _this.anomalyRatioMin));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CreditsConfig;
-  return Object.hash(runtimeType,_this.initialGrantMicro,_this.lowBalanceMicro,_this.reservationTtlSeconds,_this.reservationMarginPct,_this.maxReservationMicro,_this.overrunCapPct,_this.unreportedChargePct,_this.confirmCostThresholdMicro,_this.teacherShardCount,_this.lateAdjustmentWindowHours,_this.anomalyRatioMin);
+  return Object.hash(runtimeType,_this.lowBalanceMicro,_this.reservationTtlSeconds,_this.reservationMarginPct,_this.maxReservationMicro,_this.overrunCapPct,_this.unreportedChargePct,_this.confirmCostThresholdMicro,_this.teacherShardCount,_this.lateAdjustmentWindowHours,_this.anomalyRatioMin);
 }
 
 
@@ -430,10 +430,9 @@ int get hashCode {
 
 
 class _CreditsConfig implements CreditsConfig {
-  const _CreditsConfig({required this.initialGrantMicro, required this.lowBalanceMicro, required this.reservationTtlSeconds, required this.reservationMarginPct, required this.maxReservationMicro, required this.overrunCapPct, required this.unreportedChargePct, required this.confirmCostThresholdMicro, required this.teacherShardCount, required this.lateAdjustmentWindowHours, required this.anomalyRatioMin});
+  const _CreditsConfig({required this.lowBalanceMicro, required this.reservationTtlSeconds, required this.reservationMarginPct, required this.maxReservationMicro, required this.overrunCapPct, required this.unreportedChargePct, required this.confirmCostThresholdMicro, required this.teacherShardCount, required this.lateAdjustmentWindowHours, required this.anomalyRatioMin});
   
 
-@override final  int initialGrantMicro;
 @override final  int lowBalanceMicro;
 @override final  int reservationTtlSeconds;
 @override final  int reservationMarginPct;
@@ -451,13 +450,13 @@ class _CreditsConfig implements CreditsConfig {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreditsConfig&&(identical(other.initialGrantMicro, initialGrantMicro) || other.initialGrantMicro == initialGrantMicro)&&(identical(other.lowBalanceMicro, lowBalanceMicro) || other.lowBalanceMicro == lowBalanceMicro)&&(identical(other.reservationTtlSeconds, reservationTtlSeconds) || other.reservationTtlSeconds == reservationTtlSeconds)&&(identical(other.reservationMarginPct, reservationMarginPct) || other.reservationMarginPct == reservationMarginPct)&&(identical(other.maxReservationMicro, maxReservationMicro) || other.maxReservationMicro == maxReservationMicro)&&(identical(other.overrunCapPct, overrunCapPct) || other.overrunCapPct == overrunCapPct)&&(identical(other.unreportedChargePct, unreportedChargePct) || other.unreportedChargePct == unreportedChargePct)&&(identical(other.confirmCostThresholdMicro, confirmCostThresholdMicro) || other.confirmCostThresholdMicro == confirmCostThresholdMicro)&&(identical(other.teacherShardCount, teacherShardCount) || other.teacherShardCount == teacherShardCount)&&(identical(other.lateAdjustmentWindowHours, lateAdjustmentWindowHours) || other.lateAdjustmentWindowHours == lateAdjustmentWindowHours)&&(identical(other.anomalyRatioMin, anomalyRatioMin) || other.anomalyRatioMin == anomalyRatioMin));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CreditsConfig&&(identical(other.lowBalanceMicro, lowBalanceMicro) || other.lowBalanceMicro == lowBalanceMicro)&&(identical(other.reservationTtlSeconds, reservationTtlSeconds) || other.reservationTtlSeconds == reservationTtlSeconds)&&(identical(other.reservationMarginPct, reservationMarginPct) || other.reservationMarginPct == reservationMarginPct)&&(identical(other.maxReservationMicro, maxReservationMicro) || other.maxReservationMicro == maxReservationMicro)&&(identical(other.overrunCapPct, overrunCapPct) || other.overrunCapPct == overrunCapPct)&&(identical(other.unreportedChargePct, unreportedChargePct) || other.unreportedChargePct == unreportedChargePct)&&(identical(other.confirmCostThresholdMicro, confirmCostThresholdMicro) || other.confirmCostThresholdMicro == confirmCostThresholdMicro)&&(identical(other.teacherShardCount, teacherShardCount) || other.teacherShardCount == teacherShardCount)&&(identical(other.lateAdjustmentWindowHours, lateAdjustmentWindowHours) || other.lateAdjustmentWindowHours == lateAdjustmentWindowHours)&&(identical(other.anomalyRatioMin, anomalyRatioMin) || other.anomalyRatioMin == anomalyRatioMin));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,initialGrantMicro,lowBalanceMicro,reservationTtlSeconds,reservationMarginPct,maxReservationMicro,overrunCapPct,unreportedChargePct,confirmCostThresholdMicro,teacherShardCount,lateAdjustmentWindowHours,anomalyRatioMin);
+    return Object.hash(runtimeType,lowBalanceMicro,reservationTtlSeconds,reservationMarginPct,maxReservationMicro,overrunCapPct,unreportedChargePct,confirmCostThresholdMicro,teacherShardCount,lateAdjustmentWindowHours,anomalyRatioMin);
 }
 
 

@@ -57,6 +57,7 @@ enum Flag {
   hybridInference,
   semanticSearch,
   creditTopUp,
+  creditRequests,
   serverCredits,
   workspaceJoining,
   analytics,
@@ -124,7 +125,6 @@ abstract class PricingConfig with _$PricingConfig {
 @freezed
 abstract class CreditsConfig with _$CreditsConfig {
   const factory CreditsConfig({
-    required int initialGrantMicro,
     required int lowBalanceMicro,
     required int reservationTtlSeconds,
     required int reservationMarginPct,

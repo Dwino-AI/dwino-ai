@@ -93,7 +93,6 @@ class ModelGen {
   Balance balance() => Balance(availableMicro: big, lastEntryId: id, updatedAt: time);
 
   LimitsDocument limitsDocument() => LimitsDocument(
-    initialGrantMicro: big,
     maxEntryMicro: big,
     dailyRequests: nonNegative(10000),
     dailySpendMicro: big,

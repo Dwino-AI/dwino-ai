@@ -10,7 +10,8 @@ part '../../../generated/core/data/models/credit_models.g.dart';
 abstract class Balance with _$Balance {
   const factory Balance({
     required int availableMicro,
-    required String lastEntryId,
+    /// Empty until the first ledger entry (a new balance starts at zero with no entry).
+    @Default('') String lastEntryId,
     @Default(1) int schemaVersion,
     @ServerTimestampConverter() DateTime? updatedAt,
   }) = _Balance;
@@ -22,7 +23,6 @@ abstract class Balance with _$Balance {
 @freezed
 abstract class LimitsDocument with _$LimitsDocument {
   const factory LimitsDocument({
-    required int initialGrantMicro,
     required int maxEntryMicro,
     required int dailyRequests,
     required int dailySpendMicro,

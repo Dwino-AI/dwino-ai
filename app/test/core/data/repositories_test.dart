@@ -288,7 +288,7 @@ void main() {
 
     test('balance, usage, limits and the ledger page of the member own actions', () async {
       await db.doc('workspaces/w/balance/current').set({'availableMicro': 5000000, 'lastEntryId': 'e', 'schemaVersion': 1});
-      await db.doc('config/credits').set({'initialGrantMicro': 1, 'maxEntryMicro': 2, 'dailyRequests': 3, 'dailySpendMicro': 4});
+      await db.doc('config/credits').set({'maxEntryMicro': 2, 'dailyRequests': 3, 'dailySpendMicro': 4});
       await db.doc('workspaces/w/usage/20000~u').set({'uid': 'u', 'day': 20000, 'requests': 2, 'spentMicro': 9, 'expireAt': Timestamp.fromDate(now)});
       for (var i = 0; i < 3; i++) {
         await db.doc('workspaces/w/ledger/r$i:settle').set({

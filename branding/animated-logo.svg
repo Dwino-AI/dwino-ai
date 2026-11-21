@@ -34,16 +34,6 @@
         animation: sheen-sweep 3.2s ease-in-out infinite;
         }
 
-        /* Optional loading text */
-        .loading-text {
-        font-size: 0.875rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: #64748b;
-        animation: text-pulse 3.2s ease-in-out infinite;
-        }
-
         @keyframes ribbon-flow {
         0% {
             stroke-dashoffset: 108;

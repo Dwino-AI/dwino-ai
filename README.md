@@ -33,6 +33,7 @@ invitations, assignments, spending limits and session review.
 | Onboarding and consent | Name, birth year, terms, parental consent for minors | Planned |
 | Workspaces | Each user has a personal workspace holding their credits and sessions | Data layer built |
 | Credits | Every AI request costs credits from the active workspace | Data layer and config built |
+| Credit requests | A new account has no credits: users apply in the app and operators grant them | Planned |
 | Tutor sessions | Voice and whiteboard tutoring; each student turn is a short video | Planned |
 | Companion tools | Summarize, Translate, Quiz, True/False game | Planned |
 | Search | Find your own sessions and notes by meaning or keyword | Planned |
@@ -211,7 +212,7 @@ Defaults. Values marked **placeholder** are mine and must be replaced with real 
 |---------|----------|
 | Models | Tutor, transcription, summary, companion: `gemini-4-hydrogen`; speech: `gemini-3.8-flash-lite-tts`; no fallbacks |
 | Pricing | **Placeholder** prices (see Credits) |
-| Credits | Initial grant 5 credits, low-balance warning at 0.5, confirm before spending over 1, largest hold 2 (**placeholder**); hold lifetime 10 min, margin 20%, overrun cap 25% |
+| Credits | Low-balance warning at 0.5 credits, confirm before spending over 1, largest hold 2 (**placeholder**); hold lifetime 10 min, margin 20%, overrun cap 25%. There is no initial grant |
 | Limits | 200 requests per user and 1,000 per workspace per day (**placeholder**); 45 MB uploads; 900 KiB turn video; 45 s turns; 20 reservations per minute |
 | Thresholds | Video window of 7 turns, voice and turn-detection tuning, self-test limits, True/False scores |
 | App | Minimum and recommended app version `0.0.0`; the voice model files to download (pinned, with checksums) |
@@ -225,7 +226,7 @@ Defaults. Values marked **placeholder** are mine and must be replaced with real 
 | `tutor` | on | The tutor session |
 | `summarize`, `translate`, `quiz`, `game` | on | Each Companion tool |
 | `cloudTts`, `localTts` | on | Cloud and on-device tutor voice |
-| `semanticSearch`, `analytics` | on | Search by meaning, analytics |
+| `semanticSearch`, `analytics`, `creditRequests` | on | Search by meaning, analytics, the credit request form |
 | `hybridInference` | off | Running Companion tools on the device first |
 | `creditTopUp` | off | Buying credits (no provider yet) |
 | `serverCredits` | off | Server-enforced credits instead of app-managed |
@@ -247,14 +248,23 @@ A request that fails before any answer is not charged. If the app closes mid-req
 the saved usage or discards it. When credits run out the tutor still draws and reviews; only AI requests stop, and a
 reply already paid for plays to the end. Buying credits is shown as unavailable until a payment provider exists.
 
-**Public beta limits.** There is no backend yet, so the app does the accounting under database rules: a balance can
-only go down, never below zero, only with a matching ledger entry, within a maximum single charge and daily caps. The
-free grant is created once with the personal workspace. The rules read the grant, maximum charge and daily caps from the
-Firestore document `config/credits`, so keep it in step with Remote Config.
+**Getting credits.** Credits are not granted at sign-up: a new personal workspace has a balance of zero. After
+onboarding the app offers a short **credit request** form (purpose of use, optional organization). The same form stays
+reachable from the credits screen, the balance chip, the empty home screen and the "not enough credits" message while
+the workspace has none, and it shows the request status (pending, approved, rejected with a note). An operator reviews
+requests with the operator script (Admin SDK) and approves with an amount, which raises the balance and writes the
+ledger entry in one transaction, or rejects with a note. Users under the age of consent cannot apply until a parent
+confirms consent. Billing replaces this later.
 
-**Known risk:** a modified app can skip charges. This is accepted for the beta and limited by a small grant, App Check,
-Firebase AI Logic rate limits and a daily comparison of model usage with charged credits. A small server (Cloud
-Functions) will enforce credits before any teacher feature ships.
+**Public beta limits.** Credits are not enforced on a server yet, so the app does the accounting under database
+rules: a balance can only go down, never below zero, only with a matching ledger entry, within a maximum single charge
+and daily caps, and it can only be created at zero. Members of a teacher workspace spend its balance under the same
+rules. The rules read the maximum charge and daily caps from the Firestore document `config/credits`, so keep it in
+step with Remote Config.
+
+**Known risk:** a modified app can skip charges. This is accepted for the beta and limited by granting credits only on
+approved requests, App Check, Firebase AI Logic rate limits and a daily comparison of model usage with charged credits.
+A Cloud Functions backend that enforces credits on the server follows the teacher phases (Phase S).
 
 Placeholder prices (per million tokens unless noted): text, image and video in 0.5 credit; audio in 1; cached in
 0.125; all output 3. Speech: 0.01 credit per 1,000 characters in and 0.025 per second of audio out.
@@ -267,6 +277,7 @@ Placeholder prices (per million tokens unless noted): text, image and video in 0
 | Tutor memory (one short note), Companion results | `users/{uid}/memory`, `.../companionResults` | the user |
 | Workspace, membership, balance, ledger, daily usage | `workspaces/{id}/...` | members (ledger: its actor) |
 | Sessions and their events | `sessions/{id}` | the owner (a teacher workspace's owner later) |
+| Credit requests | `creditRequests/{workspaceId}` | the requester (operators decide) |
 | Credit limits | `config/credits` | signed-in users, read only |
 
 Student speech is stored as short video clips inside session events; a data export includes recordings only if chosen.
@@ -275,7 +286,7 @@ Everything is denied by default, each field is checked by the rules, documents s
 
 **Minors.** Only birth year is asked, and the youngest possible age is assumed. Under **13** no account is created.
 From 13 to under **16** a parent or guardian must confirm consent; until then the tutor, Companion tools and
-analytics are blocked and the free credits are withheld. Confirm both ages legally for each region.
+analytics are blocked and they cannot request credits. Confirm both ages legally for each region.
 
 **User rights.** Export all data (built on the device), delete a session or the tutor memory any time, or delete the
 account (resumable, finished within 24 hours). Daily usage records expire after 90 days and deletion markers after 30.
@@ -341,11 +352,13 @@ English text, and CI fails when a language lacks or has extra keys.
 
 ## Release plan
 
-1. **Release 1, public beta:** the student experience with app-managed credits.
+1. **Release 1, public beta:** the student experience. Credits are granted on request and accounted for by the app.
 2. **Release 1, step 2:** Companion tools.
-3. **Stable release:** a small Cloud Functions backend that enforces credits (comes before any teacher feature).
-4. **Teacher phases:** teacher workspaces and invitations, groups and assignments, session review and replay, teacher
-   search.
+3. **Phase B and the teacher phases** (same beta, once Release 1 is tested): a small Cloud Functions backend for the
+   operations a client cannot be trusted with (workspaces, invitations, memberships), then teacher workspaces and
+   invitations, groups and assignments, session review and replay, and teacher search.
+4. **Phase S:** the backend enforces credits on the server (reservation and settlement, spending limits).
+5. **Billing** replaces credit requests.
 
 Progress is tracked in [`tasks.md`](.kiro/specs/dwino-ai-platform/tasks.md).
 

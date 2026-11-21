@@ -65,6 +65,13 @@ void main() {
       }
     });
 
+    test('credits are not granted by default: the defaults have no initial grant and the request form is on', () {
+      final settings = DefaultConfig.parse(defaultConfigJson);
+      expect(settings.flag(Flag.creditRequests), isTrue);
+      expect(settings.flag(Flag.creditTopUp), isFalse);
+      expect(defaultConfigMap['cfg_credits'] as Map, isNot(contains('initialGrantMicro')));
+    });
+
     test('the model pack lists the pinned initial files', () {
       final pack = DefaultConfig.parse(defaultConfigJson).app.modelPack;
       expect(pack.map((f) => f.id), ['silero_vad.onnx', 'smart-turn-v3.2-int8.onnx']);

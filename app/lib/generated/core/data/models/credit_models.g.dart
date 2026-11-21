@@ -8,7 +8,7 @@ part of '../../../../core/data/models/credit_models.dart';
 
 _Balance _$BalanceFromJson(Map<String, dynamic> json) => _Balance(
   availableMicro: (json['availableMicro'] as num).toInt(),
-  lastEntryId: json['lastEntryId'] as String,
+  lastEntryId: json['lastEntryId'] as String? ?? '',
   schemaVersion: (json['schemaVersion'] as num?)?.toInt() ?? 1,
   updatedAt: const ServerTimestampConverter().fromJson(json['updatedAt']),
 );
@@ -22,7 +22,6 @@ Map<String, dynamic> _$BalanceToJson(_Balance instance) => <String, dynamic>{
 
 _LimitsDocument _$LimitsDocumentFromJson(Map<String, dynamic> json) =>
     _LimitsDocument(
-      initialGrantMicro: (json['initialGrantMicro'] as num).toInt(),
       maxEntryMicro: (json['maxEntryMicro'] as num).toInt(),
       dailyRequests: (json['dailyRequests'] as num).toInt(),
       dailySpendMicro: (json['dailySpendMicro'] as num).toInt(),
@@ -30,7 +29,6 @@ _LimitsDocument _$LimitsDocumentFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$LimitsDocumentToJson(_LimitsDocument instance) =>
     <String, dynamic>{
-      'initialGrantMicro': instance.initialGrantMicro,
       'maxEntryMicro': instance.maxEntryMicro,
       'dailyRequests': instance.dailyRequests,
       'dailySpendMicro': instance.dailySpendMicro,
@@ -91,7 +89,7 @@ const _$LedgerEntryTypeEnumMap = {
 };
 
 const _$LedgerReasonEnumMap = {
-  LedgerReason.grantInitial: 'grant_initial',
+  LedgerReason.grantRequest: 'grant_request',
   LedgerReason.grantPurchase: 'grant_purchase',
   LedgerReason.grantTeacher: 'grant_teacher',
   LedgerReason.grantPromo: 'grant_promo',
