@@ -237,7 +237,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 51: Client settlement conserves credits**
     - **Validates: Requirements 10, 52**
 
-  - [ ] 10.8 Write property test for marker recovery
+  - [x] 10.8 Write property test for marker recovery
     - **Property 52: Marker recovery**
     - **Validates: Requirements 52**
 
