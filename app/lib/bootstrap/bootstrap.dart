@@ -59,6 +59,8 @@ Future<void> bootstrap({
 
   final prefs = await SharedPreferences.getInstance();
   final consent = ConsentStorage(prefs).read();
+  installTelemetry();
+  // The analytics kill switch is applied once Remote_Config is read (TelemetrySync); until then the consent decides.
   await configureTelemetry(CollectionPolicy.resolve(config, consent));
 
   _configureFirestore(config);

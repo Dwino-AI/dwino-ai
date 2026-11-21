@@ -294,7 +294,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 34, 52_
 
 - [ ] 13. Analytics and crash reporting
-  - [ ] 13.1 Implement `AnalyticsService` and `CrashService`
+  - [x] 13.1 Implement `AnalyticsService` and `CrashService`
     - Typed events and parameters from the taxonomy with no free-text API, awareness of the two separate consents (usage analytics for `AnalyticsService`, crash reports for `CrashService`) and of the flag, per-flavor defaults, disabled collection below the Consent_Age, no advertising identifiers, `ErrorScrubber` (type, stack, code only), Crashlytics on Android, iOS and macOS and a coded `app_error` event on web
     - Add screen-view tracking through the router and the dashboards and alerts list for settlement failures, the ratio of debited credits to model usage, ledger anomalies, fallback rate and crash-free sessions
     - _Requirements: 5, 36_

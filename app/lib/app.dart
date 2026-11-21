@@ -1,5 +1,6 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
+import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:dwino_ai/core/routing/app_router.dart';
@@ -20,6 +21,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(authSessionWatcherProvider);
     // Settles cloud calls that finished before a crash or restart, once per signed-in user (Requirement 52.7).
     ref.watch(creditRecoveryProvider);
+    // Applies the `analytics` kill switch whenever Remote_Config changes it.
+    ref.watch(telemetrySyncProvider);
     return MaterialApp.router(
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,

@@ -4,6 +4,8 @@ import 'package:dwino_ai/core/ai/firebase_ai_endpoint.dart';
 import 'package:dwino_ai/core/credits/credit_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/connectivity_provider.dart';
+import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
+import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/ai/ai_providers.g.dart';
@@ -20,6 +22,12 @@ CloudClient cloudClient(Ref ref) {
     models: () => ref.read(modelsConfigProvider),
     pricing: () => ref.read(pricingConfigProvider),
   );
+  // Each switch to a fallback is an Analytics_Event (Requirement 31.6); the session records its own event.
+  final analytics = ref.watch(analyticsServiceProvider);
+  final sub = client.fallbacks.listen(
+    (f) => analytics.log(ModelFallbackEvent(role: f.role.wire, reason: f.reason.name)),
+  );
+  ref.onDispose(sub.cancel);
   ref.onDispose(client.dispose);
   return client;
 }
@@ -35,6 +43,7 @@ AiGateway aiGateway(Ref ref) {
     creditsConfig: () => ref.read(creditsConfigProvider),
     flag: (f) => ref.read(flagEnabledProvider(f)),
     online: () => ref.read(onlineProvider).value ?? true,
+    onEvent: ref.watch(analyticsServiceProvider).log,
   );
 }
 

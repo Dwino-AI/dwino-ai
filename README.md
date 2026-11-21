@@ -311,7 +311,8 @@ step with Remote Config.
 approved requests, App Check, Firebase AI Logic rate limits and a daily comparison of model usage with charged credits.
 A Cloud Functions backend that enforces credits on the server follows the teacher phases (Phase S). The release-note
 statement is in [`docs/release-notes/public-beta.md`](docs/release-notes/public-beta.md); the daily comparison script
-is in [`tools/operator`](tools/operator/README.md).
+is in [`tools/operator`](tools/operator/README.md). Dashboards and alerts are listed in
+[`docs/observability.md`](docs/observability.md).
 
 Placeholder prices (per million tokens unless noted): text, image and video in 0.5 credit; audio in 1; cached in
 0.125; all output 3. Speech: 0.01 credit per 1,000 characters in and 0.025 per second of audio out.

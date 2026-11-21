@@ -23,6 +23,7 @@ enum LogCode {
   creditSettlementRejected,
   creditMarkerRecovered,
   accountDeletionFailed,
+  analyticsEventRejected,
 }
 
 /// Redacting logger: event code, an optional exception type name, and numeric fields only.

@@ -11,6 +11,7 @@ import 'package:dwino_ai/core/credits/credit_math.dart';
 import 'package:dwino_ai/core/credits/pending_calls.dart';
 import 'package:dwino_ai/core/data/repositories/credit_service.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 
 /// The outcome of a gateway call.
@@ -95,6 +96,9 @@ class AiGateway {
   final DateTime Function() _now;
   final Random _random;
 
+  /// Receives the credit and error Analytics_Events of each call (codes and buckets only).
+  final void Function(AnalyticsEvent event) _event;
+
   AiGateway({
     required CloudClient cloud,
     required CreditService credits,
@@ -105,6 +109,7 @@ class AiGateway {
     required bool Function() online,
     DateTime Function()? now,
     Random? random,
+    void Function(AnalyticsEvent event)? onEvent,
   }) : _cloud = cloud,
        _credits = credits,
        _markers = markers,
@@ -113,7 +118,8 @@ class AiGateway {
        _flag = flag,
        _online = online,
        _now = now ?? DateTime.now,
-       _random = random ?? Random.secure();
+       _random = random ?? Random.secure(),
+       _event = onEvent ?? ((_) {});
 
   /// Settles calls that finished before a crash and discards the others (run once at start, after sign-in).
   Future<void> recover() => _markers.recover();
@@ -137,6 +143,19 @@ class AiGateway {
       workspaceId: request.workspaceId,
       actorId: request.actorId,
       maxCostMicro: maxCost,
+    );
+    _event(
+      CreditPreflight(
+        role: request.role.wire,
+        maxCostMicro: maxCost,
+        outcome: switch (check) {
+          PreflightOk() => CreditOutcome.ok,
+          PreflightInsufficientCredits() => CreditOutcome.insufficientCredits,
+          PreflightDailyCap() => CreditOutcome.dailyCap,
+          PreflightOffline() || PreflightUnsettled() => CreditOutcome.offline,
+          PreflightNotConfigured() => CreditOutcome.error,
+        },
+      ),
     );
     switch (check) {
       case PreflightInsufficientCredits(:final requiredMicro, :final availableMicro):
@@ -177,7 +196,16 @@ class AiGateway {
     final billed = estimator.billedUsage(usage, p.price, inputCharacters: CostEstimator.inputCharacters(request));
     final cost = CreditMath.cost(billed, p.price);
     await _markers.reportUsage(p.requestId, usage: usageToJson(billed), costMicro: cost);
-    return _markers.settlePending(p.requestId);
+    final result = await _markers.settlePending(p.requestId);
+    _event(
+      CreditSettle(
+        role: request.role.wire,
+        chargedMicro: result?.chargedMicro ?? cost,
+        outcome: result == null ? CreditOutcome.deferred : CreditOutcome.ok,
+        requestId: p.requestId,
+      ),
+    );
+    return result;
   }
 
   /// One complete call.
@@ -193,6 +221,7 @@ class AiGateway {
         response = await _cloud.generate(p.selection, request);
       } on ModelCallException catch (e) {
         await _markers.discard(p.requestId); // failed before any response: nothing is charged
+        _event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: p.requestId));
         return AiFailure(e.error);
       }
       // The selection is the model that served the request (fallback happens before the call), so it is the one billed.
@@ -245,6 +274,7 @@ class AiGateway {
         }
       } on ModelCallException catch (e) {
         error = e.error;
+        _event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: p.requestId));
       }
       if (usage == null && outputChars == 0) {
         await _markers.discard(p.requestId);

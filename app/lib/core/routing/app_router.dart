@@ -4,6 +4,8 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
+import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
+import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
 import 'package:dwino_ai/features/credits/credits_page.dart';
@@ -151,6 +153,18 @@ GoRouter appRouter(Ref ref) {
       ),
     ],
   );
+  // Screen views use the route pattern (for example `/w/:workspaceId/home`), never a path with ids.
+  final analytics = ref.read(analyticsServiceProvider);
+  String? lastScreen;
+  void reportScreen() {
+    final pattern = router.routerDelegate.currentConfiguration.fullPath;
+    if (pattern.isEmpty || pattern == lastScreen) return;
+    lastScreen = pattern;
+    analytics.log(ScreenView(pattern));
+  }
+
+  router.routerDelegate.addListener(reportScreen);
+  ref.onDispose(() => router.routerDelegate.removeListener(reportScreen));
   ref.onDispose(router.dispose);
   return router;
 }

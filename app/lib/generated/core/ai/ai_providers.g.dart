@@ -94,7 +94,7 @@ final class CloudClientProvider
   }
 }
 
-String _$cloudClientHash() => r'21d4243f7873a4cc8073f34d9437391214f25332';
+String _$cloudClientHash() => r'6e83ec2d15b084d9ea15f05ec0fb97e2f791e8f4';
 
 @ProviderFor(aiGateway)
 final aiGatewayProvider = AiGatewayProvider._();
@@ -135,7 +135,7 @@ final class AiGatewayProvider
   }
 }
 
-String _$aiGatewayHash() => r'38bbb1f0f85e697bbb50b4fa6f9d58286f0bfa1e';
+String _$aiGatewayHash() => r'7ae1f322470927b612b4a6661085020fa93122c1';
 
 /// Recovers credit markers once per signed-in user, at start (Requirement 52.7). Watched by the app root.
 
