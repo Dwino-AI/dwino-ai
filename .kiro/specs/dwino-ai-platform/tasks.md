@@ -175,29 +175,29 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 56: Workspace resolution and session start guard**
     - **Validates: Requirements 7, 18, 48**
 
-- [ ] 9. Firestore rules, indexes and emulator setup
-  - [ ] 9.1 Write `firestore.rules` for the public beta
+- [-] 9. Firestore rules, indexes and emulator setup
+  - [x] 9.1 Write `firestore.rules` for the public beta
     - Implement the rules from the design for profiles, consents, memory, companion results, tombstones, the Limits_Document, the Personal_Workspace with members, a zero-balance creation, debits by members, ledger and usage (constrained client writes), credit requests, sessions with the lease check, events and summaries, with shape, size and schema validation, monotonic `deletionPending`, deletion rules and deny-by-default
     - _Requirements: 15, 17, 19, 20, 52_
 
-  - [ ] 9.2 Write `firestore.indexes.json`, TTL and `firebase.json`
+  - [x] 9.2 Write `firestore.indexes.json`, TTL and `firebase.json`
     - Declare every Release 1 index from the design (no automatic single-field indexes on Enterprise), byte-field exclusions, TTL policies for tombstones and usage, and emulator configuration for rules
     - _Requirements: 15, 20_
 
-  - [ ] 9.3 Write property test for the authorization matrix
+  - [x] 9.3 Write property test for the authorization matrix
     - Use `@firebase/rules-unit-testing` with a generated actor, resource and operation matrix plus one test per allow and deny rule
     - **Property 29: Authorization matrix (Release 1 subset)**
     - **Validates: Requirements 17**
 
-  - [ ] 9.4 Write property test for immutable fields
+  - [x] 9.4 Write property test for immutable fields
     - **Property 30: Role and immutable fields cannot change**
     - **Validates: Requirements 17**
 
-  - [ ] 9.5 Write property test for malformed writes
+  - [x] 9.5 Write property test for malformed writes
     - **Property 31: Rules reject malformed writes**
     - **Validates: Requirements 17**
 
-  - [ ] 9.6 Write emulator tests for credit transitions
+  - [x] 9.6 Write emulator tests for credit transitions
     - Balance created at zero only, no client path raises a balance, credit request create, resubmit and forbidden status changes, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, deletion after the marker, and concurrent settlements from two devices
     - _Requirements: 17, 52_
 

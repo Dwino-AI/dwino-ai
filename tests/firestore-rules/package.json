@@ -1,0 +1,14 @@
+{
+  "name": "dwino-firestore-rules-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npx -y firebase-tools@15 emulators:exec --project demo-dwino --only firestore --config ../../firebase.json 'npx vitest run'"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4",
+    "fast-check": "^4",
+    "firebase": "^11",
+    "vitest": "^3"
+  }
+}
