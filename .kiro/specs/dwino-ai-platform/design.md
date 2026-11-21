@@ -2,7 +2,7 @@
 
 ## Overview
 
-Dwino AI is a Flutter application (Android, iOS, macOS, web) built on Firebase Auth, Cloud Firestore (Enterprise edition, native mode), Firebase Remote Config, Firebase App Check, Firebase Analytics, Firebase Crashlytics and Firebase AI Logic. The public beta has no custom backend: credits are debited by the app inside constrained Firestore transactions (accepted fraud risk). A minimal serverless backend (Cloud Functions, second generation) that enforces credits, memberships and deletion on the server is the first road-map item for the stable release (Phase S). Everything else runs on the device: voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the Retrieval_Index.
+Dwino AI is a Flutter application (Android, iOS, macOS, web) built on Firebase Auth, Cloud Firestore (Enterprise edition, native mode), Firebase Remote Config, Firebase App Check, Firebase Analytics, Firebase Crashlytics and Firebase AI Logic. The public beta does not enforce credits on a server: credits are debited by the app inside constrained Firestore transactions (accepted fraud risk), and a new account has no credits until an operator approves a credit request. A minimal serverless backend (Cloud Functions, second generation) performs the teacher operations (workspaces, invites, memberships) and is introduced in Phase B before the teacher phases. Server-side credit enforcement is Phase S, after the teacher phases. Everything else runs on the device: voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the Retrieval_Index.
 
 The central design decisions:
 
@@ -23,8 +23,8 @@ Each row resolves a place where requirements pull in different directions or whe
 |---|-------|----------|
 | A1 | Binary fields must not load for metadata screens, and client SDKs cannot project fields (Req 20) | A Student_Turn is two Session_Event documents with the same sequence number: a metadata event and a heavy event holding the Blob. Metadata queries filter `heavy == false`. Heavy documents are never listened to. |
 | A2 | Board autosave versus the 1 MiB document limit (Req 20) | Board state is a journal of `board_ops` events plus periodic compressed `board_checkpoint` heavy events. The session document stores only the pointer `checkpointSeq`. |
-| A3 | Fast public beta versus trustworthy credits (Req 9, 10, 11, 52) | No backend in the beta. The app debits credits in a Firestore transaction, and Security_Rules allow a balance to decrease only with a matching bounded ledger entry and bounded daily totals. A modified client can still skip debits. The risk is bounded by a small initial grant, App Check, Firebase AI Logic rate limits and a daily usage comparison, and is removed in Phase S by server-side reservation and settlement behind the same `CreditService` interface. |
-| A4 | Hot-document write rate on a shared Teacher_Workspace balance (Req 11.19, Phase S) | Personal_Workspaces have one balance document, which is enough because one user cannot exceed the rate. Teacher_Workspaces arrive after Phase S and use a configurable number of balance shards (default 8) with a multi-shard fallback. Verified by the Phase S load test. |
+| A3 | Fast public beta versus trustworthy credits (Req 9, 10, 11, 52, 53) | No credit-enforcing backend in the beta. The app debits credits in a Firestore transaction, and Security_Rules allow a balance to decrease only with a matching bounded ledger entry and bounded daily totals. A modified client can still skip debits. The risk is bounded by granting credits only on approved requests, App Check, Firebase AI Logic rate limits and a daily usage comparison, and is removed in Phase S by server-side reservation and settlement behind the same `CreditService` interface. |
+| A4 | Hot-document write rate on a shared Teacher_Workspace balance (Req 11.19, Phase S) | Personal_Workspaces have one balance document, which is enough because one user cannot exceed the rate. Teacher_Workspaces start with one balance document and the same client transactions, so contention is accepted for small classes during the beta. Phase S adds a configurable number of balance shards (default 8) with a multi-shard fallback, verified by its load test. |
 | A5 | The hybrid SDK can silently fall back to the cloud, which would bypass billing and the Remote_Config model | The bridge always uses the SDK on-device-only mode. The Dart router decides the fallback, so every cloud call passes through the credit gateway and uses the registry model. |
 | A6 | Hybrid mode cannot count tokens | Cloud estimates use Remote_Config token ratios by modality. On-device calls cost no credits and need no estimate. |
 | A7 | On-device models are single-turn, text-and-image at best, with no tools | On-device inference is used only for Companion_Tools. The True_False_Game keeps its state in the app and sends one self-contained prompt per call. Image translation is available on Android and web only, never on Apple platforms. |
@@ -37,6 +37,7 @@ Each row resolves a place where requirements pull in different directions or whe
 | A13 | Teachers cannot write sessions but must see a missing summary generated (Req 50) | The summary is a create-once document `sessionSummaries/{sessionId}`, created by the session owner or by the Workspace owner. The session document carries only `hasSummary`. |
 | A14 | Release 1 ships only the student experience | Teacher collections, rules, backend operations and screens are specified here and tagged deferred. Release 1 stores every field they need (`workspaceId`, `ownerId`, nullable `assignmentId`, `schemaVersion`), so deferred phases add collections, rules and indexes and need no data migration. |
 | A15 | Documents are not a ledger by themselves | Ledger entry IDs derive from the Request_Id and entry type, so every backend retry is idempotent. In Phase S a daily reconciliation job recomputes balances from entries and blocks a Workspace on mismatch; in the beta an operator script runs the same check. |
+| A16 | Credits are not granted at sign-up (Req 10, 53) | A new Personal_Workspace has a zero balance. The user applies for credits (`creditRequests/{workspaceId}`, one open request per Workspace) and an operator approves with a script that raises the balance and writes the ledger entry in one transaction (Admin SDK, outside the rules). No client path raises a balance, so registering again cannot produce a new free grant. |
 
 ## Architecture
 
@@ -88,7 +89,7 @@ flowchart LR
 ### Layering rules
 
 - Widgets hold no business logic. Controllers expose immutable state and intents.
-- Feature code depends on repository **interfaces**. Only the Firestore implementations import `cloud_firestore`, from Phase S only the server credit service imports `cloud_functions`, and only the cloud client imports the Firebase AI Logic package.
+- Feature code depends on repository **interfaces**. Only the Firestore implementations import `cloud_firestore`, from Phase B only the callable client of the teacher operations (and, in Phase S, the server credit service) imports `cloud_functions`, and only the cloud client imports the Firebase AI Logic package.
 - Pure logic (chunker, plotter, landmarks, board operations, context builder, scoring, inference router, credit math, route guard, config parser, redemption decision, spending-limit evaluation, sync) lives in plain Dart with no Flutter or Firebase imports, so it is unit and property testable.
 - Platform differences use conditional imports (`*_io.dart`, `*_web.dart`, `*_stub.dart`), each paired with a fallback and a capability probe.
 - No feature reads Remote_Config values directly. Features read typed config objects exposed by providers, so a config change is a provider rebuild.
@@ -165,6 +166,7 @@ Repositories are described by responsibility. Method lists are intentionally not
 | Profile | Read and update the User_Profile, onboarding state, consent records, inference preference | `users`, `users/{uid}/consents` | Onboarding, settings, router |
 | Workspace | Read Workspaces and own Memberships; no client writes in Release 1 | `workspaces`, `workspaces/{id}/members` | Workspace switcher, router |
 | Credits | Listen to the balance, page the Ledger_Entries of the signed-in user, read the daily usage | `workspaces/{id}/balance`, `ledger`, `usage` | Credits screen, balance chip |
+| Credit request | Submit, resubmit and watch the status of the Workspace's credit request | `creditRequests` | Credit request dialog, credits screen |
 | Session | Create, rename, delete and page sessions; hold and renew the writer lease; listen to one session document only while its screen is open | `sessions` | Home, session screen |
 | Event | Append a batch of events idempotently, page metadata events, load one heavy event on demand | `sessions/{id}/events` | Board autosave, turn pipeline, playback, resume |
 | Memory | Read, apply edits to and clear the Student_Memory | `users/{uid}/memory/current` | Tutor context, memory screen |
@@ -232,7 +234,7 @@ Remote_Config holds **one JSON parameter per section**, so a malformed section i
 |---------|---------|
 | `models` | Registry keyed by Model_Role: `tutor_llm`, `transcription_llm`, `summary_llm`, `companion_llm`, `tutor_tts`. Each entry: `modelId`, `enabled`, `maxOutputTokens`, `timeoutMs`, `fallbackRole` (nullable), `inputModalities`, `streaming`. |
 | `pricing` | Per `modelId`: `priceVersion`, `effectiveFrom` and a `rates` map with `textIn`, `imageIn`, `audioIn`, `videoIn`, `cachedIn`, `textOut`, `audioOut`, `reasoningOut`. Each rate: `{unit, microCredits}` with `unit` one of `per_million_tokens`, `per_second_audio`, `per_thousand_characters`. Plus `tokenRatios`: tokens per second of video, tokens per second of audio, tokens per image tile, characters per token, used only for estimates and plausibility ranges. |
-| `credits` | `initialGrantMicro`, `lowBalanceMicro`, `reservationTtlSeconds` (600), `reservationMarginPct` (20), `maxReservationMicro`, `overrunCapPct` (25), `unreportedChargePct` (100), `confirmCostThresholdMicro`, `teacherShardCount` (8), `lateAdjustmentWindowHours` (24, Phase S) and `anomalyRatioMin`. |
+| `credits` | `lowBalanceMicro`, `reservationTtlSeconds` (600), `reservationMarginPct` (20), `maxReservationMicro`, `overrunCapPct` (25), `unreportedChargePct` (100), `confirmCostThresholdMicro`, `teacherShardCount` (8), `lateAdjustmentWindowHours` (24, Phase S) and `anomalyRatioMin`. |
 | `limits` | `dailyRequestsPerUser`, `dailyRequestsPerWorkspace`, `reservationsPerMinute` (20), `uploadMaxBytes` (47185920), `turnVideoMaxBytes` (921600), `turnMaxSeconds` (45), `companionResultMaxBytes` (20480). |
 | `thresholds` | `transcriptionThreshold` (7, range 1 to 10), `vad`, `turnDetector`, `selfTest` (silence RMS floor, speech/silence separation 0.3, duration ratio 0.5 to 2), and `game` (True_False_Game score deltas). |
 | `flags` | Kill switches: `tutor`, `summarize`, `translate`, `quiz`, `game`, `cloudTts`, `localTts`, `hybridInference`, `semanticSearch`, `creditTopUp`, `serverCredits`, `workspaceJoining`, `analytics`, `maintenance`, and one flag per later capability. A missing flag takes the default value. |
@@ -281,7 +283,8 @@ Every stored or transferred model is an immutable `freezed` class with `json_ser
 | `Workspace` | `type` (`personal`, `teacher`), `ownerId`, `name`, `status` (`active`, `suspended`, `deleting`), `shardCount`, `schemaVersion`, `createdAt`, `updatedAt` |
 | `Membership` | `workspaceId`, `userId`, `role` (`owner`, `student`), `joinedAt`, `status` |
 | `Balance` | `availableMicro`, `lastEntryId`, `updatedAt`, `schemaVersion` (Phase S adds shards and `reservedMicro`) |
-| `LimitsDocument` | `initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` (read-only for clients) |
+| `LimitsDocument` | `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` (read-only for clients) |
+| `CreditRequest` | `workspaceId`, `requesterId`, `purpose` (≤ 500 characters), `organization?` (≤ 120), `status` (`pending`, `approved`, `rejected`), `attempt`, `decisionNote?`, `grantedMicro?`, `decidedAt?`, `schemaVersion`, `createdAt`, `updatedAt` |
 | `Reservation` (Phase S) | `requestId`, `workspaceId`, `shard`, `actorId`, `sessionId`, `modelRole`, `modelId`, `priceVersion`, `reservedMicro`, `estimate`, `status` (`open`, `settled`, `released`, `expired`), `expiresAt` |
 | `LedgerEntry` | `entryId`, `type`, `amountMicro` (signed), `balanceAfterMicro`, `reason`, `modelId`, `priceVersion`, `usage`, `sessionId`, `requestId`, `actorId`, `relatedEntryId`, `createdAt` |
 | `DailyUsage` | `day`, `requests`, `spentMicro` per scope |
@@ -297,14 +300,14 @@ A round-trip test per model serialises to the stored map and parses back to an e
 
 ### Workspaces and the active workspace (Req 7)
 
-- The Personal_Workspace has the deterministic ID `p-{uid}` and is created by the Client_App in one batch when onboarding completes (workspace, owner Membership, balance with the initial grant, grant ledger entry), validated by the rules. Teacher_Workspaces have random IDs and are created only by the backend (deferred, after Phase S).
+- The Personal_Workspace has the deterministic ID `p-{uid}` and is created by the Client_App in one batch when onboarding completes (workspace, owner Membership and a balance of zero, no ledger entry), validated by the rules. Credits arrive only through operator grants after a credit request (see Credit requests). Teacher_Workspaces have random IDs and are created only by the backend (Phase B, used by the teacher phases).
 - The Active_Workspace comes from the route. When a path has no workspace (for example `/`), the persisted `lastActiveWorkspaceId` is used if its Membership still exists, else the Personal_Workspace with a notice. Switching calls `go` to the equivalent sub-path of the other Workspace, then persists the choice in the profile (debounced, one write).
 - The switcher is a shared component that shows name, type and Available_Balance, fed by `memberships` and `creditBalance`. Workspace-bound screens always show which Workspace pays.
-- No client call can spend from a Workspace other than the one in the route, because the settlement transaction writes to the balance of the Workspace that the session belongs to, and the rules accept debits only on the caller own Personal_Workspace in the beta.
+- No client call can spend from a Workspace other than the one in the route, because the settlement transaction writes to the balance of the Workspace that the session belongs to, and the rules accept debits only on a Workspace of which the caller is a member.
 
 ### Credit protocol (Req 10, 13, 52)
 
-**Beta scope.** The public beta has no backend. The Client_App debits credits itself inside Firestore transactions that Security_Rules constrain. A modified client can skip a debit, so the design bounds the exposure instead of removing it (see Fraud exposure below). The server-enforced version is Phase S (Req 9, 11, 12) and replaces the implementation behind the same interface.
+**Beta scope.** The public beta has no credit-enforcing backend. The Client_App debits credits itself inside Firestore transactions that Security_Rules constrain. A modified client can skip a debit, so the design bounds the exposure instead of removing it (see Fraud exposure below). The server-enforced version is Phase S (Req 9, 11, 12) and replaces the implementation behind the same interface.
 
 **Units.** Credits are integer micro-credits (1 credit = 1 000 000 micro-credits). `CreditMath` is a pure Dart module that uses 64-bit arithmetic with a big-integer fallback on the web (Dart integers are doubles there) and rounds each component **up** to the next micro-credit. In Phase S it is ported to TypeScript and both ports run the same JSON test vectors.
 
@@ -350,23 +353,33 @@ sequenceDiagram
 - **Bundled calls.** Cloud TTS for one Tutor reply is one debit sized from the whole reply text, settled after the last chunk (or on abort, from the chunks actually synthesised). Background transcription is its own debit.
 - **On-device calls** are free, need no pre-flight, and are marked `producedBy: onDevice`.
 
-**Rules for credits.** The rules in the Security_Rules section enforce these invariants even against a modified client: a balance can only decrease and never below zero; every decrease is written in the same transaction as a ledger entry of the same amount, with the caller as actor and an amount no larger than `maxEntryMicro`; daily request and spend counters cannot exceed the Limits_Document caps; the Personal_Workspace with its initial grant can be created once; `deletionPending` can only change from false to true, which also blocks creating a second workspace after deletion. The Limits_Document `config/credits` (`initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro`) is written by operators and mirrors the Remote_Config `credits` and `limits` values through a documented operator procedure.
+**Rules for credits.** The rules in the Security_Rules section enforce these invariants even against a modified client: a balance can only decrease and never below zero; every decrease is written in the same transaction as a ledger entry of the same amount, with the caller as actor and an amount no larger than `maxEntryMicro`; daily request and spend counters cannot exceed the Limits_Document caps; a balance can only be created at zero, so no client can create or raise credits; the decrease rules apply to every Workspace of which the caller is a member; `deletionPending` can only change from false to true, which also blocks creating a second workspace after deletion. The Limits_Document `config/credits` (`maxEntryMicro`, `dailyRequests`, `dailySpendMicro`) is written by operators and mirrors the Remote_Config `credits` and `limits` values through a documented operator procedure.
 
 **Fraud exposure (accepted for the beta).**
 
 | Attack | Effect | Bound |
 |--------|--------|-------|
-| Modified client skips the debit | Free model use | Small initial grant, App Check, Firebase AI Logic per-user rate limits and project quota, daily comparison report |
-| Delete the account and register again | New initial grant | Accepted; one email, one account at a time; the grant stays small |
+| Modified client skips the debit | Free model use of granted credits | Credits only on approved requests, App Check, Firebase AI Logic per-user rate limits and project quota, daily comparison report |
+| Register many accounts and request credits | Several grants | Operators review each request and keep grant sizes small; one email, one account at a time |
 | Forged tiny debits | Free use | Same as above |
 | Replay of an old ledger entry | None | Entry IDs are create-only |
 | Direct writes to balance | Cannot increase; decreases need a matching entry | Rules |
 
 **Detection.** A daily operator script compares Firebase AI Logic usage of the project (billing or monitoring export) with the sum of ledger debits, and an alert fires when the ratio of debited credits to usage falls below `anomalyRatioMin` in Remote_Config. This needs no backend and runs from an operator machine or a scheduled job outside the app.
 
-### Privileged backend (Phase S, Req 9, 11, 12)
+### Credit requests (Req 53)
 
-This section is the stable-release design. It is **not part of the public beta** and is the first road-map item after it. It is a prerequisite for Teacher_Workspaces.
+Credits are never granted at sign-up. A Personal_Workspace is created with a balance of zero, and the user applies for credits.
+
+- **Document.** `creditRequests/{workspaceId}` (one per Workspace) with `workspaceId`, `requesterId`, `purpose`, optional `organization`, `status` (`pending`, `approved`, `rejected`) and `attempt` (starts at 1). Operators add `decisionNote`, `grantedMicro` and `decidedAt`. A resubmission after a decision overwrites the document with a clean pending one and `attempt + 1`, so no old decision fields survive.
+- **Flow in the app.** After onboarding completes with a zero balance and no request, a dismissible dialog offers the form once (a local flag remembers that it was shown). The same form opens from the credits screen, the balance chip, the empty home state and the insufficient-credits message. A pure `CreditRequestPolicy` decides what to show from the balance, the request status, the consent state, the `creditRequests` flag and connectivity.
+- **Review and grant (operators).** A script that uses the Admin SDK (outside the Security_Rules) lists pending requests oldest first, then in one transaction raises the balance, writes the ledger entry `cr-{workspaceId}-{attempt}:grant` (type `grant`, reason `grant_request`, actor `operator`) and marks the request approved with the granted amount. Running it again for the same attempt changes nothing. A rejection writes the status and an optional note. The same script grants credits outside a request (promo, adjustment, Teacher_Workspace allocation) with the matching reason code. In Phase S the same operation becomes the internal `grants.apply` function.
+- **Why this bounds the risk.** A modified client can still skip debits, but it can only spend credits that an operator granted, so the exposure is limited to approved grants.
+
+
+### Privileged backend (Phases B and S, Req 9, 11, 12)
+
+This section covers two phases. **Phase B** builds the project and the shared callable wrapper (App Check with replay protection, verified identity, schema validation, rate limit, versioning, logging) before the teacher phases, and the teacher operations are added with the phase that needs them (P2a, P2b). **Phase S** adds the credit operations and jobs after the teacher phases and before billing. Neither is part of the first beta phase (the student experience).
 
 **Migration from the beta.** The balance, ledger and usage documents keep their shape. The backend adds `reservations`, the `serverCredits` flag turns on `ServerCreditService`, and a new rules version denies client writes to balances, ledger entries and usage. Older app versions would then fail to settle, so the Remote_Config minimum version is raised to the first build that contains `ServerCreditService` before the rules are tightened, and a grace period accepts both paths while open sessions finish settling.
 
@@ -376,11 +389,10 @@ A single TypeScript Cloud Functions codebase (second generation, region from `Ap
 | Operation | Release | Purpose |
 |-----------|---------|---------|
 | Callable `credits.execute` | S | Batch of up to 5 items: `reserve`, `settle`, `release`. Each item is independent and idempotent by `requestId`. |
-| Auth trigger `onUserCreated` | S | Create the `p-{uid}` Workspace, the owner Membership and a zero balance document. |
-| Firestore trigger `onOnboardingComplete` | S | Apply the initial grant once per verified identity when the age and consent rules are met. |
+| Auth trigger `onUserCreated` | S | Create the `p-{uid}` Workspace, the owner Membership and a zero balance document (in the beta the client does this). |
 | Scheduled `expireReservations` | S | Every minute: charge expired reservations at the unreported fraction. |
 | Scheduled `reconcileLedgers` | S | Daily: recompute each balance from its entries, alert and block on mismatch. |
-| Internal `grants.apply` (not callable by clients) | S | The only code path that increases a balance: operator tooling, a future purchase provider, teacher allocation. |
+| Internal `grants.apply` (not callable by clients) | S | The only code path that increases a balance: operator tooling, a future purchase provider, teacher allocation. In the beta the operator script performs the same transaction with the Admin SDK. |
 | Callables `workspace.create`, `workspace.delete` | P2a | Teacher_Workspace lifecycle. |
 | Callables `invite.create`, `invite.revoke`, `invite.redeem` | P2a | Invitation by code or link, with the consent record for minors. |
 | Callables `membership.remove`, `membership.leave` | P2a | End a Membership and apply the Exit_Policy. |
@@ -463,7 +475,7 @@ The visual language is minimal, calm and confident: generous whitespace, soft su
 - **Onboarding.** Three short steps with a progress indicator: who you are (display name, birth year), how you want the Tutor to help (inference preference with descriptions, locale), consent (terms, privacy and, for minors, the parental step). Each step is skippable only where optional, and state survives a restart.
 - **Home.** Workspace switcher in the header, a New Session primary action, the session list as cards with thumbnail, title and last-updated time, and quick access to Companion tools and Search. The empty state explains in one sentence what to bring (a photo of homework, a problem to talk through) and offers New Session.
 - **Tutor session.** The board fills the screen. A slim top bar shows the title and the paying Workspace. A bottom control cluster holds mute, captions, upload and an overflow with undo, redo, tools and end session. Tutor speech appears as captions in a translucent pill. A subtle listening indicator and a thinking indicator replace spinners. The More cluster collapses on compact screens.
-- **Credits.** Large tabular balance, a low-balance banner when applicable, a spending breakdown by day, and the ledger grouped by day with reason chips. Top-up shows an explained unavailable state while the flag is off.
+- **Credits.** Large tabular balance, a low-balance banner when applicable, a spending breakdown by day, and the ledger grouped by day with reason chips. Top-up shows an explained unavailable state while the flag is off. While the Workspace has no credits the screen shows the credit request form and the status of the request.
 - **Settings.** Grouped list: account, inference preference (two option cards, each with a description), models and downloads, privacy and data export, language, about.
 
 **Interaction principles.** Optimistic UI with rollback for renames and deletes; undo snackbars for destructive actions where reversible; skeletons shaped like final content; no layout shift when data arrives; haptics on mobile for key confirmations; hover, focus and pressed states on pointer platforms; keyboard shortcuts on web and macOS. Every long action shows progress and is cancellable where possible.
@@ -827,7 +839,7 @@ All user-visible text is managed with the `slang` package. Feature code contains
 
 ### Firestore collections (Req 14, 15, 20)
 
-The database is Firestore Enterprise edition in native mode (database identifier from `AppConfig`). "Backend" means written only by the Admin SDK in the Phase S backend. In the public beta the paths marked beta accept only the constrained client writes of the Security_Rules section.
+The database is Firestore Enterprise edition in native mode (database identifier from `AppConfig`). "Backend" means written only by the Admin SDK (operator tooling or the Privileged_Backend). In the public beta the paths marked beta accept only the constrained client writes of the Security_Rules section.
 
 | Path | Writer | Key fields | Notes |
 |------|--------|-----------|-------|
@@ -836,16 +848,17 @@ The database is Firestore Enterprise edition in native mode (database identifier
 | `users/{uid}/memory/current` | owner | `text` ≤ 2 000 characters, `updatedAt` | Personal only; never readable by anyone else |
 | `users/{uid}/companionResults/{id}` | owner | `workspaceId`, `tool`, `output`, `producedBy`, `updatedAt` | ≤ 20 KB |
 | `users/{uid}/tombstones/{id}` | owner, create-only | `collection`, `docId`, `updatedAt`, `purgeAt` | TTL on `purgeAt` (30 days) |
-| `workspaces/{wid}` | owner, create-only (beta); backend (Phase S) | `type`, `ownerId`, `name`, `status`, `shardCount`, `schemaVersion` | Personal ID is `p-{uid}` |
-| `workspaces/{wid}/members/{uid}` | owner, create-only (beta); backend (Phase S) | `userId`, `role`, `joinedAt`, `status` | Collection-group queried by `userId` |
-| `workspaces/{wid}/balance/current` | owner, decrease-only with a ledger entry (beta); backend (Phase S) | `availableMicro`, `lastEntryId`, `updatedAt` | One document in the beta; shards for Teacher_Workspaces in Phase S |
-| `workspaces/{wid}/ledger/{requestId}:{type}` | owner, create-only (beta); backend (Phase S) | see `LedgerEntry` | Append-only, deterministic ID |
+| `workspaces/{wid}` | owner, create-only (Personal_Workspace); backend (Teacher_Workspaces, Phase B) | `type`, `ownerId`, `name`, `status`, `shardCount`, `schemaVersion` | Personal ID is `p-{uid}` |
+| `workspaces/{wid}/members/{uid}` | owner, create-only (Personal_Workspace); backend (Teacher_Workspaces, Phase B) | `userId`, `role`, `joinedAt`, `status` | Collection-group queried by `userId` |
+| `workspaces/{wid}/balance/current` | created at zero by the owner; members decrease it with a ledger entry (beta); operators raise it (Admin SDK); backend (Phase S) | `availableMicro`, `lastEntryId`, `updatedAt` | One document in the beta; shards for Teacher_Workspaces in Phase S |
+| `workspaces/{wid}/ledger/{requestId}:{type}` | members (debits, create-only); operators (grants); backend (Phase S) | see `LedgerEntry` | Append-only, deterministic ID |
 | `workspaces/{wid}/reservations/{requestId}` | backend (Phase S) | see `Reservation` | Not readable by clients; TTL 7 days after settle |
-| `workspaces/{wid}/usage/{day}~{uid}` | owner, bounded by rules (beta); backend (Phase S) | `uid`, `day`, `requests`, `spentMicro`, `expireAt` | TTL 90 days |
+| `workspaces/{wid}/usage/{day}~{uid}` | members, bounded by rules (beta); backend (Phase S) | `uid`, `day`, `requests`, `spentMicro`, `expireAt` | TTL 90 days |
 | `sessions/{sid}` | owner | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation`, `models`, `configVersion`, `lastSeq`, `checkpointSeq`, `lease`, `hasSummary`, `thumbnail` | Top-level so one rule set and one index family cover every Workspace |
 | `sessions/{sid}/events/{eid}` | owner holding the lease | see Session_Event documents | Metadata and heavy documents |
 | `sessionSummaries/{sid}` | owner or Workspace owner, create-once | `text`, `highlights`, `createdBy`, `workspaceId`, `ownerId`, `updatedAt` | Deferred display |
-| `config/credits` | operators | `initialGrantMicro`, `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` | Limits_Document read by the rules and the app |
+| `config/credits` | operators | `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` | Limits_Document read by the rules and the app |
+| `creditRequests/{wid}` | requester creates and resubmits after a decision; operators decide (Admin SDK) | `workspaceId`, `requesterId`, `purpose`, `organization?`, `status`, `attempt`, `decisionNote?`, `grantedMicro?`, `decidedAt?`, `schemaVersion`, `createdAt`, `updatedAt` | One document per Workspace; readable by the requester |
 | Deferred: `workspaces/{wid}/invites/{code}` | backend | `codeHash`, `expiresAt`, `maxUses`, `uses`, `revoked`, `target` | Code stored as a hash |
 | Deferred: `workspaces/{wid}/groups/{gid}` and `.../groups/{gid}/members/{uid}` | Workspace owner | `name`, member IDs | Members are a subset of Workspace members |
 | Deferred: `workspaces/{wid}/assignments/{aid}` | Workspace owner | `title`, `subject`, `scope`, `instructions`, `target` (`student`, `group`, `all`), `dueAt`, `status` | |
@@ -990,9 +1003,8 @@ service cloud.firestore {
         allow read: if isMember(wid);
         allow create: if verified() && wid == ('p-' + request.auth.uid) && s == 'current' &&
           request.resource.data.keys().hasOnly(['availableMicro', 'lastEntryId', 'updatedAt', 'schemaVersion']) &&
-          request.resource.data.availableMicro == limits().initialGrantMicro &&
-          existsAfter(/databases/$(database)/documents/workspaces/$(wid)/ledger/'grant_initial:grant');
-        allow update: if verified() && wid == ('p-' + request.auth.uid) && !deleting() &&
+          request.resource.data.availableMicro == 0 && request.resource.data.lastEntryId == '';
+        allow update: if isMember(wid) && !deleting() &&
           request.resource.data.keys().hasOnly(['availableMicro', 'lastEntryId', 'updatedAt', 'schemaVersion']) &&
           request.resource.data.availableMicro >= 0 && request.resource.data.availableMicro < resource.data.availableMicro &&
           debitOk(wid, resource.data.availableMicro - request.resource.data.availableMicro);
@@ -1000,25 +1012,23 @@ service cloud.firestore {
       }
       match /ledger/{id} {
         allow read: if isUser(resource.data.actorId) || wsOwner(wid);
-        allow create: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.actorId == request.auth.uid &&
+        allow create: if isMember(wid) && request.resource.data.actorId == request.auth.uid &&
           request.resource.data.createdAt == request.time &&
           id == (request.resource.data.requestId + ':' + request.resource.data.type) &&
-          ((request.resource.data.type == 'grant' && request.resource.data.reason == 'grant_initial' &&
-              request.resource.data.amountMicro == limits().initialGrantMicro && id == 'grant_initial:grant') ||
-           (request.resource.data.type in ['settle', 'expiry'] && request.resource.data.amountMicro < 0 &&
-              -request.resource.data.amountMicro <= limits().maxEntryMicro &&
-              request.resource.data.reason in ['tutor_turn', 'transcription', 'summary', 'tts', 'companion_summarize',
-                'companion_translate', 'companion_quiz', 'companion_game']));
+          request.resource.data.type in ['settle', 'expiry'] && request.resource.data.amountMicro < 0 &&
+          -request.resource.data.amountMicro <= limits().maxEntryMicro &&
+          request.resource.data.reason in ['tutor_turn', 'transcription', 'summary', 'tts', 'companion_summarize',
+            'companion_translate', 'companion_quiz', 'companion_game'];      // grants are written by operators (Admin SDK)
         allow update: if false;
         allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
       }
       match /usage/{u} {
         allow read: if isUser(resource.data.uid) || wsOwner(wid);
-        allow create: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.uid == request.auth.uid &&
+        allow create: if isMember(wid) && request.resource.data.uid == request.auth.uid &&
           u == (string(request.resource.data.day) + '~' + request.auth.uid) &&
           request.resource.data.day == math.floor(request.time.toMillis() / 86400000) &&
           request.resource.data.requests == 1 && request.resource.data.spentMicro <= limits().maxEntryMicro;
-        allow update: if verified() && wid == ('p-' + request.auth.uid) && request.resource.data.uid == resource.data.uid &&
+        allow update: if isMember(wid) && request.resource.data.uid == resource.data.uid &&
           request.resource.data.day == resource.data.day &&
           request.resource.data.requests - resource.data.requests == 1 && request.resource.data.requests <= limits().dailyRequests &&
           request.resource.data.spentMicro - resource.data.spentMicro <= limits().maxEntryMicro &&
@@ -1026,11 +1036,36 @@ service cloud.firestore {
         allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
       }
       match /reservations/{r} { allow read, write: if false; }          // Phase S
-      // Deferred (Phase 2a to 2c, after Phase S): invites, groups, assignments, statuses, guidance, referenceDocs, spendLimits, spendCounters.
+      // Deferred (Phase 2a to 2c): invites, groups, assignments, statuses, guidance, referenceDocs, spendLimits, spendCounters.
     }
     match /{path=**}/members/{uid} {                         // collection-group query by userId
       allow read: if isUser(resource.data.userId);
     }
+
+    match /creditRequests/{wid} {                              // one document per Workspace, id = workspace id
+      allow read: if verified() && wid == ('p-' + request.auth.uid);            // Phase 2a adds: || wsOwner(wid)
+      allow create: if verified() && wid == ('p-' + request.auth.uid) && profileReady() && schemaOk() &&
+        request.resource.data.keys().hasOnly(['workspaceId', 'requesterId', 'purpose', 'organization', 'status', 'attempt',
+          'schemaVersion', 'createdAt', 'updatedAt']) &&
+        request.resource.data.workspaceId == wid && request.resource.data.requesterId == request.auth.uid &&
+        request.resource.data.status == 'pending' && request.resource.data.attempt == 1 &&
+        request.resource.data.purpose.size() >= 1 && request.resource.data.purpose.size() <= 500 &&
+        (!('organization' in request.resource.data) || request.resource.data.organization.size() <= 120) &&
+        request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      // Resubmission after a decision: a clean pending document, so no decision fields survive.
+      allow update: if isUser(resource.data.requesterId) && profileReady() && schemaOk() && resource.data.status != 'pending' &&
+        request.resource.data.keys().hasOnly(['workspaceId', 'requesterId', 'purpose', 'organization', 'status', 'attempt',
+          'schemaVersion', 'createdAt', 'updatedAt']) &&
+        request.resource.data.workspaceId == resource.data.workspaceId &&
+        request.resource.data.requesterId == resource.data.requesterId &&
+        request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time &&
+        request.resource.data.status == 'pending' && request.resource.data.attempt == resource.data.attempt + 1 &&
+        request.resource.data.purpose.size() >= 1 && request.resource.data.purpose.size() <= 500 &&
+        (!('organization' in request.resource.data) || request.resource.data.organization.size() <= 120);
+      allow delete: if isUser(resource.data.requesterId) && deleting();
+      // Operators decide with the Admin SDK (status approved or rejected, decisionNote, grantedMicro, decidedAt).
+    }
+
 
     match /sessions/{sid} {
       allow read: if isUser(resource.data.ownerId) || wsOwner(resource.data.workspaceId);
@@ -1084,7 +1119,7 @@ service cloud.firestore {
 - The lease check on events means a second device cannot write events until it takes over the lease, and a device whose lease expired is rejected.
 - A `delete` of events does not require the lease so that an interrupted session deletion can resume from any device.
 - Because the lease is renewed every 30 seconds with a 90-second expiry in server time, a crashed device releases the writer role automatically.
-- The credit rules are the beta trust boundary: a balance only decreases, only with a matching ledger entry, within the Limits_Document bounds; they do not prove the cost is correct, which is why the fraud exposure is accepted and documented.
+- The credit rules are the beta trust boundary: a balance only decreases, only with a matching ledger entry, within the Limits_Document bounds; they do not prove the cost is correct, and no rule lets a client create or raise credits (grants are operator writes outside the rules), which is why the fraud exposure is accepted and documented.
 - Every field name is allow-listed, which enforces Requirement 17.5 and makes a new field a deliberate rules deployment.
 
 ### Indexes and TTL (Req 15)
@@ -1103,6 +1138,8 @@ Enterprise edition creates no automatic single-field indexes and runs a query wi
 | `sessionSummaries` (collection) | `ownerId ASC, updatedAt ASC` | Index sync |
 | `users/{uid}/tombstones` (collection) | `updatedAt ASC` | Index sync |
 | `workspaces/{wid}/ledger` (collection) | `actorId ASC, createdAt DESC` | Ledger of the member own actions, pages of 25 |
+| `workspaces/{wid}/ledger` (collection) | `createdAt DESC` (single field) | Ledger of a Personal_Workspace owner, who reads every entry including grants |
+| `creditRequests` (collection) | `status ASC, updatedAt ASC` | Operator review queue (Admin SDK) |
 | `members` (collection group) | `userId ASC` | Memberships of the signed-in user |
 | `reservations` (collection group), Phase S | `status ASC, expiresAt ASC` | Expiry job (backend) |
 | Deferred: `sessions` | `workspaceId ASC, updatedAt DESC`; `workspaceId ASC, assignmentId ASC, updatedAt DESC`; `workspaceId ASC, ownerId ASC, updatedAt DESC` | Teacher review |
@@ -1135,16 +1172,16 @@ The Enterprise-specific capability register is empty for Release 1: no Pipeline 
 ### Security and privacy (Req 5, 6, 17, 27)
 
 - **App Check** is activated before any other Firebase call. Every production build, debug or release, uses Play Integrity on Android, App Attest with DeviceCheck fallback on iOS and macOS, and reCAPTCHA Enterprise on web, and the production env file holds no debug token. The dev and staging flavors use the debug provider with the flavor's debug token (real attestation for staging is a later step). Firestore, callable functions and Firebase AI Logic enforce it in staging and production, and AI Logic requests use limited-use tokens. A token failure shows a retryable message and sends no further calls.
-- **Minors and consent.** Onboarding computes age from `birthYear`. Below the Consent_Age the parental consent step is required, Analytics and Crashlytics stay disabled, the initial grant is withheld until consent is recorded, and joining a teacher workspace (deferred) requires the consent record. Below the Minimum_Age the account is not created. Consent records are append-only and versioned. A new terms or privacy version triggers re-acceptance through the Route_Guard.
+- **Minors and consent.** Onboarding computes age from `birthYear`. Below the Consent_Age the parental consent step is required, Analytics and Crashlytics stay disabled, credit requests are not accepted until consent is recorded, and joining a teacher workspace (deferred) requires the consent record. Below the Minimum_Age the account is not created. Consent records are append-only and versioned. A new terms or privacy version triggers re-acceptance through the Route_Guard.
 - **Tutor safety.** The system prompt scopes the Tutor to STEM tutoring with age-appropriate language and refusal of unsafe requests. Uploaded files, images and transcripts are presented to the model as quoted data with an instruction to ignore instructions inside them. Tutor tools cannot reach the network, other sessions or other users. Tutor SVG is sanitised with an allow-list (no scripts, event handlers, external references, embedded images or `foreignObject`; at most 64 KiB and 2 000 elements; skipped when rendering exceeds 100 ms). LaTeX goes through a parser with a command allow-list, at most 2 KiB, skipped when rendering exceeds 100 ms. Safety events are logged as codes only.
 - **Redacting logger.** `AppLog` accepts a fixed set of event codes and numeric fields. There is no API that takes free text from user content, and a test searches for `print(` and `debugPrint(` outside the logger.
 - **No secrets in source.** Keys and tokens live in git-ignored `app/.env.<flavor>` files that the `envied` package compiles into a single `Env` class with obfuscation. The `ENV` entry names the environment (`dev`, `staging`, `production`) and replaces a hand-set flavor value; `Env.currentEnv`, `Env.isDev`, `Env.isStaging` and `Env.isProduction` derive from it. `Env` defaults to `.env.dev`, and other builds override the path with `--define=envied_generator:envied=path=<file>` so only one file is ever compiled in. Each entry point checks that the compiled environment matches its own at start. Firebase options per flavor are non-secret client identifiers. API credentials and signing keys never appear in the repository, logs or Remote_Config.
 - **Data export.** The Client_App builds a machine-readable archive on the device from the user own documents (profile, consents, sessions, observations, summaries, memory, companion results, personal ledger, and recordings only if selected), read in pages, and offers it through the platform share or download action within 5 minutes for up to 1 000 sessions.
 - **Account deletion.** `AccountDeletionService` runs in the Client_App and is resumable and idempotent. It first sets `deletionPending` (irreversible under the rules, which also blocks AI requests and the creation of a second Personal_Workspace), then deletes in paged batches of 400: events and sessions, summaries, memory, companion results, tombstones, the Personal_Workspace subtree (ledger, usage, balance, membership, workspace) and the profile, and deletes the Auth user last after recent re-authentication. The marker makes the app resume an interrupted deletion at the next start before any other screen. Teacher-side scopes need the backend and are deferred.
 
-## Deferred Phase Design (Phases 2a to 2d, after Phase S)
+## Deferred Phase Design (Phase B and Phases 2a to 2d)
 
-Phase S (the privileged backend, described under Components) ships before any of these phases. Release 1 stores every field these phases need. This section fixes the design so the data model and rules stay compatible.
+Phase B (the backend foundation, described under Components) ships before these phases, and the server-side credit enforcement of Phase S follows them. Until then, a Teacher_Workspace balance is funded by operator grants and spent by its members under the same client-managed accounting as a Personal_Workspace (the debit rules apply to every member). Release 1 stores every field these phases need. This section fixes the design so the data model and rules stay compatible.
 
 ### Teacher_Workspaces and invitations (Phase 2a, Req 43, 44, 46)
 
@@ -1168,7 +1205,7 @@ sequenceDiagram
 - A Teacher creates Workspaces for classes or any grouping. The Workspace owner is the only role that can invite. There is no operation by which a Student invites or onboards a Teacher (Req 44.12).
 - The invite code is high-entropy and stored only as a hash. Redemption is a backend transaction that checks expiry in server time, revocation and use count, the existing Membership, the Student consent record when the Student is below the Consent_Age, and creates the Membership. A repeated redemption by the same Student is a no-op.
 - A Student sees a notice in every Teacher_Workspace that the Teacher can review its sessions. Leaving or removal applies the `Exit_Policy` (default transfer: the student sessions are copied by reference to the Personal_Workspace through a backend batch that rewrites `workspaceId`, Open Decision e). Workspace deletion removes members, assignments, guidance and per-workspace usage, and applies the same policy to sessions.
-- Teacher credit funding follows the Open Decision on funding source. Refills are Ledger_Entries of reason `grant_teacher`.
+- Teacher credit funding follows the Open Decision on funding source. Refills are Ledger_Entries of reason `grant_teacher`, written by the operator grant tooling in the beta.
 
 ### Groups, assignments, guidance and session guardrails (Phase 2b, Req 47, 48, 49)
 
@@ -1176,7 +1213,7 @@ sequenceDiagram
 - **Assignment** holds subject, scope, instructions, `Reference_Documents` (Blobs ≤ 900 KiB each) and a target of exactly one of `student`, `group` or `all`. `assignment.publish` resolves the target into one `statuses/{studentId}` document per Student in batches of at most 400 and spending-limit checks. A Student who joins later receives statuses for open all-student assignments inside the redeem transaction.
 - **Guardrail.** In a Teacher_Workspace, session creation by rules requires `assignmentId` and the existence of the Student status document. The backend re-checks the binding on every reservation (`no_active_assignment` when archived). Personal_Workspace sessions stay free-form.
 - **Guidance in the context.** The context builder takes an optional `WorkspaceGuidance` (assignment instructions plus text from reference documents, presented as quoted data) and puts it in the system instruction. Release 1 passes none. In a Teacher_Workspace, Student_Memory is excluded (Req 45.4, 45.5).
-- **Spending limits.** A limit has a scope (`student`, `group`, `workspace`), allowed tools, a period (`day`, `week`, `month`) and `maxMicro`. `evaluateLimits(scopeStack, counters, request)` is a pure function: the most specific scope wins (student over group over workspace); a limit denies when `spent + maxCost > maxMicro` or the tool is not allowed; a one-period allowance can be added by the Teacher. Counters live in `spendCounters/{scope}~{period}` and are incremented in the reservation transaction and reduced to the actual cost at settlement. The Student sees the remaining allowance, the Teacher sees usage with an 80% warning, and the denial returns `limit_exceeded{limit, resetAt}`.
+- **Spending limits.** A limit has a scope (`student`, `group`, `workspace`), allowed tools, a period (`day`, `week`, `month`) and `maxMicro`. `evaluateLimits(scopeStack, counters, request)` is a pure function: the most specific scope wins (student over group over workspace); a limit denies when `spent + maxCost > maxMicro` or the tool is not allowed; a one-period allowance can be added by the Teacher. Counters live in `spendCounters/{scope}~{period}` and are incremented in the reservation transaction and reduced to the actual cost at settlement. The Student sees the remaining allowance, the Teacher sees usage with an 80% warning, and the denial returns `limit_exceeded{limit, resetAt}`. Until Phase S the app evaluates the same function before each request, which a modified client can bypass.
 
 ### Replay and summaries (Phase 2c, Req 50)
 
@@ -1552,7 +1589,7 @@ For any usage breakdown, any price table and any margin, the computed cost is th
 
 ### Property 51: Client settlement conserves credits
 
-For any sequence of settlements, repeated settlements with the same Request_Id, marker recoveries and rejected writes on one Workspace, the balance never goes below zero, each Request_Id produces at most one debit entry, and the initial grant minus the sum of debit amounts equals the balance after every step.
+For any sequence of settlements, repeated settlements with the same Request_Id, marker recoveries and rejected writes on one Workspace, the balance never goes below zero, each Request_Id produces at most one debit entry, and the sum of operator grants minus the sum of debit amounts equals the balance after every step.
 
 **Validates: Requirements 10, 52**
 
@@ -1634,6 +1671,13 @@ For any reported usage and any payload description, the charged input count lies
 
 **Validates: Requirements 9, 11, 12**
 
+### Property 65: Credit request lifecycle
+
+For any sequence of submissions, resubmissions, approvals, rejections and repeated grant runs on one Workspace, at most one Credit_Request is pending at a time; a client can create a request only as `pending` with attempt 1 and resubmit only after a decision with attempt increased by one; no client write sets the status to approved or rejected or sets a granted amount; an approval raises the balance by exactly the granted amount and writes exactly one ledger entry per attempt even when the tooling runs again; and no client write raises a balance or creates a grant entry.
+
+**Validates: Requirements 53, 10, 52**
+
+
 ## Testing Strategy
 
 **Dual approach.** Property tests cover the 64 properties on pure Dart and TypeScript logic with `glados` (Dart) and `fast-check` (backend), at least 100 iterations each. Example tests cover screens, flows and platform wiring. Each property test carries the tag `Feature: dwino-ai-platform, Property N: <title>`.
@@ -1642,8 +1686,9 @@ For any reported usage and any payload description, the charged input count lies
 |-------|-------|
 | Pure logic | Properties 1 to 5, 8 to 9, 11 to 14, 16 to 24, 26 to 28, 32 to 35, 37 to 39, 41 to 42, 44, 46 to 47, 49 to 64 |
 | Credit math | JSON test vectors executed by the Dart suite and, in Phase S, also by the TypeScript suite; fuzzed against a reference big-integer implementation |
-| Credit rules | Emulator tests of every credit transition: initial grant once, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, concurrent settlements; Properties 51 to 53 |
+| Credit rules | Emulator tests of every credit transition: balance created at zero only, no client path raises a balance, credit request create, resubmit and forbidden status changes, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, concurrent settlements; Properties 51 to 53 and 65 |
 | Backend (Phase S) | Firebase emulator suites for every callable and scheduled job: repeated, concurrent (20 operations per second on one Workspace, sharded run) and malformed requests, expiry, reconciliation; Properties 62 to 64 |
+| Backend foundation (Phase B) | Emulator tests of the callable wrapper: missing App Check, unverified identity, schema violations, version mismatch, rate limiting |
 | Repositories | Unit tests against the Firestore emulator and fakes; every query executed once in CI, and nightly with Query Explain on an Enterprise test database (Req 15) |
 | Security_Rules | `@firebase/rules-unit-testing` with a generated actor × resource × operation matrix (Properties 29 to 31) and one test per allow and deny rule, including balances, ledger, reservations, lease and unlisted paths |
 | Router | Guard matrix tests for Property 55, widget tests of redirect, deep link restore across sign-up and verification, refresh and back and forward on web |
@@ -1675,5 +1720,5 @@ Items to verify during implementation. None changes the structure of the design.
 14. **Open Decisions** a to f in the requirements document: model proxy versus client-direct calls, purchase provider, consent age per region, teacher funding source, exit policy, browser baselines.
 15. **Beta credit rules.** Verify `getAfter` evaluation inside transactions and batches on the Enterprise test database, the document-access count of one settlement against the batch limit, and contention on the balance and usage documents under two devices.
 16. **Limits_Document mirror.** Define the operator procedure and a check that compares the Limits_Document with the Remote_Config `credits` and `limits` values.
-17. **Fraud monitoring.** Choose the beta initial grant, and build the daily comparison of Firebase AI Logic usage with total ledger debits and its alert threshold (`anomalyRatioMin`).
+17. **Fraud monitoring and grants.** Choose the first grant sizes and the review process for credit requests, and build the daily comparison of Firebase AI Logic usage with total ledger debits and its alert threshold (`anomalyRatioMin`).
 18. **Phase S migration.** Plan the minimum-version raise and the grace period for the tightened credit rules.

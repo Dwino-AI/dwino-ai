@@ -2,11 +2,11 @@
 
 ## Overview
 
-The implementation language is Dart (Flutter) for the app and, from Phase S, TypeScript (Cloud Functions) for the privileged backend. The public beta has no custom backend: credits are managed by the app under strict Security_Rules. Delivery is split into a first release that contains only the student experience, and later phases that add teacher features after Release 1 is tested and validated.
+The implementation language is Dart (Flutter) for the app and, from Phase B, TypeScript (Cloud Functions) for the backend. The public beta does not enforce credits on a server: credits are managed by the app under strict Security_Rules, and a new account has no credits until an operator approves a credit request. Delivery is split into a first release that contains only the student experience, then the teacher phases once Release 1 is tested and validated, with server-side credit enforcement (Phase S) after them.
 
 - **Release 1, Step 1: Core and AI tutor session.** Foundations (flavors, design system, Slang, typed models, Remote_Config, auth, routing guards, workspaces), the credit backend and AI gateway, rules and indexes, capability detection, model provisioning, voice, whiteboard, turn capture, the Tutor loop, hybrid inference, search and student-side hardening.
 - **Release 1, Step 2: Companion tools**, student perspective only.
-- **Deferred, not part of Release 1:** Phase 2a (teacher workspaces, invitations), Phase 2b (groups, assignments, guidance, spending limits), Phase 2c (teacher review, Replay, summaries), Phase 2d (teacher search and final hardening). Each starts only after the previous release is tested and validated.
+- **After Release 1 is tested:** Phase B (backend foundation), then Phase 2a (teacher workspaces, invitations), Phase 2b (groups, assignments, guidance, spending limits), Phase 2c (teacher review, Replay, summaries) and Phase 2d (teacher search and final hardening). Each starts only after the previous one is tested and validated. Phase S (server-enforced credits) follows them and precedes billing.
 
 Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`, nullable `assignmentId`, `schemaVersion`, `updatedAt`), and a Personal_Workspace is a normal Workspace, so deferred phases add collections, rules, indexes and backend operations and need no data migration. Pure logic (credit math, route guard, config parser, board operations, parser, context builder, router, scoring, sync) is plain Dart or TypeScript with no framework imports, so property tests run without a device. Test sub-tasks are optional and marked with `*`.
 
@@ -177,7 +177,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 - [ ] 9. Firestore rules, indexes and emulator setup
   - [ ] 9.1 Write `firestore.rules` for the public beta
-    - Implement the rules from the design for profiles, consents, memory, companion results, tombstones, the Limits_Document, the Personal_Workspace with members, balance, ledger and usage (constrained client writes), sessions with the lease check, events and summaries, with shape, size and schema validation, monotonic `deletionPending`, deletion rules and deny-by-default
+    - Implement the rules from the design for profiles, consents, memory, companion results, tombstones, the Limits_Document, the Personal_Workspace with members, a zero-balance creation, debits by members, ledger and usage (constrained client writes), credit requests, sessions with the lease check, events and summaries, with shape, size and schema validation, monotonic `deletionPending`, deletion rules and deny-by-default
     - _Requirements: 15, 17, 19, 20, 52_
 
   - [ ] 9.2 Write `firestore.indexes.json`, TTL and `firebase.json`
@@ -198,7 +198,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 17**
 
   - [ ] 9.6 Write emulator tests for credit transitions
-    - Initial grant once, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, deletion after the marker, and concurrent settlements from two devices
+    - Balance created at zero only, no client path raises a balance, credit request create, resubmit and forbidden status changes, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, deletion after the marker, and concurrent settlements from two devices
     - _Requirements: 17, 52_
 
   - [ ] 9.7 Add the Enterprise query-plan CI job
@@ -211,7 +211,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 10, 52_
 
   - [ ] 10.2 Implement Personal_Workspace creation and the Limits_Document
-    - One batch at onboarding completion: workspace, owner Membership, balance with the initial grant and the `grant_initial` ledger entry, with idempotent retry
+    - One batch at onboarding completion: workspace, owner Membership and a balance of zero (no grant, no ledger entry), with idempotent retry
     - Operator procedure and seed script for `config/credits` per flavor, and a check that compares it with Remote_Config
     - _Requirements: 7, 10, 52_
 
@@ -254,6 +254,20 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 45: Account deletion completeness**
     - **Validates: Requirements 6**
 
+  - [ ] 10.12 Implement credit requests
+    - `CreditRequest` model, `CreditRequestRepository` and its Firestore implementation (`creditRequests/{workspaceId}`: submit, resubmit after a decision, watch the status), the pure `CreditRequestPolicy` (one open request, blocked below the Consent_Age without consent, the `creditRequests` flag, offline), providers, the rules and the review-queue index
+    - _Requirements: 53, 10, 52_
+
+  - [ ] 10.13 Add operator tooling to review requests and grant credits
+    - Admin SDK script (`tools/operator`) that lists pending requests oldest first, approves with an amount or rejects with a note; an approval raises the balance, writes the `grant_request` ledger entry and marks the request approved in one transaction, once per submission; the same script grants credits outside a request (promo, adjustment, Teacher_Workspace allocation) with the matching reason code
+    - _Requirements: 53, 10, 45_
+
+  - [ ] 10.14 Write property test for the credit request lifecycle
+    - Run against the emulator (rules) and the grant script with repeated and interleaved submissions, decisions and grants
+    - **Property 65: Credit request lifecycle**
+    - **Validates: Requirements 53, 10, 52**
+
+
 - [ ] 11. Checkpoint - Foundations
   - Ensure all tests pass, ask the user if questions arise.
 
@@ -267,8 +281,8 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 8, 31_
 
   - [ ] 12.3 Build the credit experience
-    - Balance chip, credits screen with ledger paging and daily breakdown, estimated-cost confirmation above the threshold, low-balance and exhausted states, mid-session exhaustion handling that finishes the current reply and keeps the board usable, daily cap messages with reset times, and the explained unavailable top-up entry
-    - _Requirements: 10, 13, 52_
+    - Balance chip, credits screen with ledger paging and daily breakdown, estimated-cost confirmation above the threshold, low-balance and exhausted states, mid-session exhaustion handling that finishes the current reply and keeps the board usable, daily cap messages with reset times, and the explained unavailable top-up entry; the credit request: a dismissible dialog with the application form shown once after onboarding when the balance is zero and no request exists, the same form from the credits screen, the balance chip, the empty home state and the insufficient-credits message while the Workspace has no credits, and the request status (pending, approved, or rejected with the operator's note)
+    - _Requirements: 10, 13, 52, 53_
 
   - [ ] 12.4 Write property test for model fallback selection
     - **Property 59: Model fallback selection**
@@ -660,50 +674,22 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [ ] 28. Checkpoint - Release 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
-## DEFERRED - Phase S: Privileged backend and trusted credits (first road-map item after the public beta)
+## DEFERRED - Phase B: Backend foundation (before the teacher phases)
 
-Required before Teacher_Workspaces. Replaces the client-managed credit implementation behind the same `CreditService` interface.
+The small Cloud Functions backend that the teacher operations need. It does not enforce credits (that is Phase S).
 
-- [ ] 29. Privileged backend and server-enforced credits
+- [ ] 29. Backend foundation
   - [ ] 29.1 Set up the Cloud Functions project
     - TypeScript strict project with second-generation functions, per-flavor config and service accounts, emulator suite, a callable wrapper that enforces App Check with replay protection, verified identity, schema validation, a per-user rate limit, interface versioning and structured logs without content
     - _Requirements: 9_
 
-  - [ ] 29.2 Port `CreditMath` and the pricing reader
-    - TypeScript port that executes the shared JSON vectors, server-side Remote_Config access with a 5-minute cache and shared schema validation
-    - _Requirements: 8, 10, 11_
-
-  - [ ] 29.3 Implement `credits.execute`
-    - Reserve, settle and release items with idempotency by Request_Id, session binding checks, daily caps, per-minute and open-reservation limits, balance checks, usage clamping, overrun cap and shortfall recording, deterministic ledger IDs, typed error codes, and the sharded-balance mode for Teacher_Workspaces
-    - _Requirements: 9, 10, 11, 12_
-
-  - [ ] 29.4 Implement scheduled jobs and grants
-    - Reservation expiry with the unreported-usage charge and late adjustment, daily ledger reconciliation with alert and block, TTL for reservations, and the internal grants operation as the only code path that increases a balance
-    - _Requirements: 9, 10, 11_
-
-  - [ ] 29.5 Implement `ServerCreditService` and the migration
-    - Client implementation behind the `serverCredits` flag, raise of the Remote_Config minimum version, grace period accepting both paths, then the tightened rules that deny client writes to balances, ledger entries and usage
-    - _Requirements: 9, 11, 16, 17_
-
-  - [ ] 29.6 Write property test for server reservation and settlement
-    - Run against the emulator with repeated, concurrent and interleaved calls, including 20 operations per second on one Workspace
-    - **Property 62: Server reservation and settlement conserve credits (Phase S)**
-    - **Validates: Requirements 9, 11, 12**
-
-  - [ ] 29.7 Write property test for reservation expiry
-    - **Property 63: Reservation expiry and late adjustment (Phase S)**
-    - **Validates: Requirements 11**
-
-  - [ ] 29.8 Write property test for usage clamping
-    - **Property 64: Usage reports are clamped to the plausible range (Phase S)**
-    - **Validates: Requirements 12**
-
-  - [ ] 29.9 Write backend emulator tests
-    - Cover every operation with malformed requests, missing App Check, unverified identity, version mismatch and rate limiting
+  - [ ] 29.2 Write backend emulator tests for the callable wrapper
+    - Cover malformed requests, missing App Check, unverified identity, version mismatch and rate limiting
     - _Requirements: 9_
 
-- [ ] 30. Checkpoint - Phase S (deferred)
+- [ ] 30. Checkpoint - Phase B (deferred)
   - Ensure all tests pass, ask the user if questions arise.
+
 
 ## DEFERRED - Phase 2a: Teacher workspaces and invitations (not part of Release 1)
 
@@ -715,11 +701,11 @@ Start only after Release 1 is tested and validated.
     - _Requirements: 43_
 
   - [ ] 31.2 Implement the invitation and membership backend
-    - `workspace.create`, `workspace.delete`, `invite.create`, `invite.revoke`, `invite.redeem`, `membership.remove` and `membership.leave` with hashed codes, expiry in server time, use counts, consent for minors and the Exit_Policy, and teacher funding grants
+    - `workspace.create`, `workspace.delete`, `invite.create`, `invite.revoke`, `invite.redeem`, `membership.remove` and `membership.leave` with hashed codes, expiry in server time, use counts, consent for minors and the Exit_Policy (teacher funding is granted with the operator tooling of task 10.13)
     - _Requirements: 9, 43, 44, 46_
 
   - [ ] 31.3 Extend rules and indexes for teacher workspaces
-    - Rules for members, invites and workspace-owner read access to sessions, events and summaries (never memory), and the indexes for teacher review
+    - Rules for members, invites and debits by members of a Teacher_Workspace under the same bounds as a personal one, workspace-owner read access to sessions, events and summaries (never memory), and the indexes for teacher review
     - _Requirements: 17, 43, 44, 50_
 
   - [ ] 31.4 Build invitation and join screens
@@ -765,7 +751,7 @@ Start only after Release 1 is tested and validated.
     - _Requirements: 25, 42, 45, 48_
 
   - [ ] 33.5 Implement spending limits
-    - Pure `evaluateLimits` with student, group and workspace scopes and tool allow-lists, counters updated in the reservation transaction (server-enforced, Phase S) and reduced at settlement, `limit_exceeded` errors, Student remaining-allowance display, Teacher usage view with 80 percent warning, and one-period allowances
+    - Pure `evaluateLimits` with student, group and workspace scopes and tool allow-lists, evaluated in the app before each request with counters kept with the settlement (advisory against a modified client), enforced in the reservation transaction in Phase S, `limit_exceeded` errors, Student remaining-allowance display, Teacher usage view with 80 percent warning, and one-period allowances
     - _Requirements: 49_
 
   - [ ] 33.6 Extend rules and indexes for groups, assignments and limits
@@ -847,11 +833,52 @@ Start only after Release 1 is tested and validated.
 - [ ] 38. Checkpoint - Teacher release (deferred)
   - Ensure all tests pass, ask the user if questions arise.
 
+## DEFERRED - Phase S: Server-enforced credits (after the teacher phases, before billing)
+
+Replaces the client-managed credit implementation behind the same `CreditService` interface and extends the Phase B project.
+
+- [ ] 39. Server-enforced credits
+  - [ ] 39.1 Port `CreditMath` and the pricing reader
+    - TypeScript port that executes the shared JSON vectors, server-side Remote_Config access with a 5-minute cache and shared schema validation
+    - _Requirements: 8, 10, 11_
+
+  - [ ] 39.2 Implement `credits.execute`
+    - Reserve, settle and release items with idempotency by Request_Id, session binding checks, daily caps, per-minute and open-reservation limits, balance checks, usage clamping, overrun cap and shortfall recording, deterministic ledger IDs, typed error codes, and the sharded-balance mode for Teacher_Workspaces
+    - _Requirements: 9, 10, 11, 12_
+
+  - [ ] 39.3 Implement scheduled jobs and grants
+    - Reservation expiry with the unreported-usage charge and late adjustment, daily ledger reconciliation with alert and block, TTL for reservations, and the internal grants operation (the operator script of task 10.13 becomes the only code path that increases a balance)
+    - _Requirements: 9, 10, 11_
+
+  - [ ] 39.4 Implement `ServerCreditService` and the migration
+    - Client implementation behind the `serverCredits` flag, raise of the Remote_Config minimum version, grace period accepting both paths, then the tightened rules that deny client writes to balances, ledger entries and usage, and server-side enforcement of Spending_Limits
+    - _Requirements: 9, 11, 16, 17, 49_
+
+  - [ ] 39.5 Write property test for server reservation and settlement
+    - Run against the emulator with repeated, concurrent and interleaved calls, including 20 operations per second on one Workspace
+    - **Property 62: Server reservation and settlement conserve credits (Phase S)**
+    - **Validates: Requirements 9, 11, 12**
+
+  - [ ] 39.6 Write property test for reservation expiry
+    - **Property 63: Reservation expiry and late adjustment (Phase S)**
+    - **Validates: Requirements 11**
+
+  - [ ] 39.7 Write property test for usage clamping
+    - **Property 64: Usage reports are clamped to the plausible range (Phase S)**
+    - **Validates: Requirements 12**
+
+  - [ ] 39.8 Write backend emulator tests for the credit operations
+    - Cover reserve, settle, release, expiry and reconciliation with malformed and repeated requests
+    - _Requirements: 9, 11, 12_
+
+- [ ] 40. Checkpoint - Phase S (deferred)
+  - Ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - All test tasks are required (they were previously marked optional); each task is finished only when its tests pass
-- Release 1 (the public beta) contains tasks 1-28. Tasks 29-38 are deferred. Phase S (tasks 29-30, the privileged backend and server-enforced credits) is the first road-map item after the beta and precedes all teacher phases
-- Teacher, workspace-joining, assignment, spending-limit and Replay requirements (43 to 51) and Phase S requirements (9, 11, 12) are referenced only by deferred tasks, except for the stored fields that Release 1 must carry
+- Release 1 (the student experience of the public beta) contains tasks 1-28. The teacher phases (task 29-30 Phase B backend foundation, then 31-38) follow once Release 1 is tested, and Phase S (tasks 39-40, server-enforced credits) follows them and precedes billing
+- Teacher, workspace-joining, assignment, spending-limit and Replay requirements (43 to 51) are referenced only by the teacher phases, and the server credit requirements (11, 12 and the credit operations of 9) only by Phase S, except for the stored fields that Release 1 must carry
 - Each task references requirement numbers of the requirements document for traceability
 - Property tests validate the universal correctness properties of the design; extension tests are repeated in the deferred phases that widen a property
 - Open items in the design (Cloud_TTS adapter surface, hybrid SDK APIs, web support of the MediaPipe packages and ONNX, encoder size per tier, credit sharding load test, Enterprise query plans) are verified while implementing tasks 9, 10, 14, 19, 21, 23 and 24
@@ -861,145 +888,150 @@ Start only after Release 1 is tested and validated.
 ```json
 {
   "waves": [
-    { "id": 0, "tasks": ["1.1"] },
-    { "id": 1, "tasks": ["1.2"] },
-    { "id": 2, "tasks": ["1.3", "1.4"] },
-    { "id": 3, "tasks": ["2.1"] },
-    { "id": 4, "tasks": ["2.2"] },
-    { "id": 5, "tasks": ["2.3"] },
-    { "id": 6, "tasks": ["2.4"] },
-    { "id": 7, "tasks": ["3.1"] },
-    { "id": 8, "tasks": ["3.2"] },
-    { "id": 9, "tasks": ["3.3", "3.4"] },
-    { "id": 10, "tasks": ["4.1"] },
-    { "id": 11, "tasks": ["4.2"] },
-    { "id": 12, "tasks": ["4.3"] },
-    { "id": 13, "tasks": ["4.4", "4.5", "4.6", "4.7", "4.8", "4.9"] },
-    { "id": 14, "tasks": ["5.1"] },
-    { "id": 15, "tasks": ["5.2"] },
-    { "id": 16, "tasks": ["5.3"] },
-    { "id": 17, "tasks": ["6.1"] },
-    { "id": 18, "tasks": ["6.2"] },
-    { "id": 19, "tasks": ["6.3"] },
-    { "id": 20, "tasks": ["6.4"] },
-    { "id": 21, "tasks": ["6.5"] },
-    { "id": 22, "tasks": ["7.1"] },
-    { "id": 23, "tasks": ["7.2"] },
-    { "id": 24, "tasks": ["7.3", "7.4"] },
-    { "id": 25, "tasks": ["8.1"] },
-    { "id": 26, "tasks": ["8.2"] },
-    { "id": 27, "tasks": ["8.3"] },
-    { "id": 28, "tasks": ["9.1"] },
-    { "id": 29, "tasks": ["9.2"] },
-    { "id": 30, "tasks": ["9.3", "9.4", "9.5", "9.6", "9.7"] },
-    { "id": 31, "tasks": ["10.1"] },
-    { "id": 32, "tasks": ["10.2"] },
-    { "id": 33, "tasks": ["10.3"] },
-    { "id": 34, "tasks": ["10.4"] },
-    { "id": 35, "tasks": ["10.5"] },
-    { "id": 36, "tasks": ["10.6", "10.7", "10.8", "10.9", "10.10", "10.11"] },
-    { "id": 37, "tasks": ["11"] },
-    { "id": 38, "tasks": ["12.1"] },
-    { "id": 39, "tasks": ["12.2"] },
-    { "id": 40, "tasks": ["12.3"] },
-    { "id": 41, "tasks": ["12.4", "12.5"] },
-    { "id": 42, "tasks": ["13.1"] },
-    { "id": 43, "tasks": ["13.2"] },
-    { "id": 44, "tasks": ["14.1"] },
-    { "id": 45, "tasks": ["14.2"] },
-    { "id": 46, "tasks": ["14.3"] },
-    { "id": 47, "tasks": ["15.1"] },
-    { "id": 48, "tasks": ["15.2"] },
-    { "id": 49, "tasks": ["15.3"] },
-    { "id": 50, "tasks": ["15.4"] },
-    { "id": 51, "tasks": ["16.1"] },
-    { "id": 52, "tasks": ["16.2"] },
-    { "id": 53, "tasks": ["16.3"] },
-    { "id": 54, "tasks": ["16.4"] },
-    { "id": 55, "tasks": ["16.5", "16.6", "16.7"] },
-    { "id": 56, "tasks": ["17.1"] },
-    { "id": 57, "tasks": ["17.2"] },
-    { "id": 58, "tasks": ["18.1"] },
-    { "id": 59, "tasks": ["18.2"] },
-    { "id": 60, "tasks": ["18.3"] },
-    { "id": 61, "tasks": ["18.4"] },
-    { "id": 62, "tasks": ["18.5"] },
-    { "id": 63, "tasks": ["18.6", "18.7", "18.8"] },
-    { "id": 64, "tasks": ["18.9", "18.10", "18.11", "18.12"] },
-    { "id": 65, "tasks": ["19.1"] },
-    { "id": 66, "tasks": ["19.2"] },
-    { "id": 67, "tasks": ["19.3"] },
-    { "id": 68, "tasks": ["19.4"] },
-    { "id": 69, "tasks": ["19.5", "19.6"] },
-    { "id": 70, "tasks": ["20"] },
-    { "id": 71, "tasks": ["21.1"] },
-    { "id": 72, "tasks": ["21.2"] },
-    { "id": 73, "tasks": ["21.3"] },
-    { "id": 74, "tasks": ["21.4"] },
-    { "id": 75, "tasks": ["21.5"] },
-    { "id": 76, "tasks": ["21.6"] },
-    { "id": 77, "tasks": ["21.7"] },
-    { "id": 78, "tasks": ["21.8"] },
-    { "id": 79, "tasks": ["21.9"] },
-    { "id": 80, "tasks": ["21.10"] },
-    { "id": 81, "tasks": ["21.11", "21.12", "21.13", "21.14", "21.15", "21.16", "21.17", "21.18", "21.19", "21.20", "21.21", "21.22"] },
-    { "id": 82, "tasks": ["22"] },
-    { "id": 83, "tasks": ["23.1"] },
-    { "id": 84, "tasks": ["23.2"] },
-    { "id": 85, "tasks": ["23.3"] },
-    { "id": 86, "tasks": ["23.4"] },
-    { "id": 87, "tasks": ["23.5"] },
-    { "id": 88, "tasks": ["23.6"] },
-    { "id": 89, "tasks": ["23.7"] },
-    { "id": 90, "tasks": ["24.1"] },
-    { "id": 91, "tasks": ["24.2"] },
-    { "id": 92, "tasks": ["24.3"] },
-    { "id": 93, "tasks": ["24.4", "24.5", "24.6"] },
-    { "id": 94, "tasks": ["25.1"] },
-    { "id": 95, "tasks": ["25.2"] },
-    { "id": 96, "tasks": ["25.3"] },
-    { "id": 97, "tasks": ["25.4", "25.5", "25.6"] },
-    { "id": 98, "tasks": ["26"] },
-    { "id": 99, "tasks": ["27.1"] },
-    { "id": 100, "tasks": ["27.2"] },
-    { "id": 101, "tasks": ["27.3"] },
-    { "id": 102, "tasks": ["27.4"] },
-    { "id": 103, "tasks": ["27.5", "27.6"] },
-    { "id": 104, "tasks": ["27.7"] },
-    { "id": 105, "tasks": ["28"] },
-    { "id": 106, "tasks": ["29.1"] },
-    { "id": 107, "tasks": ["29.2"] },
-    { "id": 108, "tasks": ["29.3"] },
-    { "id": 109, "tasks": ["29.4"] },
-    { "id": 110, "tasks": ["29.5"] },
-    { "id": 111, "tasks": ["29.6", "29.7", "29.8", "29.9"] },
-    { "id": 112, "tasks": ["30"] },
-    { "id": 113, "tasks": ["31.1"] },
-    { "id": 114, "tasks": ["31.2"] },
-    { "id": 115, "tasks": ["31.3"] },
-    { "id": 116, "tasks": ["31.4"] },
-    { "id": 117, "tasks": ["31.5"] },
-    { "id": 118, "tasks": ["31.6", "31.7", "31.8"] },
-    { "id": 119, "tasks": ["32"] },
-    { "id": 120, "tasks": ["33.1"] },
-    { "id": 121, "tasks": ["33.2"] },
-    { "id": 122, "tasks": ["33.3"] },
-    { "id": 123, "tasks": ["33.4"] },
-    { "id": 124, "tasks": ["33.5"] },
-    { "id": 125, "tasks": ["33.6"] },
-    { "id": 126, "tasks": ["33.7", "33.8", "33.9", "33.10"] },
-    { "id": 127, "tasks": ["34"] },
-    { "id": 128, "tasks": ["35.1"] },
-    { "id": 129, "tasks": ["35.2"] },
-    { "id": 130, "tasks": ["35.3"] },
-    { "id": 131, "tasks": ["35.4"] },
-    { "id": 132, "tasks": ["35.5"] },
-    { "id": 133, "tasks": ["35.6", "35.7"] },
-    { "id": 134, "tasks": ["36"] },
-    { "id": 135, "tasks": ["37.1"] },
-    { "id": 136, "tasks": ["37.2"] },
-    { "id": 137, "tasks": ["37.3", "37.4"] },
-    { "id": 138, "tasks": ["38"] }
+    {"id": 0, "tasks": ["1.1"]},
+    {"id": 1, "tasks": ["1.2"]},
+    {"id": 2, "tasks": ["1.3", "1.4"]},
+    {"id": 3, "tasks": ["2.1"]},
+    {"id": 4, "tasks": ["2.2"]},
+    {"id": 5, "tasks": ["2.3"]},
+    {"id": 6, "tasks": ["2.4"]},
+    {"id": 7, "tasks": ["3.1"]},
+    {"id": 8, "tasks": ["3.2"]},
+    {"id": 9, "tasks": ["3.3", "3.4"]},
+    {"id": 10, "tasks": ["4.1"]},
+    {"id": 11, "tasks": ["4.2"]},
+    {"id": 12, "tasks": ["4.3"]},
+    {"id": 13, "tasks": ["4.4", "4.5", "4.6", "4.7", "4.8", "4.9"]},
+    {"id": 14, "tasks": ["5.1"]},
+    {"id": 15, "tasks": ["5.2"]},
+    {"id": 16, "tasks": ["5.3"]},
+    {"id": 17, "tasks": ["6.1"]},
+    {"id": 18, "tasks": ["6.2"]},
+    {"id": 19, "tasks": ["6.3"]},
+    {"id": 20, "tasks": ["6.4"]},
+    {"id": 21, "tasks": ["6.5"]},
+    {"id": 22, "tasks": ["7.1"]},
+    {"id": 23, "tasks": ["7.2"]},
+    {"id": 24, "tasks": ["7.3", "7.4"]},
+    {"id": 25, "tasks": ["8.1"]},
+    {"id": 26, "tasks": ["8.2"]},
+    {"id": 27, "tasks": ["8.3"]},
+    {"id": 28, "tasks": ["9.1"]},
+    {"id": 29, "tasks": ["9.2"]},
+    {"id": 30, "tasks": ["9.3", "9.4", "9.5", "9.6", "9.7"]},
+    {"id": 31, "tasks": ["10.1"]},
+    {"id": 32, "tasks": ["10.2"]},
+    {"id": 33, "tasks": ["10.3"]},
+    {"id": 34, "tasks": ["10.4"]},
+    {"id": 35, "tasks": ["10.5"]},
+    {"id": 36, "tasks": ["10.6", "10.7", "10.8", "10.9", "10.10", "10.11"]},
+    {"id": 37, "tasks": ["10.12"]},
+    {"id": 38, "tasks": ["10.13"]},
+    {"id": 39, "tasks": ["10.14"]},
+    {"id": 40, "tasks": ["11"]},
+    {"id": 41, "tasks": ["12.1"]},
+    {"id": 42, "tasks": ["12.2"]},
+    {"id": 43, "tasks": ["12.3"]},
+    {"id": 44, "tasks": ["12.4", "12.5"]},
+    {"id": 45, "tasks": ["13.1"]},
+    {"id": 46, "tasks": ["13.2"]},
+    {"id": 47, "tasks": ["14.1"]},
+    {"id": 48, "tasks": ["14.2"]},
+    {"id": 49, "tasks": ["14.3"]},
+    {"id": 50, "tasks": ["15.1"]},
+    {"id": 51, "tasks": ["15.2"]},
+    {"id": 52, "tasks": ["15.3"]},
+    {"id": 53, "tasks": ["15.4"]},
+    {"id": 54, "tasks": ["16.1"]},
+    {"id": 55, "tasks": ["16.2"]},
+    {"id": 56, "tasks": ["16.3"]},
+    {"id": 57, "tasks": ["16.4"]},
+    {"id": 58, "tasks": ["16.5", "16.6", "16.7"]},
+    {"id": 59, "tasks": ["17.1"]},
+    {"id": 60, "tasks": ["17.2"]},
+    {"id": 61, "tasks": ["18.1"]},
+    {"id": 62, "tasks": ["18.2"]},
+    {"id": 63, "tasks": ["18.3"]},
+    {"id": 64, "tasks": ["18.4"]},
+    {"id": 65, "tasks": ["18.5"]},
+    {"id": 66, "tasks": ["18.6", "18.7", "18.8"]},
+    {"id": 67, "tasks": ["18.9", "18.10", "18.11", "18.12"]},
+    {"id": 68, "tasks": ["19.1"]},
+    {"id": 69, "tasks": ["19.2"]},
+    {"id": 70, "tasks": ["19.3"]},
+    {"id": 71, "tasks": ["19.4"]},
+    {"id": 72, "tasks": ["19.5", "19.6"]},
+    {"id": 73, "tasks": ["20"]},
+    {"id": 74, "tasks": ["21.1"]},
+    {"id": 75, "tasks": ["21.2"]},
+    {"id": 76, "tasks": ["21.3"]},
+    {"id": 77, "tasks": ["21.4"]},
+    {"id": 78, "tasks": ["21.5"]},
+    {"id": 79, "tasks": ["21.6"]},
+    {"id": 80, "tasks": ["21.7"]},
+    {"id": 81, "tasks": ["21.8"]},
+    {"id": 82, "tasks": ["21.9"]},
+    {"id": 83, "tasks": ["21.10"]},
+    {"id": 84, "tasks": ["21.11", "21.12", "21.13", "21.14", "21.15", "21.16", "21.17", "21.18", "21.19", "21.20", "21.21", "21.22"]},
+    {"id": 85, "tasks": ["22"]},
+    {"id": 86, "tasks": ["23.1"]},
+    {"id": 87, "tasks": ["23.2"]},
+    {"id": 88, "tasks": ["23.3"]},
+    {"id": 89, "tasks": ["23.4"]},
+    {"id": 90, "tasks": ["23.5"]},
+    {"id": 91, "tasks": ["23.6"]},
+    {"id": 92, "tasks": ["23.7"]},
+    {"id": 93, "tasks": ["24.1"]},
+    {"id": 94, "tasks": ["24.2"]},
+    {"id": 95, "tasks": ["24.3"]},
+    {"id": 96, "tasks": ["24.4", "24.5", "24.6"]},
+    {"id": 97, "tasks": ["25.1"]},
+    {"id": 98, "tasks": ["25.2"]},
+    {"id": 99, "tasks": ["25.3"]},
+    {"id": 100, "tasks": ["25.4", "25.5", "25.6"]},
+    {"id": 101, "tasks": ["26"]},
+    {"id": 102, "tasks": ["27.1"]},
+    {"id": 103, "tasks": ["27.2"]},
+    {"id": 104, "tasks": ["27.3"]},
+    {"id": 105, "tasks": ["27.4"]},
+    {"id": 106, "tasks": ["27.5", "27.6"]},
+    {"id": 107, "tasks": ["27.7"]},
+    {"id": 108, "tasks": ["28"]},
+    {"id": 109, "tasks": ["29.1"]},
+    {"id": 110, "tasks": ["29.2"]},
+    {"id": 111, "tasks": ["30"]},
+    {"id": 112, "tasks": ["31.1"]},
+    {"id": 113, "tasks": ["31.2"]},
+    {"id": 114, "tasks": ["31.3"]},
+    {"id": 115, "tasks": ["31.4"]},
+    {"id": 116, "tasks": ["31.5"]},
+    {"id": 117, "tasks": ["31.6", "31.7", "31.8"]},
+    {"id": 118, "tasks": ["32"]},
+    {"id": 119, "tasks": ["33.1"]},
+    {"id": 120, "tasks": ["33.2"]},
+    {"id": 121, "tasks": ["33.3"]},
+    {"id": 122, "tasks": ["33.4"]},
+    {"id": 123, "tasks": ["33.5"]},
+    {"id": 124, "tasks": ["33.6"]},
+    {"id": 125, "tasks": ["33.7", "33.8", "33.9", "33.10"]},
+    {"id": 126, "tasks": ["34"]},
+    {"id": 127, "tasks": ["35.1"]},
+    {"id": 128, "tasks": ["35.2"]},
+    {"id": 129, "tasks": ["35.3"]},
+    {"id": 130, "tasks": ["35.4"]},
+    {"id": 131, "tasks": ["35.5"]},
+    {"id": 132, "tasks": ["35.6", "35.7"]},
+    {"id": 133, "tasks": ["36"]},
+    {"id": 134, "tasks": ["37.1"]},
+    {"id": 135, "tasks": ["37.2"]},
+    {"id": 136, "tasks": ["37.3", "37.4"]},
+    {"id": 137, "tasks": ["38"]},
+    {"id": 138, "tasks": ["39.1"]},
+    {"id": 139, "tasks": ["39.2"]},
+    {"id": 140, "tasks": ["39.3"]},
+    {"id": 141, "tasks": ["39.4"]},
+    {"id": 142, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
+    {"id": 143, "tasks": ["40"]}
   ]
 }
 ```

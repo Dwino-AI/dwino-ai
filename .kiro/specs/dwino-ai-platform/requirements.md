@@ -8,7 +8,7 @@ Every person has a User_Profile (identity and preferences) and a Personal_Worksp
 
 Every AI request consumes credits that belong to the Active_Workspace. Credit prices and AI model identifiers are delivered by Remote_Config, never compiled into the application.
 
-The Platform is a Flutter application (Android, iOS, macOS, web) built on Firebase Auth, Firebase Remote Config, Firebase App Check, Firebase Analytics, Firebase Crashlytics, Cloud Firestore (Enterprise edition, native mode) and Firebase AI Logic. The public beta runs without a custom backend: credit accounting is performed by the Client_App under strict Security_Rules (Requirement 52) and carries an accepted fraud risk. A minimal serverless Firebase backend (Cloud Functions) that enforces credits on the server is the first item of the road map to the stable release (Phase S, Requirements 9, 11 and 12), and it is a prerequisite for Teacher_Workspaces. All other logic runs in the Client_App, including voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the semantic Retrieval_Index.
+The Platform is a Flutter application (Android, iOS, macOS, web) built on Firebase Auth, Firebase Remote Config, Firebase App Check, Firebase Analytics, Firebase Crashlytics, Cloud Firestore (Enterprise edition, native mode) and Firebase AI Logic. The public beta does not enforce credits on a server: credit accounting is performed by the Client_App under strict Security_Rules (Requirement 52) and carries an accepted fraud risk. Credits are not granted automatically: a new account has none until an operator approves a credit request (Requirement 53). A minimal serverless Firebase backend (Cloud Functions) that performs the operations a client cannot be trusted with (Teacher_Workspace creation, Invites, Memberships) ships in Phase B, before the teacher phases. The part of the backend that enforces credits on the server (Phase S, Requirements 11 and 12) follows the teacher phases and precedes billing. All other logic runs in the Client_App, including voice activity detection, end-of-turn detection, video encoding, whiteboard rendering, function plotting, local text-to-speech and the semantic Retrieval_Index.
 
 ### Release plan and traceability
 
@@ -16,15 +16,16 @@ Each requirement carries one **Release** tag. The tags let tasks trace every req
 
 | Tag | Requirements | Scope |
 |-----|--------------|-------|
-| R1-S1 | 1 to 8, 10, 13 to 41, 52 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
+| R1-S1 | 1 to 8, 10, 13 to 41, 52, 53 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
 | R1-S2 | 42 | Release 1, Step 2: Companion_Tools for the Student, charged to the Active_Workspace. |
-| S | 9, 11, 12 | Stable-release prerequisite (Phase S): the Privileged_Backend, server-enforced Reservation and Settlement, and abuse bounds. First item of the road map after the public beta. |
+| B | 9 | Phase B, backend foundation: the Privileged_Backend project, the callable wrapper and its shared protections. Delivered before the teacher phases; each teacher operation arrives with the phase that needs it. |
+| S | 9 (credit operations), 11, 12 | Phase S, server-enforced credits: Reservation and Settlement on the server and abuse bounds. Follows the teacher phases and precedes billing and the stable release. |
 | P2a | 43 to 46 | Deferred phase 2a: Teacher accounts, Teacher_Workspaces, invitations, membership, Teacher_Workspace credits. |
 | P2b | 47 to 49 | Deferred phase 2b: Groups, Assignments, session guardrails, Spending_Limits. |
 | P2c | 50 | Deferred phase 2c: Teacher review of sessions, Replay, Session_Summaries. |
 | P2d | 51 | Deferred phase 2d: Teacher search and Teacher-side hardening. |
 
-Phase S and the deferred phases are ordered S, P2a, P2b, P2c, P2d. Teacher_Workspaces are not enabled before Phase S ships, because a Teacher funds a Workspace that other users spend from, and that needs server enforcement.
+The deferred phases are ordered B, P2a, P2b, P2c, P2d, S. Teacher_Workspaces are part of the beta and start after the student experience (R1-S1 and R1-S2) is tested. Their credits are granted by operators, and members spend them under the same client-managed accounting as a Personal_Workspace (Requirement 52), so a modified client can skip debits there too, and a Teacher's Spending_Limits are enforced by the app only until Phase S.
 
 In the public beta (R1-S1) the terms Reservation and Settlement in Requirements 10, 13, 25, 36 and 42 mean the pre-flight check and the Client_Settlement of Requirement 52. Requirements 9, 11 and 12 describe the server-enforced versions that replace them in the stable release.
 
@@ -38,13 +39,13 @@ Release 1 documents already carry every field that deferred phases read (`worksp
 
 ### Trust model and residual risk
 
-Firebase AI Logic is called directly from the Client_App with App Check. In the public beta the Client_App also debits credits itself, inside Firestore transactions that the Security_Rules constrain (Requirement 52): a balance can only decrease, only together with a matching Ledger_Entry of bounded size, and only up to bounded daily totals. A modified client can still skip the debit and use the Cloud_Model for free. The exposure is bounded by a small initial grant, App Check enforcement, per-user and per-project Firebase AI Logic rate limits, the daily caps and an aggregate comparison of model usage with debited credits (Requirement 52). This risk is accepted for the public beta. Server-side enforcement through the Privileged_Backend (Requirements 9, 11 and 12), or routing all model calls through it, removes the exposure and is the first road-map item for the stable release (Open Decisions).
+Firebase AI Logic is called directly from the Client_App with App Check. In the public beta the Client_App also debits credits itself, inside Firestore transactions that the Security_Rules constrain (Requirement 52): a balance can only decrease, only together with a matching Ledger_Entry of bounded size, and only up to bounded daily totals. A modified client can still skip the debit and use the Cloud_Model for free. The exposure is bounded by granting credits only on approved requests, App Check enforcement, per-user and per-project Firebase AI Logic rate limits, the daily caps and an aggregate comparison of model usage with debited credits (Requirement 52). This risk is accepted for the public beta. Server-side enforcement through the Privileged_Backend (Requirements 9, 11 and 12), or routing all model calls through it, removes the exposure and is Phase S, planned after the teacher phases (Open Decisions).
 
 ## Glossary
 
-- **Platform**: The Dwino AI system as a whole: Client_App, Firebase services and, from Phase S, the Privileged_Backend.
+- **Platform**: The Dwino AI system as a whole: Client_App, Firebase services and, from Phase B, the Privileged_Backend.
 - **Client_App**: The Flutter application running on Android, iOS, macOS and web.
-- **Privileged_Backend**: The minimal serverless Firebase backend (Cloud Functions) that performs operations the client cannot be trusted with. It is not part of the public beta and ships in Phase S. Its operation set is closed and listed in Requirement 9.
+- **Privileged_Backend**: The minimal serverless Firebase backend (Cloud Functions) that performs operations the client cannot be trusted with. It ships in Phase B (foundation and teacher operations) and Phase S (credit operations). Its operation set is closed and listed in Requirement 9.
 - **Client_Settlement**: The public-beta Firestore transaction in which the Client_App debits the Credit_Balance and writes the matching Ledger_Entry (Requirement 52).
 - **Limits_Document**: The Firestore document `config/credits` that the Security_Rules read to bound grants, debits and daily totals (Requirement 52).
 - **Student**: A signed-in user with the student role.
@@ -72,7 +73,8 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 - **Request_Id**: A client-generated unique identifier of one logical AI request, used for idempotency of reservation and settlement.
 - **Usage_Metadata**: The token counts (input, output, reasoning, per-modality input) that Firebase AI Logic returns with a response.
 - **Price_Table**: The Remote_Config section that states, per model, the credit cost per unit of input and output by modality.
-- **Credit_Grant**: A credit addition to a Workspace with a source tag. In the public beta only the initial free grant exists and it is created with the Personal_Workspace. Other sources go through the Privileged_Backend.
+- **Credit_Grant**: A credit addition to a Workspace with a source tag. Grants are made by operators (admin tooling, and from Phase S the Privileged_Backend) and never by the Client_App. A new Personal_Workspace starts with none.
+- **Credit_Request**: A user's application for credits for a Workspace, with the purpose of use, reviewed by an operator who approves it with a granted amount or rejects it.
 - **Remote_Config**: Firebase Remote Config, the source of model identifiers, pricing, limits, thresholds, feature flags and version requirements.
 - **Remote_Config_Schema**: The versioned structure of Remote_Config values defined in Requirement 8.
 - **Config_Default**: The bundled, versioned default document used when no valid fetched or cached Remote_Config exists.
@@ -222,7 +224,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 10. THE Platform SHALL delete transient documents by retention period: usage counters after 90 days, deletion tombstones after 30 days, and, from Phase S, settled Reservations after 7 days.
 11. WHEN an account is deleted, THE Platform SHALL delete the Ledger_Entries of its Personal_Workspace in the public beta, and from Phase S SHALL retain them only in anonymised form (no user identifier, no session identifier) for `ledgerRetentionDays` (default 730).
 12. THE Platform SHALL document each retention period in the privacy policy and SHALL keep Firestore backups and point-in-time recovery data for no more than 35 days.
-13. WHERE a user is under the Consent_Age, THE Platform SHALL grant the initial credit grant only after parental consent is recorded.
+13. WHERE a user is under the Consent_Age, THE Platform SHALL NOT accept a Credit_Request until parental consent is recorded.
 
 ### Requirement 6: Account and data deletion
 
@@ -249,7 +251,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 
 #### Acceptance Criteria
 
-1. WHEN onboarding completes, THE Client_App SHALL create the Personal_Workspace with the user as owner, the owner Membership, the balance and the initial grant Ledger_Entry in one batch that the Security_Rules validate (Requirement 52).
+1. WHEN onboarding completes, THE Client_App SHALL create the Personal_Workspace with the user as owner, the owner Membership and a balance of zero in one batch that the Security_Rules validate (Requirement 52).
 2. THE Platform SHALL store for each Workspace its type (`personal` or `teacher`), owner, display name, status, `schemaVersion`, Credit_Balance, creation time and update time.
 3. THE Platform SHALL store a Membership document for every Workspace member, with the member's role and join time.
 4. THE Platform SHALL store the `workspaceId` and the `ownerId` on every Tutor_Session and Session_Event.
@@ -273,10 +275,10 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 2. THE Remote_Config_Schema SHALL contain the sections `schemaVersion`, `models`, `pricing`, `credits`, `limits`, `thresholds`, `flags`, `app`, `consent` and `browserSupport`.
 3. THE `models` section SHALL be a registry keyed by Model_Role, and each entry SHALL state model identifier, enabled state, maximum output tokens, request timeout, and the Model_Role or model identifier to use as fallback.
 4. THE `pricing` section SHALL contain, per model identifier, a price version and the credit price per unit for text input, image input, audio input, video input, cached input, text output, audio output and reasoning output, each with an explicit unit (credits per 1 000 000 tokens, per second of audio or per 1 000 characters).
-5. THE `credits` section SHALL contain the initial free grant, the low-balance threshold, the Reservation expiry (default 10 minutes), the Reservation margin (default 20%), the maximum Reservation, the overrun cap (default 25%), the unreported-usage charge fraction (default 100%) and the cost-confirmation threshold.
+5. THE `credits` section SHALL contain the low-balance threshold, the Reservation expiry (default 10 minutes), the Reservation margin (default 20%), the maximum Reservation, the overrun cap (default 25%), the unreported-usage charge fraction (default 100%) and the cost-confirmation threshold.
 6. THE `limits` section SHALL contain the daily request cap per user and per Workspace, the Reservation requests per minute, the upload size limit (default 45 MB), the Turn_Video size ceiling (default 900 KiB), the maximum Student_Turn length (default 45 seconds) and the maximum Companion_Tool result size (default 20 KB).
 7. THE `thresholds` section SHALL contain the transcription threshold, which is the video window size (default 7, maximum 10) and states both the number of newest Student_Turns sent as video and the number of Student_Turns after which older turns are transcribed, and the VAD, Turn_Detector and Self_Test thresholds.
-8. THE `flags` section SHALL contain Feature_Flags, each acting as a kill switch, for the Tutor, each Companion_Tool, Cloud_TTS_Model, Local_TTS, hybrid inference, semantic search, credit top-up, workspace joining, analytics collection, the maintenance mode, and each capability that a later requirement adds.
+8. THE `flags` section SHALL contain Feature_Flags, each acting as a kill switch, for the Tutor, each Companion_Tool, Cloud_TTS_Model, Local_TTS, hybrid inference, semantic search, credit top-up, credit requests, workspace joining, analytics collection, the maintenance mode, and each capability that a later requirement adds.
 9. THE `app` section SHALL contain the minimum supported app version per platform, the recommended app version per platform, the minimum supported document schema version and the maintenance message key.
 10. THE `consent` section SHALL contain the Minimum_Age, the Consent_Age, and the current terms and privacy policy versions.
 11. THE Client_App SHALL validate each section against the Remote_Config_Schema by type, range and required keys, and SHALL parse values into typed immutable objects.
@@ -292,28 +294,29 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 21. WHERE the Privileged_Backend exists (Phase S), THE Privileged_Backend SHALL ignore any price, model identifier or limit that a client request supplies.
 22. THE Remote_Config_Schema SHALL include every key that a later requirement names, in the section that the requirement names.
 
-### Requirement 9: Privileged backend and trust boundary (stable release)
+### Requirement 9: Privileged backend and trust boundary
 
 **User Story:** As an operator, I want a minimal trusted backend for sensitive operations, so that credits and memberships cannot be forged by clients.
 
-**Release:** S
+**Release:** B (criteria 2 to 4, 6 to 10, 14 and 15, with the teacher operations of P2a and P2b) and S (credit operations: criteria 5 and 11 to 13)
 
 #### Acceptance Criteria
 
-1. THE Privileged_Backend SHALL implement exactly these operations: credit reservation, settlement and release; credit grants; account deletion; ledger reconciliation; expiry of Reservations; and, from deferred phase 2a, Teacher_Workspace creation, Invite creation and redemption, Membership changes and Workspace deletion.
+1. THE Privileged_Backend SHALL implement exactly these operations: from deferred phase 2a, Teacher_Workspace creation and deletion (including the teacher-side part of account deletion), Invite creation, revocation and redemption, and Membership changes; from deferred phase 2b, assignment publishing; and from Phase S, credit reservation, settlement and release, the internal credit grant operation, ledger reconciliation and expiry of Reservations.
 2. THE Platform SHALL NOT add to the Privileged_Backend any operation outside that list without a change to this requirement.
 3. THE Privileged_Backend SHALL require every client call to carry a Firebase Auth identity with a verified email and a valid App_Check token, and SHALL reject calls that lack either.
 4. THE Privileged_Backend SHALL validate the type, range and size of every request field and reject invalid requests with a typed error code.
-5. THE Privileged_Backend SHALL execute every balance mutation in a transaction that also writes the matching Ledger_Entry.
+5. WHERE the Privileged_Backend mutates a balance (Phase S), THE Privileged_Backend SHALL execute every balance mutation in a transaction that also writes the matching Ledger_Entry.
 6. THE Privileged_Backend SHALL treat every mutating operation as idempotent for a repeated Request_Id or operation identifier, and SHALL return the original result.
 7. THE Privileged_Backend SHALL stamp every Ledger_Entry and expiry with its own server time and SHALL NOT use client time for any decision.
 8. THE Privileged_Backend SHALL limit each user to 60 calls per minute and SHALL return a rate-limit error with a retry delay beyond that.
 9. THE Privileged_Backend SHALL version its callable interface, support the current version and the previous version for at least 90 days, and return an `update_required` error for unsupported versions.
 10. THE Privileged_Backend SHALL run with a least-privilege service account per Flavor project and SHALL write logs that contain identifiers, codes and amounts only, with no user content.
-11. THE Privileged_Backend SHALL answer reservation and settlement calls within 1.5 seconds at the 95th percentile and within 5 seconds at the 99th percentile.
-12. WHEN a daily reconciliation finds a Credit_Balance that differs from the sum of its Ledger_Entries, THE Privileged_Backend SHALL record an alert and SHALL block new Reservations of that Workspace until an operator resolves it.
-13. THE Security_Rules SHALL deny every client write to Credit_Balance, Reservation and Ledger_Entry documents.
+11. WHERE credit operations exist (Phase S), THE Privileged_Backend SHALL answer reservation and settlement calls within 1.5 seconds at the 95th percentile and within 5 seconds at the 99th percentile.
+12. WHERE credit operations exist (Phase S), WHEN a daily reconciliation finds a Credit_Balance that differs from the sum of its Ledger_Entries, THE Privileged_Backend SHALL record an alert and SHALL block new Reservations of that Workspace until an operator resolves it.
+13. WHEN Phase S ships, THE Security_Rules SHALL deny every client write to Credit_Balance, Reservation and Ledger_Entry documents.
 14. THE Privileged_Backend SHALL include automated tests against the Firebase emulators for each operation, including repeated calls, concurrent calls and malformed requests.
+15. THE Platform SHALL deliver the shared foundation of the Privileged_Backend (criteria 2 to 4, 6 to 10 and 14) in Phase B, before the teacher phases, and SHALL add each operation in the phase that needs it.
 
 ### Requirement 10: Credit balance, grants and ledger
 
@@ -327,11 +330,11 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 2. THE Platform SHALL keep the Credit_Balance at or above zero.
 3. THE Credit_Ledger SHALL be append-only: THE Platform SHALL create Ledger_Entries and SHALL NOT update or delete them, except in the deletion flows of Requirement 6 and Requirement 46.
 4. THE Ledger_Entry SHALL contain the entry type, signed amount, balance after the entry, reason code, model identifier, price version, usage breakdown, session identifier, Request_Id, acting user identifier, related entry identifier and server time.
-5. THE reason code SHALL be one of `grant_initial`, `grant_purchase`, `grant_teacher`, `grant_promo`, `grant_adjustment`, `tutor_turn`, `transcription`, `summary`, `tts`, `companion_summarize`, `companion_translate`, `companion_quiz`, `companion_game`, `release`, `expiry_charge` and `late_adjustment`.
-6. WHEN the Personal_Workspace is created for a user with a verified identity, THE Client_App SHALL add the initial free grant of the Limits_Document as one Ledger_Entry with the reason `grant_initial` in the same batch.
-7. THE Security_Rules SHALL permit at most one initial free grant per account by permitting it only in the creation of the Personal_Workspace, and the Platform accepts that a deleted and re-registered account receives a new grant in the public beta.
-8. THE Platform SHALL create a Credit_Grant in the public beta only as the initial free grant by the Client_App, and from Phase S only through the Privileged_Backend grant operation with a source tag of `free_initial`, `purchase`, `teacher_allocation`, `promo` or `admin_adjustment`.
-9. THE Client_App SHALL NOT contain any code path that increases a Credit_Balance other than the creation of the Personal_Workspace with the initial grant.
+5. THE reason code SHALL be one of `grant_request`, `grant_purchase`, `grant_teacher`, `grant_promo`, `grant_adjustment`, `tutor_turn`, `transcription`, `summary`, `tts`, `companion_summarize`, `companion_translate`, `companion_quiz`, `companion_game`, `release`, `expiry_charge` and `late_adjustment`.
+6. WHEN the Personal_Workspace is created, THE Client_App SHALL create its balance with zero credits and no Ledger_Entry.
+7. THE Security_Rules SHALL permit a balance to be created only with zero credits, so that credits enter a Workspace only through operator grants.
+8. THE Platform SHALL create a Credit_Grant only through operator tooling that uses the Admin SDK (and, from Phase S, the internal grant operation of the Privileged_Backend), with a source tag of `request`, `purchase`, `teacher_allocation`, `promo` or `admin_adjustment`, in one transaction with its Ledger_Entry.
+9. THE Client_App SHALL NOT contain any code path that increases a Credit_Balance.
 10. WHERE the Feature_Flag for credit top-up is disabled, THE Client_App SHALL display the top-up entry as unavailable with an explanation.
 11. THE Platform SHALL define a top-up interface that a purchase provider can implement later and SHALL NOT include a payment provider in Release 1.
 12. THE Client_App SHALL display Credit amounts in credits with up to 2 decimals, rounded down for balances and rounded up for costs.
@@ -1027,8 +1030,8 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 
 #### Acceptance Criteria
 
-1. THE Privileged_Backend SHALL increase the Credit_Balance of a Teacher_Workspace only through Credit_Grants with the reason code `grant_teacher`, `grant_purchase`, `grant_promo` or `grant_adjustment`.
-2. THE Privileged_Backend SHALL take the funding source and refill policy of a Teacher_Workspace from Remote_Config and SHALL record each refill as one Ledger_Entry.
+1. THE Platform SHALL increase the Credit_Balance of a Teacher_Workspace only through operator Credit_Grants with the reason code `grant_teacher`, `grant_purchase`, `grant_promo` or `grant_adjustment`.
+2. THE Platform SHALL take the funding source and refill policy of a Teacher_Workspace from Remote_Config, apply each refill through the operator grant tooling and record each refill as one Ledger_Entry.
 3. IF the Active_Workspace is a Teacher_Workspace with insufficient credits, THEN THE Client_App SHALL display that the Workspace of the Teacher has no credits left and offer a switch to the Personal_Workspace.
 4. WHERE a session belongs to a Teacher_Workspace, THE Client_App SHALL include the Session_Observations of the last 3 sessions of that Workspace in the Tutor context and SHALL NOT include the Student_Memory.
 5. WHERE a session belongs to a Teacher_Workspace, THE Tutor SHALL NOT read or update the Student_Memory.
@@ -1103,6 +1106,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 8. THE Client_App SHALL display to a Student the remaining allowance, the reset time and the denied Companion_Tools of the Active_Workspace, and SHALL display a denied Companion_Tool as unavailable with an explanation.
 9. THE Client_App SHALL display to a Teacher the spending against each Spending_Limit per Student, per Group and for the Workspace, and WHEN spending reaches 80% of a cap, THE Client_App SHALL display a warning in the Teacher home.
 10. THE Security_Rules SHALL let only the owner of the Teacher_Workspace write Spending_Limits and SHALL let a Student read only the Spending_Limits that apply to that Student.
+11. UNTIL Phase S ships, THE Client_App SHALL evaluate each Spending_Limit with the same decision function before every cloud request of a Student in a Teacher_Workspace and SHALL refuse the request on a denial, and the Teacher SHALL be told that a modified client can bypass the limit until the Privileged_Backend enforces it.
 
 ### Requirement 50: Teacher review, Session_Summaries and Replay
 
@@ -1154,12 +1158,36 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 8. IF the Client_Settlement fails for lack of connectivity, THEN THE Client_App SHALL keep the report and retry in order with exponential backoff and jitter, and SHALL NOT start a new cloud request while a report older than 5 minutes is unsettled.
 9. THE Security_Rules SHALL permit a decrease of a balance only in a transaction or batch that also creates a Ledger_Entry for the same Workspace whose amount equals the decrease, whose actor is the caller, whose reason is a spending reason code and whose amount does not exceed the maximum entry of the Limits_Document, and SHALL reject any increase of an existing balance and any decrease below zero.
 10. THE Security_Rules SHALL bound the debits of a user in a UTC day to the daily request count and the daily spend of the Limits_Document through a usage document that the Client_Settlement updates in the same transaction.
-11. THE Security_Rules SHALL permit the creation of the Personal_Workspace, its owner Membership, its balance and the `grant_initial` Ledger_Entry only once per user and only when the User_Profile has `onboardingComplete` true and `deletionPending` not true, with an initial balance equal to the initial grant of the Limits_Document, and SHALL permit `deletionPending` to change only from false to true.
-12. THE Platform SHALL keep the Limits_Document with the initial grant, the maximum entry, the daily request cap and the daily spend cap, readable by signed-in users and writable only by operators, and SHALL keep its values consistent with the Remote_Config values through a documented operator procedure.
-13. THE Platform SHALL set the initial grant of the public beta to a small value that bounds the cost of the accepted fraud risk, and SHALL enforce App_Check and the Firebase AI Logic per-user rate limits.
+11. THE Security_Rules SHALL permit the creation of the Personal_Workspace, its owner Membership and its zero balance only once per user and only when the User_Profile has `onboardingComplete` true and `deletionPending` not true, and SHALL permit `deletionPending` to change only from false to true.
+12. THE Platform SHALL keep the Limits_Document with the maximum entry, the daily request cap and the daily spend cap, readable by signed-in users and writable only by operators, and SHALL keep its values consistent with the Remote_Config values through a documented operator procedure.
+13. THE Platform SHALL grant credits only on request: a Workspace has zero credits until an operator approves a Credit_Request (Requirement 53) or grants credits otherwise, which bounds the cost of the accepted fraud risk to the granted credits, and SHALL enforce App_Check and the Firebase AI Logic per-user rate limits.
 14. THE Platform SHALL provide a daily report that compares Firebase AI Logic usage of the project with the total of debited credits and SHALL alert when the ratio of debited credits to usage falls below the threshold from Remote_Config.
-15. THE Platform SHALL NOT enable Teacher_Workspaces, Credit_Grants other than the initial grant, or credit top-up until Phase S ships.
+15. THE Platform SHALL NOT enable credit top-up until a payment provider and billing exist.
 16. THE Platform SHALL document in the release notes that a modified client can skip debits during the public beta.
+17. THE Security_Rules SHALL apply criteria 9 and 10 to every Workspace of which the caller is a member, so that Students spend the credits of a Teacher_Workspace under the same bounds as their own, until Phase S ships.
+
+### Requirement 53: Credit requests
+
+**User Story:** As a user with no credits, I want to ask for credits from inside the app, so that I can start using the tutor before any payment system exists.
+
+**Release:** R1-S1
+
+#### Acceptance Criteria
+
+1. THE Platform SHALL create every Personal_Workspace with a balance of zero credits, and credits SHALL enter a Workspace only through operator grants (Requirement 10).
+2. WHEN onboarding completes and the Available_Balance of the Personal_Workspace is zero and no Credit_Request exists, THE Client_App SHALL display a dismissible dialog with the credit request form once.
+3. WHILE a Workspace has no credits, THE Client_App SHALL offer the credit request form from the credits screen, the balance indicator, the empty home state and the insufficient-credits message.
+4. THE credit request form SHALL collect the purpose of use (1 to 500 characters) and an optional organization (up to 120 characters), and SHALL identify the applicant by the signed-in account.
+5. WHEN the user submits the form, THE Client_App SHALL store one Credit_Request for the Workspace with the status `pending`, and THE Platform SHALL keep at most one pending Credit_Request per Workspace.
+6. WHEN a Credit_Request has been decided (approved or rejected), THE Client_App SHALL let the user submit a new one, which replaces the earlier decision.
+7. THE Client_App SHALL display the status of the Credit_Request (pending, approved, or rejected with the operator's note) wherever the form is offered.
+8. THE Security_Rules SHALL let a client create a Credit_Request only as `pending` and resubmit only after a decision, and SHALL deny every client change to the status, the decision note and the granted amount.
+9. WHEN an operator approves a Credit_Request, THE operator tooling SHALL raise the balance by the granted amount, write the Ledger_Entry with the reason `grant_request` and mark the Credit_Request approved in one transaction, once per submission even when the tooling runs again.
+10. WHEN the balance changes, THE Client_App SHALL show the new balance within 2 seconds on a connected device without a restart.
+11. WHILE the computed age is below the Consent_Age and no parental consent is recorded, THE Client_App SHALL NOT offer the form.
+12. WHERE the Feature_Flag `creditRequests` is off, THE Client_App SHALL display the form entry as unavailable with an explanation.
+13. WHILE the device is offline, THE Client_App SHALL disable submission and display the offline banner.
+14. THE operator tooling SHALL list pending Credit_Requests oldest first, and SHALL approve one with a chosen amount or reject it with a note.
 
 ## Open Decisions
 
@@ -1183,4 +1211,4 @@ These decisions need the owner's confirmation. Each lists the options and the re
 - **f. Supported-browser minimums.**
   - Options: (1) keep the initial baseline of Requirement 32; (2) raise or lower each value after the capability and Self_Test results are known.
   - Recommended default: option 1 until the compatibility run shows otherwise, then publish the confirmed values through the `browserSupport` section of Remote_Config.
-- (g) Credit enforcement in the public beta. Options: (1) client-managed debits under Security_Rules for the beta, with the Privileged_Backend as the first road-map item for the stable release; (2) ship the Privileged_Backend with the beta. Recommended default: (1), because it removes the backend from the critical path of the beta and the exposure is bounded by a small initial grant, App_Check, rate limits and the usage comparison report.
+- (g) Credit enforcement in the public beta. Options: (1) client-managed debits under Security_Rules for the beta, a small Privileged_Backend for the teacher operations (Phase B), and credit enforcement on the server afterwards (Phase S); (2) ship server credit enforcement with the beta. Recommended default: (1), because credit enforcement stays off the critical path and credits are granted only on approved requests, which bounds the exposure together with App_Check, rate limits and the usage comparison report.
