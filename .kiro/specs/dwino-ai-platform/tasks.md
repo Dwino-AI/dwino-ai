@@ -316,7 +316,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 58: Capability self-test rejects degenerate output**
     - **Validates: Requirements 32**
 
-- [ ] 15. Model provisioning
+- [x] 15. Model provisioning
   - [ ] 15.1 Implement the model manifest and `ModelStore`
     - Read the `modelPack` list from Remote_Config with build-time URL overrides, native store in the application support directory, web store in Origin Private File System with Cache Storage and memory fallbacks, behind one interface
     - _Requirements: 30_

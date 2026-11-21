@@ -277,5 +277,22 @@
     "fallbackTurnDetector": "Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.",
     "fallbackLocalTts": "On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.",
     "fallbackVideoEncoder": "Video recording isn't available here, so the tutor hears you but can't see your recorded board."
+  },
+  "models": {
+    "setupTitle": "Set up voice",
+    "setupMessage": "Voice needs two small files that are stored on your device. Drawing on the board works without them.",
+    "setupPrompt": "Voice isn't set up yet.",
+    "setupAction": "Set up",
+    "download": "Download",
+    "downloadTotal": "{size} to download",
+    "allReady": "Voice is ready.",
+    "notPersistent": "Your browser can't keep these files, so they download again next time you open Dwino AI.",
+    "insufficientSpace": "Not enough free storage. You need {size} free.",
+    "meteredTitle": "Use mobile data?",
+    "meteredMessage": "This download is {size} and you are on mobile data.",
+    "meteredConfirm": "Download anyway",
+    "sizeOfTotal": "{received} of {total}",
+    "speed": "{speed}/s",
+    "remaining": "{time} left"
   }
 }

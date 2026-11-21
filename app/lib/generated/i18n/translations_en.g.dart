@@ -60,6 +60,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$account$en account = Translations$account$en.internal(_root);
   late final Translations$credits$en credits = Translations$credits$en.internal(_root);
   late final Translations$capability$en capability = Translations$capability$en.internal(_root);
+  late final Translations$models$en models = Translations$models$en.internal(_root);
 }
 
 // Path: common
@@ -788,6 +789,62 @@ class Translations$capability$en {
       'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.';
 }
 
+// Path: models
+class Translations$models$en {
+  Translations$models$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Set up voice'
+  String get setupTitle => 'Set up voice';
+
+  /// en: 'Voice needs two small files that are stored on your device. Drawing on the board works without them.'
+  String get setupMessage =>
+      'Voice needs two small files that are stored on your device. Drawing on the board works without them.';
+
+  /// en: 'Voice isn't set up yet.'
+  String get setupPrompt => 'Voice isn\'t set up yet.';
+
+  /// en: 'Set up'
+  String get setupAction => 'Set up';
+
+  /// en: 'Download'
+  String get download => 'Download';
+
+  /// en: '{size} to download'
+  String downloadTotal({required Object size}) => '${size} to download';
+
+  /// en: 'Voice is ready.'
+  String get allReady => 'Voice is ready.';
+
+  /// en: 'Your browser can't keep these files, so they download again next time you open Dwino AI.'
+  String get notPersistent =>
+      'Your browser can\'t keep these files, so they download again next time you open Dwino AI.';
+
+  /// en: 'Not enough free storage. You need {size} free.'
+  String insufficientSpace({required Object size}) => 'Not enough free storage. You need ${size} free.';
+
+  /// en: 'Use mobile data?'
+  String get meteredTitle => 'Use mobile data?';
+
+  /// en: 'This download is {size} and you are on mobile data.'
+  String meteredMessage({required Object size}) => 'This download is ${size} and you are on mobile data.';
+
+  /// en: 'Download anyway'
+  String get meteredConfirm => 'Download anyway';
+
+  /// en: '{received} of {total}'
+  String sizeOfTotal({required Object received, required Object total}) => '${received} of ${total}';
+
+  /// en: '{speed}/s'
+  String speed({required Object speed}) => '${speed}/s';
+
+  /// en: '{time} left'
+  String remaining({required Object time}) => '${time} left';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1266,6 +1323,23 @@ extension on Translations {
         'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
       'capability.fallbackVideoEncoder' =>
         'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.',
+      'models.setupTitle' => 'Set up voice',
+      'models.setupMessage' =>
+        'Voice needs two small files that are stored on your device. Drawing on the board works without them.',
+      'models.setupPrompt' => 'Voice isn\'t set up yet.',
+      'models.setupAction' => 'Set up',
+      'models.download' => 'Download',
+      'models.downloadTotal' => ({required Object size}) => '${size} to download',
+      'models.allReady' => 'Voice is ready.',
+      'models.notPersistent' =>
+        'Your browser can\'t keep these files, so they download again next time you open Dwino AI.',
+      'models.insufficientSpace' => ({required Object size}) => 'Not enough free storage. You need ${size} free.',
+      'models.meteredTitle' => 'Use mobile data?',
+      'models.meteredMessage' => ({required Object size}) => 'This download is ${size} and you are on mobile data.',
+      'models.meteredConfirm' => 'Download anyway',
+      'models.sizeOfTotal' => ({required Object received, required Object total}) => '${received} of ${total}',
+      'models.speed' => ({required Object speed}) => '${speed}/s',
+      'models.remaining' => ({required Object time}) => '${time} left',
       _ => null,
     };
   }

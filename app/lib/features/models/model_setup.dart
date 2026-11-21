@@ -1,0 +1,144 @@
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/models/model_downloader.dart';
+import 'package:dwino_ai/core/models/model_provisioner.dart';
+import 'package:dwino_ai/core/models/model_providers.dart';
+import 'package:dwino_ai/core/utils/byte_format.dart';
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
+import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/loading.dart';
+import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Opens the setup sheet with one [DownloadCard] per file (Requirement 30.3).
+Future<void> showModelSetup(BuildContext context) => AdaptiveSheet.show<void>(
+  context: context,
+  title: context.tr.models.setupTitle,
+  builder: (_) => const ModelSetupContent(),
+);
+
+/// Banner for the session screen while the Model_Pack is missing. Drawing keeps working (Requirement 30.7).
+class ModelSetupPrompt extends ConsumerWidget {
+  const ModelSetupPrompt({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(modelPackReadyProvider)) return const SizedBox.shrink();
+    final t = context.tr.models;
+    return StatusBanner(message: t.setupPrompt, actionLabel: t.setupAction, onAction: () => showModelSetup(context));
+  }
+}
+
+class ModelSetupContent extends ConsumerStatefulWidget {
+  const ModelSetupContent({super.key});
+
+  @override
+  ConsumerState<ModelSetupContent> createState() => _ModelSetupContentState();
+}
+
+class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
+  Preflight? _blocked;
+
+  Future<void> _start({bool confirmedMetered = false}) async {
+    // Optional files (for example the Local_TTS voices) are never downloaded without their own action.
+    final result = await ref
+        .read(modelPackStateProvider.notifier)
+        .start(confirmedMetered: confirmedMetered, where: (s) => s.required);
+    if (!mounted) return;
+    setState(() => _blocked = result);
+    if (result is PreflightConfirmMetered) await _confirmMetered(result);
+  }
+
+  Future<void> _confirmMetered(PreflightConfirmMetered result) async {
+    final t = context.tr;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.models.meteredTitle),
+        content: Text(t.models.meteredMessage(size: formatBytes(result.downloadBytes))),
+        actions: [
+          TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(ctx, false)),
+          TextAction(label: t.models.meteredConfirm, onPressed: () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+    if (ok == true) await _start(confirmedMetered: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.models;
+    final states = ref.watch(modelPackStateProvider);
+    final specs = ref.watch(modelPackSpecsProvider).where((s) => s.required).toList();
+    final pending = [for (final s in specs) if (states[s.id]?.status != FileStatus.ready) s];
+    final busy = states.values.any((s) => s.status == FileStatus.downloading || s.status == FileStatus.verifying);
+    final totalBytes = pending.fold<int>(0, (sum, s) => sum + s.sizeBytes);
+    final blocked = _blocked;
+    final notPersistent = ref.watch(modelStorePersistentProvider).value == false;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(t.setupMessage),
+        const SizedBox(height: DwinoSpacing.lg),
+        for (final spec in specs) ...[
+          _FileCard(spec: spec, state: states[spec.id], onRetry: () => _start(), onCancel: () => ref.read(modelPackStateProvider.notifier).cancel()),
+          const SizedBox(height: DwinoSpacing.md),
+        ],
+        if (blocked is PreflightInsufficientSpace) ...[
+          StatusBanner(kind: StatusKind.danger, message: t.insufficientSpace(size: formatBytes(blocked.requiredBytes))),
+          const SizedBox(height: DwinoSpacing.md),
+        ],
+        if (notPersistent) ...[
+          StatusBanner(kind: StatusKind.warning, message: t.notPersistent),
+          const SizedBox(height: DwinoSpacing.md),
+        ],
+        if (pending.isEmpty)
+          Text(t.allReady)
+        else
+          PrimaryButton(
+            label: '${t.download} · ${formatBytes(totalBytes)}',
+            onPressed: busy ? null : () => _start(),
+            loading: busy,
+          ),
+      ],
+    );
+  }
+}
+
+class _FileCard extends StatelessWidget {
+  final ModelSpec spec;
+  final FileState? state;
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
+  const _FileCard({required this.spec, required this.state, required this.onRetry, required this.onCancel});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.models;
+    final s = state;
+    final status = switch (s?.status) {
+      FileStatus.downloading => DownloadStatus.downloading,
+      FileStatus.verifying => DownloadStatus.verifying,
+      FileStatus.ready => DownloadStatus.ready,
+      FileStatus.failed || FileStatus.corrupt => DownloadStatus.failed,
+      _ => DownloadStatus.idle,
+    };
+    final speed = s?.bytesPerSecond;
+    final remaining = s?.remaining;
+    return DownloadCard(
+      name: spec.id,
+      status: status,
+      progress: s?.fraction,
+      sizeLabel: status == DownloadStatus.downloading
+          ? t.sizeOfTotal(received: formatBytes(s!.received), total: formatBytes(spec.sizeBytes))
+          : formatBytes(spec.sizeBytes),
+      speedLabel: speed == null ? null : t.speed(speed: formatBytes(speed)),
+      remainingLabel: remaining == null ? null : t.remaining(time: formatRemaining(remaining)),
+      onCancel: onCancel,
+      onRetry: onRetry,
+    );
+  }
+}
