@@ -105,5 +105,30 @@
     "newVersionTitle": "We updated our terms",
     "newVersionMessage": "Please review and accept the updated Terms of Service and Privacy Policy to continue.",
     "saveFailed": "We could not save your answers. Check your connection and try again."
+  },
+  "system": {
+    "updateRequiredTitle": "Update required",
+    "updateRequiredMessage": "This version of Dwino AI is no longer supported. Please update the app to continue.",
+    "maintenanceTitle": "Down for maintenance",
+    "maintenanceMessage": "Dwino AI is being updated. Please try again in a little while.",
+    "unsupportedBrowserTitle": "Browser not supported",
+    "unsupportedBrowserMessage": "Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.",
+    "noAccessMessage": "You don't have access to this page.",
+    "notFoundMessage": "This page does not exist.",
+    "goHome": "Go to home",
+    "reload": "Reload",
+    "notAvailableYet": "This part of Dwino AI is not available yet.",
+    "workspaceFallbackNotice": "Your last workspace is no longer available, so we opened your personal workspace."
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "credits": "Credits",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "emptyMessage": "Your tutor sessions will appear here.",
+    "payingWorkspace": "Paid by {name}"
   }
 }

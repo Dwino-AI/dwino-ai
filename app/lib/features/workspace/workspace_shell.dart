@@ -1,0 +1,109 @@
+import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/data/models/workspace_models.dart';
+import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
+import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:dwino_ai/core/utils/credit_format.dart';
+import 'package:dwino_ai/core/widgets/app_scaffold.dart';
+import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/toast.dart';
+import 'package:dwino_ai/core/widgets/workspace_switcher.dart';
+import 'package:dwino_ai/features/workspace/workspace_providers.dart';
+import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+/// Shell of every workspace-bound screen: navigation and the switcher, which shows the paying Workspace with its
+/// Available_Balance (Requirements 7.5, 13.1).
+class WorkspaceShell extends ConsumerStatefulWidget {
+  final String workspaceId;
+  final String location;
+  final Widget child;
+  const WorkspaceShell({super.key, required this.workspaceId, required this.location, required this.child});
+
+  @override
+  ConsumerState<WorkspaceShell> createState() => _WorkspaceShellState();
+}
+
+class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
+  bool _noticeShown = false;
+
+  static const _tabs = ['home', 'search', 'credits'];
+
+  int get _selected {
+    final rest = widget.location.split('/');
+    final index = rest.length > 3 ? _tabs.indexOf(rest[3]) : 0;
+    return index < 0 ? 0 : index;
+  }
+
+  /// A persisted workspace whose Membership ended falls back to the Personal_Workspace with a notice, and the
+  /// choice is overwritten once (Requirement 7.8).
+  void _checkFallback(String uid) {
+    if (_noticeShown) return;
+    final resolution = ref.read(activeWorkspaceProvider(null));
+    final memberships = ref.read(membershipsProvider);
+    if (resolution == null || !memberships.hasValue || !resolution.fellBackWithNotice) return;
+    _noticeShown = true;
+    Toast.show(context, context.tr.system.workspaceFallbackNotice, afterFrame: true);
+    ref.read(profileRepositoryProvider).update(uid, lastActiveWorkspaceId: resolution.workspaceId);
+  }
+
+  Future<void> _switchTo(String uid, String workspaceId) async {
+    if (workspaceId == widget.workspaceId) return;
+    context.go(switchWorkspacePath(widget.location, workspaceId));
+    // Persist once per switch; the shell never writes on plain navigation.
+    await ref.read(profileRepositoryProvider).update(uid, lastActiveWorkspaceId: workspaceId);
+  }
+
+  WorkspaceOption _option(String id, String uid) {
+    final ws = ref.watch(workspaceProvider(id)).value;
+    final balance = ref.watch(creditBalanceProvider(id)).value;
+    return WorkspaceOption(
+      id: id,
+      name: ws?.name ?? '',
+      isPersonal: (ws?.type ?? (id == Workspace.personalId(uid) ? WorkspaceType.personal : WorkspaceType.teacher)) ==
+          WorkspaceType.personal,
+      balanceLabel: balance == null ? '–' : formatCredits(balance.availableMicro, locale: LocaleSettings.currentLocale.languageTag),
+      lowBalance: balance?.low ?? false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = ref.watch(currentUidProvider);
+    if (uid == null) return const SizedBox.shrink();
+    _checkFallback(uid);
+    final ids = <String>{
+      Workspace.personalId(uid),
+      for (final m in ref.watch(membershipsProvider).value ?? const []) m.workspaceId,
+    };
+    final active = _option(widget.workspaceId, uid);
+    final t = context.tr.nav;
+    return AppScaffold(
+      selectedIndex: _selected,
+      onDestinationSelected: (i) => context.go('/w/${widget.workspaceId}/${_tabs[i]}'),
+      destinations: [
+        AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: t.home),
+        AppDestination(icon: Icons.search_outlined, selectedIcon: Icons.search, label: t.search),
+        AppDestination(icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: t.credits),
+      ],
+      header: WorkspaceSwitcher(
+        active: active,
+        options: [for (final id in ids) id == widget.workspaceId ? active : _option(id, uid)],
+        onSelected: (o) => _switchTo(uid, o.id),
+        onOpenCredits: () => context.go(AppPaths.credits(widget.workspaceId)),
+      ),
+      actions: [
+        IconAction(icon: Icons.settings_outlined, tooltip: t.settings, onPressed: () => context.go(AppPaths.settings)),
+      ],
+      body: widget.child,
+    );
+  }
+}
+
+/// Session start rule exposed to screens (Property 56).
+bool canStartSessionIn(Workspace? workspace) =>
+    workspace != null && canStartSession(type: workspace.type, hasAssignmentForStudent: false);
+

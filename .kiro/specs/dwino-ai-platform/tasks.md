@@ -145,12 +145,12 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 46: Auth error categories**
     - **Validates: Requirements 1, 3**
 
-- [ ] 7. Routing and Route_Guard
+- [-] 7. Routing and Route_Guard
   - [x] 7.1 Implement the pure guard and Target_Path handling
     - Create `GuardInputs` and `resolveRedirect` with the evaluation order from the design, internal-path validation, 24-hour persisted Target_Path, and fixed-point behaviour
     - _Requirements: 3_
 
-  - [ ] 7.2 Wire go_router
+  - [-] 7.2 Wire go_router
     - Define the path table, one long-lived router with a refresh listenable over the guard inputs, workspace-bound routes under the workspace path, blocking screens (update, maintenance, unsupported browser), no-access and not-found pages, page transitions, deep links, and hosting rewrites and link association files
     - _Requirements: 3, 16, 32_
 
@@ -158,16 +158,16 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 55: Route guard resolution**
     - **Validates: Requirements 3**
 
-  - [ ] 7.4 Write router widget tests
+  - [x] 7.4 Write router widget tests
     - Cover redirect through sign-up and verification back to a deep link, refresh on a nested route, browser back and forward on web, and no-access for a foreign workspace path
     - _Requirements: 3_
 
-- [ ] 8. Workspaces and the active workspace
+- [x] 8. Workspaces and the active workspace
   - [x] 8.1 Implement workspace state
     - Memberships provider (collection-group query), Active_Workspace resolution from the route, persisted last choice and Personal_Workspace fallback with a notice, and the credit balance provider for the Active_Workspace
     - _Requirements: 7_
 
-  - [ ] 8.2 Wire the workspace switcher and workspace-bound screens
+  - [x] 8.2 Wire the workspace switcher and workspace-bound screens
     - Show name, type and Available_Balance in the switcher, switch by navigating to the equivalent path under the other workspace, persist the choice once, and show the paying Workspace on every workspace-bound screen
     - _Requirements: 7, 13_
 

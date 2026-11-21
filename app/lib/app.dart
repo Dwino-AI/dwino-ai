@@ -1,12 +1,15 @@
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
+import 'package:dwino_ai/core/routing/app_router.dart';
+import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/features/auth/auth_session.dart';
+import 'package:dwino_ai/features/system/system_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-/// Root widget. The router replaces `home` when the Route_Guard and path table land (task 7).
+/// Root widget: one router for the app lifetime, with a splash while the Route_Guard inputs load.
 class MainApp extends ConsumerWidget {
   const MainApp({super.key});
 
@@ -14,7 +17,8 @@ class MainApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Sign-out clean-up and the revoked-account check live for the whole app.
     ref.watch(authSessionWatcherProvider);
-    return MaterialApp(
+    return MaterialApp.router(
+      routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,
       theme: lightTheme,
       darkTheme: darkTheme,
@@ -24,7 +28,12 @@ class MainApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
         FirebaseUILocalizations.delegate,
       ],
-      home: const Scaffold(body: SizedBox.shrink()),
+      builder: (context, child) => Stack(
+        children: [
+          ?child,
+          if (ref.watch(guardInputsProvider.select((g) => g.loading))) const Positioned.fill(child: SplashView()),
+        ],
+      ),
     );
   }
 }

@@ -39,6 +39,19 @@ class GuardInputs {
     this.targetPath,
   });
 
+  /// The same inputs with another stored Target_Path.
+  GuardInputs withTarget(String? target) => GuardInputs(
+    blocking: blocking,
+    auth: auth,
+    uid: uid,
+    verified: verified,
+    onboardingComplete: onboardingComplete,
+    legalCurrent: legalCurrent,
+    memberships: memberships,
+    lastWorkspaceId: lastWorkspaceId,
+    targetPath: target,
+  );
+
   String? get personalWorkspaceId => uid == null ? null : 'p-$uid';
 
   /// The user can open these workspaces. The Personal_Workspace counts before its Membership listener catches up.

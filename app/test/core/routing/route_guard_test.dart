@@ -41,21 +41,10 @@ const _targets = [
 
 GuardInputs _apply(GuardInputs i, GuardResult r) => switch (r.target) {
   TargetChange.keep => i,
-  TargetChange.store => _withTarget(i, r.storeValue),
-  TargetChange.clear => _withTarget(i, null),
+  TargetChange.store => i.withTarget(r.storeValue),
+  TargetChange.clear => i.withTarget(null),
 };
 
-GuardInputs _withTarget(GuardInputs i, String? target) => GuardInputs(
-  blocking: i.blocking,
-  auth: i.auth,
-  uid: i.uid,
-  verified: i.verified,
-  onboardingComplete: i.onboardingComplete,
-  legalCurrent: i.legalCurrent,
-  memberships: i.memberships,
-  lastWorkspaceId: i.lastWorkspaceId,
-  targetPath: target,
-);
 
 final _inputs = combine3(
   combine4(

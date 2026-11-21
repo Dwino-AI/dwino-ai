@@ -1,0 +1,43 @@
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/design/window_size.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
+import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/surfaces.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+/// Settings entry. The account, inference, models and privacy sections come with tasks 6.4 and later.
+class SettingsPage extends StatelessWidget {
+  final String? section;
+  const SettingsPage({super.key, this.section});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.nav;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t.settings),
+        leading: IconAction(icon: Icons.arrow_back, tooltip: context.tr.common.close, onPressed: () => context.go(AppPaths.root)),
+      ),
+      body: ContentFrame(
+        maxWidth: 640,
+        padding: const EdgeInsets.all(DwinoSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionCard(
+              child: ListRow(
+                leading: const Icon(Icons.logout),
+                title: t.signOut,
+                // The sign-out clean-up runs on the auth state change and the guard moves to the sign-in screen.
+                onTap: () => FirebaseAuth.instance.signOut(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

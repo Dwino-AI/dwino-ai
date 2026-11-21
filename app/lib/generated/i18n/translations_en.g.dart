@@ -54,6 +54,9 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$auth$en auth = Translations$auth$en.internal(_root);
   late final Translations$errors$en errors = Translations$errors$en.internal(_root);
   late final Translations$onboarding$en onboarding = Translations$onboarding$en.internal(_root);
+  late final Translations$system$en system = Translations$system$en.internal(_root);
+  late final Translations$nav$en nav = Translations$nav$en.internal(_root);
+  late final Translations$home$en home = Translations$home$en.internal(_root);
 }
 
 // Path: common
@@ -348,6 +351,93 @@ class Translations$onboarding$en {
   String get saveFailed => 'We could not save your answers. Check your connection and try again.';
 }
 
+// Path: system
+class Translations$system$en {
+  Translations$system$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Update required'
+  String get updateRequiredTitle => 'Update required';
+
+  /// en: 'This version of Dwino AI is no longer supported. Please update the app to continue.'
+  String get updateRequiredMessage =>
+      'This version of Dwino AI is no longer supported. Please update the app to continue.';
+
+  /// en: 'Down for maintenance'
+  String get maintenanceTitle => 'Down for maintenance';
+
+  /// en: 'Dwino AI is being updated. Please try again in a little while.'
+  String get maintenanceMessage => 'Dwino AI is being updated. Please try again in a little while.';
+
+  /// en: 'Browser not supported'
+  String get unsupportedBrowserTitle => 'Browser not supported';
+
+  /// en: 'Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.'
+  String get unsupportedBrowserMessage =>
+      'Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.';
+
+  /// en: 'You don't have access to this page.'
+  String get noAccessMessage => 'You don\'t have access to this page.';
+
+  /// en: 'This page does not exist.'
+  String get notFoundMessage => 'This page does not exist.';
+
+  /// en: 'Go to home'
+  String get goHome => 'Go to home';
+
+  /// en: 'Reload'
+  String get reload => 'Reload';
+
+  /// en: 'This part of Dwino AI is not available yet.'
+  String get notAvailableYet => 'This part of Dwino AI is not available yet.';
+
+  /// en: 'Your last workspace is no longer available, so we opened your personal workspace.'
+  String get workspaceFallbackNotice =>
+      'Your last workspace is no longer available, so we opened your personal workspace.';
+}
+
+// Path: nav
+class Translations$nav$en {
+  Translations$nav$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Home'
+  String get home => 'Home';
+
+  /// en: 'Search'
+  String get search => 'Search';
+
+  /// en: 'Credits'
+  String get credits => 'Credits';
+
+  /// en: 'Settings'
+  String get settings => 'Settings';
+
+  /// en: 'Sign out'
+  String get signOut => 'Sign out';
+}
+
+// Path: home
+class Translations$home$en {
+  Translations$home$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Your tutor sessions will appear here.'
+  String get emptyMessage => 'Your tutor sessions will appear here.';
+
+  /// en: 'Paid by {name}'
+  String payingWorkspace({required Object name}) => 'Paid by ${name}';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -512,6 +602,28 @@ extension on Translations {
       'onboarding.newVersionMessage' =>
         'Please review and accept the updated Terms of Service and Privacy Policy to continue.',
       'onboarding.saveFailed' => 'We could not save your answers. Check your connection and try again.',
+      'system.updateRequiredTitle' => 'Update required',
+      'system.updateRequiredMessage' =>
+        'This version of Dwino AI is no longer supported. Please update the app to continue.',
+      'system.maintenanceTitle' => 'Down for maintenance',
+      'system.maintenanceMessage' => 'Dwino AI is being updated. Please try again in a little while.',
+      'system.unsupportedBrowserTitle' => 'Browser not supported',
+      'system.unsupportedBrowserMessage' =>
+        'Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.',
+      'system.noAccessMessage' => 'You don\'t have access to this page.',
+      'system.notFoundMessage' => 'This page does not exist.',
+      'system.goHome' => 'Go to home',
+      'system.reload' => 'Reload',
+      'system.notAvailableYet' => 'This part of Dwino AI is not available yet.',
+      'system.workspaceFallbackNotice' =>
+        'Your last workspace is no longer available, so we opened your personal workspace.',
+      'nav.home' => 'Home',
+      'nav.search' => 'Search',
+      'nav.credits' => 'Credits',
+      'nav.settings' => 'Settings',
+      'nav.signOut' => 'Sign out',
+      'home.emptyMessage' => 'Your tutor sessions will appear here.',
+      'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
       _ => null,
     };
   }
