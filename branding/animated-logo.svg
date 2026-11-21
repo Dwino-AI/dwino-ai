@@ -1,0 +1,225 @@
+<svg class="loader-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+     <style>
+        .loader-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        }
+
+        /* Gentle breathing pulse when assembled */
+        #logo-d {
+        transform-origin: 500px 500px;
+        animation: logo-breathe 3.2s ease-in-out infinite;
+        }
+
+        /* Ribbon mask stroke defaults */
+        .mask-stroke {
+        fill: none;
+        stroke: #ffffff;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 108 108;
+        stroke-dashoffset: 108;
+        animation: ribbon-flow 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+        }
+
+        /* Staggered flow timing for each ribbon */
+        .mask-spine  { animation-delay: 0s; }
+        .mask-yellow { animation-delay: 0.14s; }
+        .mask-green  { animation-delay: 0.28s; }
+
+        /* Specular light sweep across the completed logo */
+        .sheen-mover {
+        opacity: 0;
+        animation: sheen-sweep 3.2s ease-in-out infinite;
+        }
+
+        /* Optional loading text */
+        .loading-text {
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #64748b;
+        animation: text-pulse 3.2s ease-in-out infinite;
+        }
+
+        @keyframes ribbon-flow {
+        0% {
+            stroke-dashoffset: 108;
+        }
+        34% {
+            stroke-dashoffset: 0;
+        }
+        58% {
+            stroke-dashoffset: 0;
+        }
+        90%, 100% {
+            stroke-dashoffset: -108;
+        }
+        }
+
+        @keyframes logo-breathe {
+        0%, 34% {
+            transform: scale(0.95);
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.06));
+        }
+        47% {
+            transform: scale(1.04);
+            filter: drop-shadow(0 14px 24px rgba(130, 195, 0, 0.25));
+        }
+        62%, 100% {
+            transform: scale(0.95);
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.06));
+        }
+        }
+
+        @keyframes sheen-sweep {
+        0%, 35% {
+            opacity: 0;
+            transform: translateX(-350px);
+        }
+        40% {
+            opacity: 0.9;
+        }
+        53% {
+            opacity: 0.9;
+        }
+        58%, 100% {
+            opacity: 0;
+            transform: translateX(1150px);
+        }
+        }
+
+        @keyframes text-pulse {
+        0%, 100% { opacity: 0.45; }
+        47%      { opacity: 1; }
+        }
+    </style>
+    <defs>
+    <!-- Original Gradients -->
+    <linearGradient id="grad-orange-spine" gradientUnits="userSpaceOnUse" x1="250" y1="81" x2="360" y2="740">
+        <stop offset="0%" stop-color="#dc4a00" />
+        <stop offset="45%" stop-color="#f18500" />
+        <stop offset="80%" stop-color="#f8a900" />
+        <stop offset="100%" stop-color="#fbc100" />
+    </linearGradient>
+
+    <linearGradient id="grad-green-ribbon" gradientUnits="userSpaceOnUse" x1="140" y1="800" x2="720" y2="480">
+        <stop offset="0%" stop-color="#7bc400" />
+        <stop offset="40%" stop-color="#5cb900" />
+        <stop offset="72%" stop-color="#2da800" />
+        <stop offset="100%" stop-color="#099400" />
+    </linearGradient>
+
+    <linearGradient id="grad-yellow-ribbon" gradientUnits="userSpaceOnUse" x1="340" y1="150" x2="710" y2="850">
+        <stop offset="0%" stop-color="#f3b600" />
+        <stop offset="38%" stop-color="#d8d200" />
+        <stop offset="68%" stop-color="#a9d300" />
+        <stop offset="100%" stop-color="#76c700" />
+    </linearGradient>
+
+    <!-- Sheen Gradient -->
+    <linearGradient id="grad-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Animated Stroke Masks for each Ribbon -->
+    <mask id="mask-orange-spine" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-spine"
+        pathLength="100"
+        stroke-width="310"
+        d="M 370,150 Q 230,150 230,260 L 230,450 Q 230,500 420,500 Q 230,500 230,570 L 230,650"
+        />
+    </mask>
+
+    <mask id="mask-green-ribbon" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-green"
+        pathLength="100"
+        stroke-width="300"
+        d="M 190,650 C 190,835 205,845 320,845 L 470,845 C 625,845 715,690 715,520 C 715,440 680,380 645,340"
+        />
+    </mask>
+
+    <mask id="mask-yellow-ribbon" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-yellow"
+        pathLength="100"
+        stroke-width="290"
+        d="M 375,170 C 400,155 430,155 465,155 C 675,155 800,295 800,500 C 800,695 695,845 535,912"
+        />
+    </mask>
+
+    <!-- Clip Path matching full D silhouette for the light sheen -->
+    <clipPath id="clip-logo-d">
+        <path d="M 127,156 C 127,114.6 160.6,81 202,81 L 465,81 C 711,81 875,249 875,500 C 875,751 711,918 465,918 L 202,918 C 160.6,918 127,884.4 127,843 Z
+                M 307,260 L 460,260 C 596,260 703,366 703,500 C 703,634 596,740 460,740 L 307,740 C 307,590 395,500 538,500 C 395,500 307,410 307,260 Z"
+            clip-rule="evenodd" />
+    </clipPath>
+    </defs>
+
+    <g id="logo-d">
+    <!-- Layer 1 (Bottom): Left Orange Spine -->
+    <path
+        id="left-orange-spine"
+        fill="url(#grad-orange-spine)"
+        mask="url(#mask-orange-spine)"
+        d="M 127,156
+            C 127,114.6 160.6,81 202,81
+            L 464,81
+            C 382,81 315,161 315,260
+            L 307,260
+            C 307,410 395,500 538,500
+            C 395,500 307,590 307,740
+            L 315,740
+            C 214,740 127,673 127,586
+            Z"
+    />
+
+    <!-- Layer 2 (Middle): Bottom-Left to Inner-Right Green Ribbon -->
+    <path
+        id="bottom-green-ribbon"
+        fill="url(#grad-green-ribbon)"
+        mask="url(#mask-green-ribbon)"
+        d="M 127,578
+            C 127,667 208,740 307,740
+            L 460,740
+            C 596,740 703,634 703,500
+            C 703,438.36 680.36,382.64 642.66,340.45
+            C 708,412 740,465 740,525
+            C 740,655 648,886 535,914
+            C 512,917 488,918 465,918
+            L 202,918
+            C 160.6,918 127,884.4 127,843
+            Z"
+    />
+
+    <!-- Layer 3 (Top): Top-Right Yellow-to-Lime Arch Ribbon -->
+    <path
+        id="top-right-yellow-ribbon"
+        fill="url(#grad-yellow-ribbon)"
+        mask="url(#mask-yellow-ribbon)"
+        d="M 456,81
+            L 465,81
+            C 711,81 875,249 875,500
+            C 875,728.41 739.19,887.26 529.3,914.1
+            C 625,888 730,640 730,525
+            C 730,460 704.1,409.3 642.66,340.45
+            C 598.42,290.91 533.44,260 460,260
+            L 307,260
+            C 307,161 374,81 456,81
+            Z"
+    />
+
+    <!-- Specular Light Sheen Overlay -->
+    <g clip-path="url(#clip-logo-d)">
+        <g class="sheen-mover">
+        <rect x="0" y="-100" width="240" height="1200" fill="url(#grad-sheen)" transform="skewX(-22)" />
+        </g>
+    </g>
+    </g>
+</svg>
