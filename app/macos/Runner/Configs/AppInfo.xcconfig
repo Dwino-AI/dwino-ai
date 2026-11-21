@@ -12,3 +12,7 @@ PRODUCT_BUNDLE_IDENTIFIER = dev.berete.dwinoAi
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 dev.berete. All rights reserved.
+
+// Google MediaPipe and ONNX Runtime ship Apple Silicon slices only.
+ARCHS = arm64
+EXCLUDED_ARCHS = x86_64
