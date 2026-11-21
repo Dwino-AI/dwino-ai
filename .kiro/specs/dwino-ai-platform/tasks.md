@@ -268,7 +268,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 53, 10, 52**
 
 
-- [ ] 11. Checkpoint - Foundations
+- [x] 11. Checkpoint - Foundations
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 12. AI gateway, Cloud client and credit experience
