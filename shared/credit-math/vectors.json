@@ -1,0 +1,963 @@
+{
+ "comment": "Shared by the Dart CreditMath and the Phase S TypeScript port. Units: tokens, characters, or milliseconds for per_second_audio. Results saturate at 2^53-1.",
+ "componentCost": [
+  {
+   "units": 0,
+   "microCredits": 500000,
+   "unit": "per_million_tokens",
+   "expected": 0
+  },
+  {
+   "units": 1,
+   "microCredits": 1,
+   "unit": "per_million_tokens",
+   "expected": 1
+  },
+  {
+   "units": 1,
+   "microCredits": 500000,
+   "unit": "per_million_tokens",
+   "expected": 1
+  },
+  {
+   "units": 999999,
+   "microCredits": 1,
+   "unit": "per_million_tokens",
+   "expected": 1
+  },
+  {
+   "units": 1000000,
+   "microCredits": 1,
+   "unit": "per_million_tokens",
+   "expected": 1
+  },
+  {
+   "units": 1000001,
+   "microCredits": 1,
+   "unit": "per_million_tokens",
+   "expected": 2
+  },
+  {
+   "units": 12345,
+   "microCredits": 3000000,
+   "unit": "per_million_tokens",
+   "expected": 37035
+  },
+  {
+   "units": 1,
+   "microCredits": 10000,
+   "unit": "per_thousand_characters",
+   "expected": 10
+  },
+  {
+   "units": 1001,
+   "microCredits": 10000,
+   "unit": "per_thousand_characters",
+   "expected": 10010
+  },
+  {
+   "units": 1,
+   "microCredits": 25000,
+   "unit": "per_second_audio",
+   "expected": 25
+  },
+  {
+   "units": 2500,
+   "microCredits": 25000,
+   "unit": "per_second_audio",
+   "expected": 62500
+  },
+  {
+   "units": 3000000000,
+   "microCredits": 3000000000,
+   "unit": "per_million_tokens",
+   "expected": 9000000000000
+  },
+  {
+   "units": 4503599627370496,
+   "microCredits": 4503599627370496,
+   "unit": "per_million_tokens",
+   "expected": 9007199254740991
+  },
+  {
+   "units": 9007199254740991,
+   "microCredits": 9007199254740991,
+   "unit": "per_thousand_characters",
+   "expected": 9007199254740991
+  },
+  {
+   "units": 94906266,
+   "microCredits": 94906266,
+   "unit": "per_million_tokens",
+   "expected": 9007199327
+  },
+  {
+   "units": 1099511627776,
+   "microCredits": 1099511627776,
+   "unit": "per_second_audio",
+   "expected": 9007199254740991
+  },
+  {
+   "units": 9007199254740991,
+   "microCredits": 1,
+   "unit": "per_million_tokens",
+   "expected": 9007199255
+  },
+  {
+   "units": 5,
+   "microCredits": 0,
+   "unit": "per_million_tokens",
+   "expected": 0
+  },
+  {
+   "units": 993908,
+   "microCredits": 404,
+   "unit": "per_second_audio",
+   "expected": 401539
+  },
+  {
+   "units": 1,
+   "microCredits": 101071364,
+   "unit": "per_thousand_characters",
+   "expected": 101072
+  },
+  {
+   "units": 2179419893,
+   "microCredits": 1,
+   "unit": "per_thousand_characters",
+   "expected": 2179420
+  },
+  {
+   "units": 1171979,
+   "microCredits": 1486,
+   "unit": "per_second_audio",
+   "expected": 1741561
+  },
+  {
+   "units": 991709,
+   "microCredits": 9548738649,
+   "unit": "per_second_audio",
+   "expected": 9469570056862
+  },
+  {
+   "units": 4070378921,
+   "microCredits": 6809848565,
+   "unit": "per_million_tokens",
+   "expected": 27718664054179
+  },
+  {
+   "units": 763,
+   "microCredits": 921773490,
+   "unit": "per_million_tokens",
+   "expected": 703314
+  },
+  {
+   "units": 54937,
+   "microCredits": 553,
+   "unit": "per_million_tokens",
+   "expected": 31
+  },
+  {
+   "units": 9914853944,
+   "microCredits": 13661115787,
+   "unit": "per_second_audio",
+   "expected": 9007199254740991
+  },
+  {
+   "units": 2744112455,
+   "microCredits": 102163,
+   "unit": "per_second_audio",
+   "expected": 280346760741
+  },
+  {
+   "units": 618744967223,
+   "microCredits": 9,
+   "unit": "per_million_tokens",
+   "expected": 5568705
+  },
+  {
+   "units": 91321738,
+   "microCredits": 459123743,
+   "unit": "per_thousand_characters",
+   "expected": 41927978167826
+  },
+  {
+   "units": 78592782,
+   "microCredits": 48530762,
+   "unit": "per_thousand_characters",
+   "expected": 3814167598160
+  },
+  {
+   "units": 2945,
+   "microCredits": 269637315104,
+   "unit": "per_million_tokens",
+   "expected": 794081893
+  },
+  {
+   "units": 9879494741,
+   "microCredits": 46100526,
+   "unit": "per_second_audio",
+   "expected": 455449904174334
+  },
+  {
+   "units": 38646352,
+   "microCredits": 4209818936,
+   "unit": "per_million_tokens",
+   "expected": 162694144457
+  },
+  {
+   "units": 448955962,
+   "microCredits": 775,
+   "unit": "per_thousand_characters",
+   "expected": 347940871
+  },
+  {
+   "units": 955,
+   "microCredits": 56599395,
+   "unit": "per_million_tokens",
+   "expected": 54053
+  },
+  {
+   "units": 79706328442,
+   "microCredits": 356644,
+   "unit": "per_second_audio",
+   "expected": 28426783800869
+  },
+  {
+   "units": 623241,
+   "microCredits": 77832216,
+   "unit": "per_thousand_characters",
+   "expected": 48508228133
+  },
+  {
+   "units": 11,
+   "microCredits": 62141,
+   "unit": "per_second_audio",
+   "expected": 684
+  },
+  {
+   "units": 4574140082,
+   "microCredits": 342315301686,
+   "unit": "per_second_audio",
+   "expected": 9007199254740991
+  },
+  {
+   "units": 7825107365,
+   "microCredits": 93929,
+   "unit": "per_thousand_characters",
+   "expected": 735004509688
+  },
+  {
+   "units": 390694571922206,
+   "microCredits": 7,
+   "unit": "per_thousand_characters",
+   "expected": 2734862003456
+  },
+  {
+   "units": 625,
+   "microCredits": 63,
+   "unit": "per_million_tokens",
+   "expected": 1
+  }
+ ],
+ "cost": [
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {
+    "textIn": 1200,
+    "imageIn": 258,
+    "audioIn": 320,
+    "videoIn": 2630,
+    "cachedIn": 900,
+    "textOut": 450,
+    "reasoningOut": 100
+   },
+   "expected": 4127
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {
+    "textIn": 1200,
+    "imageIn": 258,
+    "audioIn": 320,
+    "videoIn": 2630,
+    "cachedIn": 900,
+    "textOut": 450,
+    "reasoningOut": 100
+   },
+   "expected": 12000
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {
+    "textIn": 1
+   },
+   "expected": 1
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {
+    "textIn": 1
+   },
+   "expected": 10
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {},
+   "expected": 0
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {},
+   "expected": 0
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {
+    "textOut": 1000000
+   },
+   "expected": 3000000
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {
+    "textOut": 1000000
+   },
+   "expected": 0
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {
+    "textIn": 300,
+    "audioOut": 1500
+   },
+   "expected": 4650
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {
+    "textIn": 300,
+    "audioOut": 1500
+   },
+   "expected": 40500
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "usage": {
+    "audioOut": 999
+   },
+   "expected": 2997
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "usage": {
+    "audioOut": 999
+   },
+   "expected": 24975
+  }
+ ],
+ "maxCost": [
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {
+    "textIn": 2000,
+    "imageIn": 258
+   },
+   "maxOutputTokens": 800,
+   "marginPct": 20,
+   "capMicro": 2000000,
+   "expected": 4235
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {
+    "textIn": 2000
+   },
+   "maxOutputTokens": 800,
+   "marginPct": 0,
+   "capMicro": 2000000,
+   "expected": 3400
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {
+    "videoIn": 50000
+   },
+   "maxOutputTokens": 8192,
+   "marginPct": 20,
+   "capMicro": 2000000,
+   "expected": 59492
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {
+    "textIn": 2000
+   },
+   "maxOutputTokens": 800,
+   "marginPct": 20,
+   "capMicro": 100,
+   "expected": 100
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {},
+   "maxOutputTokens": 0,
+   "marginPct": 20,
+   "capMicro": 2000000,
+   "expected": 0
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "imageIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "audioIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 1000000
+    },
+    "videoIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 500000
+    },
+    "cachedIn": {
+     "unit": "per_million_tokens",
+     "microCredits": 125000
+    },
+    "textOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "audioOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    },
+    "reasoningOut": {
+     "unit": "per_million_tokens",
+     "microCredits": 3000000
+    }
+   },
+   "inputUsage": {
+    "textIn": 1000000000000
+   },
+   "maxOutputTokens": 1000000000000,
+   "marginPct": 50,
+   "capMicro": 1000000000,
+   "expected": 1000000000
+  },
+  {
+   "rates": {
+    "textIn": {
+     "unit": "per_thousand_characters",
+     "microCredits": 10000
+    },
+    "audioOut": {
+     "unit": "per_second_audio",
+     "microCredits": 25000
+    }
+   },
+   "inputUsage": {
+    "textIn": 500
+   },
+   "maxOutputTokens": 0,
+   "marginPct": 20,
+   "capMicro": 2000000,
+   "expected": 6000
+  }
+ ],
+ "clampDebit": [
+  {
+   "costMicro": 100,
+   "balanceMicro": 1000,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 100,
+   "expectedShortfall": 0
+  },
+  {
+   "costMicro": 130,
+   "balanceMicro": 1000,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 125,
+   "expectedShortfall": 5
+  },
+  {
+   "costMicro": 125,
+   "balanceMicro": 1000,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 125,
+   "expectedShortfall": 0
+  },
+  {
+   "costMicro": 126,
+   "balanceMicro": 1000,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 125,
+   "expectedShortfall": 1
+  },
+  {
+   "costMicro": 100,
+   "balanceMicro": 50,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 50,
+   "expectedShortfall": 50
+  },
+  {
+   "costMicro": 0,
+   "balanceMicro": 50,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 0,
+   "expectedShortfall": 0
+  },
+  {
+   "costMicro": 100,
+   "balanceMicro": 0,
+   "maxCostMicro": 100,
+   "overrunCapPct": 25,
+   "expectedCharged": 0,
+   "expectedShortfall": 100
+  },
+  {
+   "costMicro": 1,
+   "balanceMicro": 1,
+   "maxCostMicro": 0,
+   "overrunCapPct": 25,
+   "expectedCharged": 0,
+   "expectedShortfall": 1
+  },
+  {
+   "costMicro": 1000000,
+   "balanceMicro": 1000000000,
+   "maxCostMicro": 1000000,
+   "overrunCapPct": 0,
+   "expectedCharged": 1000000,
+   "expectedShortfall": 0
+  }
+ ]
+}

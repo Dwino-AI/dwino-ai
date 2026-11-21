@@ -206,7 +206,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 15_
 
 - [ ] 10. Client-managed credits (public beta)
-  - [ ] 10.1 Implement `CreditMath`
+  - [x] 10.1 Implement `CreditMath`
     - Integer micro-credit cost computation with per-component ceilings and a big-integer fallback on the web, cost and maximum-cost functions, and JSON test vectors that the Phase S port reuses
     - _Requirements: 10, 52_
 
