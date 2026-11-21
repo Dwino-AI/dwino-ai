@@ -67,12 +67,17 @@ class FirestoreAccountDeletionService implements AccountDeletionService {
     var deleted = 0;
     void count(int n) => deleted += n;
     final wid = Workspace.personalId(uid);
+    // The profile is deleted last, so a missing profile means the workspace documents are gone too, and the rules
+    // (which read the profile) would refuse a delete of them.
+    var profileExists = true;
     final steps = <(DeletionPhase, Future<void> Function())>[
       (
         DeletionPhase.marking,
         () async {
-          final current = (await _profiles.get(uid, fromServer: true))?.valueOrNull;
-          if (current != null && current.deletionPending != true) await _profiles.markDeletionPending(uid);
+          // Raw read: a profile written by a newer app version is still marked, and one that is already gone is not.
+          final profile = await _db.doc('users/$uid').get(_server);
+          profileExists = profile.exists;
+          if (profile.exists && profile.data()?['deletionPending'] != true) await _profiles.markDeletionPending(uid);
         },
       ),
       (
@@ -93,15 +98,23 @@ class FirestoreAccountDeletionService implements AccountDeletionService {
       (
         DeletionPhase.workspace,
         () async {
+          if (!profileExists) return;
+          // The rules let the owner list these collections only while the workspace document exists. A run that was
+          // interrupted after the workspace document was deleted finds them refused; they were emptied before.
           for (final name in ['ledger', 'usage', 'balance']) {
-            count(await _deleteCollection('workspaces/$wid/$name'));
+            try {
+              count(await _deleteCollection('workspaces/$wid/$name'));
+            } on FirebaseException catch (e) {
+              if (name != 'ledger' || e.code != 'permission-denied') rethrow;
+              break;
+            }
           }
           await _deleteIfExists('creditRequests/$wid');
           await _db.doc('workspaces/$wid/members/$uid').delete();
           await _db.doc('workspaces/$wid').delete();
         },
       ),
-      (DeletionPhase.profile, () => _deleteIfExists('users/$uid')),
+      (DeletionPhase.profile, () => profileExists ? _deleteIfExists('users/$uid') : Future<void>.value()),
     ];
     try {
       for (final (phase, body) in steps) {
@@ -166,6 +179,8 @@ class FirestoreAccountDeletionService implements AccountDeletionService {
       for (final doc in snapshot.docs) {
         // Deletes the events in batches of 400, then the session (the lease is not needed).
         await _sessions.delete(doc.id, onProgress: (n) => count(n));
+        // The summary has the id of its session; this also removes one that has no `updatedAt` to query by.
+        await _deleteIfExists('sessionSummaries/${doc.id}');
         count(1);
       }
     }

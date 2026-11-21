@@ -249,7 +249,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 44: Daily cap enforcement**
     - **Validates: Requirements 49, 52**
 
-  - [ ] 10.11 Write property test for account deletion completeness
+  - [x] 10.11 Write property test for account deletion completeness
     - Run against the emulator with partial failures and restarts
     - **Property 45: Account deletion completeness**
     - **Validates: Requirements 6**

@@ -88,7 +88,8 @@ service cloud.firestore {
           (!('guardianEmail' in request.resource.data) || request.resource.data.guardianEmail.size() <= 254);
         allow update: if isUser(uid) && changed().hasOnly(['withdrawnAt']) && resource.data.get('withdrawnAt', null) == null &&
           request.resource.data.withdrawnAt == request.time;
-        allow delete: if isUser(uid) && deleting();
+        // Also without a profile: a user who stopped before the end of onboarding has consent records and nothing else.
+        allow delete: if isUser(uid) && (deleting() || !exists(/databases/$(database)/documents/users/$(uid)));
       }
       match /memory/{doc} {
         allow read, delete: if isUser(uid);
