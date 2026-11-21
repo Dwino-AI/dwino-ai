@@ -224,7 +224,7 @@ Evaluation order, first match wins:
 
 ### Remote_Config schema and service (Req 8)
 
-Remote_Config holds **one JSON parameter per section**, so a malformed section is discarded without affecting the others (Req 8.15). Parameter names are `cfg_schema_version`, `cfg_models`, `cfg_pricing`, `cfg_credits`, `cfg_limits`, `cfg_thresholds`, `cfg_flags`, `cfg_app`, `cfg_consent` and `cfg_browser_support`. A complete `config_default.json` ships with every build as a data asset and is parsed with the same code.
+Remote_Config holds **one JSON parameter per section**, so a malformed section is discarded without affecting the others (Req 8.15). Parameter names are `cfg_schema_version`, `cfg_models`, `cfg_pricing`, `cfg_credits`, `cfg_limits`, `cfg_thresholds`, `cfg_flags`, `cfg_app`, `cfg_consent` and `cfg_browser_support`. A complete `config_default.json` ships with every build as a data asset and is parsed with the same code. The file is `app/assets/config/config_default.json`. The shared JSON Schema and the shared test vectors live in `shared/remote-config/` (`schema.json`, `vectors.json`); the Dart suite runs every vector through both the validators and the schema, and vectors for rules that span several fields (fallback cycles, version order, age order) are checked against the validators only. The default prices are placeholders that operators replace in Remote_Config.
 
 **Sections.**
 
@@ -702,7 +702,16 @@ for each item:
 
 ### Model provisioning (Req 30)
 
-`ModelProvisioner` downloads the Model_Pack described by the `app.modelPack` list in Remote_Config (each file: `id`, `url`, `sha256`, `sizeBytes`, `required`). Initial entries are `smart-turn-v3.2-int8.onnx` and `silero_vad.onnx`. Build-time defines can override the URLs for testing. Two optional packs follow the same mechanism and are never downloaded without an explicit user action: the Local_TTS voice pack (Phonon, about 87 MB) and the semantic search model (about 388 MB).
+`ModelProvisioner` downloads the Model_Pack described by the `app.modelPack` list in Remote_Config (each file: `id`, `url`, `sha256`, `sizeBytes`, `required`). Initial entries are `smart-turn-v3.2-int8.onnx` and `silero_vad.onnx`.
+
+**Pinned initial manifest** (measured from the Hugging Face repository `sitatech/Smart-Turn-v3.2-ONNX` at commit `55bb908b84109ce15b181c11c43cbf59298a779d`; use these values in `config_default.json` and do not download the files again just to compute them). URL pattern: `https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/<file>`.
+
+| id | sizeBytes | sha256 |
+|----|-----------|--------|
+| `silero_vad.onnx` | 2327524 | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` |
+| `smart-turn-v3.2-int8.onnx` | 11123370 | `00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31` |
+
+The model input and output layout was **not** inspected. Task 16 verifies it at load time against decision A11 (Open Item 8). Build-time defines can override the URLs for testing. Two optional packs follow the same mechanism and are never downloaded without an explicit user action: the Local_TTS voice pack (Phonon, about 87 MB) and the semantic search model (about 388 MB).
 
 - **States per file:** `missing → downloading(bytes, total) → verifying → ready | corrupt`.
 - **Resume.** Downloads write to `<name>.part`. When a partial file exists the request sends `Range: bytes=N-`; a `206` response appends, a `200` restarts from zero. Downloads run in a background isolate on native platforms (a streamed fetch on the web) and report progress at most 10 times per second.

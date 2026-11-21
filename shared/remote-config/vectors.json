@@ -1,0 +1,1853 @@
+[
+ {
+  "name": "cfg_models: bundled default",
+  "section": "cfg_models",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "cfg_pricing: bundled default",
+  "section": "cfg_pricing",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 125000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "cfg_credits: bundled default",
+  "section": "cfg_credits",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "initialGrantMicro": 5000000,
+   "lowBalanceMicro": 500000,
+   "reservationTtlSeconds": 600,
+   "reservationMarginPct": 20,
+   "maxReservationMicro": 2000000,
+   "overrunCapPct": 25,
+   "unreportedChargePct": 100,
+   "confirmCostThresholdMicro": 1000000,
+   "teacherShardCount": 8,
+   "lateAdjustmentWindowHours": 24,
+   "anomalyRatioMin": 0.8
+  }
+ },
+ {
+  "name": "cfg_limits: bundled default",
+  "section": "cfg_limits",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "dailyRequestsPerUser": 200,
+   "dailyRequestsPerWorkspace": 1000,
+   "reservationsPerMinute": 20,
+   "uploadMaxBytes": 47185920,
+   "turnVideoMaxBytes": 921600,
+   "turnMaxSeconds": 45,
+   "companionResultMaxBytes": 20480
+  }
+ },
+ {
+  "name": "cfg_thresholds: bundled default",
+  "section": "cfg_thresholds",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "transcriptionThreshold": 7,
+   "vad": {
+    "threshold": 0.5,
+    "minSpeechMs": 250,
+    "minSilenceMs": 1000
+   },
+   "turnDetector": {
+    "threshold": 0.5,
+    "unfinishedTimeoutMs": 4000,
+    "fallbackSilenceMs": 1200
+   },
+   "selfTest": {
+    "silenceRmsFloor": 0.001,
+    "speechSilenceSeparation": 0.3,
+    "durationRatioMin": 0.5,
+    "durationRatioMax": 2
+   },
+   "game": {
+    "flagFalse": 10,
+    "flagFalseWithReason": 15,
+    "confirmTrue": 5,
+    "wrongJudgement": -5,
+    "wrongAnswerToTutor": -5,
+    "correctAnswerToTutor": 5
+   }
+  }
+ },
+ {
+  "name": "cfg_flags: bundled default",
+  "section": "cfg_flags",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "flags": {
+    "tutor": true,
+    "summarize": true,
+    "translate": true,
+    "quiz": true,
+    "game": true,
+    "cloudTts": true,
+    "localTts": true,
+    "hybridInference": false,
+    "semanticSearch": true,
+    "creditTopUp": false,
+    "serverCredits": false,
+    "workspaceJoining": false,
+    "analytics": true,
+    "maintenance": false,
+    "teacherWorkspaces": false
+   }
+  }
+ },
+ {
+  "name": "cfg_app: bundled default",
+  "section": "cfg_app",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "cfg_consent: bundled default",
+  "section": "cfg_consent",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "termsVersion": "2026-01",
+   "privacyVersion": "2026-01"
+  }
+ },
+ {
+  "name": "cfg_browser_support: bundled default",
+  "section": "cfg_browser_support",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "chrome": "113.0",
+   "edge": "113.0",
+   "firefox": "130.0",
+   "safari": "16.4"
+  }
+ },
+ {
+  "name": "models: unknown fallback role",
+  "section": "cfg_models",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": "nope",
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "models: valid fallback role",
+  "section": "cfg_models",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": "summary_llm",
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "models: fallback cycle",
+  "section": "cfg_models",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": "summary_llm",
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": "tutor_llm",
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "models: missing role",
+  "section": "cfg_models",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    }
+   }
+  }
+ },
+ {
+  "name": "models: timeout as string",
+  "section": "cfg_models",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": "60000",
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "models: unknown modality",
+  "section": "cfg_models",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "smell"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   }
+  }
+ },
+ {
+  "name": "models: extra unknown key is ignored",
+  "section": "cfg_models",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "roles": {
+    "tutor_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 4096,
+     "timeoutMs": 60000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "streaming": true
+    },
+    "transcription_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 1024,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "video"
+     ],
+     "streaming": false
+    },
+    "summary_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": false
+    },
+    "companion_llm": {
+     "modelId": "gemini-4-hydrogen",
+     "enabled": true,
+     "maxOutputTokens": 2048,
+     "timeoutMs": 30000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text",
+      "image"
+     ],
+     "streaming": false
+    },
+    "tutor_tts": {
+     "modelId": "gemini-3.8-flash-lite-tts",
+     "enabled": true,
+     "maxOutputTokens": 0,
+     "timeoutMs": 20000,
+     "fallbackRole": null,
+     "inputModalities": [
+      "text"
+     ],
+     "streaming": true
+    }
+   },
+   "extra": 1
+  }
+ },
+ {
+  "name": "pricing: negative price",
+  "section": "cfg_pricing",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_million_tokens",
+       "microCredits": -1
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 125000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "pricing: unknown unit",
+  "section": "cfg_pricing",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_parsec",
+       "microCredits": 500000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 125000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "pricing: missing rate",
+  "section": "cfg_pricing",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "pricing: bad date",
+  "section": "cfg_pricing",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "yesterday",
+     "rates": {
+      "textIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 125000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "pricing: fractional micro-credits",
+  "section": "cfg_pricing",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "models": {
+    "gemini-4-hydrogen": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1.5
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 1000000
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 500000
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 125000
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "audioOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 3000000
+      }
+     }
+    },
+    "gemini-3.8-flash-lite-tts": {
+     "priceVersion": "placeholder-1",
+     "effectiveFrom": "2026-01-01T00:00:00Z",
+     "rates": {
+      "textIn": {
+       "unit": "per_thousand_characters",
+       "microCredits": 10000
+      },
+      "imageIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "videoIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "cachedIn": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "textOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      },
+      "audioOut": {
+       "unit": "per_second_audio",
+       "microCredits": 25000
+      },
+      "reasoningOut": {
+       "unit": "per_million_tokens",
+       "microCredits": 0
+      }
+     }
+    }
+   },
+   "tokenRatios": {
+    "videoTokensPerSecond": 263,
+    "audioTokensPerSecond": 32,
+    "imageTokensPerTile": 258,
+    "charactersPerToken": 4
+   }
+  }
+ },
+ {
+  "name": "credits: threshold above max reservation",
+  "section": "cfg_credits",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "initialGrantMicro": 5000000,
+   "lowBalanceMicro": 500000,
+   "reservationTtlSeconds": 600,
+   "reservationMarginPct": 20,
+   "maxReservationMicro": 2000000,
+   "overrunCapPct": 25,
+   "unreportedChargePct": 100,
+   "confirmCostThresholdMicro": 3000000,
+   "teacherShardCount": 8,
+   "lateAdjustmentWindowHours": 24,
+   "anomalyRatioMin": 0.8
+  }
+ },
+ {
+  "name": "credits: margin out of range",
+  "section": "cfg_credits",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "initialGrantMicro": 5000000,
+   "lowBalanceMicro": 500000,
+   "reservationTtlSeconds": 600,
+   "reservationMarginPct": 501,
+   "maxReservationMicro": 2000000,
+   "overrunCapPct": 25,
+   "unreportedChargePct": 100,
+   "confirmCostThresholdMicro": 1000000,
+   "teacherShardCount": 8,
+   "lateAdjustmentWindowHours": 24,
+   "anomalyRatioMin": 0.8
+  }
+ },
+ {
+  "name": "credits: missing grant",
+  "section": "cfg_credits",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "lowBalanceMicro": 500000,
+   "reservationTtlSeconds": 600,
+   "reservationMarginPct": 20,
+   "maxReservationMicro": 2000000,
+   "overrunCapPct": 25,
+   "unreportedChargePct": 100,
+   "confirmCostThresholdMicro": 1000000,
+   "teacherShardCount": 8,
+   "lateAdjustmentWindowHours": 24,
+   "anomalyRatioMin": 0.8
+  }
+ },
+ {
+  "name": "limits: video ceiling above 900 KiB",
+  "section": "cfg_limits",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "dailyRequestsPerUser": 200,
+   "dailyRequestsPerWorkspace": 1000,
+   "reservationsPerMinute": 20,
+   "uploadMaxBytes": 47185920,
+   "turnVideoMaxBytes": 921601,
+   "turnMaxSeconds": 45,
+   "companionResultMaxBytes": 20480
+  }
+ },
+ {
+  "name": "limits: video ceiling lowered",
+  "section": "cfg_limits",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "dailyRequestsPerUser": 200,
+   "dailyRequestsPerWorkspace": 1000,
+   "reservationsPerMinute": 20,
+   "uploadMaxBytes": 47185920,
+   "turnVideoMaxBytes": 500000,
+   "turnMaxSeconds": 45,
+   "companionResultMaxBytes": 20480
+  }
+ },
+ {
+  "name": "thresholds: window above model limit",
+  "section": "cfg_thresholds",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "transcriptionThreshold": 11,
+   "vad": {
+    "threshold": 0.5,
+    "minSpeechMs": 250,
+    "minSilenceMs": 1000
+   },
+   "turnDetector": {
+    "threshold": 0.5,
+    "unfinishedTimeoutMs": 4000,
+    "fallbackSilenceMs": 1200
+   },
+   "selfTest": {
+    "silenceRmsFloor": 0.001,
+    "speechSilenceSeparation": 0.3,
+    "durationRatioMin": 0.5,
+    "durationRatioMax": 2
+   },
+   "game": {
+    "flagFalse": 10,
+    "flagFalseWithReason": 15,
+    "confirmTrue": 5,
+    "wrongJudgement": -5,
+    "wrongAnswerToTutor": -5,
+    "correctAnswerToTutor": 5
+   }
+  }
+ },
+ {
+  "name": "thresholds: window at maximum",
+  "section": "cfg_thresholds",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "transcriptionThreshold": 10,
+   "vad": {
+    "threshold": 0.5,
+    "minSpeechMs": 250,
+    "minSilenceMs": 1000
+   },
+   "turnDetector": {
+    "threshold": 0.5,
+    "unfinishedTimeoutMs": 4000,
+    "fallbackSilenceMs": 1200
+   },
+   "selfTest": {
+    "silenceRmsFloor": 0.001,
+    "speechSilenceSeparation": 0.3,
+    "durationRatioMin": 0.5,
+    "durationRatioMax": 2
+   },
+   "game": {
+    "flagFalse": 10,
+    "flagFalseWithReason": 15,
+    "confirmTrue": 5,
+    "wrongJudgement": -5,
+    "wrongAnswerToTutor": -5,
+    "correctAnswerToTutor": 5
+   }
+  }
+ },
+ {
+  "name": "thresholds: window zero",
+  "section": "cfg_thresholds",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "transcriptionThreshold": 0,
+   "vad": {
+    "threshold": 0.5,
+    "minSpeechMs": 250,
+    "minSilenceMs": 1000
+   },
+   "turnDetector": {
+    "threshold": 0.5,
+    "unfinishedTimeoutMs": 4000,
+    "fallbackSilenceMs": 1200
+   },
+   "selfTest": {
+    "silenceRmsFloor": 0.001,
+    "speechSilenceSeparation": 0.3,
+    "durationRatioMin": 0.5,
+    "durationRatioMax": 2
+   },
+   "game": {
+    "flagFalse": 10,
+    "flagFalseWithReason": 15,
+    "confirmTrue": 5,
+    "wrongJudgement": -5,
+    "wrongAnswerToTutor": -5,
+    "correctAnswerToTutor": 5
+   }
+  }
+ },
+ {
+  "name": "thresholds: duration ratio min above 1",
+  "section": "cfg_thresholds",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "transcriptionThreshold": 7,
+   "vad": {
+    "threshold": 0.5,
+    "minSpeechMs": 250,
+    "minSilenceMs": 1000
+   },
+   "turnDetector": {
+    "threshold": 0.5,
+    "unfinishedTimeoutMs": 4000,
+    "fallbackSilenceMs": 1200
+   },
+   "selfTest": {
+    "silenceRmsFloor": 0.001,
+    "speechSilenceSeparation": 0.3,
+    "durationRatioMin": 1.5,
+    "durationRatioMax": 2
+   },
+   "game": {
+    "flagFalse": 10,
+    "flagFalseWithReason": 15,
+    "confirmTrue": 5,
+    "wrongJudgement": -5,
+    "wrongAnswerToTutor": -5,
+    "correctAnswerToTutor": 5
+   }
+  }
+ },
+ {
+  "name": "flags: non-boolean flag",
+  "section": "cfg_flags",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "flags": {
+    "tutor": "yes",
+    "summarize": true,
+    "translate": true,
+    "quiz": true,
+    "game": true,
+    "cloudTts": true,
+    "localTts": true,
+    "hybridInference": false,
+    "semanticSearch": true,
+    "creditTopUp": false,
+    "serverCredits": false,
+    "workspaceJoining": false,
+    "analytics": true,
+    "maintenance": false,
+    "teacherWorkspaces": false
+   }
+  }
+ },
+ {
+  "name": "flags: missing flag is allowed",
+  "section": "cfg_flags",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "flags": {
+    "tutor": true,
+    "summarize": true,
+    "translate": true,
+    "game": true,
+    "cloudTts": true,
+    "localTts": true,
+    "hybridInference": false,
+    "semanticSearch": true,
+    "creditTopUp": false,
+    "serverCredits": false,
+    "workspaceJoining": false,
+    "analytics": true,
+    "maintenance": false,
+    "teacherWorkspaces": false
+   }
+  }
+ },
+ {
+  "name": "flags: unknown flag is ignored",
+  "section": "cfg_flags",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "flags": {
+    "tutor": true,
+    "summarize": true,
+    "translate": true,
+    "quiz": true,
+    "game": true,
+    "cloudTts": true,
+    "localTts": true,
+    "hybridInference": false,
+    "semanticSearch": true,
+    "creditTopUp": false,
+    "serverCredits": false,
+    "workspaceJoining": false,
+    "analytics": true,
+    "maintenance": false,
+    "teacherWorkspaces": false,
+    "future": true
+   }
+  }
+ },
+ {
+  "name": "app: recommended below minimum",
+  "section": "cfg_app",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "2.0.0",
+     "recommendedVersion": "1.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "app: bad version string",
+  "section": "cfg_app",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "latest",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "app: http model url",
+  "section": "cfg_app",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "http://example.com/x.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "app: short sha256",
+  "section": "cfg_app",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "abc",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "app: duplicate model ids",
+  "section": "cfg_app",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": [
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    },
+    {
+     "id": "smart-turn-v3.2-int8.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+     "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+     "sizeBytes": 11123370,
+     "required": true
+    },
+    {
+     "id": "silero_vad.onnx",
+     "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+     "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+     "sizeBytes": 2327524,
+     "required": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "app: empty model pack",
+  "section": "cfg_app",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "versions": {
+    "android": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "ios": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "macos": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    },
+    "web": {
+     "minVersion": "0.0.0",
+     "recommendedVersion": "0.0.0"
+    }
+   },
+   "minSchemaVersion": 1,
+   "maintenanceMessageKey": "maintenance",
+   "modelPack": []
+  }
+ },
+ {
+  "name": "consent: consent age below minimum age",
+  "section": "cfg_consent",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "minimumAge": 13,
+   "consentAge": 12,
+   "termsVersion": "2026-01",
+   "privacyVersion": "2026-01"
+  }
+ },
+ {
+  "name": "consent: ages equal",
+  "section": "cfg_consent",
+  "valid": true,
+  "input": {
+   "v": 1,
+   "minimumAge": 13,
+   "consentAge": 13,
+   "termsVersion": "2026-01",
+   "privacyVersion": "2026-01"
+  }
+ },
+ {
+  "name": "browser: missing safari",
+  "section": "cfg_browser_support",
+  "valid": false,
+  "input": {
+   "v": 1,
+   "chrome": "113.0",
+   "edge": "113.0",
+   "firefox": "130.0"
+  }
+ },
+ {
+  "name": "any: wrong version marker",
+  "section": "cfg_consent",
+  "valid": false,
+  "input": {
+   "v": 0,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "termsVersion": "2026-01",
+   "privacyVersion": "2026-01"
+  }
+ }
+]

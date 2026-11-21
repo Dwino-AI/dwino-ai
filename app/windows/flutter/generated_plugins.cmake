@@ -9,6 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   firebase_app_check
   firebase_auth
   firebase_core
+  firebase_remote_config
   flutter_onnxruntime
   url_launcher_windows
   window_to_front

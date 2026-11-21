@@ -8,6 +8,11 @@ import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart';
 import 'package:dwino_ai/core/constants.dart';
 import 'package:dwino_ai/core/env.dart';
+import 'package:dwino_ai/core/remote_config/default_config.dart';
+import 'package:dwino_ai/core/remote_config/firebase_config_repository.dart';
+import 'package:dwino_ai/core/remote_config/last_valid_store.dart';
+import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/remote_config/remote_settings_service.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
@@ -20,6 +25,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart' show usePathUrlStrategy;
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Single startup path shared by every flavor entry point.
 ///
@@ -48,10 +54,21 @@ Future<void> bootstrap({
   await Firebase.initializeApp(options: firebaseOptions);
   final appCheckActive = await activateAppCheck(config);
 
-  final consent = (await ConsentStorage.open()).read();
+  final prefs = await SharedPreferences.getInstance();
+  final consent = ConsentStorage(prefs).read();
   await configureTelemetry(CollectionPolicy.resolve(config, consent));
 
   _configureFirestore(config);
+
+  // Remote_Config starts from the values cached on the device (no network call); the fetch runs after the first frame.
+  final settingsService = RemoteSettingsService(
+    repository: FirebaseConfigRepository(),
+    store: PreferencesLastValidStore(prefs),
+    defaults: DefaultConfig.parse(await rootBundle.loadString(DefaultConfig.assetPath)),
+    minFetchInterval: config.remoteConfigMinFetchInterval,
+  );
+  await settingsService.initialize();
+
   FirebaseUIAuth.configureProviders(authProviders, app: FirebaseAuth.instance.app);
   LocaleSettings.useDeviceLocaleSync();
 
@@ -60,6 +77,7 @@ Future<void> bootstrap({
       overrides: [
         appConfigProvider.overrideWithValue(config),
         bootstrapStateProvider.overrideWithValue(BootstrapState(appCheckActive: appCheckActive)),
+        remoteSettingsServiceProvider.overrideWithValue(settingsService),
       ],
       child: TranslationProvider(child: const MainApp()),
     ),
@@ -72,6 +90,9 @@ Future<void> bootstrap({
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
     }
     AppLog.info(LogCode.bootstrapDone);
+    settingsService.fetch(force: true);
+    settingsService.listenForUpdates();
+    AppLifecycleListener(onResume: settingsService.onForeground);
   });
 }
 

@@ -1,0 +1,1006 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dwinoai.com/schemas/remote-config.json",
+  "title": "Dwino AI Remote_Config sections (one JSON parameter per section, v = 1)",
+  "description": "Structural rules. Cross-field rules that JSON Schema cannot express are implemented in both validators and listed under x-semanticRules: fallback roles exist and form no cycle; recommendedVersion >= minVersion; confirmCostThresholdMicro <= maxReservationMicro; consentAge >= minimumAge; durationRatioMin <= 1 <= durationRatioMax; model pack ids are unique and urls are https.",
+  "x-semanticRules": [
+    "models.fallbackRole exists and has no cycle",
+    "app.versions recommended >= min",
+    "credits.confirmCostThresholdMicro <= maxReservationMicro",
+    "consent.consentAge >= minimumAge",
+    "app.modelPack ids unique, urls https"
+  ],
+  "definitions": {
+    "rate": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "enum": [
+            "per_million_tokens",
+            "per_second_audio",
+            "per_thousand_characters"
+          ]
+        },
+        "microCredits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        }
+      },
+      "required": [
+        "unit",
+        "microCredits"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_models": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "roles": {
+          "type": "object",
+          "properties": {
+            "tutor_llm": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "maxOutputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000
+                },
+                "fallbackRole": {
+                  "enum": [
+                    "tutor_llm",
+                    "transcription_llm",
+                    "summary_llm",
+                    "companion_llm",
+                    "tutor_tts",
+                    null
+                  ]
+                },
+                "inputModalities": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "streaming": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "modelId",
+                "enabled",
+                "maxOutputTokens",
+                "timeoutMs",
+                "inputModalities",
+                "streaming"
+              ],
+              "additionalProperties": true
+            },
+            "transcription_llm": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "maxOutputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000
+                },
+                "fallbackRole": {
+                  "enum": [
+                    "tutor_llm",
+                    "transcription_llm",
+                    "summary_llm",
+                    "companion_llm",
+                    "tutor_tts",
+                    null
+                  ]
+                },
+                "inputModalities": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "streaming": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "modelId",
+                "enabled",
+                "maxOutputTokens",
+                "timeoutMs",
+                "inputModalities",
+                "streaming"
+              ],
+              "additionalProperties": true
+            },
+            "summary_llm": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "maxOutputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000
+                },
+                "fallbackRole": {
+                  "enum": [
+                    "tutor_llm",
+                    "transcription_llm",
+                    "summary_llm",
+                    "companion_llm",
+                    "tutor_tts",
+                    null
+                  ]
+                },
+                "inputModalities": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "streaming": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "modelId",
+                "enabled",
+                "maxOutputTokens",
+                "timeoutMs",
+                "inputModalities",
+                "streaming"
+              ],
+              "additionalProperties": true
+            },
+            "companion_llm": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "maxOutputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000
+                },
+                "fallbackRole": {
+                  "enum": [
+                    "tutor_llm",
+                    "transcription_llm",
+                    "summary_llm",
+                    "companion_llm",
+                    "tutor_tts",
+                    null
+                  ]
+                },
+                "inputModalities": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "streaming": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "modelId",
+                "enabled",
+                "maxOutputTokens",
+                "timeoutMs",
+                "inputModalities",
+                "streaming"
+              ],
+              "additionalProperties": true
+            },
+            "tutor_tts": {
+              "type": "object",
+              "properties": {
+                "modelId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "maxOutputTokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "timeoutMs": {
+                  "type": "integer",
+                  "minimum": 1000,
+                  "maximum": 600000
+                },
+                "fallbackRole": {
+                  "enum": [
+                    "tutor_llm",
+                    "transcription_llm",
+                    "summary_llm",
+                    "companion_llm",
+                    "tutor_tts",
+                    null
+                  ]
+                },
+                "inputModalities": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "audio",
+                      "video"
+                    ]
+                  }
+                },
+                "streaming": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "modelId",
+                "enabled",
+                "maxOutputTokens",
+                "timeoutMs",
+                "inputModalities",
+                "streaming"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "tutor_llm",
+            "transcription_llm",
+            "summary_llm",
+            "companion_llm",
+            "tutor_tts"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "v",
+        "roles"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_pricing": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "priceVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "rates": {
+                "type": "object",
+                "properties": {
+                  "textIn": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "imageIn": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "audioIn": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "videoIn": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "cachedIn": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "textOut": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "audioOut": {
+                    "$ref": "#/definitions/rate"
+                  },
+                  "reasoningOut": {
+                    "$ref": "#/definitions/rate"
+                  }
+                },
+                "required": [
+                  "textIn",
+                  "imageIn",
+                  "audioIn",
+                  "videoIn",
+                  "cachedIn",
+                  "textOut",
+                  "audioOut",
+                  "reasoningOut"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "priceVersion",
+              "effectiveFrom",
+              "rates"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "tokenRatios": {
+          "type": "object",
+          "properties": {
+            "videoTokensPerSecond": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100000
+            },
+            "audioTokensPerSecond": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100000
+            },
+            "imageTokensPerTile": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100000
+            },
+            "charactersPerToken": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "videoTokensPerSecond",
+            "audioTokensPerSecond",
+            "imageTokensPerTile",
+            "charactersPerToken"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "v",
+        "models",
+        "tokenRatios"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_credits": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "initialGrantMicro": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        },
+        "lowBalanceMicro": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        },
+        "reservationTtlSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 86400
+        },
+        "reservationMarginPct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "maxReservationMicro": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1125899906842624
+        },
+        "overrunCapPct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "unreportedChargePct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "confirmCostThresholdMicro": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1125899906842624
+        },
+        "teacherShardCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "lateAdjustmentWindowHours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720
+        },
+        "anomalyRatioMin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "v",
+        "initialGrantMicro",
+        "lowBalanceMicro",
+        "reservationTtlSeconds",
+        "reservationMarginPct",
+        "maxReservationMicro",
+        "overrunCapPct",
+        "unreportedChargePct",
+        "confirmCostThresholdMicro",
+        "teacherShardCount",
+        "lateAdjustmentWindowHours",
+        "anomalyRatioMin"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_limits": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "dailyRequestsPerUser": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "dailyRequestsPerWorkspace": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "reservationsPerMinute": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "uploadMaxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483648
+        },
+        "turnVideoMaxBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 921600
+        },
+        "turnMaxSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 600
+        },
+        "companionResultMaxBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 921600
+        }
+      },
+      "required": [
+        "v",
+        "dailyRequestsPerUser",
+        "dailyRequestsPerWorkspace",
+        "reservationsPerMinute",
+        "uploadMaxBytes",
+        "turnVideoMaxBytes",
+        "turnMaxSeconds",
+        "companionResultMaxBytes"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_thresholds": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "transcriptionThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "vad": {
+          "type": "object",
+          "properties": {
+            "threshold": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 0.99
+            },
+            "minSpeechMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "minSilenceMs": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "threshold",
+            "minSpeechMs",
+            "minSilenceMs"
+          ],
+          "additionalProperties": true
+        },
+        "turnDetector": {
+          "type": "object",
+          "properties": {
+            "threshold": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 0.99
+            },
+            "unfinishedTimeoutMs": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 60000
+            },
+            "fallbackSilenceMs": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "threshold",
+            "unfinishedTimeoutMs",
+            "fallbackSilenceMs"
+          ],
+          "additionalProperties": true
+        },
+        "selfTest": {
+          "type": "object",
+          "properties": {
+            "silenceRmsFloor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "speechSilenceSeparation": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 1
+            },
+            "durationRatioMin": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 1
+            },
+            "durationRatioMax": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "silenceRmsFloor",
+            "speechSilenceSeparation",
+            "durationRatioMin",
+            "durationRatioMax"
+          ],
+          "additionalProperties": true
+        },
+        "game": {
+          "type": "object",
+          "properties": {
+            "flagFalse": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "flagFalseWithReason": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "confirmTrue": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "wrongJudgement": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "wrongAnswerToTutor": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            "correctAnswerToTutor": {
+              "type": "integer",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "flagFalse",
+            "flagFalseWithReason",
+            "confirmTrue",
+            "wrongJudgement",
+            "wrongAnswerToTutor",
+            "correctAnswerToTutor"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "v",
+        "transcriptionThreshold",
+        "vad",
+        "turnDetector",
+        "selfTest",
+        "game"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_flags": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      },
+      "required": [
+        "v",
+        "flags"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_app": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "android": {
+              "type": "object",
+              "properties": {
+                "minVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                },
+                "recommendedVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                }
+              },
+              "required": [
+                "minVersion",
+                "recommendedVersion"
+              ],
+              "additionalProperties": true
+            },
+            "ios": {
+              "type": "object",
+              "properties": {
+                "minVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                },
+                "recommendedVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                }
+              },
+              "required": [
+                "minVersion",
+                "recommendedVersion"
+              ],
+              "additionalProperties": true
+            },
+            "macos": {
+              "type": "object",
+              "properties": {
+                "minVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                },
+                "recommendedVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                }
+              },
+              "required": [
+                "minVersion",
+                "recommendedVersion"
+              ],
+              "additionalProperties": true
+            },
+            "web": {
+              "type": "object",
+              "properties": {
+                "minVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                },
+                "recommendedVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+                  "maxLength": 20
+                }
+              },
+              "required": [
+                "minVersion",
+                "recommendedVersion"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "android",
+            "ios",
+            "macos",
+            "web"
+          ],
+          "additionalProperties": true
+        },
+        "minSchemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "maintenanceMessageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "modelPack": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://",
+                "maxLength": 1024
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1099511627776
+              },
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "sha256",
+              "sizeBytes",
+              "required"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "v",
+        "versions",
+        "minSchemaVersion",
+        "maintenanceMessageKey",
+        "modelPack"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_consent": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "minimumAge": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "consentAge": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "termsVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "privacyVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "v",
+        "minimumAge",
+        "consentAge",
+        "termsVersion",
+        "privacyVersion"
+      ],
+      "additionalProperties": true
+    },
+    "cfg_browser_support": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "chrome": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+          "maxLength": 20
+        },
+        "edge": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+          "maxLength": 20
+        },
+        "firefox": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+          "maxLength": 20
+        },
+        "safari": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$",
+          "maxLength": 20
+        }
+      },
+      "required": [
+        "v",
+        "chrome",
+        "edge",
+        "firefox",
+        "safari"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

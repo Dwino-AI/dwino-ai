@@ -1,0 +1,280 @@
+{
+  "cfg_schema_version": 1,
+  "cfg_models": {
+    "v": 1,
+    "roles": {
+      "tutor_llm": {
+        "modelId": "gemini-4-hydrogen",
+        "enabled": true,
+        "maxOutputTokens": 4096,
+        "timeoutMs": 60000,
+        "fallbackRole": null,
+        "inputModalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "streaming": true
+      },
+      "transcription_llm": {
+        "modelId": "gemini-4-hydrogen",
+        "enabled": true,
+        "maxOutputTokens": 1024,
+        "timeoutMs": 30000,
+        "fallbackRole": null,
+        "inputModalities": [
+          "text",
+          "video"
+        ],
+        "streaming": false
+      },
+      "summary_llm": {
+        "modelId": "gemini-4-hydrogen",
+        "enabled": true,
+        "maxOutputTokens": 2048,
+        "timeoutMs": 30000,
+        "fallbackRole": null,
+        "inputModalities": [
+          "text"
+        ],
+        "streaming": false
+      },
+      "companion_llm": {
+        "modelId": "gemini-4-hydrogen",
+        "enabled": true,
+        "maxOutputTokens": 2048,
+        "timeoutMs": 30000,
+        "fallbackRole": null,
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "streaming": false
+      },
+      "tutor_tts": {
+        "modelId": "gemini-3.8-flash-lite-tts",
+        "enabled": true,
+        "maxOutputTokens": 0,
+        "timeoutMs": 20000,
+        "fallbackRole": null,
+        "inputModalities": [
+          "text"
+        ],
+        "streaming": true
+      }
+    }
+  },
+  "cfg_pricing": {
+    "v": 1,
+    "models": {
+      "gemini-4-hydrogen": {
+        "priceVersion": "placeholder-1",
+        "effectiveFrom": "2026-01-01T00:00:00Z",
+        "rates": {
+          "textIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 500000
+          },
+          "imageIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 500000
+          },
+          "audioIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 1000000
+          },
+          "videoIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 500000
+          },
+          "cachedIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 125000
+          },
+          "textOut": {
+            "unit": "per_million_tokens",
+            "microCredits": 3000000
+          },
+          "audioOut": {
+            "unit": "per_million_tokens",
+            "microCredits": 3000000
+          },
+          "reasoningOut": {
+            "unit": "per_million_tokens",
+            "microCredits": 3000000
+          }
+        }
+      },
+      "gemini-3.8-flash-lite-tts": {
+        "priceVersion": "placeholder-1",
+        "effectiveFrom": "2026-01-01T00:00:00Z",
+        "rates": {
+          "textIn": {
+            "unit": "per_thousand_characters",
+            "microCredits": 10000
+          },
+          "imageIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          },
+          "audioIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          },
+          "videoIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          },
+          "cachedIn": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          },
+          "textOut": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          },
+          "audioOut": {
+            "unit": "per_second_audio",
+            "microCredits": 25000
+          },
+          "reasoningOut": {
+            "unit": "per_million_tokens",
+            "microCredits": 0
+          }
+        }
+      }
+    },
+    "tokenRatios": {
+      "videoTokensPerSecond": 263,
+      "audioTokensPerSecond": 32,
+      "imageTokensPerTile": 258,
+      "charactersPerToken": 4
+    }
+  },
+  "cfg_credits": {
+    "v": 1,
+    "initialGrantMicro": 5000000,
+    "lowBalanceMicro": 500000,
+    "reservationTtlSeconds": 600,
+    "reservationMarginPct": 20,
+    "maxReservationMicro": 2000000,
+    "overrunCapPct": 25,
+    "unreportedChargePct": 100,
+    "confirmCostThresholdMicro": 1000000,
+    "teacherShardCount": 8,
+    "lateAdjustmentWindowHours": 24,
+    "anomalyRatioMin": 0.8
+  },
+  "cfg_limits": {
+    "v": 1,
+    "dailyRequestsPerUser": 200,
+    "dailyRequestsPerWorkspace": 1000,
+    "reservationsPerMinute": 20,
+    "uploadMaxBytes": 47185920,
+    "turnVideoMaxBytes": 921600,
+    "turnMaxSeconds": 45,
+    "companionResultMaxBytes": 20480
+  },
+  "cfg_thresholds": {
+    "v": 1,
+    "transcriptionThreshold": 7,
+    "vad": {
+      "threshold": 0.5,
+      "minSpeechMs": 250,
+      "minSilenceMs": 1000
+    },
+    "turnDetector": {
+      "threshold": 0.5,
+      "unfinishedTimeoutMs": 4000,
+      "fallbackSilenceMs": 1200
+    },
+    "selfTest": {
+      "silenceRmsFloor": 0.001,
+      "speechSilenceSeparation": 0.3,
+      "durationRatioMin": 0.5,
+      "durationRatioMax": 2
+    },
+    "game": {
+      "flagFalse": 10,
+      "flagFalseWithReason": 15,
+      "confirmTrue": 5,
+      "wrongJudgement": -5,
+      "wrongAnswerToTutor": -5,
+      "correctAnswerToTutor": 5
+    }
+  },
+  "cfg_flags": {
+    "v": 1,
+    "flags": {
+      "tutor": true,
+      "summarize": true,
+      "translate": true,
+      "quiz": true,
+      "game": true,
+      "cloudTts": true,
+      "localTts": true,
+      "hybridInference": false,
+      "semanticSearch": true,
+      "creditTopUp": false,
+      "serverCredits": false,
+      "workspaceJoining": false,
+      "analytics": true,
+      "maintenance": false,
+      "teacherWorkspaces": false
+    }
+  },
+  "cfg_app": {
+    "v": 1,
+    "versions": {
+      "android": {
+        "minVersion": "0.0.0",
+        "recommendedVersion": "0.0.0"
+      },
+      "ios": {
+        "minVersion": "0.0.0",
+        "recommendedVersion": "0.0.0"
+      },
+      "macos": {
+        "minVersion": "0.0.0",
+        "recommendedVersion": "0.0.0"
+      },
+      "web": {
+        "minVersion": "0.0.0",
+        "recommendedVersion": "0.0.0"
+      }
+    },
+    "minSchemaVersion": 1,
+    "maintenanceMessageKey": "maintenance",
+    "modelPack": [
+      {
+        "id": "silero_vad.onnx",
+        "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/silero_vad.onnx",
+        "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+        "sizeBytes": 2327524,
+        "required": true
+      },
+      {
+        "id": "smart-turn-v3.2-int8.onnx",
+        "url": "https://huggingface.co/sitatech/Smart-Turn-v3.2-ONNX/resolve/55bb908b84109ce15b181c11c43cbf59298a779d/smart-turn-v3.2-int8.onnx",
+        "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
+        "sizeBytes": 11123370,
+        "required": true
+      }
+    ]
+  },
+  "cfg_consent": {
+    "v": 1,
+    "minimumAge": 13,
+    "consentAge": 16,
+    "termsVersion": "2026-01",
+    "privacyVersion": "2026-01"
+  },
+  "cfg_browser_support": {
+    "v": 1,
+    "chrome": "113.0",
+    "edge": "113.0",
+    "firefox": "130.0",
+    "safari": "16.4"
+  }
+}

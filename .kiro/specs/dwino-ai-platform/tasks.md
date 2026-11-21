@@ -108,17 +108,17 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 61: Writer lease exclusivity**
     - **Validates: Requirements 19**
 
-- [ ] 5. Remote_Config
-  - [ ] 5.1 Implement the Remote_Config schema, validators and defaults
+- [x] 5. Remote_Config
+  - [x] 5.1 Implement the Remote_Config schema, validators and defaults
     - Define typed immutable objects for sections `models`, `pricing`, `credits`, `limits`, `thresholds`, `flags`, `app`, `consent` and `browserSupport`, pure validators (types, ranges, required keys, cross-field rules), the shared JSON Schema used by the backend, and `config_default.json` parsed by the same code
     - _Requirements: 8_
 
-  - [ ] 5.2 Implement `RemoteSettingsService`
+  - [x] 5.2 Implement `RemoteSettingsService`
     - Fetch at start and on foreground return with the per-flavor minimum interval, jittered backoff up to 1 hour, per-section resolution (fetched, last valid, default), `config_invalid` events, activation at the next screen transition, real-time updates on native, and Riverpod providers for model registry, price table, limits and flags
     - Capture the resolved model, price version and limits per request so in-flight requests never change
     - _Requirements: 8, 36_
 
-  - [ ] 5.3 Write property test for configuration parsing and fallback
+  - [x] 5.3 Write property test for configuration parsing and fallback
     - **Property 54: Remote configuration parsing and fallback**
     - **Validates: Requirements 8**
 

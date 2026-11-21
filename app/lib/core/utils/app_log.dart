@@ -16,6 +16,7 @@ enum LogCode {
   flutterError,
   platformError,
   configInvalid,
+  configFetchFailed,
   unhandled,
 }
 
