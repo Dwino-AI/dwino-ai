@@ -3,12 +3,12 @@ import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dwino_ai/features/auth/auth_snapshot.dart';
 import 'package:dwino_ai/core/utils/context_extensions.dart';
-import 'package:dwino_ai/core/widgets/dwino_shimmer.dart';
+import 'package:dwino_ai/core/widgets/loading.dart';
+import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/core/widgets/dwino_network_image.dart';
 import 'package:dwino_ai/features/auth/widgets/auth_theme_provider.dart';
 import 'package:dwino_ai/core/constants.dart' show dwinoTermsOfServiceUrl, dwinoPrivacyPolicyUrl;
-import 'package:dwino_ai/core/utils/snackbar.dart';
-import 'package:dwino_ai/core/widgets/loadable_widget.dart';
 import 'package:firebase_ui_auth/firebase_ui_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +50,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AuthThemProvider(
-      child: LoadableWidget(
+      child: LoadingOverlay(
         isLoading: _waitingForFullAuth,
         child: Consumer(
           builder: (context, ref, _) {
@@ -156,7 +156,7 @@ class _AuthBackgroundWidget extends StatelessWidget {
             fit: .cover,
             height: double.infinity,
             width: double.infinity,
-            loadingWidget: DwinoShimmer(width: double.infinity, height: double.infinity),
+            loadingWidget: SkeletonBox(width: double.infinity, height: double.infinity, radius: 0),
           ),
           Container(
             color: Colors.black.withValues(alpha: 0.52),

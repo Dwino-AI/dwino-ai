@@ -33,21 +33,21 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 48: Logs and crash reports contain no content**
     - **Validates: Requirements 17, 36**
 
-- [-] 2. Design system and shared components
-  - [-] 2.1 Implement design tokens and themes
+- [x] 2. Design system and shared components
+  - [x] 2.1 Implement design tokens and themes
     - Add `DwinoTokens` as a theme extension (colour roles, spacing, radius, elevation, motion durations and curves, layout widths), light and dark themes, typography scale with tabular figures, component themes for buttons, inputs, cards, dialogs, sheets and navigation, and reduced-motion handling
     - _Requirements: 37, 38, 39_
 
-  - [ ] 2.2 Build the shared components
+  - [x] 2.2 Build the shared components
     - Create `AppScaffold` (adaptive bottom bar, rail, sidebar), buttons, `SectionCard`, `ListRow`, `EmptyState`, `ErrorState`, `OfflineBanner`, `StatusBanner`, `SkeletonBox`, `SkeletonList`, `LoadingOverlay`, `ProgressRing`, `DownloadCard`, `AdaptiveSheet`, `Toast`, `SegmentedChoice`, `OptionCard`, `Avatar`, `CreditChip` and `WorkspaceSwitcher`
     - Use tokens only; no literal colours, sizes or durations in feature code
     - _Requirements: 37, 38_
 
-  - [ ] 2.3 Implement responsive layout helpers and page transitions
+  - [x] 2.3 Implement responsive layout helpers and page transitions
     - Breakpoint-driven layouts for compact, medium, expanded and large widths, content max widths, pointer hover and focus states, keyboard shortcut scaffolding, and shared-axis and fade page transitions
     - _Requirements: 37, 38, 39_
 
-  - [ ] 2.4 Write golden and contrast tests for shared components
+  - [x] 2.4 Write golden and contrast tests for shared components
     - Render every shared component in light and dark themes, at text scale 2.0, and assert 4.5:1 contrast for text roles and 48×48 touch targets
     - _Requirements: 37, 39_
 

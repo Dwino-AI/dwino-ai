@@ -1,0 +1,262 @@
+import 'package:dwino_ai/core/design/page_transitions.dart';
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:flutter/material.dart';
+
+/// Brand hues of the logo and marketing material. UI colours come from [DwinoColors], which tunes them for contrast.
+const dwinoAiRed = Color(0xFFEF6666);
+const dwinoAiBlue = Color(0xFF3B82F6);
+const dwinoAiGreen = Color(0xFF10B981);
+const dwinoAiYellow = Color(0xFFFBBF24);
+
+const _fontFamily = 'GoogleSansFlex';
+
+ThemeData get lightTheme => buildTheme(DwinoColors.light, Brightness.light);
+ThemeData get darkTheme => buildTheme(DwinoColors.dark, Brightness.dark);
+
+TextTheme _textTheme(DwinoColors c) {
+  TextStyle s(double size, FontWeight weight, {double height = 1.4, double letterSpacing = 0, Color? color}) =>
+      TextStyle(
+        fontFamily: _fontFamily,
+        fontSize: size,
+        fontWeight: weight,
+        height: height,
+        letterSpacing: letterSpacing,
+        color: color ?? c.textPrimary,
+      );
+  return TextTheme(
+    displayLarge: s(44, FontWeight.w600, height: 1.15, letterSpacing: -0.5),
+    displayMedium: s(36, FontWeight.w600, height: 1.2, letterSpacing: -0.4),
+    headlineLarge: s(30, FontWeight.w600, height: 1.2, letterSpacing: -0.3),
+    headlineMedium: s(26, FontWeight.w600, height: 1.25, letterSpacing: -0.2),
+    titleLarge: s(20, FontWeight.w600),
+    titleMedium: s(17, FontWeight.w600),
+    titleSmall: s(15, FontWeight.w600),
+    bodyLarge: s(16, FontWeight.w400, height: 1.5),
+    bodyMedium: s(15, FontWeight.w400, height: 1.5),
+    bodySmall: s(13, FontWeight.w400, color: c.textSecondary),
+    labelLarge: s(15, FontWeight.w500, height: 1.2),
+    labelMedium: s(13, FontWeight.w500, height: 1.2, color: c.textSecondary),
+    labelSmall: s(12, FontWeight.w500, height: 1.2, color: c.textSecondary),
+  );
+}
+
+ColorScheme _scheme(DwinoColors c, Brightness brightness) {
+  final base = ColorScheme.fromSeed(seedColor: c.brand, brightness: brightness);
+  final onDanger = brightness == Brightness.light ? const Color(0xFFFFFFFF) : const Color(0xFF2A0A0A);
+  return base.copyWith(
+    primary: c.brand,
+    onPrimary: c.onBrand,
+    secondary: c.info,
+    error: c.dangerText,
+    onError: onDanger,
+    surface: c.surface,
+    onSurface: c.textPrimary,
+    onSurfaceVariant: c.textSecondary,
+    outline: c.outline,
+    outlineVariant: c.hairline,
+    surfaceContainerLowest: c.surfaceRaised,
+    surfaceContainerLow: c.surfaceRaised,
+    surfaceContainer: c.surfaceSunken,
+    surfaceContainerHigh: c.surfaceSunken,
+    surfaceContainerHighest: c.surfaceSunken,
+    shadow: const Color(0xFF000000),
+  );
+}
+
+/// Builds the app theme from a palette. Every component theme is derived from the palette and the token scales.
+ThemeData buildTheme(DwinoColors c, Brightness brightness) {
+  final scheme = _scheme(c, brightness);
+  final text = _textTheme(c);
+  const buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(DwinoRadius.sm)));
+  const minSize = Size(DwinoLayout.minTarget, DwinoLayout.minTarget);
+
+  WidgetStateProperty<BorderSide?> focusRing(BorderSide? Function(Set<WidgetState>) rest) =>
+      WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.focused)) return BorderSide(color: c.brandText, width: 2);
+        return rest(states);
+      });
+
+  final filledStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(minSize),
+    shape: const WidgetStatePropertyAll(buttonShape),
+    elevation: const WidgetStatePropertyAll(DwinoElevation.flat),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.xl, vertical: DwinoSpacing.md)),
+    textStyle: WidgetStatePropertyAll(text.labelLarge),
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.disabled) ? c.surfaceSunken : c.brand,
+    ),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.disabled) ? c.textSecondary : c.onBrand,
+    ),
+    side: focusRing((_) => null),
+  );
+  final outlinedStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(minSize),
+    shape: const WidgetStatePropertyAll(buttonShape),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.xl, vertical: DwinoSpacing.md)),
+    textStyle: WidgetStatePropertyAll(text.labelLarge),
+    foregroundColor: WidgetStatePropertyAll(c.textPrimary),
+    side: focusRing((s) => BorderSide(color: s.contains(WidgetState.disabled) ? c.hairline : c.outline)),
+  );
+  final textStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(minSize),
+    shape: const WidgetStatePropertyAll(buttonShape),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.sm)),
+    textStyle: WidgetStatePropertyAll(text.labelLarge),
+    foregroundColor: WidgetStatePropertyAll(c.brandText),
+    side: focusRing((_) => null),
+  );
+
+  OutlineInputBorder inputBorder(Color color, [double width = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(DwinoRadius.sm),
+    borderSide: BorderSide(color: color, width: width),
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    fontFamily: _fontFamily,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: c.surface,
+    canvasColor: c.surface,
+    textTheme: text,
+    primaryTextTheme: text,
+    dividerColor: c.hairline,
+    dividerTheme: DividerThemeData(color: c.hairline, thickness: 1, space: 1),
+    focusColor: c.brandText.withValues(alpha: 0.16),
+    hoverColor: c.textPrimary.withValues(alpha: 0.05),
+    splashFactory: InkSparkle.splashFactory,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: DwinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: DwinoPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: DwinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: DwinoPageTransitionsBuilder(),
+        TargetPlatform.linux: DwinoPageTransitionsBuilder(),
+        TargetPlatform.windows: DwinoPageTransitionsBuilder(),
+      },
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: c.surface,
+      foregroundColor: c.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: text.titleLarge,
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: filledStyle),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: filledStyle),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: outlinedStyle),
+    textButtonTheme: TextButtonThemeData(style: textStyle),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(minSize),
+        shape: const WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(DwinoRadius.md))),
+        ),
+        foregroundColor: WidgetStatePropertyAll(c.textPrimary),
+        side: focusRing((_) => null),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: c.surfaceRaised,
+      elevation: DwinoElevation.flat,
+      margin: EdgeInsets.zero,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DwinoRadius.md),
+        side: BorderSide(color: c.hairline),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: c.textSecondary,
+      textColor: c.textPrimary,
+      minVerticalPadding: DwinoSpacing.sm,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.sm)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: c.surfaceRaised,
+      contentPadding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.md),
+      border: inputBorder(c.outline),
+      enabledBorder: inputBorder(c.outline),
+      focusedBorder: inputBorder(c.brandText, 2),
+      errorBorder: inputBorder(c.dangerText),
+      focusedErrorBorder: inputBorder(c.dangerText, 2),
+      labelStyle: text.bodyMedium?.copyWith(color: c.textSecondary),
+      helperStyle: text.bodySmall,
+      errorStyle: text.bodySmall?.copyWith(color: c.dangerText),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.surfaceRaised,
+      surfaceTintColor: Colors.transparent,
+      elevation: DwinoElevation.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.lg)),
+      titleTextStyle: text.titleLarge,
+      contentTextStyle: text.bodyMedium,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surfaceRaised,
+      surfaceTintColor: Colors.transparent,
+      elevation: DwinoElevation.floating,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(DwinoRadius.lg)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: c.surfaceRaised,
+      contentTextStyle: text.bodyMedium,
+      elevation: DwinoElevation.floating,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DwinoRadius.md),
+        side: BorderSide(color: c.hairline),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.surfaceRaised,
+      surfaceTintColor: Colors.transparent,
+      elevation: DwinoElevation.flat,
+      indicatorColor: c.brand.withValues(alpha: 0.16),
+      labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: c.surfaceRaised,
+      indicatorColor: c.brand.withValues(alpha: 0.16),
+      selectedLabelTextStyle: text.labelMedium?.copyWith(color: c.textPrimary),
+      unselectedLabelTextStyle: text.labelMedium,
+    ),
+    tabBarTheme: TabBarThemeData(
+      dividerColor: c.hairline,
+      labelColor: c.textPrimary,
+      unselectedLabelColor: c.textSecondary,
+      indicatorColor: c.brand,
+      labelStyle: text.labelLarge,
+    ),
+    checkboxTheme: CheckboxThemeData(
+      side: BorderSide(width: 1.5, color: c.outline),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.brand : null),
+      checkColor: WidgetStatePropertyAll(c.onBrand),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.brand,
+      linearTrackColor: c.surfaceSunken,
+      circularTrackColor: c.surfaceSunken,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: c.textPrimary, borderRadius: BorderRadius.circular(DwinoRadius.sm)),
+      textStyle: text.labelMedium?.copyWith(color: c.surface),
+    ),
+    extensions: [
+      DwinoTokens(
+        colors: c,
+        numeric: text.titleLarge!.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+      ),
+    ],
+  );
+}

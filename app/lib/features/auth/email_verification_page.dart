@@ -38,20 +38,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                 await _waitForFullStateUpdate(ref);
                 if (context.mounted) {
                   context.replace(widget.redirectTo?.isNotEmpty == true ? widget.redirectTo! : "/");
-                  showSuccessSnackBar(
-                    context.tr.auth.successBannerConfirming,
-                    context,
-                    waitCurrentFrameToComplete: true,
-                  );
+                  Toast.show(context, context.tr.auth.successBannerConfirming, kind: StatusKind.success, afterFrame: true);
                 }
               }),
               AuthCancelledAction((_) {
                 context.replace("/");
-                showErrorSnackBar(
-                  context.tr.auth.errorBannerDisplayed,
-                  context,
-                  waitCurrentFrameToComplete: true,
-                );
+                Toast.show(context, context.tr.auth.errorBannerDisplayed, kind: StatusKind.danger, afterFrame: true);
               }),
             ],
           );

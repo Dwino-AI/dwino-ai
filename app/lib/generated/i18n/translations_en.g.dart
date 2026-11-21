@@ -74,6 +74,45 @@ class Translations$common$en {
 
   /// en: 'Try again'
   String get retry => 'Try again';
+
+  /// en: 'Cancel'
+  String get cancel => 'Cancel';
+
+  /// en: 'Close'
+  String get close => 'Close';
+
+  /// en: 'Dismiss'
+  String get dismiss => 'Dismiss';
+
+  /// en: 'Loading'
+  String get loading => 'Loading';
+
+  /// en: 'You are offline. Some features are unavailable.'
+  String get offline => 'You are offline. Some features are unavailable.';
+
+  /// en: 'Something went wrong'
+  String get errorTitle => 'Something went wrong';
+
+  /// en: 'Personal'
+  String get personalWorkspace => 'Personal';
+
+  /// en: 'Teacher'
+  String get teacherWorkspace => 'Teacher';
+
+  /// en: 'Switch workspace'
+  String get workspaceSwitcher => 'Switch workspace';
+
+  /// en: 'Ready'
+  String get downloadReady => 'Ready';
+
+  /// en: 'Verifying…'
+  String get downloadVerifying => 'Verifying…';
+
+  /// en: 'Download failed'
+  String get downloadFailed => 'Download failed';
+
+  /// en: 'Low balance'
+  String get creditsLow => 'Low balance';
 }
 
 // Path: core
@@ -237,6 +276,19 @@ extension on Translations {
       'common.and' => 'and',
       'common.or' => 'or',
       'common.retry' => 'Try again',
+      'common.cancel' => 'Cancel',
+      'common.close' => 'Close',
+      'common.dismiss' => 'Dismiss',
+      'common.loading' => 'Loading',
+      'common.offline' => 'You are offline. Some features are unavailable.',
+      'common.errorTitle' => 'Something went wrong',
+      'common.personalWorkspace' => 'Personal',
+      'common.teacherWorkspace' => 'Teacher',
+      'common.workspaceSwitcher' => 'Switch workspace',
+      'common.downloadReady' => 'Ready',
+      'common.downloadVerifying' => 'Verifying…',
+      'common.downloadFailed' => 'Download failed',
+      'common.creditsLow' => 'Low balance',
       'core.widgets.networkImageLoading' => 'Loading image…',
       'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
       'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',

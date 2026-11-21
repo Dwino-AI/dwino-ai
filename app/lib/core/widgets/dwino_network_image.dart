@@ -4,6 +4,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
+import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 
 class DwinoNetworkImage extends StatelessWidget {
@@ -64,10 +65,10 @@ class DwinoNetworkImage extends StatelessWidget {
     );
   }
 
-  Widget buildError(_, _, _) {
+  Widget buildError(BuildContext context, Object error, StackTrace? stack) {
     final widget =
         errorWidget ??
-        const Center(child: Icon(Symbols.error, color: Colors.red));
+        Center(child: Icon(Symbols.error, color: context.colors.dangerText));
     return widget;
   }
 

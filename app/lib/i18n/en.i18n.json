@@ -3,7 +3,20 @@
     "appName": "Dwino AI",
     "and": "and",
     "or": "or",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "loading": "Loading",
+    "offline": "You are offline. Some features are unavailable.",
+    "errorTitle": "Something went wrong",
+    "personalWorkspace": "Personal",
+    "teacherWorkspace": "Teacher",
+    "workspaceSwitcher": "Switch workspace",
+    "downloadReady": "Ready",
+    "downloadVerifying": "Verifying…",
+    "downloadFailed": "Download failed",
+    "creditsLow": "Low balance"
   },
   "core": {
     "widgets": {

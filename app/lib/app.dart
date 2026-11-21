@@ -1,4 +1,4 @@
-import 'package:dwino_ai/core/theme.dart';
+import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:flutter/material.dart';
