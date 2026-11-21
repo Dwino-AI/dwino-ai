@@ -304,44 +304,44 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 36_
 
 - [x] 14. Capability detection and fallbacks
-  - [ ] 14.1 Implement Capability_Probes and the support matrix
+  - [x] 14.1 Implement Capability_Probes and the support matrix
     - Feature probes for microphone, AudioWorklet, WebAssembly and threads, cross-origin isolation, WebGPU, WebCodecs, MediaRecorder, IndexedDB, Origin Private File System, Cache Storage and hybrid availability, native OS and architecture probes, matrix overrides from Remote_Config, and the unsupported-browser screen with minimum versions
     - _Requirements: 32_
 
-  - [ ] 14.2 Implement the Self_Test runner
+  - [x] 14.2 Implement the Self_Test runner
     - Background self-tests within 10 seconds after the first frame for VAD, Turn_Detector, Local_TTS, Retrieval_Index embeddings, the video encoder and hybrid inference, degenerate-output rejection, 7-day cached results per version, runtime demotion after 3 failures, selected fallback per feature and the one-time dismissible fallback message
     - _Requirements: 32_
 
-  - [ ] 14.3 Write property test for self-test rejection
+  - [x] 14.3 Write property test for self-test rejection
     - **Property 58: Capability self-test rejects degenerate output**
     - **Validates: Requirements 32**
 
 - [x] 15. Model provisioning
-  - [ ] 15.1 Implement the model manifest and `ModelStore`
+  - [x] 15.1 Implement the model manifest and `ModelStore`
     - Read the `modelPack` list from Remote_Config with build-time URL overrides, native store in the application support directory, web store in Origin Private File System with Cache Storage and memory fallbacks, behind one interface
     - _Requirements: 30_
 
-  - [ ] 15.2 Implement `ModelProvisioner`
+  - [x] 15.2 Implement `ModelProvisioner`
     - Background download to `.part` files with range resume, streaming SHA-256 verification, delete on mismatch, cancel, per-file progress, free-space precheck (size plus 100 MB), metered-connection confirmation, and analytics events
     - Support the optional Local_TTS voice pack and semantic search model with explicit user opt-in
     - _Requirements: 30_
 
-  - [ ] 15.3 Build the setup prompt and download UI
+  - [x] 15.3 Build the setup prompt and download UI
     - Download cards with bytes, percentage, speed, remaining time, cancel and retry; keep board features usable while the Model_Pack is missing
     - _Requirements: 30, 37_
 
-  - [ ] 15.4 Write property test for resumable verified downloads
+  - [x] 15.4 Write property test for resumable verified downloads
     - **Property 38: Model download is resumable and verified**
     - **Validates: Requirements 30**
 
 - [ ] 16. Voice input: VAD and turn detection
-  - [ ] 16.1 Implement audio capture and the rechunker
+  - [x] 16.1 Implement audio capture and the rechunker
     - Use `record` (echo cancel, noise suppression, auto gain, PCM16 16 kHz mono) and `audio_session` configuration
     - Add the `Rechunker` (exact 512-sample Float32 windows) and a 500 ms pre-roll ring buffer
     - The microphone exists only while the session screen is open and unmuted; handle denied permission with draw-only mode
     - _Requirements: 22_
 
-  - [ ] 16.2 Implement Silero VAD
+  - [x] 16.2 Implement Silero VAD
     - Load `silero_vad.onnx` through `flutter_onnxruntime` (input `[1,576]`, state `[2,1,128]`, `sr` int64) and verify input names at load
     - Add the pure `SileroSpeechGate` (threshold 0.5, min speech 250 ms, silence 1000 ms), a lazily created single session, and release 60 s after the last session screen closes
     - _Requirements: 22, 40_
