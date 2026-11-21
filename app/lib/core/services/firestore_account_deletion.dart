@@ -96,12 +96,12 @@ class FirestoreAccountDeletionService implements AccountDeletionService {
           for (final name in ['ledger', 'usage', 'balance']) {
             count(await _deleteCollection('workspaces/$wid/$name'));
           }
-          await _db.doc('creditRequests/$wid').delete();
+          await _deleteIfExists('creditRequests/$wid');
           await _db.doc('workspaces/$wid/members/$uid').delete();
           await _db.doc('workspaces/$wid').delete();
         },
       ),
-      (DeletionPhase.profile, () => _db.doc('users/$uid').delete()),
+      (DeletionPhase.profile, () => _deleteIfExists('users/$uid')),
     ];
     try {
       for (final (phase, body) in steps) {
@@ -129,6 +129,13 @@ class FirestoreAccountDeletionService implements AccountDeletionService {
         await _sleep(_backoff.delay(attempt, _random));
       }
     }
+  }
+
+  /// Deletes the document at [path] when it exists. The rules for the credit request and the profile read the
+  /// stored document, so deleting one that is already gone would be refused.
+  Future<void> _deleteIfExists(String path) async {
+    final doc = await _db.doc(path).get(_server);
+    if (doc.exists) await doc.reference.delete();
   }
 
   /// Deletes every document of the collection at [path] in batches. Lists from the server so the local cache
