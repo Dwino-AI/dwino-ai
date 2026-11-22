@@ -24,10 +24,7 @@ void main() {
 
   // Feature: dwino-ai-platform, Property 46: Auth error categories
   property('Feature: dwino-ai-platform, Property 46: Auth error categories (every code maps to one category)', () {
-    final codes = oneOf([
-      constantFrom(_known.keys.toList()),
-      string(minLength: 0, maxLength: 40),
-    ]);
+    final codes = oneOf([constantFrom(_known.keys.toList()), string(minLength: 0, maxLength: 40)]);
     final prefixes = constantFrom(['', 'auth/', 'firebase_auth/']);
     forAll(combine3(codes, prefixes, boolean()), (v) {
       final (code, prefix, upper) = v;

@@ -54,7 +54,10 @@ void main() {
 
   test('a live lease of another device opens it read-only, and take over makes it writable', () async {
     final (c, repo, device) = await _setup();
-    repo.seed('s1', lease: Lease(deviceId: 'other', expiresAt: repo.now.add(const Duration(seconds: 60))));
+    repo.seed(
+      's1',
+      lease: Lease(deviceId: 'other', expiresAt: repo.now.add(const Duration(seconds: 60))),
+    );
     final s = await _settled(c, 'p-u1', 's1');
     expect(s.lease, LeaseStatus.heldByOther);
     expect(s.readOnly, isTrue);
@@ -66,7 +69,10 @@ void main() {
 
   test('an expired lease of another device is simply taken', () async {
     final (c, repo, _) = await _setup();
-    repo.seed('s1', lease: Lease(deviceId: 'other', expiresAt: repo.now.subtract(const Duration(seconds: 1))));
+    repo.seed(
+      's1',
+      lease: Lease(deviceId: 'other', expiresAt: repo.now.subtract(const Duration(seconds: 1))),
+    );
     expect((await _settled(c, 'p-u1', 's1')).lease, LeaseStatus.holding);
   });
 

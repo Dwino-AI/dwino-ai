@@ -123,7 +123,9 @@ void main() {
       final markers = Landmarks.compute(p, 'roots');
       expect(markers.length, 2);
       final frame = PlotSampler.resolve(p)!;
-      final xs = [for (final m in markers) frame.xMin + (m.at.x - frame.rect.left) / frame.rect.width * (frame.xMax - frame.xMin)];
+      final xs = [
+        for (final m in markers) frame.xMin + (m.at.x - frame.rect.left) / frame.rect.width * (frame.xMax - frame.xMin),
+      ];
       expect(xs[0], closeTo(-2, 1e-2));
       expect(xs[1], closeTo(2, 1e-2));
       for (final m in markers) {

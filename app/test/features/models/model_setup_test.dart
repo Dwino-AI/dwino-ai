@@ -21,11 +21,20 @@ class _Space implements FreeSpaceProbe {
 void main() {
   setUpAll(loadAppFonts);
   final bytes = bytesOf(2048);
-  final spec = ModelSpec(id: 'a.onnx', url: Uri.parse('https://x.test/a'), sha256: sha256Of(bytes), sizeBytes: bytes.length);
+  final spec = ModelSpec(
+    id: 'a.onnx',
+    url: Uri.parse('https://x.test/a'),
+    sha256: sha256Of(bytes),
+    sizeBytes: bytes.length,
+  );
 
   Future<void> pumpSheet(WidgetTester tester, {int? free}) async {
     final store = MemoryModelFileStore();
-    final provisioner = ModelProvisioner(store: store, fetcher: FakeFetcher(bytes, chunkSize: 512), space: _Space(free));
+    final provisioner = ModelProvisioner(
+      store: store,
+      fetcher: FakeFetcher(bytes, chunkSize: 512),
+      space: _Space(free),
+    );
     addTearDown(provisioner.dispose);
     await tester.pumpWidget(
       ProviderScope(

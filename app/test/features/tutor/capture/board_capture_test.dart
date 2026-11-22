@@ -13,7 +13,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _paper = Color(0xFFFFFFFF);
 const _ink = Color(0xFF000000);
-const _palette = BoardInkPalette(ink: _ink, blue: Color(0xFF0000FF), red: Color(0xFFFF0000), green: Color(0xFF00FF00), orange: Color(0xFFFF8800));
+const _palette = BoardInkPalette(
+  ink: _ink,
+  blue: Color(0xFF0000FF),
+  red: Color(0xFFFF0000),
+  green: Color(0xFF00FF00),
+  orange: Color(0xFFFF8800),
+);
 
 (int, int, int) _pixel(Uint8List rgba, int x, int y) {
   final i = (y * BoardCapture.width + x) * 4;
@@ -66,7 +72,9 @@ void main() {
       expect(second.reused, isTrue);
       expect(identical(second.rgba, first.rgba), isTrue);
       state = state.apply(
-        const AddStroke(InkStroke(id: 'a', origin: Origin.student, points: [Pt(0, 0), Pt(100, 100)], argb: 0, width: 8)),
+        const AddStroke(
+          InkStroke(id: 'a', origin: Origin.student, points: [Pt(0, 0), Pt(100, 100)], argb: 0, width: 8),
+        ),
       );
       final third = await capture.frame();
       expect(third.reused, isFalse);

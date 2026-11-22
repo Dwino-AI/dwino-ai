@@ -38,7 +38,8 @@ void main() {
   setUpAll(loadAppFonts);
 
   Future<_Memory> pump(WidgetTester tester, {String? text, double scale = 1}) async {
-    final memory = _Memory()..value = text == null ? null : StudentMemory(text: text, updatedAt: DateTime.utc(2026, 3, 4));
+    final memory = _Memory()
+      ..value = text == null ? null : StudentMemory(text: text, updatedAt: DateTime.utc(2026, 3, 4));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

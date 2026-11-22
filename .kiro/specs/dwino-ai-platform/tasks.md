@@ -526,7 +526,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 14: Each older turn is transcribed at most once**
     - **Validates: Requirements 25**
 
-  - [ ] 21.16 Write property test for context contents
+  - [x] 21.16 Write property test for context contents
     - Cover locale, last 3 observations of the same Workspace, current observation and Student_Memory only in a Personal_Workspace; the guidance clause is added in Phase 2b
     - **Property 15: Context includes required Tutor inputs**
     - **Validates: Requirements 25, 26, 35, 45**

@@ -37,11 +37,15 @@ void main() {
     final router = GoRouter(
       initialLocation: '/w/p-u1/home',
       routes: [
-        GoRoute(path: '/w/:w/home', builder: (_, s) => Scaffold(body: HomePage(workspaceId: s.pathParameters['w']!))),
+        GoRoute(
+          path: '/w/:w/home',
+          builder: (_, s) => Scaffold(body: HomePage(workspaceId: s.pathParameters['w']!)),
+        ),
         GoRoute(
           path: '/w/:w/sessions/:s',
-          builder: (_, s) =>
-              Scaffold(body: SessionPage(workspaceId: s.pathParameters['w']!, sessionId: s.pathParameters['s']!)),
+          builder: (_, s) => Scaffold(
+            body: SessionPage(workspaceId: s.pathParameters['w']!, sessionId: s.pathParameters['s']!),
+          ),
         ),
       ],
     );
@@ -61,9 +65,8 @@ void main() {
           currentProfileProvider.overrideWith((ref) => Stream.value(null)),
           currentConsentsProvider.overrideWith((ref) async => const []),
           onlineProvider.overrideWith((ref) => Stream.value(true)),
-          creditBalanceProvider(
-            'p-u1',
-          ).overrideWith((ref) => Stream.value(const CreditBalanceView(availableMicro: 5000000, low: false))),
+          creditBalanceProvider('p-u1')
+              .overrideWith((ref) => Stream.value(const CreditBalanceView(availableMicro: 5000000, low: false))),
           sessionRepositoryProvider.overrideWithValue(repo),
         ],
         child: TranslationProvider(
@@ -167,7 +170,11 @@ void main() {
 
   testWidgets('a long list shows 25 rows and loads more on request', (tester) async {
     for (var i = 0; i < 30; i++) {
-      repo.seed('s$i', title: 'Session $i', updatedAt: DateTime.utc(2026, 1, 1).add(Duration(hours: i)));
+      repo.seed(
+        's$i',
+        title: 'Session $i',
+        updatedAt: DateTime.utc(2026, 1, 1).add(Duration(hours: i)),
+      );
     }
     await pump(tester, size: const Size(800, 4000));
     expect(find.text('Session 29'), findsOneWidget);
@@ -179,7 +186,13 @@ void main() {
   });
 
   testWidgets('a session of a newer app version shows an update note', (tester) async {
-    repo.forward['f'] = {'id': 'f', 'ownerId': 'u1', 'workspaceId': 'p-u1', 'title': 'Future', 'updatedAt': DateTime.now()};
+    repo.forward['f'] = {
+      'id': 'f',
+      'ownerId': 'u1',
+      'workspaceId': 'p-u1',
+      'title': 'Future',
+      'updatedAt': DateTime.now(),
+    };
     await pump(tester);
     expect(find.text('Made with a newer version. Update the app to open it.'), findsOneWidget);
   });

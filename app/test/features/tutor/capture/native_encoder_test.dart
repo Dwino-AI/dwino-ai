@@ -17,7 +17,10 @@ void main() {
     temp = Directory.systemTemp.createTempSync('encoder_test');
     calls = [];
     failOn = null;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathChannel, (call) async => temp.path);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathChannel,
+      (call) async => temp.path,
+    );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call);
       if (call.method == failOn) throw PlatformException(code: 'boom');
@@ -40,7 +43,10 @@ void main() {
       await encoder.setup(tier);
       final args = calls.lastWhere((c) => c.method == 'setup').arguments as Map;
       expect([args['width'], args['height'], args['fps']], [tier.width, tier.height, 1]);
-      expect([args['videoBitrate'], args['audioBitrate'], args['sampleRate'], args['audioChannels']], [tier.videoBitrate, tier.audioBitrate, 16000, 1]);
+      expect(
+        [args['videoBitrate'], args['audioBitrate'], args['sampleRate'], args['audioChannels']],
+        [tier.videoBitrate, tier.audioBitrate, 16000, 1],
+      );
       await encoder.abort();
     }
   });
@@ -62,7 +68,10 @@ void main() {
     final a = NativeTurnVideoEncoder();
     final b = NativeTurnVideoEncoder();
     await a.setup(EncoderTierSpec.t1);
-    await expectLater(b.setup(EncoderTierSpec.t1), throwsA(isA<EncoderException>().having((e) => e.code, 'code', 'encoder_busy')));
+    await expectLater(
+      b.setup(EncoderTierSpec.t1),
+      throwsA(isA<EncoderException>().having((e) => e.code, 'code', 'encoder_busy')),
+    );
     await a.abort();
     await b.setup(EncoderTierSpec.t1);
     await b.finish();
@@ -77,7 +86,10 @@ void main() {
     failOn = null;
     await encoder.setup(EncoderTierSpec.t0); // the slot was released
     failOn = 'appendVideoFrame';
-    await expectLater(encoder.appendVideoFrame(Uint8List(EncoderTierSpec.t0.frameBytes)), throwsA(isA<EncoderException>()));
+    await expectLater(
+      encoder.appendVideoFrame(Uint8List(EncoderTierSpec.t0.frameBytes)),
+      throwsA(isA<EncoderException>()),
+    );
     expect(temp.listSync().whereType<File>(), isEmpty);
   });
 

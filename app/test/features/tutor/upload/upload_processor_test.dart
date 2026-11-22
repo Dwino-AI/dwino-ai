@@ -18,7 +18,8 @@ class _Resizer implements ImageResizer {
   }
 }
 
-Uint8List _png([int extra = 0]) => Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...List.filled(extra, 1)]);
+Uint8List _png([int extra = 0]) =>
+    Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...List.filled(extra, 1)]);
 Uint8List _pdf() => Uint8List.fromList(utf8.encode('%PDF-1.7 body'));
 
 void main() {

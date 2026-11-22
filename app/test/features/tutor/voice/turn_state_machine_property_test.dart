@@ -51,7 +51,10 @@ void main() {
           speechEverInTurn = (event as SpeechDetected).confirmed;
         }
         if (event is SpeechConfirmed && m.capturingOrJudging) speechEverInTurn = true;
-        if (event is SpeechDetected && begins == 0 && before.index >= TurnState.capturing.index && before.index <= TurnState.judging.index) {
+        if (event is SpeechDetected &&
+            begins == 0 &&
+            before.index >= TurnState.capturing.index &&
+            before.index <= TurnState.judging.index) {
           expect(m.state, TurnState.capturing); // speech resumed keeps the same turn
         }
 

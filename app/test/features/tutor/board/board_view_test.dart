@@ -17,7 +17,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      testApp(Column(children: [Expanded(child: BoardView(controller: c)), BoardToolbar(controller: c)])),
+      testApp(
+        Column(
+          children: [
+            Expanded(child: BoardView(controller: c)),
+            BoardToolbar(controller: c),
+          ],
+        ),
+      ),
     );
     return c;
   }

@@ -15,7 +15,10 @@ Future<bool> _supported() async {
   if (!globalContext.has('VideoEncoder')) return false;
   final video = globalContext['VideoEncoder']! as JSObject;
   final result = await video
-      .callMethod<JSPromise<JSObject>>('isConfigSupported'.toJS, {'codec': 'avc1.42001f', 'width': 480, 'height': 360}.jsify())
+      .callMethod<JSPromise<JSObject>>(
+        'isConfigSupported'.toJS,
+        {'codec': 'avc1.42001f', 'width': 480, 'height': 360}.jsify(),
+      )
       .toDart;
   return (result['supported'] as JSBoolean).toDart;
 }

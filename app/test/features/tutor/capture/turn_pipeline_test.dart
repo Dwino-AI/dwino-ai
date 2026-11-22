@@ -85,14 +85,21 @@ class _Rig {
     boardChanges: boardChanges.stream,
     createEncoder: () => _Encoder(sizes, failOnAppend: failOnAppend),
     createSpool: () async => MemoryTurnSpool(),
-    writer: SessionEventWriter(events: repo, sessionId: 's', ownerId: 'u', deviceId: 'd', sinceStart: () => Duration.zero),
+    writer: SessionEventWriter(
+      events: repo,
+      sessionId: 's',
+      ownerId: 'u',
+      deviceId: 'd',
+      sinceStart: () => Duration.zero,
+    ),
     encoderAvailable: () => available,
     ceilingBytes: () => ceiling,
     onEncoderFailure: () => encoderFailures++,
   )..outcomes.listen(outcomes.add);
 
   /// One chunk of [seconds] of audio whose bytes all equal [tag].
-  static Uint8List audio(double seconds, int tag) => Uint8List((seconds * 32000).round())..fillRange(0, (seconds * 32000).round(), tag);
+  static Uint8List audio(double seconds, int tag) =>
+      Uint8List((seconds * 32000).round())..fillRange(0, (seconds * 32000).round(), tag);
 }
 
 void main() {

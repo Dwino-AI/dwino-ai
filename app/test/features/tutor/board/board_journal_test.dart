@@ -174,12 +174,21 @@ void main() {
   });
 
   test('codec round trips state and viewport and rejects garbage', () {
-    final state = const BoardState.empty().apply(AddStroke(_stroke('a'))).apply(
-      AddElement(
-        TextElement(id: 't', origin: Origin.tutor, rect: BRect.fromXYWH(10, 10, 100, 40), text: 'hi', size: 20, argb: 0),
-        turn: 3,
-      ),
-    );
+    final state = const BoardState.empty()
+        .apply(AddStroke(_stroke('a')))
+        .apply(
+          AddElement(
+            TextElement(
+              id: 't',
+              origin: Origin.tutor,
+              rect: BRect.fromXYWH(10, 10, 100, 40),
+              text: 'hi',
+              size: 20,
+              argb: 0,
+            ),
+            turn: 3,
+          ),
+        );
     const viewport = StoredViewport(2.5, Pt(300, 200));
     final back = CheckpointCodec.decodeSync(CheckpointCodec.encodeSync(state, viewport))!;
     expect(back.viewport, viewport);

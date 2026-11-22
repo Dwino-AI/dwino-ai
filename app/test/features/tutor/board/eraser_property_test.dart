@@ -26,7 +26,11 @@ void main() {
   final y = float(min: 0, max: 1200, nan: false, infinity: false);
   final x = float(min: 0, max: 1600, nan: false, infinity: false);
   // The stroke uses strictly increasing x so every original point is identifiable by its x.
-  final strokeSteps = list(combine2(float(min: 0.5, max: 60, nan: false, infinity: false), y), minLength: 2, maxLength: 60);
+  final strokeSteps = list(
+    combine2(float(min: 0.5, max: 60, nan: false, infinity: false), y),
+    minLength: 2,
+    maxLength: 60,
+  );
   final eraserPath = list(combine2(x, y), minLength: 1, maxLength: 5);
   final radius = float(min: 0, max: 80, nan: false, infinity: false);
 
@@ -34,10 +38,7 @@ void main() {
   property('Feature: dwino-ai-platform, Property 2: runs keep original points, leave no point in the erased zone, never bridge', () {
     forAll(combine3(strokeSteps, eraserPath, radius), (v) {
       var cx = 0.0;
-      final points = <Pt>[
-        for (final (dx, py) in v.$1)
-          Pt(cx += dx, py),
-      ];
+      final points = <Pt>[for (final (dx, py) in v.$1) Pt(cx += dx, py)];
       final stroke = InkStroke(id: 's', origin: Origin.student, points: points, argb: 0, width: 4);
       final path = [for (final (px, py) in v.$2) Pt(px, py)];
       final r = v.$3;
@@ -65,7 +66,10 @@ void main() {
         previousEnd = idx.last;
       }
       // Every erased point is absent from all runs.
-      final kept = {for (final run in runs) for (final p in run.points) p.x};
+      final kept = {
+        for (final run in runs)
+          for (final p in run.points) p.x,
+      };
       for (final p in points) {
         if (_distToPath(p, path) <= r) expect(kept.contains(p.x), isFalse);
       }
@@ -75,17 +79,23 @@ void main() {
   });
 
   property('Feature: dwino-ai-platform, Property 2: a swipe between samples erases the same as dense samples', () {
-    forAll(combine2(float(min: 100, max: 1500, nan: false, infinity: false), float(min: 1, max: 40, nan: false, infinity: false)), (v) {
-      final line = InkStroke(
-        id: 'l',
-        origin: Origin.tutor,
-        points: [for (var i = 0; i <= 160; i++) Pt(i * 10.0, 600)],
-        argb: 0,
-        width: 4,
-      );
-      final fast = Eraser.apply(line, [Pt(v.$1, 0), Pt(v.$1, 1200)], v.$2)!;
-      final dense = Eraser.apply(line, [for (var yy = 0.0; yy <= 1200; yy += 2) Pt(v.$1, yy)], v.$2)!;
-      expect([for (final r in fast) r.points.length], [for (final r in dense) r.points.length]);
-    });
+    forAll(
+      combine2(
+        float(min: 100, max: 1500, nan: false, infinity: false),
+        float(min: 1, max: 40, nan: false, infinity: false),
+      ),
+      (v) {
+        final line = InkStroke(
+          id: 'l',
+          origin: Origin.tutor,
+          points: [for (var i = 0; i <= 160; i++) Pt(i * 10.0, 600)],
+          argb: 0,
+          width: 4,
+        );
+        final fast = Eraser.apply(line, [Pt(v.$1, 0), Pt(v.$1, 1200)], v.$2)!;
+        final dense = Eraser.apply(line, [for (var yy = 0.0; yy <= 1200; yy += 2) Pt(v.$1, yy)], v.$2)!;
+        expect([for (final r in fast) r.points.length], [for (final r in dense) r.points.length]);
+      },
+    );
   });
 }

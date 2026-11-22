@@ -12,17 +12,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../helpers/fake_session_repository.dart';
 
 /// Writes a session document directly, with a chosen `updatedAt`, so ordering can be generated.
-Future<void> _seed(FakeFirebaseFirestore db, String id, {required String ws, required String owner, required int minute}) =>
-    db.collection('sessions').doc(id).set({
-      'workspaceId': ws,
-      'ownerId': owner,
-      'title': id,
-      'observation': '',
-      'lastSeq': 0,
-      'checkpointSeq': 0,
-      'schemaVersion': 1,
-      'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 1, 1).add(Duration(minutes: minute))),
-    });
+Future<void> _seed(
+  FakeFirebaseFirestore db,
+  String id, {
+  required String ws,
+  required String owner,
+  required int minute,
+}) => db.collection('sessions').doc(id).set({
+  'workspaceId': ws,
+  'ownerId': owner,
+  'title': id,
+  'observation': '',
+  'lastSeq': 0,
+  'checkpointSeq': 0,
+  'schemaVersion': 1,
+  'updatedAt': Timestamp.fromDate(DateTime.utc(2026, 1, 1).add(Duration(minutes: minute))),
+});
 
 Future<void> _seedEvents(FakeFirebaseFirestore db, String sessionId, int count) async {
   final events = db.collection('sessions/$sessionId/events');
@@ -50,7 +55,13 @@ void main() {
         }
         for (var i = 0; i < others.length; i++) {
           final (otherWorkspace, minute) = others[i];
-          await _seed(db, 'o$i', ws: otherWorkspace ? 'p-u2' : 'p-u1', owner: otherWorkspace ? 'u2' : 'u3', minute: minute);
+          await _seed(
+            db,
+            'o$i',
+            ws: otherWorkspace ? 'p-u2' : 'p-u1',
+            owner: otherWorkspace ? 'u2' : 'u3',
+            minute: minute,
+          );
         }
 
         final seen = <String>[];
@@ -109,34 +120,31 @@ void main() {
   });
 
   property('Feature: dwino-ai-platform, Property 47: an interrupted deletion resumes until no event remains', () {
-    forAll(
-      combine2(integer(min: 1, max: 2500), list(integer(min: 1, max: 6), minLength: 1, maxLength: 4)),
-      (v) async {
-        final (count, failures) = v;
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
-        final repo = FakeSessionRepository()..seed('s', events: count);
-        final service = SessionDeletionService(repo, PendingDeletionStore(prefs, 'u1'));
+    forAll(combine2(integer(min: 1, max: 2500), list(integer(min: 1, max: 6), minLength: 1, maxLength: 4)), (v) async {
+      final (count, failures) = v;
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = FakeSessionRepository()..seed('s', events: count);
+      final service = SessionDeletionService(repo, PendingDeletionStore(prefs, 'u1'));
 
-        // The first attempt and each restart may be interrupted at some batch.
-        repo.failDeleteAtBatch = failures.first;
-        try {
-          await service.delete('s');
-        } catch (_) {}
-        for (final batch in failures.skip(1)) {
-          repo.failDeleteAtBatch = batch;
-          await service.resumePending();
-        }
-        // Starts keep resuming until the deletion completes.
-        for (var start = 0; start < 10 && service.store.read().isNotEmpty; start++) {
-          repo.failDeleteAtBatch = null;
-          await service.resumePending();
-        }
+      // The first attempt and each restart may be interrupted at some batch.
+      repo.failDeleteAtBatch = failures.first;
+      try {
+        await service.delete('s');
+      } catch (_) {}
+      for (final batch in failures.skip(1)) {
+        repo.failDeleteAtBatch = batch;
+        await service.resumePending();
+      }
+      // Starts keep resuming until the deletion completes.
+      for (var start = 0; start < 10 && service.store.read().isNotEmpty; start++) {
+        repo.failDeleteAtBatch = null;
+        await service.resumePending();
+      }
 
-        expect(repo.sessions.containsKey('s'), isFalse);
-        expect(repo.eventCounts.containsKey('s'), isFalse);
-        expect(service.store.read(), isEmpty);
-      },
-    );
+      expect(repo.sessions.containsKey('s'), isFalse);
+      expect(repo.eventCounts.containsKey('s'), isFalse);
+      expect(service.store.read(), isEmpty);
+    });
   });
 }

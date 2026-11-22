@@ -17,25 +17,31 @@ void main() {
   bool inside(BRect r) => r.left >= 0 && r.top >= 0 && r.right <= BoardSpec.width && r.bottom <= BoardSpec.height;
 
   // Feature: dwino-ai-platform, Property 1: Board coordinates stay in bounds
-  property('Feature: dwino-ai-platform, Property 1: clamped rectangles lie inside the board, in-bounds ones are unchanged', () {
-    forAll(combine4(coord, coord, size, size), (v) {
-      final r = BRect.fromXYWH(v.$1, v.$2, v.$3, v.$4);
-      final clamped = BoardGeometry.clampRect(r)!;
-      expect(inside(clamped), isTrue, reason: '$r -> $clamped');
-      if (inside(r)) expect(clamped, r);
-      // Size is kept unless it exceeds the board.
-      expect(clamped.width, closeTo(r.width.clamp(0, BoardSpec.width), 1e-6));
-      expect(clamped.height, closeTo(r.height.clamp(0, BoardSpec.height), 1e-6));
-    });
-  });
+  property(
+    'Feature: dwino-ai-platform, Property 1: clamped rectangles lie inside the board, in-bounds ones are unchanged',
+    () {
+      forAll(combine4(coord, coord, size, size), (v) {
+        final r = BRect.fromXYWH(v.$1, v.$2, v.$3, v.$4);
+        final clamped = BoardGeometry.clampRect(r)!;
+        expect(inside(clamped), isTrue, reason: '$r -> $clamped');
+        if (inside(r)) expect(clamped, r);
+        // Size is kept unless it exceeds the board.
+        expect(clamped.width, closeTo(r.width.clamp(0, BoardSpec.width), 1e-6));
+        expect(clamped.height, closeTo(r.height.clamp(0, BoardSpec.height), 1e-6));
+      });
+    },
+  );
 
-  property('Feature: dwino-ai-platform, Property 1: clamped points lie inside the board, in-bounds ones are unchanged', () {
-    forAll(combine2(coord, coord), (v) {
-      final p = BoardGeometry.clampPoint(Pt(v.$1, v.$2))!;
-      expect(BoardGeometry.bounds.contains(p), isTrue);
-      if (BoardGeometry.bounds.contains(Pt(v.$1, v.$2))) expect(p, Pt(v.$1, v.$2));
-    });
-  });
+  property(
+    'Feature: dwino-ai-platform, Property 1: clamped points lie inside the board, in-bounds ones are unchanged',
+    () {
+      forAll(combine2(coord, coord), (v) {
+        final p = BoardGeometry.clampPoint(Pt(v.$1, v.$2))!;
+        expect(BoardGeometry.bounds.contains(p), isTrue);
+        if (BoardGeometry.bounds.contains(Pt(v.$1, v.$2))) expect(p, Pt(v.$1, v.$2));
+      });
+    },
+  );
 
   property('Feature: dwino-ai-platform, Property 1: non-finite coordinates are rejected', () {
     forAll(combine2(constantFrom([double.nan, double.infinity, double.negativeInfinity]), coord), (v) {

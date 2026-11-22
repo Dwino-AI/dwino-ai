@@ -136,7 +136,11 @@ void main() {
 
   group('SessionDeletionService', () {
     test('a failing resume leaves the mark for the next start', () async {
-      final (_, repo, prefs) = await _setup(prefsValues: {'sessions.pending_delete.u1': ['s1', 's2']});
+      final (_, repo, prefs) = await _setup(
+        prefsValues: {
+          'sessions.pending_delete.u1': ['s1', 's2'],
+        },
+      );
       repo.seed('s1', events: 500);
       repo.seed('s2');
       repo.failDeleteAtBatch = 1;
@@ -148,7 +152,11 @@ void main() {
     });
 
     test('resuming a session that is already gone completes', () async {
-      final (_, repo, prefs) = await _setup(prefsValues: {'sessions.pending_delete.u1': ['gone']});
+      final (_, repo, prefs) = await _setup(
+        prefsValues: {
+          'sessions.pending_delete.u1': ['gone'],
+        },
+      );
       final service = SessionDeletionService(repo, PendingDeletionStore(prefs, 'u1'));
       expect(await service.resumePending(), ['gone']);
     });

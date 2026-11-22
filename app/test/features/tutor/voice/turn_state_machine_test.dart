@@ -85,7 +85,10 @@ void main() {
 
     test('the safeguards finalise', () {
       m.handle(const SpeechDetected());
-      expect(m.handle(const UnfinishedTimeout()).whereType<FinalizeTurn>().single.reason, FinalizeReason.unfinishedTimeout);
+      expect(
+        m.handle(const UnfinishedTimeout()).whereType<FinalizeTurn>().single.reason,
+        FinalizeReason.unfinishedTimeout,
+      );
       m.handle(const TurnDone());
       m.handle(const SpeechDetected());
       expect(m.handle(const MaxTurnReached()).whereType<FinalizeTurn>().single.reason, FinalizeReason.maxLength);
@@ -211,7 +214,11 @@ void main() {
         var failures = 0;
         final detector = _Detector(true)..fail = true;
         final vad = VadPipeline(model: _ScriptModel(speechThenSilence), gate: gate.SileroSpeechGate());
-        final c = VoiceTurnController(vad: vad, openDetector: () async => detector, onDetectorFailure: () => failures++);
+        final c = VoiceTurnController(
+          vad: vad,
+          openDetector: () async => detector,
+          onDetectorFailure: () => failures++,
+        );
         final signals = <TurnSignal>[];
         c.signals.listen(signals.add);
         feed(async, c, 60);

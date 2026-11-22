@@ -36,13 +36,26 @@ void _perform(BoardController board, int kind, int n) {
     case 0 || 1 || 2:
       board.apply(
         AddStroke(
-          InkStroke(id: 's$n', origin: Origin.student, points: [Pt(10.0 * (n % 100), y), Pt(10.0 * (n % 100) + 40, y + 20)], argb: 0, width: 4),
+          InkStroke(
+            id: 's$n',
+            origin: Origin.student,
+            points: [Pt(10.0 * (n % 100), y), Pt(10.0 * (n % 100) + 40, y + 20)],
+            argb: 0,
+            width: 4,
+          ),
         ),
       );
     case 3:
       board.apply(
         AddElement(
-          TextElement(id: 't$n', origin: Origin.tutor, rect: BRect.fromXYWH(50.0 * (n % 20), y, 120, 40), text: 'x$n', size: 20, argb: 0),
+          TextElement(
+            id: 't$n',
+            origin: Origin.tutor,
+            rect: BRect.fromXYWH(50.0 * (n % 20), y, 120, 40),
+            text: 'x$n',
+            size: 20,
+            argb: 0,
+          ),
           turn: n,
         ),
       );
@@ -72,7 +85,13 @@ void main() {
         final repo = _TimedRepo(async);
         final board = BoardController(idPrefix: 'p');
         final journal = BoardJournal(
-          writer: SessionEventWriter(events: repo, sessionId: 's', ownerId: 'u', deviceId: 'd', sinceStart: () => async.elapsed),
+          writer: SessionEventWriter(
+            events: repo,
+            sessionId: 's',
+            ownerId: 'u',
+            deviceId: 'd',
+            sinceStart: () => async.elapsed,
+          ),
           applied: board.applied,
           committed: () => board.committedState,
           viewport: () => StoredViewport.initial,
@@ -110,8 +129,12 @@ void main() {
         // Resuming from any earlier checkpoint (or none) and applying the later ops gives the same board.
         for (final seq in [0, ...repo.checkpoints]) {
           BoardSnapshot? fromEarlier;
-          BoardResume.load(repo, 's', checkpointSeq: seq, decode: (b) async => CheckpointCodec.decodeSync(b))
-              .then((s) => fromEarlier = s);
+          BoardResume.load(
+            repo,
+            's',
+            checkpointSeq: seq,
+            decode: (b) async => CheckpointCodec.decodeSync(b),
+          ).then((s) => fromEarlier = s);
           async.flushMicrotasks();
           expect(fromEarlier!.state.elements, live.elements, reason: 'from checkpoint $seq');
           expect(fromEarlier!.state.registry, live.registry, reason: 'from checkpoint $seq');
