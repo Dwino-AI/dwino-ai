@@ -131,6 +131,7 @@ class _BoardViewState extends State<BoardView> {
     return LayoutBuilder(
       builder: (context, constraints) {
         _size = constraints.biggest;
+        _c.viewport.viewSize = _size;
         return Semantics(
           label: context.tr.board.canvasLabel,
           container: true,

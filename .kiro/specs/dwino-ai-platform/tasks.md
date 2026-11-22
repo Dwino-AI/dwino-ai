@@ -392,7 +392,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add semantic labels and non-pointer alternatives for each toolbar control
     - _Requirements: 21, 39_
 
-  - [ ] 18.4 Implement the camera director
+  - [x] 18.4 Implement the camera director
     - Animated framing with 10% padding, clamped to bounds, auto-tracking paused after manual pan or zoom until the next reply, and immediate updates when reduced motion is on
     - _Requirements: 24, 39_
 

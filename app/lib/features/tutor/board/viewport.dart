@@ -59,6 +59,9 @@ class ViewportController extends ChangeNotifier {
   Pt _center = const Pt(BoardSpec.width / 2, BoardSpec.height / 2);
   final StreamController<void> _user = StreamController<void>.broadcast(sync: true);
 
+  /// Size of the widget that shows the board, set by the board view. The camera director needs it to frame a rect.
+  Size viewSize = Size.zero;
+
   double get zoom => _zoom;
   Pt get center => _center;
   Stream<void> get userAdjustments => _user.stream;
