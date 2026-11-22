@@ -356,5 +356,15 @@
     "clearConfirm": "Clear",
     "toolbar": "Whiteboard tools",
     "readOnly": "The board is read-only right now."
+  },
+  "memory": {
+    "title": "Tutor memory",
+    "explanation": "The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.",
+    "empty": "The tutor hasn't noted anything about you yet.",
+    "clear": "Clear memory",
+    "loadFailed": "Your tutor memory couldn't be loaded.",
+    "personalOnly": "Tutor memory belongs to your personal workspace.",
+    "openPersonal": "Open personal workspace",
+    "updated": "Last updated {date}"
   }
 }

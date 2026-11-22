@@ -64,6 +64,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
   late final Translations$board$en board = Translations$board$en.internal(_root);
+  late final Translations$memory$en memory = Translations$memory$en.internal(_root);
 }
 
 // Path: common
@@ -1044,6 +1045,40 @@ class Translations$board$en {
   String get readOnly => 'The board is read-only right now.';
 }
 
+// Path: memory
+class Translations$memory$en {
+  Translations$memory$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Tutor memory'
+  String get title => 'Tutor memory';
+
+  /// en: 'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.'
+  String get explanation =>
+      'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.';
+
+  /// en: 'The tutor hasn't noted anything about you yet.'
+  String get empty => 'The tutor hasn\'t noted anything about you yet.';
+
+  /// en: 'Clear memory'
+  String get clear => 'Clear memory';
+
+  /// en: 'Your tutor memory couldn't be loaded.'
+  String get loadFailed => 'Your tutor memory couldn\'t be loaded.';
+
+  /// en: 'Tutor memory belongs to your personal workspace.'
+  String get personalOnly => 'Tutor memory belongs to your personal workspace.';
+
+  /// en: 'Open personal workspace'
+  String get openPersonal => 'Open personal workspace';
+
+  /// en: 'Last updated {date}'
+  String updated({required Object date}) => 'Last updated ${date}';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1595,6 +1630,14 @@ extension on Translations {
       'board.clearConfirm' => 'Clear',
       'board.toolbar' => 'Whiteboard tools',
       'board.readOnly' => 'The board is read-only right now.',
+      'memory.title' => 'Tutor memory',
+      'memory.explanation' => 'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.',
+      'memory.empty' => 'The tutor hasn\'t noted anything about you yet.',
+      'memory.clear' => 'Clear memory',
+      'memory.loadFailed' => 'Your tutor memory couldn\'t be loaded.',
+      'memory.personalOnly' => 'Tutor memory belongs to your personal workspace.',
+      'memory.openPersonal' => 'Open personal workspace',
+      'memory.updated' => ({required Object date}) => 'Last updated ${date}',
       _ => null,
     };
   }

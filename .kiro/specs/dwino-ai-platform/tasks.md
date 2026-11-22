@@ -465,7 +465,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add `tools.dart` with the function declarations, typed action classes, and the parser for `<[IGNORE_TURN]>` (Ignore, Invalid, or ordered items with undecodable items dropped)
     - _Requirements: 24_
 
-  - [ ] 21.2 Implement observation and memory edits
+  - [x] 21.2 Implement observation and memory edits
     - `applyEdits` (exact-once match, no overlap, blank-text set), `clampObservation` (two paragraphs, 1200 chars) and `clampMemory` (2000 chars)
     - Memory view and clear actions through `MemoryRepository`
     - _Requirements: 26_

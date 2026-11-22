@@ -2,6 +2,7 @@
 // 27.9, design "Tool schema"). Pure Dart. The Tutor has no tool that reaches the network, other users or other
 // sessions, and no erase or clear tool.
 import 'package:dwino_ai/core/ai/ai_types.dart';
+import 'package:dwino_ai/core/ai/text_edit.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_color.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 
@@ -209,24 +210,15 @@ final class FocusViewport extends BoardAction {
   String get name => ToolNames.focusViewport;
 }
 
-/// One targeted text edit (Requirement 26.2).
-final class TextEdit {
-  final String oldText;
-  final String newText;
-  const TextEdit(this.oldText, this.newText);
-
-  Map<String, Object?> toJson() => {'old_text': oldText, 'new_text': newText};
-}
-
 final class UpdateSessionObservation extends TutorAction {
-  final List<TextEdit> edits;
+  final List<Edit> edits;
   const UpdateSessionObservation(this.edits);
   @override
   String get name => ToolNames.updateSessionObservation;
 }
 
 final class UpdateMemory extends TutorAction {
-  final List<TextEdit> edits;
+  final List<Edit> edits;
   const UpdateMemory(this.edits);
   @override
   String get name => ToolNames.updateMemory;
@@ -548,7 +540,7 @@ final class _Args {
     return s == null || s.trim().isEmpty ? null : s.trim();
   }
 
-  List<TextEdit> edits() {
+  List<Edit> edits() {
     final v = raw['edits'];
     if (v == null) throw const _Reject(ToolDecodeError.missingArgument);
     if (v is! List) throw const _Reject(ToolDecodeError.badType);
@@ -556,9 +548,9 @@ final class _Args {
     return [
       for (final e in v)
         if (e is Map)
-          TextEdit(
-            _Args(e.cast<String, Object?>()).str('old_text', max: ToolLimits.maxEditText, allowEmpty: true),
-            _Args(e.cast<String, Object?>()).str('new_text', max: ToolLimits.maxEditText, allowEmpty: true),
+          Edit(
+            oldText: _Args(e.cast<String, Object?>()).str('old_text', max: ToolLimits.maxEditText, allowEmpty: true),
+            newText: _Args(e.cast<String, Object?>()).str('new_text', max: ToolLimits.maxEditText, allowEmpty: true),
           )
         else
           throw const _Reject(ToolDecodeError.badType),
