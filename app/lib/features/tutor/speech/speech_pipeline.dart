@@ -11,7 +11,7 @@ Duration captionOnlyDuration(String chunk) {
   return Duration(milliseconds: ms < 1200 ? 1200 : ms);
 }
 
-class SpeechPipeline {
+class SpeechPipeline implements SpeechRunner {
   final SpeechSynthesizer _synth;
   final ChunkPlayer _player;
   final void Function(SpeechCaption? caption) _onCaption;
@@ -34,7 +34,8 @@ class SpeechPipeline {
   bool get isSpeaking => _run != null;
 
   /// Speaks [chunks] in order. At most one run is active: a new call cancels the previous one.
-  Future<SpeechOutcome> speak(List<String> chunks) async {
+  @override
+  Future<SpeechOutcome> speak(List<String> chunks, {void Function(SpokenChunk chunk)? onSpoken}) async {
     await cancel();
     final run = _Run();
     _run = run;
@@ -71,9 +72,9 @@ class SpeechPipeline {
       }
       _onCaption(null);
       finished++;
-      _onSpoken?.call(
-        SpokenChunk(text: chunks[i], startedAt: startedAt, duration: _now().difference(startedAt)),
-      );
+      final spoken = SpokenChunk(text: chunks[i], startedAt: startedAt, duration: _now().difference(startedAt));
+      _onSpoken?.call(spoken);
+      onSpoken?.call(spoken);
     }
     if (_run == run) _run = null;
     if (run.isCancelled) _onCaption(null);
@@ -81,6 +82,7 @@ class SpeechPipeline {
   }
 
   /// Stops the audio and ends the current run. The caption is cleared.
+  @override
   Future<void> cancel() async {
     final run = _run;
     if (run == null) return;

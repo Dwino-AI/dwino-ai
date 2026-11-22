@@ -65,3 +65,12 @@ class SpeechOutcome {
   final int? interruptedChunk;
   const SpeechOutcome({required this.completed, required this.finishedChunks, this.interruptedChunk});
 }
+
+/// What the playback engine needs from the speech side: speak chunks in order, and stop.
+abstract interface class SpeechRunner {
+  /// Speaks [chunks]. [onSpoken] hears each chunk that was spoken or shown (for the session journal).
+  Future<SpeechOutcome> speak(List<String> chunks, {void Function(SpokenChunk chunk)? onSpoken});
+
+  /// Stops the audio and ends the run in progress. The caption is cleared.
+  Future<void> cancel();
+}

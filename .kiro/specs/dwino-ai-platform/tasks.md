@@ -492,7 +492,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Local_TTS through `mediapipe_audio` Phonon with `synthesizeStream`, enabled only when its self-test passed and its voices cover the locale; `CloudSpeech` for the `tutor_tts` role with one debit per reply and in-memory WAV; engine selection and fallback; word timestamps for caption highlighting
     - _Requirements: 29, 32_
 
-  - [ ] 21.8 Implement `PlaybackEngine`
+  - [x] 21.8 Implement `PlaybackEngine`
     - Ordered queue of camera, animation and speech, applied-op and speech journaling, suspend within 200 ms on voice, pen or stop, false-trigger resume from the interrupted chunk, `resume_explanation`, and halt behaviour
     - Clamp, skip invalid actions and keep Student ink untouchable
     - _Requirements: 24_
