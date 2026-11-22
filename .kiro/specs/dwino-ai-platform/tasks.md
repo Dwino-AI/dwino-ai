@@ -510,7 +510,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 16: Reply parsing and sentinel handling**
     - **Validates: Requirements 24**
 
-  - [ ] 21.12 Write property test for observation and memory edits
+  - [x] 21.12 Write property test for observation and memory edits
     - **Property 21: Observation and memory edits**
     - **Validates: Requirements 26**
 
