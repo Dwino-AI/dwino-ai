@@ -6,7 +6,6 @@ import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/features/memory/memory_page.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

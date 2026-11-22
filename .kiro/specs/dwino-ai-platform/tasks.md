@@ -484,7 +484,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Record the resolved models on the session and write `model_fallback` events when the fallback role is used
     - _Requirements: 11, 12, 24, 25, 28, 31, 34_
 
-  - [ ] 21.6 Implement `SpeechChunker` and `SpeechPipeline`
+  - [x] 21.6 Implement `SpeechChunker` and `SpeechPipeline`
     - Split on `.`, `!`, `?`, depth-one prefetch, sequential playback, captions equal to the playing chunk, and failure fallback to a caption
     - _Requirements: 29_
 

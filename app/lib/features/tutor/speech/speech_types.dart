@@ -1,0 +1,64 @@
+// Types of the speech output (design "Speech output"). Pure Dart.
+import 'dart:typed_data';
+
+/// When a word of a chunk is spoken, from the start of the chunk. Local_TTS reports these; Cloud_TTS does not.
+class WordTiming {
+  final String word;
+  final Duration start;
+  final Duration end;
+  const WordTiming(this.word, this.start, this.end);
+}
+
+/// The audio of one chunk, as WAV bytes.
+class SynthesizedChunk {
+  final Uint8List wav;
+  final Duration duration;
+  final List<WordTiming> words;
+  const SynthesizedChunk({required this.wav, required this.duration, this.words = const []});
+}
+
+/// Turns one chunk of text into audio. Throws when synthesis fails.
+abstract interface class SpeechSynthesizer {
+  Future<SynthesizedChunk> synthesize(String chunk);
+}
+
+/// Plays one chunk. [play] completes when the chunk has played or [stop] was called.
+abstract interface class ChunkPlayer {
+  Future<void> play(SynthesizedChunk chunk);
+  Future<void> stop();
+}
+
+/// What the caption shows: exactly the chunk now playing.
+class SpeechCaption {
+  final String text;
+
+  /// When the chunk started playing, for word highlighting.
+  final DateTime startedAt;
+  final List<WordTiming> words;
+
+  /// True when synthesis of the chunk failed and the caption is all the Student gets (Requirement 29.7). It is
+  /// shown even when captions are switched off.
+  final bool forced;
+  const SpeechCaption({required this.text, required this.startedAt, this.words = const [], this.forced = false});
+}
+
+/// A chunk that was spoken or shown, for the session journal (`speech` events).
+class SpokenChunk {
+  final String text;
+  final DateTime startedAt;
+  final Duration duration;
+  const SpokenChunk({required this.text, required this.startedAt, required this.duration});
+}
+
+/// How a [SpeechPipeline.speak] run ended.
+class SpeechOutcome {
+  /// Every chunk was played or shown.
+  final bool completed;
+
+  /// Chunks finished before the run ended.
+  final int finishedChunks;
+
+  /// The chunk that was playing when the run was cancelled, or null when it ran to the end.
+  final int? interruptedChunk;
+  const SpeechOutcome({required this.completed, required this.finishedChunks, this.interruptedChunk});
+}
