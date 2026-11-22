@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/config_fixtures.dart';
 import '../../helpers/fake_config_repository.dart';
+import '../../helpers/fake_session_repository.dart';
 import '../../helpers/pump_app.dart';
 
 LedgerEntry _e(int amount, DateTime at, {LedgerReason reason = LedgerReason.tutorTurn, String? session}) => LedgerEntry(
@@ -132,6 +133,7 @@ void main() {
               'p-u1',
             ).overrideWith((ref) => Stream.value(CreditBalanceView(availableMicro: balance, low: balance <= 500000))),
             creditRequestRepositoryProvider.overrideWithValue(requests),
+            sessionRepositoryProvider.overrideWithValue(FakeSessionRepository()),
           ],
           child: testApp(const HomePage(workspaceId: 'p-u1')),
         ),

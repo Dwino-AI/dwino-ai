@@ -368,7 +368,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 22, 23**
 
 - [ ] 17. Student home and session management
-  - [ ] 17.1 Build the home screen and session list
+  - [x] 17.1 Build the home screen and session list
     - Workspace-scoped paged list ordered by `updatedAt` with title, time and thumbnail, skeletons, empty state with one primary New Session action, rename, confirmed paged delete with progress and resume after interruption, and resume of a session with board and viewport restored
     - Create sessions in under 2 s, recording workspace, resolved models per role, Remote_Config version and generation settings; acquire the writer lease on open and show the paying Workspace
     - _Requirements: 18, 19, 20_

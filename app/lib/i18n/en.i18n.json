@@ -138,7 +138,27 @@
   "home": {
     "emptyMessage": "Your tutor sessions will appear here.",
     "payingWorkspace": "Paid by {name}",
-    "noCredits": "You have no credits yet. Ask for credits to start learning with the tutor."
+    "noCredits": "You have no credits yet. Ask for credits to start learning with the tutor.",
+    "newSession": "New session",
+    "newSessionTitle": "New session",
+    "today": "Today {time}",
+    "yesterday": "Yesterday {time}",
+    "untitled": "Untitled session",
+    "rename": "Rename",
+    "renameTitle": "Rename session",
+    "renameLabel": "Session name",
+    "renameInvalid": "Use 1 to 120 characters.",
+    "renameFailed": "The name couldn't be saved. Try again.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this session?",
+    "deleteMessage": "The session and everything in it will be deleted. This can't be undone.",
+    "deleting": "Deleting… {count} items removed",
+    "deleteFailed": "The session couldn't be deleted completely. Deletion continues the next time you open Dwino AI.",
+    "loadFailed": "Your sessions couldn't be loaded.",
+    "loadMore": "Show more",
+    "createFailed": "The session couldn't be started. Try again.",
+    "needsUpdate": "Made with a newer version. Update the app to open it.",
+    "sessionActions": "Session actions"
   },
   "account": {
     "title": "Account",
@@ -305,5 +325,15 @@
     "permissionAction": "Turn on",
     "micFailed": "The microphone couldn't start. You can keep drawing.",
     "voiceUnavailable": "Voice isn't set up yet."
+  },
+  "session": {
+    "heldByOther": "This session is open on another device, so you can read it here but not change it.",
+    "takeOver": "Take over",
+    "takenOver": "Another device took over this session. You can still read it here.",
+    "unreachable": "You are offline, so this session is read-only.",
+    "retry": "Try again",
+    "needsUpdate": "This session was made with a newer version of Dwino AI. Update the app to open it.",
+    "loadFailed": "This session couldn't be loaded.",
+    "readOnly": "Read-only"
   }
 }

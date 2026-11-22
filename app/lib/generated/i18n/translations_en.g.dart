@@ -62,6 +62,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$capability$en capability = Translations$capability$en.internal(_root);
   late final Translations$models$en models = Translations$models$en.internal(_root);
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
+  late final Translations$session$en session = Translations$session$en.internal(_root);
 }
 
 // Path: common
@@ -468,6 +469,67 @@ class Translations$home$en {
 
   /// en: 'You have no credits yet. Ask for credits to start learning with the tutor.'
   String get noCredits => 'You have no credits yet. Ask for credits to start learning with the tutor.';
+
+  /// en: 'New session'
+  String get newSession => 'New session';
+
+  /// en: 'New session'
+  String get newSessionTitle => 'New session';
+
+  /// en: 'Today {time}'
+  String today({required Object time}) => 'Today ${time}';
+
+  /// en: 'Yesterday {time}'
+  String yesterday({required Object time}) => 'Yesterday ${time}';
+
+  /// en: 'Untitled session'
+  String get untitled => 'Untitled session';
+
+  /// en: 'Rename'
+  String get rename => 'Rename';
+
+  /// en: 'Rename session'
+  String get renameTitle => 'Rename session';
+
+  /// en: 'Session name'
+  String get renameLabel => 'Session name';
+
+  /// en: 'Use 1 to 120 characters.'
+  String get renameInvalid => 'Use 1 to 120 characters.';
+
+  /// en: 'The name couldn't be saved. Try again.'
+  String get renameFailed => 'The name couldn\'t be saved. Try again.';
+
+  /// en: 'Delete'
+  String get delete => 'Delete';
+
+  /// en: 'Delete this session?'
+  String get deleteTitle => 'Delete this session?';
+
+  /// en: 'The session and everything in it will be deleted. This can't be undone.'
+  String get deleteMessage => 'The session and everything in it will be deleted. This can\'t be undone.';
+
+  /// en: 'Deleting… {count} items removed'
+  String deleting({required Object count}) => 'Deleting… ${count} items removed';
+
+  /// en: 'The session couldn't be deleted completely. Deletion continues the next time you open Dwino AI.'
+  String get deleteFailed =>
+      'The session couldn\'t be deleted completely. Deletion continues the next time you open Dwino AI.';
+
+  /// en: 'Your sessions couldn't be loaded.'
+  String get loadFailed => 'Your sessions couldn\'t be loaded.';
+
+  /// en: 'Show more'
+  String get loadMore => 'Show more';
+
+  /// en: 'The session couldn't be started. Try again.'
+  String get createFailed => 'The session couldn\'t be started. Try again.';
+
+  /// en: 'Made with a newer version. Update the app to open it.'
+  String get needsUpdate => 'Made with a newer version. Update the app to open it.';
+
+  /// en: 'Session actions'
+  String get sessionActions => 'Session actions';
 }
 
 // Path: account
@@ -882,6 +944,39 @@ class Translations$turn$en {
   String get voiceUnavailable => 'Voice isn\'t set up yet.';
 }
 
+// Path: session
+class Translations$session$en {
+  Translations$session$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'This session is open on another device, so you can read it here but not change it.'
+  String get heldByOther => 'This session is open on another device, so you can read it here but not change it.';
+
+  /// en: 'Take over'
+  String get takeOver => 'Take over';
+
+  /// en: 'Another device took over this session. You can still read it here.'
+  String get takenOver => 'Another device took over this session. You can still read it here.';
+
+  /// en: 'You are offline, so this session is read-only.'
+  String get unreachable => 'You are offline, so this session is read-only.';
+
+  /// en: 'Try again'
+  String get retry => 'Try again';
+
+  /// en: 'This session was made with a newer version of Dwino AI. Update the app to open it.'
+  String get needsUpdate => 'This session was made with a newer version of Dwino AI. Update the app to open it.';
+
+  /// en: 'This session couldn't be loaded.'
+  String get loadFailed => 'This session couldn\'t be loaded.';
+
+  /// en: 'Read-only'
+  String get readOnly => 'Read-only';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1209,6 +1304,27 @@ extension on Translations {
       'home.emptyMessage' => 'Your tutor sessions will appear here.',
       'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
       'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
+      'home.newSession' => 'New session',
+      'home.newSessionTitle' => 'New session',
+      'home.today' => ({required Object time}) => 'Today ${time}',
+      'home.yesterday' => ({required Object time}) => 'Yesterday ${time}',
+      'home.untitled' => 'Untitled session',
+      'home.rename' => 'Rename',
+      'home.renameTitle' => 'Rename session',
+      'home.renameLabel' => 'Session name',
+      'home.renameInvalid' => 'Use 1 to 120 characters.',
+      'home.renameFailed' => 'The name couldn\'t be saved. Try again.',
+      'home.delete' => 'Delete',
+      'home.deleteTitle' => 'Delete this session?',
+      'home.deleteMessage' => 'The session and everything in it will be deleted. This can\'t be undone.',
+      'home.deleting' => ({required Object count}) => 'Deleting… ${count} items removed',
+      'home.deleteFailed' =>
+        'The session couldn\'t be deleted completely. Deletion continues the next time you open Dwino AI.',
+      'home.loadFailed' => 'Your sessions couldn\'t be loaded.',
+      'home.loadMore' => 'Show more',
+      'home.createFailed' => 'The session couldn\'t be started. Try again.',
+      'home.needsUpdate' => 'Made with a newer version. Update the app to open it.',
+      'home.sessionActions' => 'Session actions',
       'account.title' => 'Account',
       'account.signInMethods' => 'Sign-in methods',
       'account.methodPassword' => 'Email and password',
@@ -1386,6 +1502,14 @@ extension on Translations {
       'turn.permissionAction' => 'Turn on',
       'turn.micFailed' => 'The microphone couldn\'t start. You can keep drawing.',
       'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
+      'session.heldByOther' => 'This session is open on another device, so you can read it here but not change it.',
+      'session.takeOver' => 'Take over',
+      'session.takenOver' => 'Another device took over this session. You can still read it here.',
+      'session.unreachable' => 'You are offline, so this session is read-only.',
+      'session.retry' => 'Try again',
+      'session.needsUpdate' => 'This session was made with a newer version of Dwino AI. Update the app to open it.',
+      'session.loadFailed' => 'This session couldn\'t be loaded.',
+      'session.readOnly' => 'Read-only',
       _ => null,
     };
   }

@@ -1,0 +1,216 @@
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
+import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/loading.dart';
+import 'package:dwino_ai/core/widgets/states.dart' show StatusKind;
+import 'package:dwino_ai/core/widgets/surfaces.dart';
+import 'package:dwino_ai/core/widgets/toast.dart';
+import 'package:dwino_ai/features/home/session_list_logic.dart';
+import 'package:dwino_ai/features/home/session_providers.dart';
+import 'package:dwino_ai/features/home/session_time_label.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+/// Starts a session in [workspaceId] and opens it. Shared by the header button and the empty state.
+Future<void> startSession(BuildContext context, WidgetRef ref, String workspaceId) async {
+  final t = context.tr;
+  final id = await ref.read(sessionStarterProvider.notifier).start(workspaceId, title: t.home.newSessionTitle);
+  if (!context.mounted) return;
+  if (id == null) {
+    Toast.show(context, t.home.createFailed, kind: StatusKind.danger);
+    return;
+  }
+  await context.push(AppPaths.session(workspaceId, id));
+  // The session changed while it was open, so the list is read again.
+  ref.invalidate(sessionListProvider(workspaceId));
+}
+
+/// The Student's sessions: one row per session with thumbnail, title and last update, paged by 25.
+class SessionListView extends ConsumerWidget {
+  final String workspaceId;
+  final SessionListState data;
+  const SessionListView({super.key, required this.workspaceId, required this.data});
+
+  Future<void> _rename(BuildContext context, WidgetRef ref, SessionItem item) async {
+    final t = context.tr.home;
+    final title = await showDialog<String>(context: context, builder: (ctx) => _RenameDialog(initial: item.title));
+    if (title == null || !context.mounted) return;
+    final ok = await ref.read(sessionListProvider(workspaceId).notifier).rename(item.id, title);
+    if (!ok && context.mounted) Toast.show(context, t.renameFailed, kind: StatusKind.danger);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, SessionItem item) async {
+    final t = context.tr;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t.home.deleteTitle),
+        content: Text(t.home.deleteMessage),
+        actions: [
+          TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(ctx, false)),
+          TextAction(label: t.home.delete, onPressed: () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final ok = await ref.read(sessionListProvider(workspaceId).notifier).delete(item.id);
+    if (!ok && context.mounted) Toast.show(context, t.home.deleteFailed, kind: StatusKind.danger);
+  }
+
+  Future<void> _menu(BuildContext context, WidgetRef ref, SessionItem item, Offset position) async {
+    final t = context.tr.home;
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+      items: [
+        PopupMenuItem(value: 'rename', child: Text(t.rename)),
+        PopupMenuItem(value: 'delete', child: Text(t.delete)),
+      ],
+    );
+    if (!context.mounted) return;
+    if (choice == 'rename') {
+      await _rename(context, ref, item);
+    } else if (choice == 'delete') {
+      await _delete(context, ref, item);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tr.home;
+    final locale = LocaleSettings.currentLocale.languageTag;
+    final now = DateTime.now();
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.sm),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(DwinoSpacing.lg, DwinoSpacing.sm, DwinoSpacing.lg, DwinoSpacing.md),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PrimaryButton(
+              label: t.newSession,
+              icon: Icons.add,
+              loading: ref.watch(sessionStarterProvider),
+              onPressed: () => startSession(context, ref, workspaceId),
+            ),
+          ),
+        ),
+        for (final item in data.items)
+          GestureDetector(
+            // Right click on web and macOS opens the same actions as the row menu.
+            onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
+            child: ListRow(
+              key: ValueKey(item.id),
+              leading: _Thumbnail(item),
+              title: item.title.isEmpty ? t.untitled : item.title,
+              subtitle: data.deleting.containsKey(item.id)
+                  ? t.deleting(count: data.deleting[item.id]!)
+                  : item.needsUpdate
+                  ? t.needsUpdate
+                  : item.updatedAt == null
+                  ? null
+                  : formatSessionTime(item.updatedAt!, now, context.tr, locale),
+              onTap: data.deleting.containsKey(item.id)
+                  ? null
+                  : () async {
+                      await context.push(AppPaths.session(workspaceId, item.id));
+                      ref.invalidate(sessionListProvider(workspaceId));
+                    },
+              trailing: data.deleting.containsKey(item.id)
+                  ? const ProgressRing(size: 24)
+                  : Builder(
+                      builder: (ctx) => IconAction(
+                        icon: Icons.more_vert,
+                        tooltip: t.sessionActions,
+                        onPressed: () {
+                          final box = ctx.findRenderObject()! as RenderBox;
+                          final position = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                          _menu(context, ref, item, position);
+                        },
+                      ),
+                    ),
+            ),
+          ),
+        if (data.hasMore)
+          Padding(
+            padding: const EdgeInsets.all(DwinoSpacing.lg),
+            child: Center(
+              child: data.loadingMore
+                  ? const ProgressRing(size: 24)
+                  : TextAction(
+                      label: t.loadMore,
+                      onPressed: () => ref.read(sessionListProvider(workspaceId).notifier).loadMore(),
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Thumbnail extends StatelessWidget {
+  final SessionItem item;
+  const _Thumbnail(this.item);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(DwinoRadius.sm),
+      child: SizedBox(
+        width: 56,
+        height: 42,
+        child: item.thumbnail == null
+            ? ColoredBox(color: c.surfaceSunken, child: Icon(Icons.draw_outlined, color: c.textSecondary, size: 20))
+            : ExcludeSemantics(child: Image.memory(item.thumbnail!, fit: BoxFit.cover, gaplessPlayback: true)),
+      ),
+    );
+  }
+}
+
+class _RenameDialog extends StatefulWidget {
+  final String initial;
+  const _RenameDialog({required this.initial});
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final clean = validSessionTitle(_controller.text);
+    if (clean == null) return setState(() => _invalid = true);
+    Navigator.pop(context, clean);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr;
+    return AlertDialog(
+      title: Text(t.home.renameTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 120,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(labelText: t.home.renameLabel, errorText: _invalid ? t.home.renameInvalid : null),
+      ),
+      actions: [
+        TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(context)),
+        TextAction(label: t.home.rename, onPressed: _save),
+      ],
+    );
+  }
+}

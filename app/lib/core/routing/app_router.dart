@@ -10,6 +10,7 @@ import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
 import 'package:dwino_ai/features/credits/credits_page.dart';
 import 'package:dwino_ai/features/home/home_page.dart';
+import 'package:dwino_ai/features/session/session_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
 import 'package:dwino_ai/features/settings/settings_page.dart';
 import 'package:dwino_ai/features/system/system_pages.dart';
@@ -68,7 +69,7 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   accountDeleting: () => const AccountDeletingPage(),
   workspaceShell: (id, location, child) => WorkspaceShell(workspaceId: id, location: location, child: child),
   home: (id) => HomePage(workspaceId: id),
-  session: (_, _) => const NotAvailableYet(),
+  session: (workspaceId, sessionId) => SessionPage(workspaceId: workspaceId, sessionId: sessionId),
   // Search, memory and tools arrive with their tasks.
   workspaceScreen: (id, name) => name == 'credits' ? CreditsPage(workspaceId: id) : const NotAvailableYet(),
 );

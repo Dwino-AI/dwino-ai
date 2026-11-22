@@ -1,17 +1,19 @@
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/credits/credit_request_policy.dart';
 import 'package:dwino_ai/features/credits/credit_request_providers.dart';
 import 'package:dwino_ai/features/credits/credit_view_logic.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
+import 'package:dwino_ai/features/home/session_list_view.dart';
+import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Session list of the Active_Workspace. The list and New Session come with task 17. Until then it shows the empty
-/// state, which offers the credit request while the Workspace has no credits (Requirement 53.3), and opens the
+/// Session list of the Active_Workspace with New Session. When it is empty it shows the empty state, which offers the credit request while the Workspace has no credits (Requirement 53.3), and opens the
 /// request dialog once after onboarding (Requirement 53.2).
 class HomePage extends ConsumerStatefulWidget {
   final String workspaceId;
@@ -44,6 +46,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final state = balance == null ? null : balanceState(balance.availableMicro, low);
     final entry = inputs == null ? CreditRequestEntry.hidden : CreditRequestPolicy.entry(inputs);
     final t = context.tr;
+    final sessions = ref.watch(sessionListProvider(widget.workspaceId));
     final offerForm =
         entry == CreditRequestEntry.available ||
         entry == CreditRequestEntry.rejected ||
@@ -65,15 +68,29 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: CreditRequestStatusView(workspaceId: widget.workspaceId),
           ),
         Expanded(
-          child: Center(
-            child: state == BalanceState.exhausted && offerForm
-                ? EmptyState(
-                    icon: Icons.bolt_outlined,
-                    message: t.home.noCredits,
-                    actionLabel: t.credits.request.open,
-                    onAction: () => showCreditRequestForm(context, widget.workspaceId),
-                  )
-                : EmptyState(icon: Icons.draw_outlined, message: t.home.emptyMessage),
+          child: sessions.when(
+            loading: () => const Padding(padding: EdgeInsets.all(DwinoSpacing.lg), child: SkeletonList()),
+            error: (_, _) => ErrorState(
+              message: t.home.loadFailed,
+              onRetry: () => ref.invalidate(sessionListProvider(widget.workspaceId)),
+            ),
+            data: (data) => data.items.isNotEmpty
+                ? SessionListView(workspaceId: widget.workspaceId, data: data)
+                : Center(
+                    child: state == BalanceState.exhausted && offerForm
+                        ? EmptyState(
+                            icon: Icons.bolt_outlined,
+                            message: t.home.noCredits,
+                            actionLabel: t.credits.request.open,
+                            onAction: () => showCreditRequestForm(context, widget.workspaceId),
+                          )
+                        : EmptyState(
+                            icon: Icons.draw_outlined,
+                            message: t.home.emptyMessage,
+                            actionLabel: t.home.newSession,
+                            onAction: () => startSession(context, ref, widget.workspaceId),
+                          ),
+                  ),
           ),
         ),
       ],
