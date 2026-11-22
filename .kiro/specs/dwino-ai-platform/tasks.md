@@ -555,7 +555,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 43: Failed Tutor request preserves the board**
     - **Validates: Requirements 34**
 
-- [ ] 22. Checkpoint - Tutor loop
+- [x] 22. Checkpoint - Tutor loop
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 23. Hybrid inference and settings
