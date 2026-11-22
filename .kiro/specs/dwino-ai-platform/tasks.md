@@ -506,7 +506,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Board-first layout with slim top bar (title and paying Workspace), control cluster (mute, captions, upload, overflow with undo, redo and end session), caption pill, listening and thinking indicators, offline, retry, credit and cap banners, lease read-only mode with take over, landscape lock on Android and iOS, keyboard shortcuts on web and macOS, and the Student_Memory view and clear screen
     - _Requirements: 13, 19, 21, 24, 26, 29, 34, 38, 39_
 
-  - [ ] 21.11 Write property test for reply parsing
+  - [x] 21.11 Write property test for reply parsing
     - **Property 16: Reply parsing and sentinel handling**
     - **Validates: Requirements 24**
 
