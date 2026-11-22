@@ -430,7 +430,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 18: Camera tracking pauses after manual control**
     - **Validates: Requirements 24**
 
-- [ ] 19. Turn capture and video encoding
+- [x] 19. Turn capture and video encoding
   - [x] 19.1 Implement `BoardCapture` and the frame sampler
     - Render committed elements to a `PictureRecorder` at 720×540, reuse the previous buffer when the revision is unchanged, and sample at 1 FPS in sync with audio
     - _Requirements: 23, 40_
@@ -453,7 +453,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 11: Frame downscale preserves aspect and respects the limit**
     - **Validates: Requirements 23**
 
-  - [ ] 19.6 Write property test for the quality ladder
+  - [x] 19.6 Write property test for the quality ladder
     - **Property 12: Encoder quality ladder meets the size ceiling**
     - **Validates: Requirements 23**
 
