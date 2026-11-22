@@ -1,5 +1,6 @@
 // Serialisable board operations. They are the payload of `board_ops` events, so autosave, resume and Replay share
 // one code path (Requirement 20, 21). Pure Dart.
+import 'package:dwino_ai/features/tutor/board/model/board_state.dart' show RegistryEntry;
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 
@@ -43,6 +44,20 @@ sealed class BoardOp {
           return EditElement(json['id'] as String, rect: rect, replacement: replacement);
         case 'remove_element':
           return RemoveElement(json['id'] as String);
+        case 'delta':
+          final added = <(int, BoardElement)>[];
+          for (final a in json['add'] as List) {
+            final e = BoardElement.fromJson((a as Map)['e']);
+            if (e == null) return null;
+            added.add((a['i'] as int, e));
+          }
+          final registry = <String, RegistryEntry>{};
+          for (final kv in (json['reg'] as Map).entries) {
+            final entry = RegistryEntry.fromJson(kv.value);
+            if (entry == null) return null;
+            registry[kv.key as String] = entry;
+          }
+          return ApplyDelta(removedIds: [for (final i in json['rm'] as List) i as String], added: added, registry: registry);
         case 'clear':
           return const Clear();
         case 'undo':
@@ -133,4 +148,30 @@ final class Redo extends BoardOp {
 
   @override
   Map<String, Object?> toJson() => {'op': 'redo'};
+}
+
+/// The net effect of an undo or redo, stored in place of the command. Undo history is not persisted, so a
+/// command could not be replayed after a checkpoint; a delta applies to any state without history.
+final class ApplyDelta extends BoardOp {
+  final List<String> removedIds;
+
+  /// Elements to insert with their index in the resulting z-order, ascending.
+  final List<(int, BoardElement)> added;
+
+  /// Registry entries of the added Tutor elements.
+  final Map<String, RegistryEntry> registry;
+
+  const ApplyDelta({required this.removedIds, required this.added, required this.registry});
+
+  bool get isEmpty => removedIds.isEmpty && added.isEmpty;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'op': 'delta',
+    'rm': removedIds,
+    'add': [
+      for (final (i, e) in added) {'i': i, 'e': e.toJson()},
+    ],
+    'reg': {for (final kv in registry.entries) kv.key: kv.value.toJson()},
+  };
 }

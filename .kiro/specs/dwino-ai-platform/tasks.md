@@ -396,7 +396,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Animated framing with 10% padding, clamped to bounds, auto-tracking paused after manual pan or zoom until the next reply, and immediate updates when reduced motion is on
     - _Requirements: 24, 39_
 
-  - [ ] 18.5 Implement the board journal and checkpoints
+  - [x] 18.5 Implement the board journal and checkpoints
     - `BoardJournal` flushes at most every 5 s while ops arrive and on pause or pop, writes `board_ops` events, and writes compressed `board_checkpoint` heavy events (on pause, after 200 ops, every 5 min), updating `checkpointSeq`
     - Resume from the checkpoint plus later ops; run compression off the UI thread
     - _Requirements: 18, 20, 21, 34, 40_

@@ -69,6 +69,9 @@ class BoardController {
     return null;
   }
 
+  /// The board without an eraser preview: what has actually been applied.
+  BoardState get committedState => _eraseBase ?? state.value;
+
   bool get canUndo => state.value.canUndo;
   bool get canRedo => state.value.canRedo;
 

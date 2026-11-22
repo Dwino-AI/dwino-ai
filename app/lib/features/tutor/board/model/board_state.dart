@@ -116,6 +116,7 @@ final class BoardState {
     Clear() => _clear(),
     Undo() => _undoStep(),
     Redo() => _redoStep(),
+    ApplyDelta() => _delta(op),
   };
 
   ApplyResult _skip(SkipReason r) => ApplyResult(this, r);
@@ -327,6 +328,38 @@ final class BoardState {
     final reg = {...registry}..removeWhere((id, _) => removedIds.contains(id));
     return ApplyResult(
       _next(list, reg, undo: _pushed(entry), redo: _redo.sublist(0, _redo.length - 1)),
+    );
+  }
+
+  ApplyResult _delta(ApplyDelta op) {
+    if (op.isEmpty) return _skip(SkipReason.nothingChanged);
+    final gone = op.removedIds.toSet();
+    final list = [for (final e in elements) if (!gone.contains(e.id)) e];
+    final incoming = {for (final (_, e) in op.added) e.id};
+    list.removeWhere((e) => incoming.contains(e.id));
+    for (final (index, element) in op.added) {
+      list.insert(index.clamp(0, list.length), element);
+    }
+    final reg = {...registry}..removeWhere((id, _) => gone.contains(id));
+    reg.addAll(op.registry);
+    return ApplyResult(_next(list, reg));
+  }
+
+  /// The delta that turns this state into [after]: elements that vanished and elements that appeared.
+  ApplyDelta deltaTo(BoardState after) {
+    final before = {for (final e in elements) e.id};
+    final now = {for (final e in after.elements) e.id};
+    final added = <(int, BoardElement)>[];
+    for (var i = 0; i < after.elements.length; i++) {
+      if (!before.contains(after.elements[i].id)) added.add((i, after.elements[i]));
+    }
+    return ApplyDelta(
+      removedIds: [for (final id in before) if (!now.contains(id)) id],
+      added: added,
+      registry: {
+        for (final (_, e) in added)
+          if (after.registry[e.id] != null) e.id: after.registry[e.id]!,
+      },
     );
   }
 
