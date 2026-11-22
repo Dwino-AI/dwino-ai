@@ -149,12 +149,79 @@ int get hashCode {
 
 
 /// @nodoc
+mixin _$LedgerPart {
+
+@JsonKey(unknownEnumValue: LedgerReason.unknown) LedgerReason get reason; int get amountMicro; String? get modelId;
+
+  /// Serializes this LedgerPart to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as LedgerPart;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerPart&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.amountMicro, _this.amountMicro) || other.amountMicro == _this.amountMicro)&&(identical(other.modelId, _this.modelId) || other.modelId == _this.modelId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as LedgerPart;
+  return Object.hash(runtimeType,_this.reason,_this.amountMicro,_this.modelId);
+}
+
+
+
+}
+
+
+
+
+
+/// @nodoc
+@JsonSerializable()
+
+class _LedgerPart implements LedgerPart {
+  const _LedgerPart({@JsonKey(unknownEnumValue: LedgerReason.unknown) required this.reason, required this.amountMicro, this.modelId});
+  factory _LedgerPart.fromJson(Map<String, dynamic> json) => _$LedgerPartFromJson(json);
+
+@override@JsonKey(unknownEnumValue: LedgerReason.unknown) final  LedgerReason reason;
+@override final  int amountMicro;
+@override final  String? modelId;
+
+
+@override
+Map<String, dynamic> toJson() {
+  return _$LedgerPartToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerPart&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.amountMicro, amountMicro) || other.amountMicro == amountMicro)&&(identical(other.modelId, modelId) || other.modelId == modelId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,reason,amountMicro,modelId);
+}
+
+
+
+}
+
+
+
+
+
+/// @nodoc
 mixin _$LedgerEntry {
 
 /// The document id, `{requestId}:{type}`.
 @JsonKey(includeToJson: false) String get id;@JsonKey(unknownEnumValue: LedgerEntryType.unknown) LedgerEntryType get type;/// Signed: negative for debits.
  int get amountMicro; int get balanceAfterMicro;@JsonKey(unknownEnumValue: LedgerReason.unknown) LedgerReason get reason; String get requestId; String get actorId; String? get modelId; String? get priceVersion;/// Usage breakdown (token counts by modality) that produced the cost.
- Map<String, int>? get usage; String? get sessionId; String? get relatedEntryId;/// The part of the computed cost that could not be charged (balance or overrun cap).
+ Map<String, int>? get usage; String? get sessionId; String? get relatedEntryId;/// The calls of a settled Turn_Bundle with their share of the debit (positive amounts). Null for other entries.
+ List<LedgerPart>? get parts;/// The part of the computed cost that could not be charged (balance or overrun cap).
  int? get shortfallMicro;@ServerTimestampConverter() DateTime? get createdAt;
 
   /// Serializes this LedgerEntry to a JSON map.
@@ -164,14 +231,14 @@ mixin _$LedgerEntry {
 @override
 bool operator ==(Object other) {
   final _this = this as LedgerEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amountMicro, _this.amountMicro) || other.amountMicro == _this.amountMicro)&&(identical(other.balanceAfterMicro, _this.balanceAfterMicro) || other.balanceAfterMicro == _this.balanceAfterMicro)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.requestId, _this.requestId) || other.requestId == _this.requestId)&&(identical(other.actorId, _this.actorId) || other.actorId == _this.actorId)&&(identical(other.modelId, _this.modelId) || other.modelId == _this.modelId)&&(identical(other.priceVersion, _this.priceVersion) || other.priceVersion == _this.priceVersion)&&const DeepCollectionEquality().equals(other.usage, _this.usage)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.relatedEntryId, _this.relatedEntryId) || other.relatedEntryId == _this.relatedEntryId)&&(identical(other.shortfallMicro, _this.shortfallMicro) || other.shortfallMicro == _this.shortfallMicro)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LedgerEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.amountMicro, _this.amountMicro) || other.amountMicro == _this.amountMicro)&&(identical(other.balanceAfterMicro, _this.balanceAfterMicro) || other.balanceAfterMicro == _this.balanceAfterMicro)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.requestId, _this.requestId) || other.requestId == _this.requestId)&&(identical(other.actorId, _this.actorId) || other.actorId == _this.actorId)&&(identical(other.modelId, _this.modelId) || other.modelId == _this.modelId)&&(identical(other.priceVersion, _this.priceVersion) || other.priceVersion == _this.priceVersion)&&const DeepCollectionEquality().equals(other.usage, _this.usage)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&(identical(other.relatedEntryId, _this.relatedEntryId) || other.relatedEntryId == _this.relatedEntryId)&&const DeepCollectionEquality().equals(other.parts, _this.parts)&&(identical(other.shortfallMicro, _this.shortfallMicro) || other.shortfallMicro == _this.shortfallMicro)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LedgerEntry;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.amountMicro,_this.balanceAfterMicro,_this.reason,_this.requestId,_this.actorId,_this.modelId,_this.priceVersion,const DeepCollectionEquality().hash(_this.usage),_this.sessionId,_this.relatedEntryId,_this.shortfallMicro,_this.createdAt);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.amountMicro,_this.balanceAfterMicro,_this.reason,_this.requestId,_this.actorId,_this.modelId,_this.priceVersion,const DeepCollectionEquality().hash(_this.usage),_this.sessionId,_this.relatedEntryId,const DeepCollectionEquality().hash(_this.parts),_this.shortfallMicro,_this.createdAt);
 }
 
 
@@ -186,7 +253,7 @@ int get hashCode {
 @JsonSerializable()
 
 class _LedgerEntry implements LedgerEntry {
-  const _LedgerEntry({@JsonKey(includeToJson: false) required this.id, @JsonKey(unknownEnumValue: LedgerEntryType.unknown) required this.type, required this.amountMicro, required this.balanceAfterMicro, @JsonKey(unknownEnumValue: LedgerReason.unknown) required this.reason, required this.requestId, required this.actorId, this.modelId, this.priceVersion,  Map<String, int>? usage, this.sessionId, this.relatedEntryId, this.shortfallMicro, @ServerTimestampConverter() this.createdAt}): _usage = usage;
+  const _LedgerEntry({@JsonKey(includeToJson: false) required this.id, @JsonKey(unknownEnumValue: LedgerEntryType.unknown) required this.type, required this.amountMicro, required this.balanceAfterMicro, @JsonKey(unknownEnumValue: LedgerReason.unknown) required this.reason, required this.requestId, required this.actorId, this.modelId, this.priceVersion,  Map<String, int>? usage, this.sessionId, this.relatedEntryId,  List<LedgerPart>? parts, this.shortfallMicro, @ServerTimestampConverter() this.createdAt}): _usage = usage,_parts = parts;
   factory _LedgerEntry.fromJson(Map<String, dynamic> json) => _$LedgerEntryFromJson(json);
 
 /// The document id, `{requestId}:{type}`.
@@ -213,6 +280,17 @@ class _LedgerEntry implements LedgerEntry {
 
 @override final  String? sessionId;
 @override final  String? relatedEntryId;
+/// The calls of a settled Turn_Bundle with their share of the debit (positive amounts). Null for other entries.
+ final  List<LedgerPart>? _parts;
+/// The calls of a settled Turn_Bundle with their share of the debit (positive amounts). Null for other entries.
+@override List<LedgerPart>? get parts {
+  final value = _parts;
+  if (value == null) return null;
+  if (_parts is EqualUnmodifiableListView) return _parts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
 /// The part of the computed cost that could not be charged (balance or overrun cap).
 @override final  int? shortfallMicro;
 @override@ServerTimestampConverter() final  DateTime? createdAt;
@@ -225,13 +303,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amountMicro, amountMicro) || other.amountMicro == amountMicro)&&(identical(other.balanceAfterMicro, balanceAfterMicro) || other.balanceAfterMicro == balanceAfterMicro)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.requestId, requestId) || other.requestId == requestId)&&(identical(other.actorId, actorId) || other.actorId == actorId)&&(identical(other.modelId, modelId) || other.modelId == modelId)&&(identical(other.priceVersion, priceVersion) || other.priceVersion == priceVersion)&&const DeepCollectionEquality().equals(other.usage, _usage)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.relatedEntryId, relatedEntryId) || other.relatedEntryId == relatedEntryId)&&(identical(other.shortfallMicro, shortfallMicro) || other.shortfallMicro == shortfallMicro)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LedgerEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amountMicro, amountMicro) || other.amountMicro == amountMicro)&&(identical(other.balanceAfterMicro, balanceAfterMicro) || other.balanceAfterMicro == balanceAfterMicro)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.requestId, requestId) || other.requestId == requestId)&&(identical(other.actorId, actorId) || other.actorId == actorId)&&(identical(other.modelId, modelId) || other.modelId == modelId)&&(identical(other.priceVersion, priceVersion) || other.priceVersion == priceVersion)&&const DeepCollectionEquality().equals(other.usage, _usage)&&(identical(other.sessionId, sessionId) || other.sessionId == sessionId)&&(identical(other.relatedEntryId, relatedEntryId) || other.relatedEntryId == relatedEntryId)&&const DeepCollectionEquality().equals(other.parts, _parts)&&(identical(other.shortfallMicro, shortfallMicro) || other.shortfallMicro == shortfallMicro)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,amountMicro,balanceAfterMicro,reason,requestId,actorId,modelId,priceVersion,const DeepCollectionEquality().hash(_usage),sessionId,relatedEntryId,shortfallMicro,createdAt);
+    return Object.hash(runtimeType,id,type,amountMicro,balanceAfterMicro,reason,requestId,actorId,modelId,priceVersion,const DeepCollectionEquality().hash(_usage),sessionId,relatedEntryId,const DeepCollectionEquality().hash(_parts),shortfallMicro,createdAt);
 }
 
 

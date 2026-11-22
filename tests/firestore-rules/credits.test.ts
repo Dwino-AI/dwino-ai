@@ -111,6 +111,38 @@ describe('debits', () => {
     await assertFails(settle(f, 'r1', 1000, START_BALANCE - 1000, { requests: 2, spentMicro: 1001 }));
   });
 
+  it('a settled turn bundle carries its parts, within the size bound, and still counts one request', async () => {
+    await seed(env);
+    const f = db(env, 'owner');
+    const parts = [
+      { reason: 'tutor_turn', amountMicro: 600, modelId: 'm' },
+      { reason: 'tts', amountMicro: 400, modelId: 't' },
+    ];
+    const entry = { ...ledgerDebit('turn1', 1000, START_BALANCE - 1000), parts };
+    await assertSucceeds(
+      writeBatch(f)
+        .set(doc(f, `workspaces/${WS}/ledger/turn1:settle`), entry)
+        .update(balanceRef(f), { availableMicro: START_BALANCE - 1000, lastEntryId: 'turn1:settle', updatedAt: serverTimestamp() })
+        .update(usageRef(f), { requests: 2, spentMicro: 1001 })
+        .commit(),
+    );
+    const tooMany = { ...ledgerDebit('turn2', 10, START_BALANCE - 1010), parts: Array.from({ length: 41 }, () => parts[0]) };
+    await assertFails(
+      writeBatch(f)
+        .set(doc(f, `workspaces/${WS}/ledger/turn2:settle`), tooMany)
+        .update(balanceRef(f), { availableMicro: START_BALANCE - 1010, lastEntryId: 'turn2:settle', updatedAt: serverTimestamp() })
+        .update(usageRef(f), { requests: 3, spentMicro: 1011 })
+        .commit(),
+    );
+    const notAList = { ...ledgerDebit('turn3', 10, START_BALANCE - 1010), parts: 'x' };
+    await assertFails(
+      writeBatch(f)
+        .set(doc(f, `workspaces/${WS}/ledger/turn3:settle`), notAList)
+        .update(balanceRef(f), { availableMicro: START_BALANCE - 1010, lastEntryId: 'turn3:settle', updatedAt: serverTimestamp() })
+        .update(usageRef(f), { requests: 3, spentMicro: 1011 })
+        .commit(),
+    );
+  });
   it('a decrease without an entry, with a mismatched amount, by another actor or below zero is rejected', async () => {
     await seed(env);
     const f = db(env, 'owner');

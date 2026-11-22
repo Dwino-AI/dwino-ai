@@ -5,66 +5,111 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/services/user_scoped_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A cloud call that has started and is not settled yet: the marker of Requirement 52.7, and after the response the
-/// report that waits for its settlement. It holds identifiers and numbers only.
-class PendingCall {
-  final String requestId;
-  final String workspaceId;
-  final String actorId;
-  final String? sessionId;
+/// One model call of a bundle that has started. Holds identifiers and numbers only.
+class PendingPart {
+  /// Unique within its bundle.
+  final String partId;
   final LedgerReason reason;
   final String modelId;
   final String priceVersion;
   final int maxCostMicro;
-  final int overrunCapPct;
-  final DateTime startedAt;
 
-  /// Set when the response completed. A marker without usage charges nothing.
+  /// Set when the response completed. A part without usage charges nothing.
   final Map<String, int>? usage;
   final int? costMicro;
+  const PendingPart({
+    required this.partId,
+    required this.reason,
+    required this.modelId,
+    required this.priceVersion,
+    required this.maxCostMicro,
+    this.usage,
+    this.costMicro,
+  });
+
+  bool get hasUsage => usage != null && costMicro != null;
+
+  /// What the part holds back from the balance while it waits: its cost once known, else its maximum.
+  int get reservedMicro => hasUsage ? costMicro! : maxCostMicro;
+
+  PendingPart withUsage(Map<String, int> usage, int costMicro) => PendingPart(
+    partId: partId,
+    reason: reason,
+    modelId: modelId,
+    priceVersion: priceVersion,
+    maxCostMicro: maxCostMicro,
+    usage: usage,
+    costMicro: costMicro,
+  );
+
+  Map<String, Object?> toJson() => {
+    'partId': partId,
+    'reason': wireName(reason),
+    'modelId': modelId,
+    'priceVersion': priceVersion,
+    'maxCostMicro': maxCostMicro,
+    'usage': ?usage,
+    'costMicro': ?costMicro,
+  };
+
+  static PendingPart fromJson(Map<String, Object?> m) => PendingPart(
+    partId: m['partId']! as String,
+    reason: LedgerReason.values.firstWhere((r) => wireName(r) == m['reason'], orElse: () => LedgerReason.unknown),
+    modelId: m['modelId']! as String,
+    priceVersion: m['priceVersion']! as String,
+    maxCostMicro: m['maxCostMicro']! as int,
+    usage: (m['usage'] as Map?)?.cast<String, int>(),
+    costMicro: m['costMicro'] as int?,
+  );
+}
+
+/// A Turn_Bundle that has started and is not settled yet: the marker of Requirement 52.7, and after the responses
+/// the report that waits for its settlement. It holds identifiers and numbers only.
+class PendingCall {
+  /// The bundle id.
+  final String requestId;
+  final String workspaceId;
+  final String actorId;
+  final String? sessionId;
+  final int overrunCapPct;
+  final DateTime startedAt;
+  final List<PendingPart> parts;
   const PendingCall({
     required this.requestId,
     required this.workspaceId,
     required this.actorId,
     this.sessionId,
-    required this.reason,
-    required this.modelId,
-    required this.priceVersion,
-    required this.maxCostMicro,
     this.overrunCapPct = 25,
     required this.startedAt,
-    this.usage,
-    this.costMicro,
+    required this.parts,
   });
-  bool get hasUsage => usage != null && costMicro != null;
-  PendingCall withUsage(Map<String, int> usage, int costMicro) => PendingCall(
+
+  /// At least one call returned usage, so the bundle charges something. A bundle without any charges nothing.
+  bool get hasUsage => parts.any((p) => p.hasUsage);
+
+  /// The amount this bundle holds back from the balance until it settles.
+  int get reservedMicro => parts.fold(0, (a, p) => a + p.reservedMicro);
+
+  PendingCall withParts(List<PendingPart> parts) => PendingCall(
     requestId: requestId,
     workspaceId: workspaceId,
     actorId: actorId,
     sessionId: sessionId,
-    reason: reason,
-    modelId: modelId,
-    priceVersion: priceVersion,
-    maxCostMicro: maxCostMicro,
     overrunCapPct: overrunCapPct,
     startedAt: startedAt,
-    usage: usage,
-    costMicro: costMicro,
+    parts: parts,
   );
+
   Map<String, Object?> toJson() => {
     'requestId': requestId,
     'workspaceId': workspaceId,
     'actorId': actorId,
     'sessionId': ?sessionId,
-    'reason': wireName(reason),
-    'modelId': modelId,
-    'priceVersion': priceVersion,
-    'maxCostMicro': maxCostMicro,
     'overrunCapPct': overrunCapPct,
     'startedAt': startedAt.millisecondsSinceEpoch,
-    'usage': ?usage,
-    'costMicro': ?costMicro,
+    'parts': [for (final p in parts) p.toJson()],
   };
+
   static PendingCall? tryParse(Object? json) {
     try {
       final m = json as Map<String, Object?>;
@@ -73,14 +118,9 @@ class PendingCall {
         workspaceId: m['workspaceId']! as String,
         actorId: m['actorId']! as String,
         sessionId: m['sessionId'] as String?,
-        reason: LedgerReason.values.firstWhere((r) => wireName(r) == m['reason'], orElse: () => LedgerReason.unknown),
-        modelId: m['modelId']! as String,
-        priceVersion: m['priceVersion']! as String,
-        maxCostMicro: m['maxCostMicro']! as int,
         overrunCapPct: m['overrunCapPct']! as int,
         startedAt: DateTime.fromMillisecondsSinceEpoch(m['startedAt']! as int, isUtc: true),
-        usage: (m['usage'] as Map?)?.cast<String, int>(),
-        costMicro: m['costMicro'] as int?,
+        parts: [for (final p in m['parts']! as List) PendingPart.fromJson((p as Map).cast<String, Object?>())],
       );
     } on Object {
       return null; // A damaged entry is dropped: it can only mean an unsettled call, which charges nothing.

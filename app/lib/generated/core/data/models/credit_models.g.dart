@@ -34,6 +34,43 @@ Map<String, dynamic> _$LimitsDocumentToJson(_LimitsDocument instance) =>
       'dailySpendMicro': instance.dailySpendMicro,
     };
 
+_LedgerPart _$LedgerPartFromJson(Map<String, dynamic> json) => _LedgerPart(
+  reason: $enumDecode(
+    _$LedgerReasonEnumMap,
+    json['reason'],
+    unknownValue: LedgerReason.unknown,
+  ),
+  amountMicro: (json['amountMicro'] as num).toInt(),
+  modelId: json['modelId'] as String?,
+);
+
+Map<String, dynamic> _$LedgerPartToJson(_LedgerPart instance) =>
+    <String, dynamic>{
+      'reason': _$LedgerReasonEnumMap[instance.reason]!,
+      'amountMicro': instance.amountMicro,
+      'modelId': ?instance.modelId,
+    };
+
+const _$LedgerReasonEnumMap = {
+  LedgerReason.grantRequest: 'grant_request',
+  LedgerReason.grantPurchase: 'grant_purchase',
+  LedgerReason.grantTeacher: 'grant_teacher',
+  LedgerReason.grantPromo: 'grant_promo',
+  LedgerReason.grantAdjustment: 'grant_adjustment',
+  LedgerReason.tutorTurn: 'tutor_turn',
+  LedgerReason.transcription: 'transcription',
+  LedgerReason.summary: 'summary',
+  LedgerReason.tts: 'tts',
+  LedgerReason.companionSummarize: 'companion_summarize',
+  LedgerReason.companionTranslate: 'companion_translate',
+  LedgerReason.companionQuiz: 'companion_quiz',
+  LedgerReason.companionGame: 'companion_game',
+  LedgerReason.release: 'release',
+  LedgerReason.expiryCharge: 'expiry_charge',
+  LedgerReason.lateAdjustment: 'late_adjustment',
+  LedgerReason.unknown: 'unknown',
+};
+
 _LedgerEntry _$LedgerEntryFromJson(Map<String, dynamic> json) => _LedgerEntry(
   id: json['id'] as String,
   type: $enumDecode(
@@ -57,6 +94,9 @@ _LedgerEntry _$LedgerEntryFromJson(Map<String, dynamic> json) => _LedgerEntry(
   ),
   sessionId: json['sessionId'] as String?,
   relatedEntryId: json['relatedEntryId'] as String?,
+  parts: (json['parts'] as List<dynamic>?)
+      ?.map((e) => LedgerPart.fromJson(e as Map<String, dynamic>))
+      .toList(),
   shortfallMicro: (json['shortfallMicro'] as num?)?.toInt(),
   createdAt: const ServerTimestampConverter().fromJson(json['createdAt']),
 );
@@ -74,6 +114,7 @@ Map<String, dynamic> _$LedgerEntryToJson(_LedgerEntry instance) =>
       'usage': ?instance.usage,
       'sessionId': ?instance.sessionId,
       'relatedEntryId': ?instance.relatedEntryId,
+      'parts': ?instance.parts?.map((e) => e.toJson()).toList(),
       'shortfallMicro': ?instance.shortfallMicro,
       'createdAt': ?const ServerTimestampConverter().toJson(instance.createdAt),
     };
@@ -86,26 +127,6 @@ const _$LedgerEntryTypeEnumMap = {
   LedgerEntryType.expiry: 'expiry',
   LedgerEntryType.lateAdjustment: 'late_adjustment',
   LedgerEntryType.unknown: 'unknown',
-};
-
-const _$LedgerReasonEnumMap = {
-  LedgerReason.grantRequest: 'grant_request',
-  LedgerReason.grantPurchase: 'grant_purchase',
-  LedgerReason.grantTeacher: 'grant_teacher',
-  LedgerReason.grantPromo: 'grant_promo',
-  LedgerReason.grantAdjustment: 'grant_adjustment',
-  LedgerReason.tutorTurn: 'tutor_turn',
-  LedgerReason.transcription: 'transcription',
-  LedgerReason.summary: 'summary',
-  LedgerReason.tts: 'tts',
-  LedgerReason.companionSummarize: 'companion_summarize',
-  LedgerReason.companionTranslate: 'companion_translate',
-  LedgerReason.companionQuiz: 'companion_quiz',
-  LedgerReason.companionGame: 'companion_game',
-  LedgerReason.release: 'release',
-  LedgerReason.expiryCharge: 'expiry_charge',
-  LedgerReason.lateAdjustment: 'late_adjustment',
-  LedgerReason.unknown: 'unknown',
 };
 
 _DailyUsage _$DailyUsageFromJson(Map<String, dynamic> json) => _DailyUsage(

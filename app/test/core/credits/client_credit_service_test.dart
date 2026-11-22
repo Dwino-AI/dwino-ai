@@ -3,12 +3,16 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/core/credits/client_credit_service.dart';
 import 'package:dwino_ai/core/credits/pending_calls.dart';
+import 'package:dwino_ai/core/credits/settlement_plan.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/credit_service.dart';
 import 'package:dwino_ai/core/utils/backoff.dart';
 import 'package:dwino_ai/core/utils/server_clock.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+
+import '../../helpers/pending_fixtures.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// Fails the first [failures] settlements with a network error, to test the ordered replay.
@@ -37,6 +41,7 @@ class FlakyCreditService extends ClientCreditService {
 }
 
 void main() {
+  allocationTests();
   const ws = 'p-u1';
   final now = DateTime.utc(2026, 3, 10, 12);
   late FakeFirebaseFirestore db;
@@ -62,7 +67,7 @@ void main() {
   );
 
   SettlementRequest request(String id, {int cost = 1000000, int max = 2000000, String actor = 'u1'}) =>
-      SettlementRequest(
+      SettlementRequest.single(
         requestId: id,
         workspaceId: ws,
         actorId: actor,
@@ -75,16 +80,7 @@ void main() {
       );
 
   PendingCall call(String id, {bool reported = true, DateTime? at}) {
-    final c = PendingCall(
-      requestId: id,
-      workspaceId: ws,
-      actorId: 'u1',
-      reason: LedgerReason.tutorTurn,
-      modelId: 'm',
-      priceVersion: 'p1',
-      maxCostMicro: 2000000,
-      startedAt: at ?? now,
-    );
+    final c = singlePending(id: id, workspaceId: ws, startedAt: at ?? now);
     return reported ? c.withUsage(const {'textIn': 10}, 1000000) : c;
   }
 
@@ -131,6 +127,43 @@ void main() {
       final entry = await s.settle(request('c', cost: 1000000, max: 1000000));
       expect(entry.chargedMicro, 900000);
     });
+    test('a bundle writes one entry whose parts add up to the debit, and counts one request', () async {
+      final s = service();
+      final result = await s.settle(
+        SettlementRequest(
+          requestId: 'turn',
+          workspaceId: ws,
+          actorId: 'u1',
+          parts: const [
+            SettlementPart(
+              reason: LedgerReason.tutorTurn,
+              modelId: 'm',
+              priceVersion: 'p',
+              usage: {'textIn': 5},
+              costMicro: 600000,
+              maxCostMicro: 800000,
+            ),
+            SettlementPart(
+              reason: LedgerReason.tts,
+              modelId: 't',
+              priceVersion: 'p',
+              usage: {'audioOut': 2},
+              costMicro: 200000,
+              maxCostMicro: 300000,
+            ),
+          ],
+        ),
+      );
+      expect(result.chargedMicro, 800000);
+      final entry = (await db.doc('workspaces/$ws/ledger/turn:settle').get()).data()!;
+      expect(entry['amountMicro'], -800000);
+      expect((entry['parts'] as List).map((p) => ((p as Map)['reason'], p['amountMicro'])), [
+        ('tutor_turn', 600000),
+        ('tts', 200000),
+      ]);
+      expect((entry['usage'] as Map), {'textIn': 5, 'audioOut': 2});
+      expect((await db.collection('workspaces/$ws/usage').get()).docs.single.data()['requests'], 1);
+    });
     test('a request of zero cost writes nothing', () async {
       final result = await service().settle(request('free', cost: 0));
       expect(result.chargedMicro, 0);
@@ -145,6 +178,19 @@ void main() {
       final s = service();
       expect(await run(s, 500000), isA<PreflightOk>().having((r) => r.needsConfirmation, 'confirm', false));
       expect(await run(s, 2000000), isA<PreflightOk>().having((r) => r.needsConfirmation, 'confirm', true));
+    });
+    test('the cost of calls not settled yet is held back from the balance', () async {
+      final s = service();
+      // 10 credits in the balance; a bundle holds 9 credits for a call that may still cost that much.
+      await pending.put(singlePending(id: 'open', workspaceId: ws, maxCostMicro: 9000000, startedAt: now));
+      expect(await run(s, 1000000), isA<PreflightOk>());
+      final refused = await run(s, 2000000);
+      expect(refused, isA<PreflightInsufficientCredits>().having((r) => r.availableMicro, 'available', 1000000));
+      // Once the call finished, only its cost is held.
+      await pending.put(
+        singlePending(id: 'open', workspaceId: ws, maxCostMicro: 9000000, startedAt: now).withUsage(const {}, 500000),
+      );
+      expect(await run(s, 2000000), isA<PreflightOk>());
     });
     test('reports insufficient credits with the required and available amounts', () async {
       await seed(balance: 100);
@@ -218,7 +264,7 @@ void main() {
         sleep: (_) async {},
       );
       await s.begin(call('x', reported: false));
-      await s.reportUsage('x', usage: const {'textIn': 3}, costMicro: 500000);
+      await s.reportUsage('x', '0', usage: const {'textIn': 3}, costMicro: 500000);
       expect(await s.settlePending('x'), isNull);
       await s.drain();
       expect(await balance(), 9500000);
@@ -237,5 +283,17 @@ void main() {
     expect([limiter.tryAcquire(), limiter.tryAcquire(), limiter.tryAcquire()], [true, true, false]);
     limiter.release();
     expect(limiter.tryAcquire(), isTrue);
+  });
+}
+
+void allocationTests() {
+  test('allocateCharge splits a partial debit in proportion and keeps the sum', () {
+    expect(allocateCharge(800, [600, 200]), [600, 200]);
+    expect(allocateCharge(1000, [600, 200]), [600, 200]);
+    final split = allocateCharge(400, [600, 200]);
+    expect(split.fold<int>(0, (a, b) => a + b), 400);
+    expect(split, [300, 100]);
+    expect(allocateCharge(2, [1, 1, 1]).fold<int>(0, (a, b) => a + b), 2);
+    expect(allocateCharge(0, [5, 5]), [0, 0]);
   });
 }

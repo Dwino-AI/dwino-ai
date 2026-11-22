@@ -1,6 +1,6 @@
 import 'package:dwino_ai/core/data/models/enums.dart';
 
-/// Result of the pre-flight check that runs before every cloud AI request.
+/// Result of the local credit check that runs before every cloud AI call (Requirement 52.3).
 sealed class PreflightResult {
   const PreflightResult();
 }
@@ -42,13 +42,8 @@ final class PreflightNotConfigured extends PreflightResult {
   const PreflightNotConfigured();
 }
 
-/// Everything a settlement needs. The client implementation uses [costMicro]; the server implementation
-/// recomputes the cost from [usage] and ignores it.
-class SettlementRequest {
-  final String requestId;
-  final String workspaceId;
-  final String actorId;
-  final String? sessionId;
+/// One model call of a Turn_Bundle, as the settlement sees it.
+class SettlementPart {
   final LedgerReason reason;
   final String modelId;
   final String priceVersion;
@@ -56,28 +51,76 @@ class SettlementRequest {
   /// Token counts by modality, as reported by the model.
   final Map<String, int> usage;
 
-  /// Cost computed from [usage] and the price captured with the request.
+  /// Cost computed from [usage] and the price captured with the call.
   final int costMicro;
 
   /// The maximum cost estimated before the call.
   final int maxCostMicro;
-
-  /// Allowed overrun above [maxCostMicro], in percent.
-  final int overrunCapPct;
-
-  const SettlementRequest({
-    required this.requestId,
-    required this.workspaceId,
-    required this.actorId,
-    this.sessionId,
+  const SettlementPart({
     required this.reason,
     required this.modelId,
     required this.priceVersion,
     required this.usage,
     required this.costMicro,
     required this.maxCostMicro,
-    this.overrunCapPct = 25,
   });
+}
+
+/// Everything a settlement needs: one Turn_Bundle with one or more calls. The client implementation uses the part
+/// costs; the server implementation recomputes them from the usage and ignores them.
+class SettlementRequest {
+  /// The bundle id; the ledger entry id derives from it.
+  final String requestId;
+  final String workspaceId;
+  final String actorId;
+  final String? sessionId;
+
+  /// Allowed overrun above the total maximum cost, in percent.
+  final int overrunCapPct;
+  final List<SettlementPart> parts;
+  const SettlementRequest({
+    required this.requestId,
+    required this.workspaceId,
+    required this.actorId,
+    this.sessionId,
+    this.overrunCapPct = 25,
+    required this.parts,
+  });
+
+  /// A bundle of one call.
+  factory SettlementRequest.single({
+    required String requestId,
+    required String workspaceId,
+    required String actorId,
+    String? sessionId,
+    required LedgerReason reason,
+    required String modelId,
+    required String priceVersion,
+    required Map<String, int> usage,
+    required int costMicro,
+    required int maxCostMicro,
+    int overrunCapPct = 25,
+  }) => SettlementRequest(
+    requestId: requestId,
+    workspaceId: workspaceId,
+    actorId: actorId,
+    sessionId: sessionId,
+    overrunCapPct: overrunCapPct,
+    parts: [
+      SettlementPart(
+        reason: reason,
+        modelId: modelId,
+        priceVersion: priceVersion,
+        usage: usage,
+        costMicro: costMicro,
+        maxCostMicro: maxCostMicro,
+      ),
+    ],
+  );
+
+  int get costMicro => parts.fold(0, (a, p) => a + p.costMicro);
+  int get maxCostMicro => parts.fold(0, (a, p) => a + p.maxCostMicro);
+  LedgerReason get reason => parts.first.reason;
 }
 
 class SettlementResult {

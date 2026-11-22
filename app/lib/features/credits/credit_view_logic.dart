@@ -52,7 +52,19 @@ SpendingSummary spendingSummary(Iterable<LedgerEntry> entries, DateTime now) {
       if (at.isBefore(from)) continue;
       final amount = -e.amountMicro;
       total += amount;
-      reasons[e.reason] = (reasons[e.reason] ?? 0) + amount;
+      final parts = e.parts;
+      if (parts == null || parts.isEmpty) {
+        reasons[e.reason] = (reasons[e.reason] ?? 0) + amount;
+      } else {
+        // A settled turn counts under the reason of each of its calls (Requirement 13.9). Rounding left over by the
+        // split goes to the entry's own reason, so the parts always add up to the debit.
+        var assigned = 0;
+        for (final part in parts) {
+          reasons[part.reason] = (reasons[part.reason] ?? 0) + part.amountMicro;
+          assigned += part.amountMicro;
+        }
+        if (assigned != amount) reasons[e.reason] = (reasons[e.reason] ?? 0) + (amount - assigned);
+      }
       sessions[e.sessionId ?? ''] = (sessions[e.sessionId ?? ''] ?? 0) + amount;
     }
     return SpendingPeriod(totalMicro: total, byReason: reasons, bySession: sessions);

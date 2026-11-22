@@ -83,8 +83,9 @@ final class AiStreamDone extends AiStreamEvent {
 /// Asks the user to confirm an estimated cost above the threshold (Requirement 13.3).
 typedef CostConfirmation = Future<bool> Function(int maxCostMicro);
 
-/// Every cloud AI request goes through here: resolve the model, estimate, pre-flight, persist the marker, call,
-/// deliver, then settle (Requirements 10, 34, 52; design "Flow for one cloud call").
+/// Every cloud AI call goes through here: resolve the model, estimate, check the credits locally, persist the
+/// marker, call, deliver, and settle once per user action (Requirements 10, 34, 52; design "Flow for one user
+/// action"). A user action is a [AiBundle]; [generate] and [generateStream] are a bundle of one call.
 class AiGateway {
   final CloudClient _cloud;
   final CreditService _credits;
@@ -128,6 +129,16 @@ class AiGateway {
     const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
     return 'q${_now().toUtc().millisecondsSinceEpoch.toRadixString(36)}${List.generate(12, (_) => alphabet[_random.nextInt(alphabet.length)]).join()}';
   }
+
+  /// Opens a Turn_Bundle: the calls made through it are settled together, as one debit, when it is closed.
+  /// [requestId] reuses the id of an earlier bundle when a logical request is retried.
+  AiBundle openBundle({
+    required String workspaceId,
+    required String actorId,
+    String? sessionId,
+    String? requestId,
+    Duration closeWait = const Duration(seconds: 30),
+  }) => AiBundle._(this, requestId ?? _newRequestId(), workspaceId, actorId, sessionId, closeWait);
 
   /// Steps up to the model call. Returns the prepared call or the outcome that stops it.
   Future<Object> _prepare(AiRequest request, CostConfirmation? confirm) async {
@@ -173,130 +184,298 @@ class AiGateway {
       case PreflightOk(:final needsConfirmation):
         if (needsConfirmation && (confirm == null || !await confirm(maxCost))) return AiDeclined(maxCost);
     }
-    final requestId = request.requestId ?? _newRequestId();
-    return _Prepared(requestId, selection, price, maxCost, credits.overrunCapPct);
+    return _Prepared(selection, price, maxCost, credits.overrunCapPct);
   }
 
-  PendingCall _marker(AiRequest r, _Prepared p) => PendingCall(
-    requestId: p.requestId,
-    workspaceId: r.workspaceId,
-    actorId: r.actorId,
-    sessionId: r.sessionId,
-    reason: r.reason,
-    modelId: p.selection.entry.modelId,
-    priceVersion: p.price.priceVersion,
-    maxCostMicro: p.maxCost,
-    overrunCapPct: p.overrunPct,
-    startedAt: _now().toUtc(),
-  );
-
-  /// Records the usage on the marker and settles. The caller already has the response.
-  Future<SettlementResult?> _settle(AiRequest request, _Prepared p, ModelUsage usage) async {
-    final estimator = CostEstimator(_pricing().tokenRatios);
-    final billed = estimator.billedUsage(usage, p.price, inputCharacters: CostEstimator.inputCharacters(request));
-    final cost = CreditMath.cost(billed, p.price);
-    await _markers.reportUsage(p.requestId, usage: usageToJson(billed), costMicro: cost);
-    final result = await _markers.settlePending(p.requestId);
-    _event(
-      CreditSettle(
-        role: request.role.wire,
-        chargedMicro: result?.chargedMicro ?? cost,
-        outcome: result == null ? CreditOutcome.deferred : CreditOutcome.ok,
-        requestId: p.requestId,
-      ),
-    );
-    return result;
+  /// The usage of a response as the part's billed usage and cost.
+  ({Map<String, int> usage, int cost}) _bill(AiRequest request, _Prepared p, ModelUsage usage) {
+    final billed = CostEstimator(_pricing().tokenRatios)
+        .billedUsage(usage, p.price, inputCharacters: CostEstimator.inputCharacters(request));
+    return (usage: usageToJson(billed), cost: CreditMath.cost(billed, p.price));
   }
 
-  /// One complete call.
+  /// One complete call, settled on its own (a bundle of one call).
   Future<AiOutcome> generate(AiRequest request, {CostConfirmation? confirm}) async {
-    final prepared = await _prepare(request, confirm);
-    if (prepared is AiOutcome) return prepared;
-    final p = prepared as _Prepared;
-    await _markers.inFlight.acquire();
-    try {
-      await _markers.begin(_marker(request, p));
-      final ModelResponse response;
-      try {
-        response = await _cloud.generate(p.selection, request);
-      } on ModelCallException catch (e) {
-        await _markers.discard(p.requestId); // failed before any response: nothing is charged
-        _event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: p.requestId));
-        return AiFailure(e.error);
-      }
-      // The selection is the model that served the request (fallback happens before the call), so it is the one billed.
-      final settlement = _settle(request, p, response.usage);
-      return AiSuccess(response, requestId: p.requestId, maxCostMicro: p.maxCost, settlement: settlement);
-    } finally {
-      _markers.inFlight.release();
+    final bundle = openBundle(
+      workspaceId: request.workspaceId,
+      actorId: request.actorId,
+      sessionId: request.sessionId,
+      requestId: request.requestId,
+    );
+    final outcome = await bundle.generate(request, confirm: confirm);
+    final settlement = bundle.close();
+    if (outcome is AiSuccess) {
+      return AiSuccess(
+        outcome.response,
+        requestId: outcome.requestId,
+        maxCostMicro: outcome.maxCostMicro,
+        settlement: settlement,
+      );
     }
+    await settlement;
+    return outcome;
   }
 
-  /// A streamed call. Chunks reach the caller as they arrive; settlement starts after the last one (or after a
-  /// break, from the usage available).
+  /// A streamed call, settled on its own. Chunks reach the caller as they arrive; settlement starts after the last
+  /// one (or after a break, from the usage available).
   Stream<AiStreamEvent> generateStream(AiRequest request, {CostConfirmation? confirm}) async* {
-    final prepared = await _prepare(request, confirm);
-    if (prepared is AiFailure) {
-      yield AiStreamDone(error: prepared.error, settlement: Future.value());
-      return;
-    }
-    if (prepared is AiDeclined) {
-      yield AiStreamDone(settlement: Future.value());
-      return;
-    }
-    final p = prepared as _Prepared;
-    await _markers.inFlight.acquire();
-    var released = false;
-    void release() {
-      if (!released) _markers.inFlight.release();
-      released = true;
-    }
-
-    try {
-      await _markers.begin(_marker(request, p));
-      yield AiStreamStarted(
-        requestId: p.requestId,
-        modelId: p.selection.entry.modelId,
-        servedRole: p.selection.served,
-        maxCostMicro: p.maxCost,
-      );
-      ModelUsage? usage;
-      var outputChars = 0;
-      AppError? error;
-      try {
-        await for (final chunk in _cloud.generateStream(p.selection, request)) {
-          if (chunk.usage != null) usage = chunk.usage;
-          if (chunk.text.isNotEmpty) {
-            outputChars += chunk.text.length;
-            yield AiStreamText(chunk.text);
-          }
-          if (chunk.audio != null) yield AiStreamAudio(chunk.audio!);
-        }
-      } on ModelCallException catch (e) {
-        error = e.error;
-        _event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: p.requestId));
+    final bundle = openBundle(
+      workspaceId: request.workspaceId,
+      actorId: request.actorId,
+      sessionId: request.sessionId,
+      requestId: request.requestId,
+    );
+    await for (final event in bundle.generateStream(request, confirm: confirm)) {
+      if (event is AiStreamDone) {
+        yield AiStreamDone(error: event.error, partial: event.partial, settlement: bundle.close());
+      } else {
+        yield event;
       }
-      if (usage == null && outputChars == 0) {
-        await _markers.discard(p.requestId);
-        yield AiStreamDone(error: error ?? const Unknown(), settlement: Future.value());
-        return;
-      }
-      // A broken stream without reported usage is billed for the estimated input and the text delivered.
-      final billedUsage =
-          usage ?? CostEstimator(_pricing().tokenRatios).partialUsage(request, p.price, outputCharacters: outputChars);
-      release();
-      yield AiStreamDone(error: error, partial: error != null, settlement: _settle(request, p, billedUsage));
-    } finally {
-      release();
     }
   }
 }
 
+/// The calls of one user action, settled together as one debit (Requirement 52.4, design "Turn_Bundle"). Open it
+/// with [AiGateway.openBundle], make the calls with [generate] or [generateStream] (they may overlap), then [close].
+class AiBundle {
+  final AiGateway _g;
+
+  /// The bundle id: the Request_Id of the one ledger entry.
+  final String id;
+  final String workspaceId;
+  final String actorId;
+  final String? sessionId;
+  final Duration _closeWait;
+  bool _begun = false;
+  bool _closed = false;
+  bool _hadUsage = false;
+  int _nextPart = 0;
+  int _active = 0;
+  Completer<void>? _idle;
+  final Completer<SettlementResult?> _settled = Completer<SettlementResult?>();
+  Future<SettlementResult?>? _closing;
+
+  AiBundle._(this._g, this.id, this.workspaceId, this.actorId, this.sessionId, this._closeWait);
+
+  bool get isClosed => _closed;
+
+  /// Completes with the settlement when the bundle is closed and settled (null when nothing was charged or the
+  /// settlement is queued for later).
+  Future<SettlementResult?> get settlement => _settled.future;
+
+  /// A call that starts or ends changes the number of calls the bundle waits for at close.
+  void _enter() => _active++;
+  void _leave() {
+    if (--_active == 0) {
+      _idle?.complete();
+      _idle = null;
+    }
+  }
+
+  /// Persists the part before its call. The first part creates the bundle marker.
+  Future<PendingPart> _startPart(AiRequest request, _Prepared p) async {
+    final part = PendingPart(
+      partId: '${_nextPart++}',
+      reason: request.reason,
+      modelId: p.selection.entry.modelId,
+      priceVersion: p.price.priceVersion,
+      maxCostMicro: p.maxCost,
+    );
+    if (!_begun) {
+      _begun = true;
+      await _g._markers.begin(
+        PendingCall(
+          requestId: id,
+          workspaceId: workspaceId,
+          actorId: actorId,
+          sessionId: sessionId,
+          overrunCapPct: p.overrunPct,
+          startedAt: _g._now().toUtc(),
+          parts: [part],
+        ),
+      );
+    } else {
+      await _g._markers.addPart(id, part);
+    }
+    return part;
+  }
+
+  /// Records the usage of a finished part. After the bundle closed, the part is settled on its own.
+  Future<void> _finishPart(AiRequest request, _Prepared p, PendingPart part, ModelUsage usage) async {
+    final billed = _g._bill(request, p, usage);
+    _hadUsage = true;
+    if (!_closed) {
+      await _g._markers.reportUsage(id, part.partId, usage: billed.usage, costMicro: billed.cost);
+      return;
+    }
+    final late = '$id~${part.partId}';
+    await _g._markers.begin(
+      PendingCall(
+        requestId: late,
+        workspaceId: workspaceId,
+        actorId: actorId,
+        sessionId: sessionId,
+        overrunCapPct: p.overrunPct,
+        startedAt: _g._now().toUtc(),
+        parts: [part.withUsage(billed.usage, billed.cost)],
+      ),
+    );
+    unawaited(_g._markers.settlePending(late));
+  }
+
+  AiFailure? _guard(AiRequest request) {
+    if (_closed || _closing != null) return const AiFailure(Unknown());
+    if (request.workspaceId != workspaceId) return const AiFailure(Unknown());
+    return null;
+  }
+
+  /// One complete call of the bundle. The response is delivered at once; settlement waits for [close].
+  Future<AiOutcome> generate(AiRequest request, {CostConfirmation? confirm}) async {
+    final stop = _guard(request);
+    if (stop != null) return stop;
+    _enter();
+    try {
+      final prepared = await _g._prepare(request, confirm);
+      if (prepared is AiOutcome) return prepared;
+      final p = prepared as _Prepared;
+      await _g._markers.inFlight.acquire();
+      PendingPart? part;
+      try {
+        part = await _startPart(request, p);
+        final ModelResponse response;
+        try {
+          response = await _g._cloud.generate(p.selection, request);
+        } on ModelCallException catch (e) {
+          await _g._markers.discardPart(id, part.partId); // failed before any response: nothing is charged
+          _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
+          return AiFailure(e.error);
+        }
+        // The selection is the model that served the request (fallback happens before the call), so it is the
+        // one billed.
+        await _finishPart(request, p, part, response.usage);
+        return AiSuccess(response, requestId: id, maxCostMicro: p.maxCost, settlement: settlement);
+      } finally {
+        _g._markers.inFlight.release();
+      }
+    } finally {
+      _leave();
+    }
+  }
+
+  /// A streamed call of the bundle. Chunks reach the caller as they arrive. [AiStreamDone.settlement] completes when
+  /// the bundle settles.
+  Stream<AiStreamEvent> generateStream(AiRequest request, {CostConfirmation? confirm}) async* {
+    final stop = _guard(request);
+    if (stop != null) {
+      yield AiStreamDone(error: stop.error, settlement: settlement);
+      return;
+    }
+    _enter();
+    var left = false;
+    void leave() {
+      if (!left) _leave();
+      left = true;
+    }
+
+    try {
+      final prepared = await _g._prepare(request, confirm);
+      if (prepared is AiFailure) {
+        yield AiStreamDone(error: prepared.error, settlement: settlement);
+        return;
+      }
+      if (prepared is AiDeclined) {
+        yield AiStreamDone(settlement: settlement);
+        return;
+      }
+      final p = prepared as _Prepared;
+      await _g._markers.inFlight.acquire();
+      var released = false;
+      void release() {
+        if (!released) _g._markers.inFlight.release();
+        released = true;
+      }
+
+      try {
+        final part = await _startPart(request, p);
+        yield AiStreamStarted(
+          requestId: id,
+          modelId: p.selection.entry.modelId,
+          servedRole: p.selection.served,
+          maxCostMicro: p.maxCost,
+        );
+        ModelUsage? usage;
+        var outputChars = 0;
+        AppError? error;
+        try {
+          await for (final chunk in _g._cloud.generateStream(p.selection, request)) {
+            if (chunk.usage != null) usage = chunk.usage;
+            if (chunk.text.isNotEmpty) {
+              outputChars += chunk.text.length;
+              yield AiStreamText(chunk.text);
+            }
+            if (chunk.audio != null) yield AiStreamAudio(chunk.audio!);
+          }
+        } on ModelCallException catch (e) {
+          error = e.error;
+          _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
+        }
+        if (usage == null && outputChars == 0) {
+          await _g._markers.discardPart(id, part.partId);
+          yield AiStreamDone(error: error ?? const Unknown(), settlement: settlement);
+          return;
+        }
+        // A broken stream without reported usage is billed for the estimated input and the text delivered.
+        final billedUsage =
+            usage ??
+            CostEstimator(_g._pricing().tokenRatios).partialUsage(request, p.price, outputCharacters: outputChars);
+        await _finishPart(request, p, part, billedUsage);
+        release();
+        leave();
+        yield AiStreamDone(error: error, partial: error != null, settlement: settlement);
+      } finally {
+        release();
+      }
+    } finally {
+      leave();
+    }
+  }
+
+  /// Ends the bundle and settles it once: waits for calls still running (at most the close wait), then runs the
+  /// settlement of the parts that have usage. A bundle without usage charges nothing. Safe to call more than once.
+  Future<SettlementResult?> close() => _closing ??= _close();
+
+  Future<SettlementResult?> _close() async {
+    if (_active > 0) {
+      final idle = _idle ??= Completer<void>();
+      await idle.future.timeout(_closeWait, onTimeout: () {});
+    }
+    _closed = true;
+    SettlementResult? result;
+    try {
+      if (_begun) {
+        result = await _g._markers.settlePending(id);
+        if (_hadUsage) {
+          _g._event(
+            CreditSettle(
+              role: 'bundle',
+              chargedMicro: result?.chargedMicro ?? 0,
+              outcome: result == null ? CreditOutcome.deferred : CreditOutcome.ok,
+              requestId: id,
+            ),
+          );
+        }
+      }
+    } finally {
+      if (!_settled.isCompleted) _settled.complete(result);
+    }
+    return result;
+  }
+}
+
 class _Prepared {
-  final String requestId;
   final ModelSelection selection;
   final ModelPrice price;
   final int maxCost;
   final int overrunPct;
-  const _Prepared(this.requestId, this.selection, this.price, this.maxCost, this.overrunPct);
+  const _Prepared(this.selection, this.price, this.maxCost, this.overrunPct);
 }

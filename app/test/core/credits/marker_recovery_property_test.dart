@@ -1,9 +1,11 @@
 import 'package:dwino_ai/core/credits/client_credit_service.dart';
 import 'package:dwino_ai/core/credits/pending_calls.dart';
-import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/utils/server_clock.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+
+import '../../helpers/pending_fixtures.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
 
@@ -31,16 +33,7 @@ void main() {
       });
       final store = MemoryPendingCallStore();
       PendingCall call(int i, int cost) {
-        final c = PendingCall(
-          requestId: 'r$i',
-          workspaceId: ws,
-          actorId: 'u1',
-          reason: LedgerReason.tutorTurn,
-          modelId: 'm',
-          priceVersion: 'p',
-          maxCostMicro: 500000,
-          startedAt: now,
-        );
+        final c = singlePending(id: 'r$i', workspaceId: ws, priceVersion: 'p', maxCostMicro: 500000, startedAt: now);
         return cost == 0 ? c : c.withUsage(const {'textIn': 1}, cost);
       }
 

@@ -29,7 +29,19 @@ abstract class LimitsDocument with _$LimitsDocument {
   factory LimitsDocument.fromJson(Map<String, Object?> json) => _$LimitsDocumentFromJson(json);
 }
 
-/// `workspaces/{wid}/ledger/{requestId}:{type}`. Immutable.
+/// One call inside a settled Turn_Bundle: what it was for, the model and what it cost.
+@freezed
+abstract class LedgerPart with _$LedgerPart {
+  const factory LedgerPart({
+    @JsonKey(unknownEnumValue: LedgerReason.unknown) required LedgerReason reason,
+    required int amountMicro,
+    String? modelId,
+  }) = _LedgerPart;
+
+  factory LedgerPart.fromJson(Map<String, Object?> json) => _$LedgerPartFromJson(json);
+}
+
+/// `workspaces/{wid}/ledger/{requestId}:{type}`. Immutable. For a settled Turn_Bundle, `requestId` is the bundle id.
 @freezed
 abstract class LedgerEntry with _$LedgerEntry {
   const factory LedgerEntry({
@@ -50,6 +62,9 @@ abstract class LedgerEntry with _$LedgerEntry {
     Map<String, int>? usage,
     String? sessionId,
     String? relatedEntryId,
+
+    /// The calls of a settled Turn_Bundle with their share of the debit (positive amounts). Null for other entries.
+    List<LedgerPart>? parts,
 
     /// The part of the computed cost that could not be charged (balance or overrun cap).
     int? shortfallMicro,

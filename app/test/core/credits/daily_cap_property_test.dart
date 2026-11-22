@@ -57,7 +57,7 @@ void main() {
           }
           expect(check, isA<PreflightOk>());
           await service.settle(
-            SettlementRequest(
+            SettlementRequest.single(
               requestId: 'r$i',
               workspaceId: ws,
               actorId: 'u1',

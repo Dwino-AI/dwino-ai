@@ -65,8 +65,49 @@ class ClientCreditService implements CreditService, CreditMarkers {
        _sleep = sleep ?? Future<void>.delayed,
        inFlight = inFlight ?? InFlightLimiter();
 
-  // ---- pre-flight ----
+  // ---- local credit check ----
 
+  /// Reads [ref] from the local cache; a document that is not cached is read once from the server. [server] forces
+  /// the server (used to confirm a refusal).
+  Future<DocumentSnapshot<T>> _read<T>(DocumentReference<T> ref, {bool server = false}) async {
+    if (!server) {
+      try {
+        return await ref.get(const GetOptions(source: Source.cache));
+      } on FirebaseException {
+        // Not in the cache: fall through to one server read.
+      }
+    }
+    return ref.get(const GetOptions(source: Source.server));
+  }
+
+  /// Decides from [balance], [usage] and [limits] whether a call of [maxCostMicro] may start, with [heldMicro] held
+  /// back by calls that are not settled yet.
+  PreflightResult _decide({
+    required Balance? balance,
+    required DailyUsage? usage,
+    required LimitsDocument? limits,
+    required int heldMicro,
+    required int maxCostMicro,
+    required DateTime now,
+  }) {
+    if (limits == null) return const PreflightNotConfigured();
+    if ((usage?.requests ?? 0) >= limits.dailyRequests || (usage?.spentMicro ?? 0) >= limits.dailySpendMicro) {
+      return PreflightDailyCap(nextUtcMidnight(now));
+    }
+    final available = (balance?.availableMicro ?? 0) - heldMicro;
+    if (available < maxCostMicro) {
+      return PreflightInsufficientCredits(requiredMicro: maxCostMicro, availableMicro: available < 0 ? 0 : available);
+    }
+    return PreflightOk(
+      available,
+      maxCostMicro: maxCostMicro,
+      needsConfirmation: maxCostMicro > _confirmThresholdMicro(),
+    );
+  }
+
+  /// The local credit check (Requirement 52.3). It reads the cache, not the server: the balance listener and this
+  /// device's own settlements keep it current. Only a refusal is confirmed with one server read, because a cache
+  /// that missed a grant would otherwise refuse a call that the balance covers.
   @override
   Future<PreflightResult> preflight({
     required String workspaceId,
@@ -77,29 +118,30 @@ class ClientCreditService implements CreditService, CreditMarkers {
     if (oldest != null && _deviceNow().difference(oldest) > kUnsettledBlockAfter) return const PreflightUnsettled();
     final now = _clock.now();
     final day = utcDay(now);
+    final held = [
+      for (final c in await _pending.all())
+        if (c.workspaceId == workspaceId) c.reservedMicro,
+    ].fold<int>(0, (a, b) => a + b);
     try {
-      // Server reads: the balance and the counters decide, not a cached copy.
-      final results = await Future.wait([
-        _refs.balance(workspaceId).doc('current').get(const GetOptions(source: Source.server)),
-        _refs.usage(workspaceId).doc(DailyUsage.idFor(day, actorId)).get(const GetOptions(source: Source.server)),
-        _refs.limits.get(const GetOptions(source: Source.server)),
-      ]);
-      final balance = (results[0] as DocumentSnapshot<Balance>).data();
-      final usage = (results[1] as DocumentSnapshot<DailyUsage>).data();
-      final limits = (results[2] as DocumentSnapshot<LimitsDocument>).data();
-      if (limits == null) return const PreflightNotConfigured();
-      if ((usage?.requests ?? 0) >= limits.dailyRequests || (usage?.spentMicro ?? 0) >= limits.dailySpendMicro) {
-        return PreflightDailyCap(nextUtcMidnight(now));
+      Future<PreflightResult> check({required bool server}) async {
+        final results = await Future.wait([
+          _read(_refs.balance(workspaceId).doc('current'), server: server),
+          _read(_refs.usage(workspaceId).doc(DailyUsage.idFor(day, actorId)), server: server),
+          _read(_refs.limits, server: server),
+        ]);
+        return _decide(
+          balance: (results[0] as DocumentSnapshot<Balance>).data(),
+          usage: (results[1] as DocumentSnapshot<DailyUsage>).data(),
+          limits: (results[2] as DocumentSnapshot<LimitsDocument>).data(),
+          heldMicro: held,
+          maxCostMicro: maxCostMicro,
+          now: now,
+        );
       }
-      final available = balance?.availableMicro ?? 0;
-      if (available < maxCostMicro) {
-        return PreflightInsufficientCredits(requiredMicro: maxCostMicro, availableMicro: available);
-      }
-      return PreflightOk(
-        available,
-        maxCostMicro: maxCostMicro,
-        needsConfirmation: maxCostMicro > _confirmThresholdMicro(),
-      );
+
+      final local = await check(server: false);
+      if (local is PreflightOk) return local;
+      return await check(server: true);
     } on FirebaseException catch (e) {
       if (isTransientFirestoreError(e)) return const PreflightOffline();
       rethrow;
@@ -149,6 +191,11 @@ class ClientCreditService implements CreditService, CreditMarkers {
       if (!plan.writes) {
         return SettlementResult(chargedMicro: 0, shortfallMicro: plan.shortfall, balanceAfterMicro: balance);
       }
+      final shares = allocateCharge(plan.charged, [for (final p in request.parts) p.costMicro]);
+      final mergedUsage = <String, int>{};
+      for (final p in request.parts) {
+        p.usage.forEach((k, v) => mergedUsage[k] = (mergedUsage[k] ?? 0) + v);
+      }
       tx.set(
         _refs.ledger(ws).doc(entryId),
         LedgerEntry(
@@ -159,9 +206,14 @@ class ClientCreditService implements CreditService, CreditMarkers {
           reason: request.reason,
           requestId: request.requestId,
           actorId: request.actorId,
-          modelId: request.modelId,
-          priceVersion: request.priceVersion,
-          usage: request.usage.isEmpty ? null : request.usage,
+          modelId: request.parts.first.modelId,
+          priceVersion: request.parts.first.priceVersion,
+          usage: mergedUsage.isEmpty ? null : mergedUsage,
+          parts: [
+            for (var i = 0; i < request.parts.length; i++)
+              if (shares[i] > 0)
+                LedgerPart(reason: request.parts[i].reason, amountMicro: shares[i], modelId: request.parts[i].modelId),
+          ],
           sessionId: request.sessionId,
           shortfallMicro: plan.shortfall > 0 ? plan.shortfall : null,
         ),
@@ -197,30 +249,76 @@ class ClientCreditService implements CreditService, CreditMarkers {
 
   // ---- markers, recovery and ordered replay ----
 
-  /// Persists the marker before the model call (Requirement 52.7).
-  @override
-  Future<void> begin(PendingCall call) => _pending.put(call);
+  /// Bundles that are still collecting calls in this run. The background replay leaves them alone.
+  final Set<String> _open = {};
 
-  /// Records the usage of a completed response in the marker, so a crash after delivery still settles.
+  /// Persists the bundle and its first part before the model call (Requirement 52.7).
   @override
-  Future<void> reportUsage(String requestId, {required Map<String, int> usage, required int costMicro}) async {
-    final call = (await _pending.all()).where((c) => c.requestId == requestId).firstOrNull;
-    if (call == null) return;
-    await _pending.put(call.withUsage(usage, costMicro));
+  Future<void> begin(PendingCall call) {
+    _open.add(call.requestId);
+    return _pending.put(call);
   }
 
-  /// A request that failed before any response charges nothing.
   @override
-  Future<void> discard(String requestId) => _pending.remove(requestId);
+  Future<void> addPart(String requestId, PendingPart part) async {
+    final call = await _find(requestId);
+    if (call == null) return;
+    await _pending.put(call.withParts([...call.parts, part]));
+  }
 
-  /// Settles the reported call [requestId] now. Returns null when the settlement could not reach the server: the
-  /// report stays queued and [drain] retries it in order.
+  Future<PendingCall?> _find(String requestId) async =>
+      (await _pending.all()).where((c) => c.requestId == requestId).firstOrNull;
+
+  /// Records the usage of a completed response on its part, so a crash after delivery still settles.
+  @override
+  Future<void> reportUsage(
+    String requestId,
+    String partId, {
+    required Map<String, int> usage,
+    required int costMicro,
+  }) async {
+    final call = await _find(requestId);
+    if (call == null) return;
+    await _pending.put(
+      call.withParts([for (final p in call.parts) p.partId == partId ? p.withUsage(usage, costMicro) : p]),
+    );
+  }
+
+  /// A call that failed before any response charges nothing and leaves no part.
+  @override
+  Future<void> discardPart(String requestId, String partId) async {
+    final call = await _find(requestId);
+    if (call == null) return;
+    final rest = [for (final p in call.parts) if (p.partId != partId) p];
+    if (rest.isEmpty) {
+      _open.remove(requestId);
+      await _pending.remove(requestId);
+    } else {
+      await _pending.put(call.withParts(rest));
+    }
+  }
+
+  @override
+  Future<void> discard(String requestId) {
+    _open.remove(requestId);
+    return _pending.remove(requestId);
+  }
+
+  /// Closes the bundle [requestId] and settles it now. Returns null when nothing was charged or when the settlement
+  /// could not reach the server: the report stays queued and [drain] retries it in order.
   @override
   Future<SettlementResult?> settlePending(String requestId) async {
-    // An earlier report goes first, so settlements keep the order of the calls.
+    _open.remove(requestId);
+    final call = await _find(requestId);
+    if (call == null) return null;
+    if (!call.hasUsage) {
+      await _pending.remove(requestId);
+      return null;
+    }
+    // An earlier report goes first, so settlements keep the order of the bundles.
     final calls = [
       for (final c in await _pending.all())
-        if (c.hasUsage) c,
+        if (c.hasUsage && !_open.contains(c.requestId)) c,
     ];
     final index = calls.indexWhere((c) => c.requestId == requestId);
     if (index < 0) return null;
@@ -244,13 +342,19 @@ class ClientCreditService implements CreditService, CreditMarkers {
           workspaceId: call.workspaceId,
           actorId: call.actorId,
           sessionId: call.sessionId,
-          reason: call.reason,
-          modelId: call.modelId,
-          priceVersion: call.priceVersion,
-          usage: call.usage ?? const {},
-          costMicro: call.costMicro ?? 0,
-          maxCostMicro: call.maxCostMicro,
           overrunCapPct: call.overrunCapPct,
+          parts: [
+            for (final p in call.parts)
+              if (p.hasUsage)
+                SettlementPart(
+                  reason: p.reason,
+                  modelId: p.modelId,
+                  priceVersion: p.priceVersion,
+                  usage: p.usage!,
+                  costMicro: p.costMicro!,
+                  maxCostMicro: p.maxCostMicro,
+                ),
+          ],
         ),
       );
       await _pending.remove(call.requestId);
@@ -262,7 +366,11 @@ class ClientCreditService implements CreditService, CreditMarkers {
       }
       AppLog.error(LogCode.creditSettlementRejected, error: e);
       await _pending.remove(call.requestId);
-      return SettlementResult(chargedMicro: 0, shortfallMicro: call.costMicro ?? 0, balanceAfterMicro: 0);
+      return SettlementResult(
+        chargedMicro: 0,
+        shortfallMicro: call.parts.fold(0, (a, p) => a + (p.costMicro ?? 0)),
+        balanceAfterMicro: 0,
+      );
     }
   }
 
@@ -270,7 +378,7 @@ class ClientCreditService implements CreditService, CreditMarkers {
   Future<DateTime?> oldestUnsettled() async {
     final times = [
       for (final c in await _pending.all())
-        if (c.hasUsage) c.startedAt,
+        if (c.hasUsage && !_open.contains(c.requestId)) c.startedAt,
     ];
     if (times.isEmpty) return null;
     return times.reduce((a, b) => a.isBefore(b) ? a : b);
@@ -285,7 +393,7 @@ class ClientCreditService implements CreditService, CreditMarkers {
     while (true) {
       final calls = [
         for (final c in await _pending.all())
-          if (c.hasUsage) c,
+          if (c.hasUsage && !_open.contains(c.requestId)) c,
       ];
       if (calls.isEmpty) return;
       var blocked = false;

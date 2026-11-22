@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
@@ -15,17 +17,20 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 import '../../helpers/config_fixtures.dart';
+import '../../helpers/pending_fixtures.dart';
 
 /// Scripted model endpoint.
 class FakeModel implements ModelEndpoint {
   final calls = <String>[];
   ModelCallException? failBeforeResponse;
   bool breakStreamAfterFirstChunk = false;
+  Future<void>? hold;
   ModelUsage usage = const ModelUsage(prompt: {Modality.text: 1000}, candidates: {Modality.text: 200});
 
   @override
   Future<ModelResponse> generate(ModelEntry entry, ModelRole role, AiRequest request) async {
     calls.add(entry.modelId);
+    await hold;
     final f = failBeforeResponse;
     if (f != null) throw f;
     return ModelResponse(text: 'answer', modelId: entry.modelId, servedRole: role, usage: usage);
@@ -205,11 +210,9 @@ void main() {
   });
 
   test('crash recovery settles a marker with usage and discards one without', () async {
-    final base = PendingCall(
-      requestId: 'crashed',
+    final base = singlePending(
+      id: 'crashed',
       workspaceId: ws,
-      actorId: 'u1',
-      reason: LedgerReason.tutorTurn,
       modelId: 'gemini-4-hydrogen',
       priceVersion: 'placeholder-1',
       maxCostMicro: 100000,
@@ -217,11 +220,9 @@ void main() {
     );
     await pending.put(base.withUsage(const {'textIn': 1000}, 500));
     await pending.put(
-      PendingCall(
-        requestId: 'never-answered',
+      singlePending(
+        id: 'never-answered',
         workspaceId: ws,
-        actorId: 'u1',
-        reason: LedgerReason.tutorTurn,
         modelId: 'gemini-4-hydrogen',
         priceVersion: 'placeholder-1',
         maxCostMicro: 100000,
@@ -247,5 +248,105 @@ void main() {
     expect(credits.settled.where((id) => id == 'a' || id == 'b').toList(), ['a', 'b']);
     expect(await balance(), 10000000 - 2200);
     expect(await pending.all(), isEmpty);
+  });
+
+  group('turn bundle', () {
+    AiRequest part(LedgerReason reason, {ModelRole role = ModelRole.tutorLlm}) => AiRequest(
+      role: role,
+      turns: const [
+        PromptTurn.user([TextPart('Explain fractions')]),
+      ],
+      workspaceId: ws,
+      actorId: 'u1',
+      sessionId: 's1',
+      reason: reason,
+    );
+    Future<Map<String, Object?>> usageDoc() async =>
+        (await db.collection('workspaces/$ws/usage').get()).docs.single.data();
+
+    test('several calls settle once: one entry with its parts, one request counted', () async {
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1', sessionId: 's1');
+      expect(await bundle.generate(part(LedgerReason.tutorTurn)), isA<AiSuccess>());
+      expect(await bundle.generate(part(LedgerReason.transcription)), isA<AiSuccess>());
+      expect(await bundle.generate(part(LedgerReason.tts)), isA<AiSuccess>());
+      expect(await ledger(), isEmpty, reason: 'nothing is settled before the bundle closes');
+      final result = (await bundle.close())!;
+      expect(result.chargedMicro, 3 * 1100);
+      expect(await ledger(), ['${bundle.id}:settle']);
+      expect(await balance(), 10000000 - 3300);
+      expect((await usageDoc())['requests'], 1);
+      final entry = (await db.doc('workspaces/$ws/ledger/${bundle.id}:settle').get()).data()!;
+      expect((entry['parts'] as List).map((p) => (p as Map)['reason']), ['tutor_turn', 'transcription', 'tts']);
+      expect(await pending.all(), isEmpty);
+    });
+
+    test('a failed call adds nothing, and a bundle without a response charges nothing', () async {
+      model.failBeforeResponse = const ModelCallException(ServerError(), countsAsFailure: true);
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1');
+      expect(await bundle.generate(part(LedgerReason.tutorTurn)), isA<AiFailure>());
+      expect(await bundle.close(), isNull);
+      expect(await ledger(), isEmpty);
+      expect(await pending.all(), isEmpty);
+    });
+
+    test('a failed call does not stop the others from being charged', () async {
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1');
+      await bundle.generate(part(LedgerReason.tutorTurn));
+      model.failBeforeResponse = const ModelCallException(ServerError(), countsAsFailure: true);
+      expect(await bundle.generate(part(LedgerReason.tts)), isA<AiFailure>());
+      expect((await bundle.close())!.chargedMicro, 1100);
+      final entry = (await db.doc('workspaces/$ws/ledger/${bundle.id}:settle').get()).data()!;
+      expect(entry['parts'], hasLength(1));
+    });
+
+    test('a closed bundle takes no more calls', () async {
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1');
+      await bundle.generate(part(LedgerReason.tutorTurn));
+      await bundle.close();
+      expect((await bundle.generate(part(LedgerReason.tts)) as AiFailure).error, isA<Unknown>());
+      expect(model.calls, hasLength(1));
+    });
+
+    test('an open bundle is left alone by the replay, and a crash settles its finished parts', () async {
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1');
+      await bundle.generate(part(LedgerReason.tutorTurn));
+      await credits.drain();
+      expect(await ledger(), isEmpty);
+      // A restart: a new credit service knows no open bundle, and the marker holds one finished part.
+      credits = SwitchableCredits(
+        refs: FirestoreRefs(db),
+        clock: ServerClock(deviceNow: () => now),
+        pending: pending,
+        confirmThresholdMicro: () => threshold,
+        deviceNow: () => now,
+      );
+      await build().recover();
+      expect(await ledger(), ['${bundle.id}:settle']);
+    });
+
+    test('close waits for a call that is still running', () async {
+      final release = Completer<void>();
+      model.hold = release.future;
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1');
+      final call = bundle.generate(part(LedgerReason.tutorTurn));
+      await Future<void>.delayed(Duration.zero);
+      final closing = bundle.close();
+      release.complete();
+      expect(await call, isA<AiSuccess>());
+      expect((await closing)!.chargedMicro, 1100);
+    });
+
+    test('a call that outlives the close wait is settled on its own', () async {
+      final release = Completer<void>();
+      model.hold = release.future;
+      final bundle = gateway.openBundle(workspaceId: ws, actorId: 'u1', closeWait: const Duration(milliseconds: 20));
+      final call = bundle.generate(part(LedgerReason.transcription));
+      await Future<void>.delayed(Duration.zero);
+      expect(await bundle.close(), isNull);
+      release.complete();
+      expect(await call, isA<AiSuccess>());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await ledger(), ['${bundle.id}~0:settle']);
+    });
   });
 }

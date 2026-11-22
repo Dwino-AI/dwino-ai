@@ -69,3 +69,23 @@ int utcDay(DateTime serverNow) => serverNow.toUtc().millisecondsSinceEpoch ~/ Du
 /// The next UTC midnight after [serverNow], when the daily caps reset.
 DateTime nextUtcMidnight(DateTime serverNow) =>
     DateTime.fromMillisecondsSinceEpoch((utcDay(serverNow) + 1) * Duration.millisecondsPerDay, isUtc: true);
+
+/// Splits the debit [charged] of a bundle among its parts in proportion to their costs, so the parts add up to
+/// exactly [charged]. When the whole cost was charged, each part gets its own cost. Rounding left over goes to the
+/// most expensive part.
+List<int> allocateCharge(int charged, List<int> costs) {
+  final total = costs.fold<int>(0, (a, b) => a + b);
+  if (total <= 0 || charged <= 0) return List.filled(costs.length, 0);
+  if (charged >= total) return List.of(costs);
+  final shares = [for (final c in costs) c * charged ~/ total];
+  var left = charged - shares.fold<int>(0, (a, b) => a + b);
+  if (left > 0) {
+    var top = 0;
+    for (var i = 1; i < costs.length; i++) {
+      if (costs[i] > costs[top]) top = i;
+    }
+    shares[top] += left;
+    left = 0;
+  }
+  return shares;
+}

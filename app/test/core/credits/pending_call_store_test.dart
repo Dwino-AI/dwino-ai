@@ -1,19 +1,13 @@
 import 'package:dwino_ai/core/credits/pending_calls.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+
+import '../../helpers/pending_fixtures.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-PendingCall _call(String id) => PendingCall(
-  requestId: id,
-  workspaceId: 'p-u1',
-  actorId: 'u1',
-  sessionId: 's1',
-  reason: LedgerReason.companionQuiz,
-  modelId: 'm',
-  priceVersion: 'p',
-  maxCostMicro: 5,
-  startedAt: DateTime.utc(2026),
-);
+PendingCall _call(String id) =>
+    singlePending(id: id, sessionId: 's1', reason: LedgerReason.companionQuiz, priceVersion: 'p', maxCostMicro: 5);
 
 void main() {
   test('calls survive a restart in insertion order, with their usage', () async {
@@ -25,7 +19,7 @@ void main() {
     final reopened = await PreferencesPendingCallStore(prefs).all();
     expect(reopened.map((c) => c.requestId), ['a', 'b']);
     expect(reopened.first.hasUsage, isTrue);
-    expect(reopened.first.reason, LedgerReason.companionQuiz);
+    expect(reopened.first.parts.single.reason, LedgerReason.companionQuiz);
     expect(reopened.last.hasUsage, isFalse);
     await store.remove('a');
     await store.remove('b');
