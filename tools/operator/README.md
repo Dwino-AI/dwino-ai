@@ -16,7 +16,7 @@ The Security_Rules bound every debit with this document. It mirrors Remote_Confi
 
 | Field | Value |
 |-------|-------|
-| `maxEntryMicro` | `ceil(maxReservationMicro × (100 + overrunCapPct) / 100)` from `cfg_credits` |
+| `maxEntryMicro` | `ceil(maxReservationMicro × (100 + overrunCapPct) / 100) × 4` from `cfg_credits` (one entry settles a whole turn) |
 | `dailyRequests` | `dailyRequestsPerUser` from `cfg_limits` |
 | `dailySpendMicro` | chosen by the operator per flavor (Remote_Config has no counterpart); at least `maxEntryMicro` |
 

@@ -4,8 +4,8 @@ import { fromDefaults } from './remote-config.js';
 describe('limits mirroring', () => {
   const config = { maxReservationMicro: 2_000_000, overrunCapPct: 25, dailyRequestsPerUser: 200 };
   it('derives the maximum entry from the reservation cap and the overrun cap', () => {
-    expect(derive(config)).toEqual({ maxEntryMicro: 2_500_000, dailyRequests: 200 });
-    expect(derive({ ...config, maxReservationMicro: 3, overrunCapPct: 50 }).maxEntryMicro).toBe(5); // rounds up
+    expect(derive(config)).toEqual({ maxEntryMicro: 10_000_000, dailyRequests: 200 });
+    expect(derive({ ...config, maxReservationMicro: 3, overrunCapPct: 50 }).maxEntryMicro).toBe(20); // rounds up
   });
   it('matches the bundled defaults of the app', () => {
     const limits = buildLimits(fromDefaults(), 20_000_000);

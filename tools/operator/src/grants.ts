@@ -177,3 +177,29 @@ export function creditsToMicro(value: string): number {
   const [whole, frac = ''] = value.split('.');
   return Number(whole) * 1_000_000 + Number(frac.padEnd(6, '0'));
 }
+
+/**
+ * The sum of the shortfalls recorded on the debit entries of [workspaceId] since its latest grant (Requirement 53.15).
+ * A shortfall is the part of a cost that the settlement could not charge because the balance had run out, which the
+ * local credit check of the app allows in small amounts. Entries are read newest first and the scan stops at the
+ * latest grant entry, so no extra index is needed.
+ */
+export async function shortfallSinceLastGrant(db: Firestore, workspaceId: string): Promise<number> {
+  let total = 0;
+  let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  for (;;) {
+    let q = db.collection(`workspaces/${workspaceId}/ledger`).orderBy('createdAt', 'desc').limit(200);
+    if (cursor) q = q.startAfter(cursor);
+    const page = await q.get();
+    for (const d of page.docs) {
+      const data = d.data();
+      if (data.type === 'grant') return total;
+      if (typeof data.shortfallMicro === 'number') total += data.shortfallMicro;
+    }
+    if (page.size < 200) return total;
+    cursor = page.docs[page.size - 1];
+  }
+}
+
+/** The amount to grant after deducting [shortfallMicro]; at least 1 micro-credit so the grant stays valid. */
+export const netOfShortfall = (amountMicro: number, shortfallMicro: number) => Math.max(1, amountMicro - shortfallMicro);

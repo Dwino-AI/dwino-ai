@@ -2,7 +2,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp } from 'firebase-admin/app';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { approveRequest, creditsToMicro, grantCredits, listPending, rejectRequest } from './grants.js';
+import { approveRequest, creditsToMicro, grantCredits, listPending, netOfShortfall, rejectRequest, shortfallSinceLastGrant } from './grants.js';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('run with npm run test:emulator');
 const app = initializeApp({ projectId: 'demo-dwino' }, 'grants-test');
@@ -91,5 +91,17 @@ describe('operator credit tooling', () => {
     expect(creditsToMicro('12.5')).toBe(12_500_000);
     expect(() => creditsToMicro('1.0000001')).toThrow();
     expect(() => creditsToMicro('-1')).toThrow();
+  });
+  it('sums the shortfalls recorded since the latest grant, and nets them off a new amount', async () => {
+    const entry = (id: string, at: number, data: Record<string, unknown>) =>
+      db.doc(`workspaces/${WS}/ledger/${id}`).set({ createdAt: new Date(at), ...data });
+    await entry('old:settle', 1000, { type: 'settle', shortfallMicro: 700 });
+    await entry('g1:grant', 2000, { type: 'grant' });
+    await entry('a:settle', 3000, { type: 'settle', shortfallMicro: 120 });
+    await entry('b:settle', 4000, { type: 'settle' });
+    await entry('c:settle', 5000, { type: 'settle', shortfallMicro: 30 });
+    expect(await shortfallSinceLastGrant(db, WS)).toBe(150);
+    expect(netOfShortfall(1_000, 150)).toBe(850);
+    expect(netOfShortfall(100, 150)).toBe(1);
   });
 });

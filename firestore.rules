@@ -147,7 +147,8 @@ service cloud.firestore {
           request.resource.data.type in ['settle', 'expiry'] && request.resource.data.amountMicro < 0 &&
           -request.resource.data.amountMicro <= limits().maxEntryMicro &&
           request.resource.data.reason in ['tutor_turn', 'transcription', 'summary', 'tts', 'companion_summarize',
-            'companion_translate', 'companion_quiz', 'companion_game'];      // grants are written by operators (Admin SDK)
+            'companion_translate', 'companion_quiz', 'companion_game'] &&      // grants are written by operators (Admin SDK)
+          (!('parts' in request.resource.data) || (request.resource.data.parts is list && request.resource.data.parts.size() <= 40));
         allow update: if false;
         allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
       }

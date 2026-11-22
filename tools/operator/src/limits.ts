@@ -10,17 +10,19 @@ export interface MirroredConfig {
   overrunCapPct: number;
   dailyRequestsPerUser: number;
 }
+/** A Turn_Bundle settles several calls in one entry (Tutor call, follow-up, transcription, speech chunks), so the entry may be this many times the largest single reservation. */
+export const BUNDLE_FACTOR = 4;
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0;
 /**
  * The two values that follow from Remote_Config:
  * - `maxEntryMicro` is the largest debit a settlement may write: the maximum reservation raised by the overrun cap,
- *   rounded up (the same rule as CreditMath.overrunLimit);
+ *   rounded up (the same rule as CreditMath.overrunLimit), times BUNDLE_FACTOR because one entry settles a whole turn;
  * - `dailyRequests` equals `dailyRequestsPerUser`.
  * `dailySpendMicro` has no Remote_Config counterpart; the operator chooses it.
  */
 export function derive(config: MirroredConfig): Pick<LimitsDocument, 'maxEntryMicro' | 'dailyRequests'> {
   for (const [k, v] of Object.entries(config)) if (!isCount(v) && !(k === 'overrunCapPct' && v === 0)) throw new Error(`${k} must be a positive integer`);
-  const maxEntryMicro = Math.ceil((config.maxReservationMicro * (100 + config.overrunCapPct)) / 100);
+  const maxEntryMicro = Math.ceil((config.maxReservationMicro * (100 + config.overrunCapPct)) / 100) * BUNDLE_FACTOR;
   return { maxEntryMicro, dailyRequests: config.dailyRequestsPerUser };
 }
 /** Builds the document to write, and refuses values the rules could not work with. */

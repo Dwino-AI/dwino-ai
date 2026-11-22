@@ -9,7 +9,7 @@ The central design decisions:
 1. **One logical board, one ordered timeline.** Student ink, Tutor elements, captured frames and Tutor coordinates share a fixed 1600×1200 space. A Tutor reply is a strictly sequential queue of camera, animation and speech steps.
 2. **The Tutor never supplies geometry it can get wrong.** Plots are evaluated and landmarks computed on the device. The Tutor can address only elements it created.
 3. **Events are the unit of storage.** A session is one small document. Everything that happens (turns, replies, board operations, checkpoints) is an immutable event document with an idempotent ID. Resume, sync and Replay all read events.
-4. **A Workspace pays; a User_Profile identifies.** Credits, membership and teacher configuration live on the Workspace. Identity, preferences and consent live on the User_Profile. Every AI call is charged to exactly one Workspace through a pre-flight check, the call and a settlement transaction that Security_Rules constrain (client-managed in the public beta, server-enforced in Phase S).
+4. **A Workspace pays; a User_Profile identifies.** Credits, membership and teacher configuration live on the Workspace. Identity, preferences and consent live on the User_Profile. Every AI call is charged to exactly one Workspace through a local credit check, the call and one settlement transaction per user action (a Turn_Bundle) that Security_Rules constrain (client-managed in the public beta, server-enforced in Phase S).
 5. **Nothing model-specific is compiled in.** Model identifiers, prices, limits, thresholds, flags and minimum versions come from versioned, validated Remote_Config with complete in-app defaults.
 6. **Cost and size are bounded by construction.** At most 7 videos per request, 900 KiB per binary field, 25 to 50 documents per page, listeners only on visible screens, credit reservation before every cloud call, and a streaming encoder with a quality ladder. Enterprise edition bills reads and writes by bytes, so binary documents are read only on demand and never listened to.
 7. **Capabilities are probed, never assumed.** Each platform-dependent feature (local TTS, semantic search, on-device inference, video encoding) has a probe, a self-test that rejects degenerate output, and a verified fallback.
@@ -57,7 +57,7 @@ flowchart LR
   subgraph Core["Core services"]
     Router["Router + Route_Guard"]
     Cfg["RemoteConfigService"]
-    Gate["AiGateway (estimate, pre-flight, call, settle)"]
+    Gate["AiGateway (estimate, local check, call, bundle settle)"]
     Infer["InferenceRouter"]
     Cap["CapabilityService"]
     Anl["Analytics + Crash"]
@@ -173,7 +173,7 @@ Repositories are described by responsibility. Method lists are intentionally not
 | Companion | Store and page Companion_Tool results | `users/{uid}/companionResults` | Companion screens, index sync |
 | Summary | Read or create-once a Session_Summary | `sessionSummaries` | Replay and home (deferred display) |
 | Config | Fetch, activate and expose Remote_Config | Remote_Config | Everything |
-| Credit service | Pre-flight check and Client_Settlement in the beta, privileged calls in Phase S | `workspaces/{id}/balance`, `ledger`, `usage` | AI gateway |
+| Credit service | Local credit check and per-turn Client_Settlement in the beta, privileged calls in Phase S | `workspaces/{id}/balance`, `ledger`, `usage` | AI gateway |
 
 There is no repository operation that updates a session "progress" value. Progress is derived from events and the `checkpointSeq` pointer, which is advanced in the same batch that appends the checkpoint event. A single session listener exists to surface lease changes and the title and is attached only while that session screen is visible.
 
@@ -286,7 +286,7 @@ Every stored or transferred model is an immutable `freezed` class with `json_ser
 | `LimitsDocument` | `maxEntryMicro`, `dailyRequests`, `dailySpendMicro` (read-only for clients) |
 | `CreditRequest` | `workspaceId`, `requesterId`, `purpose` (≤ 500 characters), `organization?` (≤ 120), `status` (`pending`, `approved`, `rejected`), `attempt`, `decisionNote?`, `grantedMicro?`, `decidedAt?`, `schemaVersion`, `createdAt`, `updatedAt` |
 | `Reservation` (Phase S) | `requestId`, `workspaceId`, `shard`, `actorId`, `sessionId`, `modelRole`, `modelId`, `priceVersion`, `reservedMicro`, `estimate`, `status` (`open`, `settled`, `released`, `expired`), `expiresAt` |
-| `LedgerEntry` | `entryId`, `type`, `amountMicro` (signed), `balanceAfterMicro`, `reason`, `modelId`, `priceVersion`, `usage`, `sessionId`, `requestId`, `actorId`, `relatedEntryId`, `createdAt` |
+| `LedgerEntry` | `entryId`, `type`, `amountMicro` (signed), `balanceAfterMicro`, `reason`, `modelId`, `priceVersion`, `usage`, `parts[{reason, amountMicro, modelId}]` (a settled Turn_Bundle), `shortfallMicro`, `sessionId`, `requestId` (the bundle id), `actorId`, `relatedEntryId`, `createdAt` |
 | `DailyUsage` | `day`, `requests`, `spentMicro` per scope |
 | `TutorSession` | `workspaceId`, `ownerId`, `assignmentId?`, `title`, `observation` (≤ 1 200 characters), `models` (resolved per role), `fallbacks`, `configVersion`, `lastSeq`, `checkpointSeq`, `lease` (`deviceId`, `expiresAt`), `hasSummary`, `thumbnail` (Blob ≤ 30 KiB), `schemaVersion`, `createdAt`, `updatedAt` |
 | `SessionEvent` | sealed union, see Session_Event documents |
@@ -319,8 +319,7 @@ maxCost = ceil(cost(estimate, maxOutputTokens) × (1 + marginPct/100)), capped a
 
 **Interface.** One `CreditService` interface serves the AI gateway and the credit screens. `ClientCreditService` is the beta implementation. `ServerCreditService` (Phase S) calls the privileged backend. The flag `serverCredits` selects one, so feature code never changes.
 
-**Flow for one cloud call.**
-
+**Flow for one user action (a Turn_Bundle).**
 ```mermaid
 sequenceDiagram
   participant UI as Feature
@@ -328,31 +327,30 @@ sequenceDiagram
   participant CS as ClientCreditService
   participant FS as Firestore
   participant AI as Firebase AI Logic
-  UI->>GW: request(role, parts, workspaceId, sessionId)
-  GW->>GW: resolve model from Remote_Config, check flag, estimate input tokens, new requestId
-  GW->>CS: preflight(workspaceId, maxCost)
-  CS->>FS: read balance and daily usage (server read when online)
-  CS-->>GW: ok or insufficient_credits or daily_cap
-  GW->>GW: persist marker(requestId)
-  GW->>AI: generateContent (limited-use App Check token)
-  AI-->>GW: response + usageMetadata
-  GW->>GW: update marker with usage
-  GW-->>UI: response (delivered immediately)
-  GW->>CS: settle(requestId, usage, priceVersion)
-  CS->>FS: transaction: read entry (idempotency), balance, usage; write ledger entry, balance, usage
+  UI->>GW: openBundle(workspaceId, sessionId)
+  loop each model call of the action (Tutor call, follow-up, transcription, speech chunks)
+    UI->>GW: bundle.generate(role, parts)
+    GW->>GW: resolve model, check flag, estimate, local check against cached balance minus unsettled maxima
+    GW->>GW: persist part in the bundle marker
+    GW->>AI: generateContent (limited-use App Check token)
+    AI-->>GW: response + usageMetadata
+    GW->>GW: record usage on the part
+    GW-->>UI: response (delivered immediately)
+  end
+  UI->>GW: bundle.close()
+  GW->>CS: settle(bundleId, parts)
+  CS->>FS: transaction: read entry (idempotency), balance, usage; write one ledger entry (with parts), balance, usage +1
   FS-->>CS: committed
   GW->>GW: remove marker
 ```
-
-- **Pre-flight.** Reads the balance and the daily usage document from the server when online. The request is refused (`insufficient_credits{required, available}` or `daily_cap{resetAt}`) before any model call when the balance is below `maxCost` or a cap is reached. A cost above the confirmation threshold needs the user to confirm first. The gateway allows at most 2 cloud requests in flight per user (a Tutor turn and its background transcription), so parallel requests cannot overspend by more than 2 × `maxCost`.
-- **Client_Settlement (transaction).** Reads the ledger entry `{requestId}:settle` first and returns its result if it exists (idempotency). Otherwise computes the actual cost from the usage metadata and the price version captured with the request, limits the debit to the current balance and to `maxCost × (1 + overrunCapPct/100)`, records any uncharged remainder as `shortfall`, then writes the ledger entry, the balance (`availableMicro`, `lastEntryId`) and the daily usage counters together. Firestore retries the transaction on contention.
-- **Delivery before settlement.** The response reaches the feature before settlement completes, so settlement latency is never on the critical path of a Tutor turn.
-- **Failures.** A request that fails before any response charges nothing. A partial response with usage settles from the available usage. Retrying the same logical request reuses the Request_Id; a new attempt uses a new one.
-- **Crash safety.** The marker (Request_Id, role, model, price version, estimate) is written before the call and updated with the usage when the response completes. On the next start a marker with usage is settled, and a marker without usage is discarded and charges nothing.
+- **Local credit check.** No Firestore read happens per call. The check uses the balance and the daily usage document from the local cache (kept fresh by the balance listener and by the settlement writes of this device), minus the maximum cost of every part not yet settled (the cost for a finished part). A document missing from the cache is read once from the server. The request is refused (`insufficient_credits{required, available}` or `daily_cap{resetAt}`) before any model call when the balance is below `maxCost` or a cap is reached. A cost above the confirmation threshold needs the user to confirm first. The gateway allows at most 2 cloud calls in flight per user. Because the cache can lag (a second device, a crash), the check can allow a small overspend. Settlement never lets the balance go below zero: it clamps the debit and records the rest as `shortfall`, which the operator grant tooling shows and can deduct at the next refill.
+- **Client_Settlement (transaction).** Runs once per Turn_Bundle. Reads the ledger entry `{bundleId}:settle` first and returns its result if it exists (idempotency). Otherwise sums the cost of the parts (each from its own usage metadata and price version), limits the debit to the current balance and to the total `maxCost × (1 + overrunCapPct/100)`, records any uncharged remainder as `shortfall`, then writes one ledger entry with its `parts` (reason, amount and model of each), the balance (`availableMicro`, `lastEntryId`) and the daily usage counters (requests +1) together. Firestore retries the transaction on contention. A user action with a single call is a bundle of one part.
+- **Delivery before settlement.** The response reaches the feature before settlement, so settlement latency is never on the critical path of a Tutor turn.
+- **Failures.** A call that fails before any response adds nothing to its bundle. A partial response with usage settles from the available usage. Retrying the same logical request reuses the Request_Id of its bundle; a new attempt opens a new bundle.
+- **Crash safety.** The bundle marker (Request_Id and, per part, role, model, price version, estimate) is written before each call and updated with the usage when the response completes. On the next start the parts with usage are settled, and a marker without any usage is discarded and charges nothing.
+- **Late parts.** A bundle closes when its last open call finishes, or after 30 seconds. A call that finishes after its bundle closed is settled as its own bundle of one part.
 - **Offline.** Cloud calls are disabled offline. A settlement that cannot reach the server is kept in order and retried with backoff; no new cloud request starts while a report older than 5 minutes is unsettled.
-- **Bundled calls.** Cloud TTS for one Tutor reply is one debit sized from the whole reply text, settled after the last chunk (or on abort, from the chunks actually synthesised). Background transcription is its own debit.
-- **On-device calls** are free, need no pre-flight, and are marked `producedBy: onDevice`.
-
+- **On-device calls** are free, need no check, and are marked `producedBy: onDevice`.
 **Rules for credits.** The rules in the Security_Rules section enforce these invariants even against a modified client: a balance can only decrease and never below zero; every decrease is written in the same transaction as a ledger entry of the same amount, with the caller as actor and an amount no larger than `maxEntryMicro`; daily request and spend counters cannot exceed the Limits_Document caps; a balance can only be created at zero, so no client can create or raise credits; the decrease rules apply to every Workspace of which the caller is a member; `deletionPending` can only change from false to true, which also blocks creating a second workspace after deletion. The Limits_Document `config/credits` (`maxEntryMicro`, `dailyRequests`, `dailySpendMicro`) is written by operators and mirrors the Remote_Config `credits` and `limits` values through a documented operator procedure.
 
 **Fraud exposure (accepted for the beta).**
@@ -494,7 +492,7 @@ flowchart TD
   Dev -- "error, timeout or unusable output" --> Cloud
 ```
 
-`InferenceRouter.route(task, input, preference, bridgeStatus, flags) -> Route` is a pure function. `InferenceRouter.run` executes the route and returns the result with `producedBy` (`onDevice` or `cloud`) and the model identifier used. A cloud route always goes through the AI gateway (estimate, pre-flight, call, settle), so fallback from on-device to cloud is billed like any cloud call. Companion results display which class produced them (Req 31.10).
+`InferenceRouter.route(task, input, preference, bridgeStatus, flags) -> Route` is a pure function. `InferenceRouter.run` executes the route and returns the result with `producedBy` (`onDevice` or `cloud`) and the model identifier used. A cloud route always goes through the AI gateway (estimate, local check, call, settle), so fallback from on-device to cloud is billed like any cloud call. Companion results display which class produced them (Req 31.10).
 
 **Cloud client.** It builds the model from the Model_Registry entry of the role, calls Firebase AI Logic with limited-use App Check tokens, reads the usage metadata (prompt tokens by modality, candidate tokens, thinking tokens), maps SDK errors to `AppError`, and counts consecutive server or rate-limit errors per role. After 3 in a row, or when the model is disabled or not found, it switches to the entry named by `fallbackRole`, records a `model_fallback` event on the session and in Analytics, and bills the model that served the request. A role without a usable fallback shows a localized "temporarily unavailable" message and leaves other features usable.
 
@@ -640,7 +638,7 @@ The nominal ceiling for a 45 s turn at T2 is about 290 KB. If `finish()` at T0 p
 
 ### Tutor request assembly (Req 24, 25, 26)
 
-`ContextBuilder` is a pure function from stored data to a `TutorRequest`. Firebase AI Logic is called statelessly with the full content list on every turn; no server-side conversation chain exists. The model is the `tutor_llm` entry of the Model_Registry resolved when the session starts and recorded on the session. Every call goes through the AI gateway (pre-flight, call, settle), and the pre-flight read runs in parallel with request assembly.
+`ContextBuilder` is a pure function from stored data to a `TutorRequest`. Firebase AI Logic is called statelessly with the full content list on every turn; no server-side conversation chain exists. The model is the `tutor_llm` entry of the Model_Registry resolved when the session starts and recorded on the session. Every call goes through the AI gateway (local check, call, bundle settlement). The calls of one Tutor turn (the Tutor call, the search follow-up, the background transcription and the speech chunks of the reply) share one Turn_Bundle.
 
 ```
 system instruction = versioned prompt (pedagogy, board contract, turn judgement, interruption rules, safety)
@@ -713,7 +711,7 @@ for each item:
 - `SpeechChunker.split(text)`: split after `.`, `!`, `?` that are followed by whitespace or end of text; trim; drop empties; no terminator → one chunk.
 - `SpeechPipeline` has depth-1 prefetch: chunk n+1 is synthesised while chunk n plays; chunks never overlap; the caption shows exactly the chunk now playing (set at playback start, cleared at completion or interrupt).
 - If synthesis of a chunk fails, the chunk is shown as a caption for a duration proportional to its length (about 60 ms per character, minimum 1.2 s) and the pipeline continues.
-- Engine selection: Local_TTS (Phonon through `mediapipe_audio`, using `synthesizeStream`) when it passed its self-test, is enabled and covers the selected locale; otherwise the `tutor_tts` Cloud_TTS_Model through `CloudSpeech`, charged to the Active_Workspace with one debit per Tutor reply. Streaming synthesis is used on every platform so that a cancel lands between chunks, and Phonon word timestamps drive caption highlighting. `CloudSpeech` requests audio output, wraps the returned PCM in an in-memory WAV header and plays it with the same player. The Cloud_TTS adapter is isolated in one file because its Dart SDK surface must be verified (Open Items).
+- Engine selection: Local_TTS (Phonon through `mediapipe_audio`, using `synthesizeStream`) when it passed its self-test, is enabled and covers the selected locale; otherwise the `tutor_tts` Cloud_TTS_Model through `CloudSpeech`, charged to the Active_Workspace as parts of the turn's Turn_Bundle (one call per chunk). Streaming synthesis is used on every platform so that a cancel lands between chunks, and Phonon word timestamps drive caption highlighting. `CloudSpeech` requests audio output, wraps the returned PCM in an in-memory WAV header and plays it with the same player. The Cloud_TTS adapter is isolated in one file because its Dart SDK surface must be verified (Open Items).
 - Playback uses a single output player instance; WAV bytes are built in memory.
 
 ### Model provisioning (Req 30)
@@ -808,7 +806,7 @@ on failure: keep the checkpoint, serve the existing index, retry with backoff (1
 | Quiz | Topic, text or a past session summary | N questions with answers and short explanations | Structured output, validated before display; invalid items are dropped |
 | True or False game | Subject | Rounds with scores | State machine below |
 
-**Credit behaviour.** On-device runs cost nothing. A cloud run (by preference, fallback or Apple image input) shows an estimated cost before the first run when it exceeds `confirmCostThresholdMicro`, then follows the pre-flight, call, settle protocol. Each tool has its own kill-switch flag. Results are stored under the user (`users/{uid}/companionResults`) and indexed.
+**Credit behaviour.** On-device runs cost nothing. A cloud run (by preference, fallback or Apple image input) shows an estimated cost before the first run when it exceeds `confirmCostThresholdMicro`, then follows the local check, call, settle protocol (a bundle of one call). Each tool has its own kill-switch flag. Results are stored under the user (`users/{uid}/companionResults`) and indexed.
 
 **True_False_Game state machine (pure Dart).**
 
@@ -1025,7 +1023,8 @@ service cloud.firestore {
           request.resource.data.type in ['settle', 'expiry'] && request.resource.data.amountMicro < 0 &&
           -request.resource.data.amountMicro <= limits().maxEntryMicro &&
           request.resource.data.reason in ['tutor_turn', 'transcription', 'summary', 'tts', 'companion_summarize',
-            'companion_translate', 'companion_quiz', 'companion_game'];      // grants are written by operators (Admin SDK)
+            'companion_translate', 'companion_quiz', 'companion_game'] &&      // grants are written by operators (Admin SDK)
+          (!('parts' in request.resource.data) || (request.resource.data.parts is list && request.resource.data.parts.size() <= 40));
         allow update: if false;
         allow delete: if verified() && wid == ('p-' + request.auth.uid) && deleting();
       }
@@ -1169,7 +1168,7 @@ The Enterprise-specific capability register is empty for Release 1: no Pipeline 
 
 `AppError` taxonomy: `AuthError(category)`, `NetworkUnavailable`, `RateLimited(retryAfter)`, `Timeout`, `ServerError`, `InsufficientCredits(required, available)`, `DailyCapReached(resetAt)`, `LimitExceeded(limit, resetAt)`, `FlagDisabled`, `PayloadTooLarge`, `UnsupportedPlatformFeature(name)`, `ModelUnavailable`, `UpdateRequired`, `ValidationError`, `Unknown`. Each maps to a Slang key and messages never include user content.
 
-- **Connectivity.** `ConnectivityState` combines the platform connectivity signal with Firestore snapshot metadata (`isFromCache`, `hasPendingWrites`). Offline: stored sessions open from cache, the board accepts drawing and queues writes, and every cloud call is disabled with an offline banner because it needs the pre-flight balance read.
+- **Connectivity.** `ConnectivityState` combines the platform connectivity signal with Firestore snapshot metadata (`isFromCache`, `hasPendingWrites`). Offline: stored sessions open from cache, the board accepts drawing and queues writes, and every cloud call is disabled with an offline banner because settlement needs the server.
 - **Ordering.** A Student_Turn is persisted (metadata and heavy events in one batch) when finalised and before the credit reservation and model request. A Tutor reply is persisted before playback. Killing the app at any moment loses nothing already persisted. On relaunch, a persisted turn without a reply shows Retry turn.
 - **Retries.** Idempotent calls use exponential backoff with jitter (1 s × 2^k, cap 30 s, at most 3 attempts for user-driven calls). A failed Tutor request keeps the board unchanged and offers one-tap Retry turn that resends the stored turn with a new Request_Id.
 - **Uploads.** Uploaded files are processed in memory or temporary files and deleted after sending, on removal and at sign-out.
@@ -1554,7 +1553,7 @@ For any board state and any Tutor request failure (timeout, rate limit, server e
 
 ### Property 44: Daily cap enforcement
 
-For any sequence of settlements within a UTC day in server time and any caps, the number of accepted settlements never exceeds the daily cap of the Limits_Document, the reset time is the next UTC midnight, and Whiteboard and review operations are never denied by a cap.
+For any sequence of settlements within a UTC day in server time and any caps, the number of accepted settlements (one per Turn_Bundle) never exceeds the daily cap of the Limits_Document, the reset time is the next UTC midnight, and Whiteboard and review operations are never denied by a cap.
 
 **Validates: Requirements 49, 52**
 
@@ -1596,13 +1595,13 @@ For any usage breakdown, any price table and any margin, the computed cost is th
 
 ### Property 51: Client settlement conserves credits
 
-For any sequence of settlements, repeated settlements with the same Request_Id, marker recoveries and rejected writes on one Workspace, the balance never goes below zero, each Request_Id produces at most one debit entry, and the sum of operator grants minus the sum of debit amounts equals the balance after every step.
+For any sequence of bundle settlements, repeated settlements with the same bundle Request_Id, marker recoveries and rejected writes on one Workspace, the balance never goes below zero, each Request_Id produces at most one debit entry, and the sum of operator grants minus the sum of debit amounts equals the balance after every step.
 
 **Validates: Requirements 10, 52**
 
 ### Property 52: Marker recovery
 
-For any marker state at start (no marker, marker without usage, marker with usage), the Client_App charges nothing for the first two and settles exactly once from the third, and a repeated start never settles twice.
+For any marker state at start (no marker, marker without usage, marker with parts that have usage), the Client_App charges nothing for the first two and settles exactly once from the third (from the parts that have usage), and a repeated start never settles twice.
 
 **Validates: Requirements 52**
 
