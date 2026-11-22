@@ -461,7 +461,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 21. Tutor loop
-  - [ ] 21.1 Define the tool schema and `ReplyParser`
+  - [x] 21.1 Define the tool schema and `ReplyParser`
     - Add `tools.dart` with the function declarations, typed action classes, and the parser for `<[IGNORE_TURN]>` (Ignore, Invalid, or ordered items with undecodable items dropped)
     - _Requirements: 24_
 

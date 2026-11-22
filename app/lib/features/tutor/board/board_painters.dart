@@ -1,18 +1,57 @@
 // Painters for committed ink and the stroke being drawn (design: board engine, rendering performance).
+import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
+import 'package:dwino_ai/features/tutor/board/model/board_color.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 import 'package:dwino_ai/features/tutor/board/plot/plot_geometry.dart';
 import 'package:flutter/widgets.dart';
 
-/// Resolves a stored colour: [kThemeInk] follows the theme's ink colour.
-Color resolveBoardColor(int argb, Color themeInk) => argb == kThemeInk ? themeInk : Color(argb);
+/// The board palette resolved for the current theme.
+@immutable
+class BoardInkPalette {
+  final Color ink;
+  final Color blue;
+  final Color red;
+  final Color green;
+  final Color orange;
+  const BoardInkPalette({required this.ink, required this.blue, required this.red, required this.green, required this.orange});
+
+  factory BoardInkPalette.of(DwinoColors c) =>
+      BoardInkPalette(ink: c.boardInk, blue: c.info, red: c.danger, green: c.success, orange: c.warning);
+
+  Color of(BoardColor color) => switch (color) {
+    BoardColor.ink => ink,
+    BoardColor.blue => blue,
+    BoardColor.red => red,
+    BoardColor.green => green,
+    BoardColor.orange => orange,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is BoardInkPalette &&
+      other.ink == ink &&
+      other.blue == blue &&
+      other.red == red &&
+      other.green == green &&
+      other.orange == orange;
+
+  @override
+  int get hashCode => Object.hash(ink, blue, red, green, orange);
+}
+
+/// Resolves a stored colour: a palette code follows the theme, any other value is a literal ARGB colour.
+Color resolveBoardColor(int argb, BoardInkPalette palette) {
+  final named = BoardColor.fromCode(argb);
+  return named == null ? Color(argb) : palette.of(named);
+}
 
 /// One batch of consecutive strokes in z-order. Each stroke is one [Path], with no `saveLayer`.
 class StrokesPainter extends CustomPainter {
   final List<InkStroke> strokes;
-  final Color themeInk;
-  const StrokesPainter(this.strokes, this.themeInk);
+  final BoardInkPalette palette;
+  const StrokesPainter(this.strokes, this.palette);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -22,7 +61,7 @@ class StrokesPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     for (final s in strokes) {
       paint
-        ..color = resolveBoardColor(s.argb, themeInk)
+        ..color = resolveBoardColor(s.argb, palette)
         ..strokeWidth = s.width;
       paintStroke(canvas, s.points, paint);
     }
@@ -30,7 +69,7 @@ class StrokesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StrokesPainter old) {
-    if (old.themeInk != themeInk || old.strokes.length != strokes.length) return true;
+    if (old.palette != palette || old.strokes.length != strokes.length) return true;
     for (var i = 0; i < strokes.length; i++) {
       if (!identical(old.strokes[i], strokes[i])) return true;
     }
@@ -67,9 +106,9 @@ void paintStroke(Canvas canvas, List<Pt> pts, Paint paint) {
 /// The stroke, line or eraser ring being drawn. Repaints per accepted point.
 class LiveStrokePainter extends CustomPainter {
   final ValueNotifier<LiveStroke?> live;
-  final Color themeInk;
+  final BoardInkPalette palette;
   final Color eraserColor;
-  LiveStrokePainter({required this.live, required this.themeInk, required this.eraserColor}) : super(repaint: live);
+  LiveStrokePainter({required this.live, required this.palette, required this.eraserColor}) : super(repaint: live);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -91,13 +130,13 @@ class LiveStrokePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = resolveBoardColor(s.argb, themeInk)
+      ..color = resolveBoardColor(s.argb, palette)
       ..strokeWidth = BoardTools.penWidth;
     paintStroke(canvas, s.points, paint);
   }
 
   @override
-  bool shouldRepaint(LiveStrokePainter old) => old.themeInk != themeInk || old.eraserColor != eraserColor;
+  bool shouldRepaint(LiveStrokePainter old) => old.palette != palette || old.eraserColor != eraserColor;
 }
 
 /// Markers computed for a landmark element: a dot and a short label per marker.

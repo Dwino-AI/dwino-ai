@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:ui' show Size;
 
+import 'package:dwino_ai/features/tutor/board/model/board_color.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_op.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_state.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
@@ -12,8 +13,6 @@ import 'package:flutter/foundation.dart';
 
 enum BoardTool { pen, line, eraser, pan }
 
-/// Stroke colour meaning "the theme's ink colour", so ink stays readable when the theme changes.
-const int kThemeInk = 0;
 
 /// Fixed sizes of the drawing tools, in board units.
 abstract final class BoardTools {
@@ -36,7 +35,7 @@ final class LiveStroke {
 class BoardController {
   final ValueNotifier<BoardState> state;
   final ValueNotifier<BoardTool> tool = ValueNotifier(BoardTool.pen);
-  final ValueNotifier<int> color = ValueNotifier(kThemeInk);
+  final ValueNotifier<int> color = ValueNotifier(BoardColor.ink.code);
   final ValueNotifier<LiveStroke?> live = ValueNotifier(null);
   final ViewportController viewport = ViewportController();
 

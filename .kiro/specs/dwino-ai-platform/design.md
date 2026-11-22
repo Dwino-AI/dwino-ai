@@ -535,7 +535,7 @@ Tutor elements store **source** (text, LaTeX, SVG, expression), never rasters. R
 
 `AddStroke`, `ReplaceStrokes(removedIds, addedStrokes)` (eraser), `AddElement`, `EditElement`, `RemoveElement`, `Clear`, `Undo`, `Redo` (student history only). Ops are serialisable and are the payload of `board_ops` events, which makes autosave, resume and Replay the same code path.
 
-`ApplyDelta(removedIds, added[(index, element)], registry)` is a persistence-only op. Undo history is not stored in checkpoints, so a stored `Undo` or `Redo` could not be replayed after a checkpoint. `BoardJournal` therefore writes the net effect of an undo or redo (`BoardState.deltaTo`) as an `ApplyDelta`, which applies to any state without history. Student colours are stored as ARGB; the value `0` means "the theme's ink colour", so ink stays readable when the theme changes.
+`ApplyDelta(removedIds, added[(index, element)], registry)` is a persistence-only op. Undo history is not stored in checkpoints, so a stored `Undo` or `Redo` could not be replayed after a checkpoint. `BoardJournal` therefore writes the net effect of an undo or redo (`BoardState.deltaTo`) as an `ApplyDelta`, which applies to any state without history. Element colours are stored as palette codes (`0` ink, `1` blue, `2` red, `3` green, `4` orange) that resolve to the theme tokens at render time, so ink stays readable when the theme changes; the Tutor names colours with the same five words. Any other stored value is a literal ARGB colour.
 
 **Registry.** `TutorRegistry` maps `elementId -> {type, rect, createdInTurn}` and is part of the snapshot. Rules:
 - Create with an existing ID: skip and log.

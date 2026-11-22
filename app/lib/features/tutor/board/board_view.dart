@@ -188,7 +188,7 @@ class _BoardPaper extends StatelessWidget {
   final BoardController controller;
   const _BoardPaper({required this.controller});
 
-  List<Widget> _layers(BoardState state, Color ink) {
+  List<Widget> _layers(BoardState state, BoardInkPalette palette) {
     final out = <Widget>[];
     var batch = <InkStroke>[];
     void flush() {
@@ -196,7 +196,7 @@ class _BoardPaper extends StatelessWidget {
       out.add(
         Positioned.fill(
           key: ValueKey('strokes:${batch.first.id}'),
-          child: RepaintBoundary(child: CustomPaint(painter: StrokesPainter(batch, ink))),
+          child: RepaintBoundary(child: CustomPaint(painter: StrokesPainter(batch, palette))),
         ),
       );
       batch = <InkStroke>[];
@@ -227,14 +227,14 @@ class _BoardPaper extends StatelessWidget {
           children: [
             ValueListenableBuilder<BoardState>(
               valueListenable: controller.state,
-              builder: (context, state, _) => Stack(fit: StackFit.expand, children: _layers(state, colors.boardInk)),
+              builder: (context, state, _) => Stack(fit: StackFit.expand, children: _layers(state, BoardInkPalette.of(colors))),
             ),
             Positioned.fill(
               child: RepaintBoundary(
                 child: CustomPaint(
                   painter: LiveStrokePainter(
                     live: controller.live,
-                    themeInk: colors.boardInk,
+                    palette: BoardInkPalette.of(colors),
                     eraserColor: colors.textSecondary,
                   ),
                 ),

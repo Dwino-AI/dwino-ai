@@ -17,16 +17,17 @@ class RichElementView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final palette = BoardInkPalette.of(colors);
     final e = element;
     final Widget child;
     switch (e) {
       case TextElement():
         child = Text(
           e.text,
-          style: TextStyle(fontSize: e.size, height: 1.25, color: resolveBoardColor(e.argb, colors.boardInk)),
+          style: TextStyle(fontSize: e.size, height: 1.25, color: resolveBoardColor(e.argb, palette)),
         );
       case MathElement():
-        final color = resolveBoardColor(e.argb, colors.boardInk);
+        final color = resolveBoardColor(e.argb, palette);
         child = FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.topLeft,
@@ -44,13 +45,13 @@ class RichElementView extends StatelessWidget {
             ? const SizedBox.shrink() // invalid or too slow: skipped
             : CustomPaint(
                 size: Size(e.rect.width, e.rect.height),
-                painter: PlotPainter(geometry, resolveBoardColor(e.argb, colors.boardInk), colors.hairline),
+                painter: PlotPainter(geometry, resolveBoardColor(e.argb, palette), colors.hairline),
               );
       case LandmarkElement():
         return Positioned.fill(
           child: RepaintBoundary(
             child: CustomPaint(
-              painter: LandmarkPainter(e, resolveBoardColor(e.argb, colors.info), colors.boardInk),
+              painter: LandmarkPainter(e, resolveBoardColor(e.argb, palette), colors.boardInk),
             ),
           ),
         );

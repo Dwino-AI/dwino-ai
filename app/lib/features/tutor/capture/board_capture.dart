@@ -32,14 +32,15 @@ class BoardCapture {
   /// The committed board (not an eraser preview).
   final BoardState Function() _source;
   final Color paper;
-  final Color ink;
+  final BoardInkPalette palette;
+  Color get ink => palette.ink;
   final PlotCache _plots = PlotCache();
   final Map<String, PictureInfo> _svgs = {};
 
   CapturedFrame? _last;
   bool _disposed = false;
 
-  BoardCapture({required BoardState Function() source, required this.paper, required this.ink}) : _source = source;
+  BoardCapture({required BoardState Function() source, required this.paper, required this.palette}) : _source = source;
 
   /// Renders the board, or returns the previous frame when its revision has not changed.
   Future<CapturedFrame> frame() async {
@@ -92,7 +93,7 @@ class BoardCapture {
     const boardSize = Size(BoardSpec.width, BoardSpec.height);
     var batch = <InkStroke>[];
     void flush() {
-      if (batch.isNotEmpty) StrokesPainter(batch, ink).paint(canvas, boardSize);
+      if (batch.isNotEmpty) StrokesPainter(batch, palette).paint(canvas, boardSize);
       batch = <InkStroke>[];
     }
 
@@ -103,11 +104,11 @@ class BoardCapture {
           continue;
         case TextElement():
           flush();
-          _paintText(canvas, e.rect, e.text, e.size, resolveBoardColor(e.argb, ink));
+          _paintText(canvas, e.rect, e.text, e.size, resolveBoardColor(e.argb, palette));
         case MathElement():
           flush();
           // LaTeX cannot be laid out without a widget tree, so the frame carries its source text.
-          _paintText(canvas, e.rect, e.latex, e.size, resolveBoardColor(e.argb, ink));
+          _paintText(canvas, e.rect, e.latex, e.size, resolveBoardColor(e.argb, palette));
         case SvgElement():
           flush();
           final info = _svgs['${e.id}:${e.svg.hashCode}'];
@@ -120,12 +121,12 @@ class BoardCapture {
               ..save()
               ..clipRect(Rect.fromLTRB(e.rect.left, e.rect.top, e.rect.right, e.rect.bottom))
               ..translate(e.rect.left, e.rect.top);
-            PlotPainter(geometry, resolveBoardColor(e.argb, ink), ink.withValues(alpha: 0.4)).paint(canvas, Size(e.rect.width, e.rect.height));
+            PlotPainter(geometry, resolveBoardColor(e.argb, palette), ink.withValues(alpha: 0.4)).paint(canvas, Size(e.rect.width, e.rect.height));
             canvas.restore();
           }
         case LandmarkElement():
           flush();
-          LandmarkPainter(e, resolveBoardColor(e.argb, ink), ink).paint(canvas, boardSize);
+          LandmarkPainter(e, resolveBoardColor(e.argb, palette), ink).paint(canvas, boardSize);
       }
     }
     flush();

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:dwino_ai/features/tutor/board/board_painters.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_op.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_state.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _paper = Color(0xFFFFFFFF);
 const _ink = Color(0xFF000000);
+const _palette = BoardInkPalette(ink: _ink, blue: Color(0xFF0000FF), red: Color(0xFFFF0000), green: Color(0xFF00FF00), orange: Color(0xFFFF8800));
 
 (int, int, int) _pixel(Uint8List rgba, int x, int y) {
   final i = (y * BoardCapture.width + x) * 4;
@@ -43,7 +45,7 @@ void main() {
           ),
         ),
       );
-      final capture = BoardCapture(source: () => state, paper: _paper, ink: _ink);
+      final capture = BoardCapture(source: () => state, paper: _paper, palette: _palette);
       final frame = await capture.frame();
       expect(frame.rgba.length, BoardCapture.frameBytes);
       expect(frame.reused, isFalse);
@@ -58,7 +60,7 @@ void main() {
   testWidgets('an unchanged revision reuses the previous pixels, a change renders again', (tester) async {
     await tester.runAsync(() async {
       var state = const BoardState.empty();
-      final capture = BoardCapture(source: () => state, paper: _paper, ink: _ink);
+      final capture = BoardCapture(source: () => state, paper: _paper, palette: _palette);
       final first = await capture.frame();
       final second = await capture.frame();
       expect(second.reused, isTrue);

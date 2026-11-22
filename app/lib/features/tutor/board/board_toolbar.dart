@@ -3,6 +3,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
 import 'package:dwino_ai/features/tutor/board/board_painters.dart';
+import 'package:dwino_ai/features/tutor/board/model/board_color.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_state.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -45,12 +46,16 @@ class BoardToolbar extends StatelessWidget {
       ),
     );
 
+    final ink = BoardInkPalette.of(colors);
     final palette = <(int, Color, String)>[
-      (kThemeInk, colors.boardInk, t.colorInk),
-      (colors.info.toARGB32(), colors.info, t.colorBlue),
-      (colors.danger.toARGB32(), colors.danger, t.colorRed),
-      (colors.success.toARGB32(), colors.success, t.colorGreen),
-      (colors.warning.toARGB32(), colors.warning, t.colorOrange),
+      for (final (c, label) in [
+        (BoardColor.ink, t.colorInk),
+        (BoardColor.blue, t.colorBlue),
+        (BoardColor.red, t.colorRed),
+        (BoardColor.green, t.colorGreen),
+        (BoardColor.orange, t.colorOrange),
+      ])
+        (c.code, ink.of(c), label),
     ];
 
     return Semantics(
@@ -73,7 +78,7 @@ class BoardToolbar extends StatelessWidget {
                 width: DwinoSpacing.xl,
                 height: DwinoSpacing.xl,
                 decoration: BoxDecoration(
-                  color: resolveBoardColor(current, colors.boardInk),
+                  color: resolveBoardColor(current, ink),
                   shape: BoxShape.circle,
                   border: Border.all(color: colors.outline),
                 ),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/data/models/enums.dart';
@@ -10,7 +11,49 @@ sealed class PromptPart {
 
 final class TextPart extends PromptPart {
   final String text;
-  const TextPart(this.text);
+
+  /// Opaque thought signature the model attached to this part. It must be sent back unchanged with the history.
+  final String? signature;
+  const TextPart(this.text, {this.signature});
+}
+
+/// A tool call the model made (in a response) or made earlier (in the history).
+final class FunctionCallPart extends PromptPart {
+  final String name;
+  final Map<String, Object?> args;
+  final String? id;
+
+  /// Opaque thought signature of the call. Models with thinking reject a function call history without it.
+  final String? signature;
+  const FunctionCallPart(this.name, this.args, {this.id, this.signature});
+}
+
+/// The app's answer to a [FunctionCallPart], sent in a user turn.
+final class FunctionResponsePart extends PromptPart {
+  final String name;
+  final Map<String, Object?> response;
+  final String? id;
+  const FunctionResponsePart(this.name, this.response, {this.id});
+}
+
+/// A function the model may call. [parameters] maps each parameter to a JSON Schema object; [optional] lists the
+/// parameters that may be left out. Pure data: only the cloud endpoint turns it into SDK types.
+class ToolDeclaration {
+  final String name;
+  final String description;
+  final Map<String, Map<String, Object?>> parameters;
+  final List<String> optional;
+  const ToolDeclaration({required this.name, required this.description, required this.parameters, this.optional = const []});
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'parameters': {
+      'type': 'object',
+      'properties': parameters,
+      'required': [for (final k in parameters.keys) if (!optional.contains(k)) k],
+    },
+  };
 }
 
 /// An image. [tiles] is how many 768×768 tiles the model bills for it (1 for small images).
@@ -65,6 +108,9 @@ class AiRequest {
   /// Extra output the estimate must cover beyond the text output limit (for example audio seconds of a TTS reply,
   /// in the units of the rate).
   final Map<RateKind, int> extraOutputEstimate;
+
+  /// Functions the model may call. Empty for tool-less requests.
+  final List<ToolDeclaration> tools;
   const AiRequest({
     required this.role,
     required this.turns,
@@ -77,12 +123,21 @@ class AiRequest {
     this.requestId,
     this.responseSchema,
     this.extraOutputEstimate = const {},
+    this.tools = const [],
   });
 
+  /// Every input part, for estimates. Tool declarations and function parts count as their JSON text.
   Iterable<PromptPart> get parts sync* {
     if (systemInstruction != null) yield TextPart(systemInstruction!);
+    if (tools.isNotEmpty) yield TextPart(jsonEncode([for (final t in tools) t.toJson()]));
     for (final t in turns) {
-      yield* t.parts;
+      for (final p in t.parts) {
+        yield switch (p) {
+          FunctionCallPart(:final name, :final args) => TextPart(jsonEncode({'name': name, 'args': args})),
+          FunctionResponsePart(:final name, :final response) => TextPart(jsonEncode({'name': name, 'response': response})),
+          _ => p,
+        };
+      }
     }
   }
 }
@@ -114,12 +169,17 @@ class ModelResponse {
 
   /// Inline audio of a speech response.
   final Uint8List? audio;
+
+  /// The answer in order: [TextPart]s and [FunctionCallPart]s, with their thought signatures. Thought summaries
+  /// are not included.
+  final List<PromptPart> parts;
   const ModelResponse({
     required this.text,
     required this.modelId,
     required this.servedRole,
     required this.usage,
     this.audio,
+    this.parts = const [],
   });
 }
 

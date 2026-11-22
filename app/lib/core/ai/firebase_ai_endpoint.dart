@@ -23,14 +23,83 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       responseMimeType: request.responseSchema == null ? null : 'application/json',
       responseJsonSchema: request.responseSchema,
     ),
+    tools: request.tools.isEmpty ? null : [Tool.functionDeclarations([for (final t in request.tools) declaration(t)])],
   );
+
+  /// A pure [ai.ToolDeclaration] as an SDK declaration.
+  static FunctionDeclaration declaration(ai.ToolDeclaration t) => FunctionDeclaration(
+    t.name,
+    t.description,
+    parameters: {for (final e in t.parameters.entries) e.key: jsonSchema(e.value)},
+    optionalParameters: t.optional,
+  );
+
+  /// A JSON Schema map (type, description, enum, items, properties, required, minimum, maximum) as [JSONSchema].
+  static JSONSchema jsonSchema(Map<String, Object?> s) {
+    final description = s['description'] as String?;
+    final nullable = s['nullable'] as bool?;
+    switch (s['type']) {
+      case 'string':
+        final values = s['enum'];
+        if (values is List) {
+          return JSONSchema.enumString(enumValues: values.cast<String>(), description: description, nullable: nullable);
+        }
+        return JSONSchema.string(description: description, nullable: nullable);
+      case 'integer':
+        return JSONSchema.integer(
+          description: description,
+          nullable: nullable,
+          minimum: (s['minimum'] as num?)?.toInt(),
+          maximum: (s['maximum'] as num?)?.toInt(),
+        );
+      case 'number':
+        return JSONSchema.number(
+          description: description,
+          nullable: nullable,
+          minimum: (s['minimum'] as num?)?.toDouble(),
+          maximum: (s['maximum'] as num?)?.toDouble(),
+        );
+      case 'boolean':
+        return JSONSchema.boolean(description: description, nullable: nullable);
+      case 'array':
+        return JSONSchema.array(
+          items: jsonSchema((s['items'] as Map).cast<String, Object?>()),
+          description: description,
+          nullable: nullable,
+          minItems: s['minItems'] as int?,
+          maxItems: s['maxItems'] as int?,
+        );
+      case 'object':
+        final properties = (s['properties'] as Map? ?? const {}).cast<String, Object?>();
+        final required = (s['required'] as List? ?? const []).cast<String>();
+        return JSONSchema.object(
+          properties: {for (final e in properties.entries) e.key: jsonSchema((e.value as Map).cast<String, Object?>())},
+          optionalProperties: [for (final k in properties.keys) if (!required.contains(k)) k],
+          description: description,
+          nullable: nullable,
+        );
+    }
+    throw ArgumentError.value(s['type'], 'type', 'unsupported schema type');
+  }
+
+  /// A part with a thought signature. The SDK has no public constructor for one, so the part is sent as raw JSON
+  /// in the wire format.
+  static Part _signed(Map<String, Object?> json, String signature) => UnknownPart({...json, 'thoughtSignature': signature});
 
   static List<Content> contents(ai.AiRequest request) => [
     for (final turn in request.turns)
       Content(turn.fromModel ? 'model' : 'user', [
         for (final part in turn.parts)
           switch (part) {
-            ai.TextPart(:final text) => TextPart(text),
+            ai.TextPart(:final text, :final signature) =>
+              signature == null ? TextPart(text) : _signed({'text': text}, signature),
+            ai.FunctionCallPart(:final name, :final args, :final id, :final signature) =>
+              signature == null
+                  ? FunctionCall(name, args, id: id)
+                  : _signed({
+                      'functionCall': {'name': name, 'args': args, 'id': ?id},
+                    }, signature),
+            ai.FunctionResponsePart(:final name, :final response, :final id) => FunctionResponse(name, response, id: id),
             ai.ImagePart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
             ai.AudioPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
             ai.VideoPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
@@ -51,6 +120,7 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         servedRole: role,
         usage: usageOf(response.usageMetadata),
         audio: _audio(response),
+        parts: answerParts(response),
       );
     } catch (e) {
       throw mapError(e);
@@ -69,6 +139,22 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     } catch (e) {
       throw mapError(e);
     }
+  }
+
+  /// The first candidate's text and function call parts, in order, with their thought signatures. Thought
+  /// summaries are dropped.
+  static List<ai.PromptPart> answerParts(GenerateContentResponse r) {
+    final content = r.candidates.firstOrNull?.content;
+    if (content == null) return const [];
+    String? signature(Part p) => (p.toJson() as Map<String, Object?>)['thoughtSignature'] as String?;
+    return [
+      for (final p in content.parts)
+        if (p.isThought != true)
+          if (p is TextPart)
+            ai.TextPart(p.text, signature: signature(p))
+          else if (p is FunctionCall)
+            ai.FunctionCallPart(p.name, p.args, id: p.id, signature: signature(p)),
+    ];
   }
 
   static Uint8List? _audio(GenerateContentResponse r) =>

@@ -29,6 +29,8 @@ class CostEstimator {
           audioMs += duration.inMilliseconds;
         case VideoPart(:final duration):
           videoMs += duration.inMilliseconds;
+        case FunctionCallPart() || FunctionResponsePart():
+          break; // AiRequest.parts already turned these into text
       }
     }
     return {
