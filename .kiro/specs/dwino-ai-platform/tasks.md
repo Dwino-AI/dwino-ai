@@ -522,7 +522,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 13: Video window and transcript substitution**
     - **Validates: Requirements 25**
 
-  - [ ] 21.15 Write property test for transcription scheduling
+  - [x] 21.15 Write property test for transcription scheduling
     - **Property 14: Each older turn is transcribed at most once**
     - **Validates: Requirements 25**
 
