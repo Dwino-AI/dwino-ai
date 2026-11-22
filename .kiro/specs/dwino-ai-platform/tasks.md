@@ -559,7 +559,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 23. Hybrid inference and settings
-  - [ ] 23.1 Define the typed `HybridBridge` interface
+  - [x] 23.1 Define the typed `HybridBridge` interface
     - Status, capabilities (image support, input limit, structured output), prepare, generate and stream with cancel, validated `fromMap` parsing, a stub returning `unsupported`, conditional imports, and the conformance test suite
     - _Requirements: 31, 41_
 
