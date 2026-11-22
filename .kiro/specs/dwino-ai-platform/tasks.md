@@ -457,7 +457,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 12: Encoder quality ladder meets the size ceiling**
     - **Validates: Requirements 23**
 
-- [ ] 20. Checkpoint - Voice, board and capture
+- [x] 20. Checkpoint - Voice, board and capture
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 21. Tutor loop
