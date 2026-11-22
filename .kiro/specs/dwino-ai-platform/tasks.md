@@ -377,7 +377,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 47: Session list ordering and deletion**
     - **Validates: Requirements 18**
 
-- [ ] 18. Whiteboard
+- [x] 18. Whiteboard
   - [x] 18.1 Implement the board model and operations
     - Add `BoardSpec` (1600×1200), `BoardGeometry.clampPoint/clampRect`, the sealed `BoardElement` types, `BoardOp` and `BoardState.apply`, `TutorRegistry` (create, edit and remove rules that touch only Tutor-created ids), and undo and redo for Student history
     - _Requirements: 21, 24_
@@ -426,7 +426,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 7: Board autosave batching and durability**
     - **Validates: Requirements 21, 34**
 
-  - [ ] 18.12 Write property test for camera tracking
+  - [x] 18.12 Write property test for camera tracking
     - **Property 18: Camera tracking pauses after manual control**
     - **Validates: Requirements 24**
 
