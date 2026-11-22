@@ -620,7 +620,7 @@ abstract interface class TurnVideoEncoder {
 }
 ```
 
-- **Native:** `flutter_quick_video_encoder` (H.264 + Opus muxed to MP4 through AVFoundation/MediaCodec). Output goes to a temp file, read at `finish`, then deleted.
+- **Native:** `flutter_quick_video_encoder` (H.264 muxed to MP4 through AVFoundation/MediaCodec). It takes raw PCM and exposes no audio codec setting, so audio uses its default codec, AAC. Output goes to a temp file, read at `finish`, then deleted.
 - **Web:** WebCodecs `VideoEncoder` (H.264, hardware preferred) and `AudioEncoder` (Opus), muxed to MP4 with a vendored `mp4-muxer`, via `js_interop`. Every `VideoFrame`/`AudioData` is closed immediately after submission.
 - **Fallback:** if neither is available, the capture feature reports `unsupported`. The Student keeps drawing and typing and the Tutor receives the turn as a transcript request (audio only, no video) through the same send path.
 

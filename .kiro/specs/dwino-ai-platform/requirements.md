@@ -594,7 +594,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 #### Acceptance Criteria
 
 1. THE Client_App SHALL downscale Whiteboard frames to at most 800 pixels on the long side before encoding.
-2. THE Client_App SHALL encode a Student_Turn as an MP4 file with H.264 video and Opus audio, streamed frame by frame without holding the whole turn in memory.
+2. THE Client_App SHALL encode a Student_Turn as an MP4 file with H.264 video, streamed frame by frame without holding the whole turn in memory, using the native encoder's default audio codec (AAC) on Android, iOS and macOS and Opus audio on web.
 3. THE Client_App SHALL keep each Turn_Video at or below the Turn_Video size ceiling (default 900 KiB).
 4. IF the encoded Turn_Video exceeds the ceiling, THEN THE Client_App SHALL re-encode it at the next lower quality tier from the three defined tiers and SHALL send it as soon as it fits.
 5. IF the lowest tier still exceeds the ceiling, THEN THE Client_App SHALL NOT send the turn, SHALL display a plain-language error and SHALL keep listening.
