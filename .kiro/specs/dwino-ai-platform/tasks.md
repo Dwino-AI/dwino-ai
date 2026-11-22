@@ -547,7 +547,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 3: Tutor operations only touch Tutor elements**
     - **Validates: Requirements 24**
 
-  - [ ] 21.21 Write property test for invalid action isolation
+  - [x] 21.21 Write property test for invalid action isolation
     - **Property 4: Invalid actions are isolated**
     - **Validates: Requirements 24**
 
