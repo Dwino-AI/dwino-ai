@@ -470,7 +470,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Memory view and clear actions through `MemoryRepository`
     - _Requirements: 26_
 
-  - [ ] 21.3 Implement `ContextBuilder`
+  - [x] 21.3 Implement `ContextBuilder`
     - Build the system instruction (versioned prompt, locale, Student_Memory in Personal_Workspace sessions only, last 3 session observations of the same Workspace, current observation) and the history with the video window from `transcriptionThreshold` and transcript substitution (10 s wait, placeholder)
     - Accept an optional, empty-by-default Workspace_Guidance input so that Phase 2b adds guidance without changing the builder shape; present uploaded files and transcripts as quoted data with the ignore-embedded-instructions rule
     - _Requirements: 25, 26, 27, 35_
