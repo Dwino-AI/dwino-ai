@@ -560,11 +560,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 - [ ] 23. Hybrid inference and settings
   - [x] 23.1 Define the typed `HybridBridge` interface
-    - Status, capabilities (image support, input limit, structured output), prepare, generate and stream with cancel, validated `fromMap` parsing, a stub returning `unsupported`, conditional imports, and the conformance test suite
+    - Status, capabilities (image support, input limit), prepare, generate and stream with a mode and a cloud model name and cancel, results with the inference source and usage metadata, validated `fromMap` parsing, a stub returning `unsupported`, conditional imports, and the conformance test suite
     - _Requirements: 31, 41_
 
   - [x] 23.2 Implement the Android platform channel
-    - Kotlin handler wrapping the Firebase AI Logic Android hybrid API in on-device-only mode (ML Kit Prompt API, supported devices, text and one image), status and download callbacks, off the main thread, no prompt logging
+    - Thin Kotlin handler exposing the Firebase AI Logic Android hybrid API with the mode and cloud model chosen in Dart (ML Kit Prompt API, supported devices, text and one image), status and download callbacks, off the main thread, no prompt logging
     - _Requirements: 31_
 
   - [ ] 23.3 Implement the iOS and macOS platform channel
@@ -572,11 +572,11 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 31_
 
   - [x] 23.4 Implement the web bridge
-    - `js_interop` bindings to the Firebase JS SDK hybrid mode in on-device-only mode, Chrome 139 desktop probe, initialisation from a user gesture with download progress, text and JPEG or PNG input, and the 9 216-token limit
+    - `js_interop` bindings to the Firebase JS SDK hybrid mode on the default Firebase app, with the mode and cloud model chosen in Dart, Chrome 139 desktop probe, initialisation from a user gesture with download progress, text and JPEG or PNG input, and the 9 216-token limit
     - _Requirements: 31, 32_
 
   - [ ] 23.5 Implement `InferenceRouter`
-    - Pure `route` plus `run`: cloud-only tasks, on-device first for Companion tools when flag, preference, status, input kinds and size allow, cloud fallback through the AI gateway on error or timeout, `producedBy` result, and no charge for on-device runs
+    - Pure mode selection plus `run`: Tutor-turn calls never use the bridge, every other call goes through the bridge in the mode Dart picks (preference, flag, Self_Test, credit check, on-device status), billing through the AI gateway from the inference source (on-device free, cloud from usage), a cloud retry for unusable output, and the `producedBy` result
     - _Requirements: 31, 42_
 
   - [ ] 23.6 Build the inference preference and model settings

@@ -755,14 +755,14 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 
 1. THE Client_App SHALL provide a setting for Inference_Preference with the options `cloud_only` and `on_device_with_cloud_fallback`, each with a visible description, where the on-device description states that on-device models are less powerful.
 2. THE Platform SHALL store Inference_Preference in the User_Profile and cache the value for offline use.
-3. THE Client_App SHALL run every Tutor turn, transcription and Session_Summary on the Cloud_Model of the matching Model_Role regardless of Inference_Preference.
-4. WHERE Inference_Preference is `on_device_with_cloud_fallback`, the device supports an On_Device_Model and the Feature_Flag for hybrid inference is on, THE Client_App SHALL run Companion_Tools on the On_Device_Model first.
-5. IF the On_Device_Model is unavailable, is downloading, fails, times out or the input exceeds its input limit, THEN THE Client_App SHALL run the Companion_Tool on the Cloud_Model without user action.
+3. THE Client_App SHALL run the calls of a Tutor turn (the Tutor call, its search follow-up, the transcription and the speech) on the Cloud_Model of the matching Model_Role regardless of Inference_Preference, and SHALL run every other model call through the Hybrid_Bridge where the platform supports it.
+4. WHERE Inference_Preference is `on_device_with_cloud_fallback` and the Feature_Flag for hybrid inference is on, THE Client_App SHALL request on-device inference first through the Hybrid_Bridge, and WHERE Inference_Preference is `cloud_only` or the flag is off, THE Client_App SHALL request cloud inference through the Hybrid_Bridge.
+5. IF the On_Device_Model is unavailable, is downloading, fails, times out or the input exceeds its input limit, THEN THE Client_App SHALL let the Hybrid_Bridge answer from the Cloud_Model without user action, and SHALL charge that answer from its Usage_Metadata.
 6. IF the Cloud_Model of a Model_Role is disabled by Remote_Config, is reported not found, or fails 3 consecutive requests with a server error or rate limit, THEN THE Client_App SHALL use the fallback of that Model_Role, record a `model_fallback` Session_Event, send a `model_fallback` Analytics_Event, and bill the model that served the request.
 7. IF a Model_Role has no available fallback, THEN THE Client_App SHALL display a localized message that the feature is temporarily unavailable and keep the other features usable.
 8. THE Hybrid_Bridge SHALL expose availability, download progress and failure of On_Device_Models to the Client_App through a typed interface on Android, iOS, macOS and web.
-9. WHERE the Hybrid_Bridge reports `unsupported`, THE Client_App SHALL select the cloud route with no user action.
-10. WHILE a Companion_Tool runs on the On_Device_Model, THE Client_App SHALL charge no credits and SHALL show which model class produced the result.
+9. WHERE the platform has no hybrid inference, THE Client_App SHALL run the call on the Cloud_Model with no user action.
+10. WHEN a call is answered by the On_Device_Model, THE Client_App SHALL charge no credits for it, and THE Client_App SHALL show which model class produced a Companion_Tool result. WHEN the Available_Balance cannot cover the cloud cost, a daily cap is reached or the device is offline, and the On_Device_Model is ready, THE Client_App SHALL run the call on the On_Device_Model only.
 
 ### Requirement 32: Platform capability detection, fallbacks and browser support
 

@@ -25,8 +25,8 @@ Each row resolves a place where requirements pull in different directions or whe
 | A2 | Board autosave versus the 1 MiB document limit (Req 20) | Board state is a journal of `board_ops` events plus periodic compressed `board_checkpoint` heavy events. The session document stores only the pointer `checkpointSeq`. |
 | A3 | Fast public beta versus trustworthy credits (Req 9, 10, 11, 52, 53) | No credit-enforcing backend in the beta. The app debits credits in a Firestore transaction, and Security_Rules allow a balance to decrease only with a matching bounded ledger entry and bounded daily totals. A modified client can still skip debits. The risk is bounded by granting credits only on approved requests, App Check, Firebase AI Logic rate limits and a daily usage comparison, and is removed in Phase S by server-side reservation and settlement behind the same `CreditService` interface. |
 | A4 | Hot-document write rate on a shared Teacher_Workspace balance (Req 11.19, Phase S) | Personal_Workspaces have one balance document, which is enough because one user cannot exceed the rate. Teacher_Workspaces start with one balance document and the same client transactions, so contention is accepted for small classes during the beta. Phase S adds a configurable number of balance shards (default 8) with a multi-shard fallback, verified by its load test. |
-| A5 | The hybrid SDK can silently fall back to the cloud, which would bypass billing and the Remote_Config model | The bridge always uses the SDK on-device-only mode. The Dart router decides the fallback, so every cloud call passes through the credit gateway and uses the registry model. |
-| A6 | Hybrid mode cannot count tokens | Cloud estimates use Remote_Config token ratios by modality. On-device calls cost no credits and need no estimate. |
+| A5 | The hybrid SDK falls back to the cloud by itself, outside the AI gateway, so billing must not depend on knowing the route in advance | Every model call except the calls of a Tutor turn (the Tutor call, its search follow-up, the transcription and the speech) goes through the Hybrid_Bridge in an SDK hybrid mode that Dart chooses per call. The AI gateway runs the credit check at the cloud price of the role before the call, passes the registry model of the role as the cloud model, and reads the inference source of the response: an on-device answer is free, a cloud answer is settled from its usage metadata like any cloud call. Native handlers only expose the SDK calls; every decision is made in Dart. |
+| A6 | Hybrid mode cannot count tokens | Cloud estimates use Remote_Config token ratios by modality. On-device answers cost no credits. |
 | A7 | On-device models are single-turn, text-and-image at best, with no tools | On-device inference is used only for Companion_Tools. The True_False_Game keeps its state in the app and sends one self-contained prompt per call. Image translation is available on Android and web only, never on Apple platforms. |
 
 | A8 | Firestore Enterprise has no automatic indexes, and a missing index causes a collection scan, not an error | Every index is declared in version control. CI runs each repository query with Query Explain against an Enterprise test database and fails on a collection scan. Index entries cost write units, so only needed fields are indexed. |
@@ -350,7 +350,7 @@ sequenceDiagram
 - **Crash safety.** The bundle marker (Request_Id and, per part, role, model, price version, estimate) is written before each call and updated with the usage when the response completes. On the next start the parts with usage are settled, and a marker without any usage is discarded and charges nothing.
 - **Late parts.** A bundle closes when its last open call finishes, or after 30 seconds. A call that finishes after its bundle closed is settled as its own bundle of one part.
 - **Offline.** Cloud calls are disabled offline. A settlement that cannot reach the server is kept in order and retried with backoff; no new cloud request starts while a report older than 5 minutes is unsettled.
-- **On-device calls** are free, need no check, and are marked `producedBy: onDevice`.
+- **On-device answers** are free and are marked `producedBy: onDevice`. A hybrid call is checked at the cloud price before it starts because the SDK may answer from the cloud; when the check fails (no credits, a daily cap, offline) and the on-device model is ready, the call runs in on-device-only mode, which costs nothing and needs no check.
 **Rules for credits.** The rules in the Security_Rules section enforce these invariants even against a modified client: a balance can only decrease and never below zero; every decrease is written in the same transaction as a ledger entry of the same amount, with the caller as actor and an amount no larger than `maxEntryMicro`; daily request and spend counters cannot exceed the Limits_Document caps; a balance can only be created at zero, so no client can create or raise credits; the decrease rules apply to every Workspace of which the caller is a member; `deletionPending` can only change from false to true, which also blocks creating a second workspace after deletion. One entry settles a whole Turn_Bundle, so `maxEntryMicro` is the largest single reservation raised by the overrun cap, times 4. The Limits_Document `config/credits` (`maxEntryMicro`, `dailyRequests`, `dailySpendMicro`) is written by operators and mirrors the Remote_Config `credits` and `limits` values through a documented operator procedure.
 
 **Fraud exposure (accepted for the beta).**
@@ -482,21 +482,26 @@ The visual language is minimal, calm and confident: generous whitespace, soft su
 
 ```mermaid
 flowchart TD
-  Req["AI request (task, role, input, preference)"] --> Kind{"task in<br/>Tutor turn, transcription, summary, cloud TTS?"}
-  Kind -- yes --> Cloud["Cloud route: AI gateway with registry model of the role"]
-  Kind -- no --> Flag{"hybrid flag on and<br/>preference == on_device_with_cloud_fallback?"}
-  Flag -- no --> Cloud
-  Flag -- yes --> Cap{"bridge ready,<br/>input kinds supported,<br/>input <= bridge limit?"}
-  Cap -- no --> Cloud
-  Cap -- yes --> Dev["On-device route: HybridBridge (on-device only mode)"]
-  Dev -- "error, timeout or unusable output" --> Cloud
+  Req["AI request (task, input, preference)"] --> Kind{"call of a Tutor turn?<br/>(Tutor call, follow-up, transcription, speech)"}
+  Kind -- yes --> Cloud["AI gateway + cloud client (registry model, billed)"]
+  Kind -- no --> Sdk{"platform has the hybrid SDK?"}
+  Sdk -- no --> Cloud
+  Sdk -- yes --> Mode{"Dart picks the SDK mode"}
+  Mode -- "preference cloud_only, flag off or Self_Test failed" --> InCloud["only_in_cloud (billed)"]
+  Mode -- "otherwise, credit check passes" --> Prefer["prefer_on_device: SDK picks device or cloud"]
+  Mode -- "otherwise, check fails and model ready" --> OnDev["only_on_device (free)"]
+  Prefer --> Src{"inference source of the response"}
+  Src -- on device --> Free["free, producedBy onDevice"]
+  Src -- in cloud --> Bill["settled from usage metadata, producedBy cloud"]
 ```
 
-`InferenceRouter.route(task, input, preference, bridgeStatus, flags) -> Route` is a pure function. `InferenceRouter.run` executes the route and returns the result with `producedBy` (`onDevice` or `cloud`) and the model identifier used. A cloud route always goes through the AI gateway (estimate, local check, call, settle), so fallback from on-device to cloud is billed like any cloud call. Companion results display which class produced them (Req 31.10).
+`selectHybridMode(task, preference, flag, selfTestUsable, check, status) -> HybridMode?` is a pure function (null means the call does not use the bridge). `InferenceRouter.run` builds one self-contained prompt (the system instruction and, when a response schema is asked for, the schema are written into the prompt text, because the on-device models take a single prompt and the SDK hybrid modes take no runtime schema), calls the bridge through the AI gateway and returns the text with `producedBy` and the model used. The gateway records the call as a part of the bundle before it starts and settles it from the usage metadata when the cloud answered, or charges nothing when the device answered. An answer that is empty or not valid JSON when JSON was asked for is asked again in `only_in_cloud` mode (billed). Companion results display which class produced them (Req 31.10).
+
+Consecutive-failure counting and the switch to a `fallbackRole` (below) apply to the calls of the cloud client. A hybrid call uses the model that the registry resolves for the role at the time of the call, so a role already switched to its fallback is honoured.
 
 **Cloud client.** It builds the model from the Model_Registry entry of the role, calls Firebase AI Logic with limited-use App Check tokens, reads the usage metadata (prompt tokens by modality, candidate tokens, thinking tokens), maps SDK errors to `AppError`, and counts consecutive server or rate-limit errors per role. After 3 in a row, or when the model is disabled or not found, it switches to the entry named by `fallbackRole`, records a `model_fallback` event on the session and in Analytics, and bills the model that served the request. A role without a usable fallback shows a localized "temporarily unavailable" message and leaves other features usable.
 
-**Hybrid bridge.** The Flutter Firebase AI Logic package has no hybrid inference, so one typed Dart interface hides three native integrations. The bridge always requests the SDK on-device-only mode (A5), so the Dart router decides every fallback.
+**Hybrid bridge.** The Flutter Firebase AI Logic package has no hybrid inference, so one typed Dart interface hides the native integrations. The native side only exposes the SDK calls the app needs (status, download or initialisation, warm-up, generate with a mode and a cloud model name, stream, cancel) and returns the raw results (text, inference source, usage metadata); all decisions are made in Dart (A5). The SDK uses the default Firebase app of the platform and limited-use App Check tokens, so Firebase is initialised once.
 
 | Platform | Mechanism | On-device model | Inputs | Notes |
 |----------|-----------|-----------------|--------|-------|
@@ -505,7 +510,7 @@ flowchart TD
 | Web | `js_interop` bindings to the Firebase JS SDK hybrid mode | Chrome Prompt API | Text, JPEG or PNG image | Chrome desktop 139 or newer. The on-device model initialisation needs a user gesture, so it starts from an explicit Prepare action in settings and from the first Companion tool tap. Input limit about 9 216 tokens. |
 | Other browsers and devices | Stub | none | none | Reports `unsupported`; the cloud route is used silently. |
 
-**Typed contract (all platforms).** The bridge exposes: `status` (`unsupported`, `downloadable`, `downloading(progress)`, `ready`, `failed(code, retryable)`), a status stream, `capabilities` (`supportsImage`, `maxInputTokens`, `structuredOutput`), `prepare` (start download or initialisation), `generate` (text and optional image bytes with a JSON schema string, a timeout, and a cancel token) and `generateStream`. Every message is a plain map validated by a typed parser; unknown shapes become `failed`. Native handlers run work off the platform thread and never log prompt text. A conformance test suite runs against a fake channel in CI and against each real adapter on a device.
+**Typed contract (all platforms).** The bridge exposes: `status` (`unsupported`, `downloadable`, `downloading(progress)`, `ready`, `failed(code, retryable)`), a status stream, `capabilities` (`supportsImage`, `maxInputTokens`), `prepare` (start the download or initialisation, so a feature can offer it before its first call instead of blocking that call), `generate` (prompt text, optional image bytes, the mode, the cloud model name, a timeout and a cancel token; returns the text, the inference source and the usage metadata of a cloud answer) and `generateStream`. Every message is a plain map validated by a typed parser; unknown shapes become `failed`. Native handlers run work off the platform thread and never log prompt text. A conformance test suite runs against a fake channel in CI and against each real adapter on a device.
 
 **Limits that shape the use of on-device inference.** Single-turn text generation only: no chat history, no tools, no audio or video, no token counting, and no console monitoring for on-device calls. Therefore: summarise, translate, quiz generation and game turns are each one self-contained prompt with a response schema; the game state is kept by the app; image translation is offered on-device only on Android and web, and Apple devices use the cloud route for images.
 
@@ -806,7 +811,7 @@ on failure: keep the checkpoint, serve the existing index, retry with backoff (1
 | Quiz | Topic, text or a past session summary | N questions with answers and short explanations | Structured output, validated before display; invalid items are dropped |
 | True or False game | Subject | Rounds with scores | State machine below |
 
-**Credit behaviour.** On-device runs cost nothing. A cloud run (by preference, fallback or Apple image input) shows an estimated cost before the first run when it exceeds `confirmCostThresholdMicro`, then follows the local check, call, settle protocol (a bundle of one call). Each tool has its own kill-switch flag. Results are stored under the user (`users/{uid}/companionResults`) and indexed.
+**Credit behaviour.** On-device answers cost nothing. Every run that may reach the cloud shows an estimated cost before the first run when it exceeds `confirmCostThresholdMicro`, then follows the local check, call, settle protocol (a bundle of one call), and a cloud answer is settled from its usage. Each tool has its own kill-switch flag. Results are stored under the user (`users/{uid}/companionResults`) and indexed.
 
 **True_False_Game state machine (pure Dart).**
 
@@ -1273,7 +1278,7 @@ The index keys gain `(collection, workspaceId, studentId)`. A Teacher syncs obse
 | Capability self-test fails | Verified fallback selected, one dismissible message |
 | Retrieval sync failure | Keep checkpoint, serve old index, backoff retry |
 | TTS chunk failure | Chunk shown as caption, next chunk plays |
-| On-device model unavailable or failing | Silent switch to the cloud route (billed) |
+| On-device model unavailable or failing | The SDK answers from the cloud (billed) |
 | Lease lost | Read-only with take-over, rejected writes kept for Discard or Save as new |
 | Schema newer than the app | Item read-only with update prompt |
 | App version below minimum | Blocking update screen |
@@ -1499,7 +1504,7 @@ For any Assignment with one target type and any Membership and Group state at pu
 
 ### Property 35: Inference routing
 
-For any task, input kinds, preference, device support, flags and on-device status, Tutor turns, transcription, summaries and cloud speech always route to the cloud; Companion tools route on-device exactly when the hybrid flag is on, the preference is `on_device_with_cloud_fallback`, the bridge is ready, supports the input kinds and the input fits, otherwise to the cloud; an on-device error re-runs on the cloud through the credit gateway; on-device runs are never charged; and the reported `producedBy` equals the class that produced the result.
+For any task, preference, flags, Self_Test result, credit check outcome and on-device status, the calls of a Tutor turn never use the bridge; every other call uses the bridge where the platform has the hybrid SDK, in `only_in_cloud` mode when the preference is `cloud_only`, the hybrid flag is off or the Self_Test failed, otherwise in `prefer_on_device` mode when the credit check passes, in `only_on_device` mode when it fails and the on-device model is ready, and not at all when it fails and the model is not ready; an answer from the device is never charged, an answer from the cloud is charged from its usage; and the reported `producedBy` equals the inference source of the answer.
 
 **Validates: Requirements 31, 42**
 
@@ -1711,7 +1716,7 @@ Criteria with no automated property are covered by example, smoke or manual chec
 Items to verify during implementation. None changes the structure of the design.
 
 1. **Cloud TTS adapter.** Confirm the Firebase AI Logic Dart surface for audio output and voice configuration for the TTS model. The adapter is isolated in `CloudSpeech`.
-2. **Hybrid SDK surface.** Confirm the exact native Android, Apple and web hybrid APIs, the on-device-only mode names, availability states and download callbacks. The typed `HybridBridge` hides them. The hybrid feature is documented as experimental, so the `hybridInference` flag stays off until device testing passes.
+2. **Hybrid SDK surface.** Confirm the exact native Android, Apple and web hybrid APIs, the mode names, the inference source values, the usage metadata of cloud answers, availability states and download callbacks. Apple: firebase-ios-sdk 13.0 removed `HybridModel` and `GenerativeModelSession` (the replacement, `GeminiLanguageModel` with Apple's Foundation Models framework, needs iOS and macOS 27); the Apple integration is pending a decision. The typed `HybridBridge` hides them. The hybrid feature is documented as experimental, so the `hybridInference` flag stays off until device testing passes.
 3. **Web support of the MediaPipe packages.** The package documentation states: WebKit (Safari and every iOS browser) returns zeros for retrieval, so no retrieval task is offered there; browsers need a hardware WebGPU adapter for retrieval; the retrieval index is memory-only on the web; Phonon speech runs on the CPU in a web worker, cannot cancel a running synthesis call (streaming cancels between chunks) and is untested on phone browsers. Confirm each claim with the compatibility run on the supported browser list before enabling these features per browser.
 4. **ONNX on the web.** Confirm `flutter_onnxruntime` with the page-included `onnxruntime-web` runs VAD and Turn_Detector in real time with and without cross-origin isolation, and measure latency per browser.
 5. **Phonon locale coverage.** The documented voices are US English; confirm which locales to enable for Local_TTS and keep others on Cloud_TTS.
