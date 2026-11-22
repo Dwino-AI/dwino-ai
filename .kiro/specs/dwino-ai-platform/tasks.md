@@ -334,7 +334,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 38: Model download is resumable and verified**
     - **Validates: Requirements 30**
 
-- [ ] 16. Voice input: VAD and turn detection
+- [x] 16. Voice input: VAD and turn detection
   - [x] 16.1 Implement audio capture and the rechunker
     - Use `record` (echo cancel, noise suppression, auto gain, PCM16 16 kHz mono) and `audio_session` configuration
     - Add the `Rechunker` (exact 512-sample Float32 windows) and a 500 ms pre-roll ring buffer
@@ -363,7 +363,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 9: Smart Turn input preparation**
     - **Validates: Requirements 22**
 
-  - [ ] 16.7 Write property test for the turn state machine
+  - [x] 16.7 Write property test for the turn state machine
     - **Property 10: Turn state machine behaviour**
     - **Validates: Requirements 22, 23**
 
