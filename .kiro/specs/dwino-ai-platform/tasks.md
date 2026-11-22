@@ -539,7 +539,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 20: Speech pipeline is sequential with depth-one prefetch and failure tolerance**
     - **Validates: Requirements 29**
 
-  - [ ] 21.19 Write property test for playback order and resume
+  - [x] 21.19 Write property test for playback order and resume
     - **Property 17: Playback executes in order and resumes correctly**
     - **Validates: Requirements 24**
 
