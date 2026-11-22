@@ -418,7 +418,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 5: Plots and landmarks are computed on the device and stay in bounds**
     - **Validates: Requirements 24**
 
-  - [ ] 18.10 Write property test for board snapshot round trip
+  - [x] 18.10 Write property test for board snapshot round trip
     - **Property 6: Board snapshot round trip**
     - **Validates: Requirements 18, 21**
 
