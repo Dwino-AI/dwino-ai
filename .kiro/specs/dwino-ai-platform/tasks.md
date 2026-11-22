@@ -359,7 +359,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 8: Silero input framing is independent of chunking**
     - **Validates: Requirements 22**
 
-  - [ ] 16.6 Write property test for Smart Turn input preparation
+  - [x] 16.6 Write property test for Smart Turn input preparation
     - **Property 9: Smart Turn input preparation**
     - **Validates: Requirements 22**
 
