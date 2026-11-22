@@ -422,7 +422,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 6: Board snapshot round trip**
     - **Validates: Requirements 18, 21**
 
-  - [ ] 18.11 Write property test for autosave batching
+  - [x] 18.11 Write property test for autosave batching
     - **Property 7: Board autosave batching and durability**
     - **Validates: Requirements 21, 34**
 
