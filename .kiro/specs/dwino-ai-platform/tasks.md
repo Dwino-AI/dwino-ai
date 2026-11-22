@@ -497,7 +497,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Clamp, skip invalid actions and keep Student ink untouchable
     - _Requirements: 24_
 
-  - [ ] 21.9 Implement `TutorSessionController`
+  - [x] 21.9 Implement `TutorSessionController`
     - Orchestrate turn persistence before the credit pre-flight and request, reply persistence before playback, interruption context, Retry turn with a new Request_Id, observation and memory tools, the one follow-up request for observation search, and the unchanged board on any request failure
     - Apply the Tutor safety rules: tool allow-list, SVG and LaTeX sanitisation with size and time limits, and code-only safety logs
     - _Requirements: 24, 26, 27, 34_

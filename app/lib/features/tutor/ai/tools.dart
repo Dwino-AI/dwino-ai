@@ -65,8 +65,14 @@ final class WriteText extends BoardAction {
   final String text;
   final double size;
   final BoardColor color;
-  const WriteText({required this.elementId, required this.at, required this.text, required this.size, required this.color, String? speech})
-    : super(speech);
+  const WriteText({
+    required this.elementId,
+    required this.at,
+    required this.text,
+    required this.size,
+    required this.color,
+    String? speech,
+  }) : super(speech);
   @override
   String get name => ToolNames.writeText;
 }
@@ -77,8 +83,14 @@ final class WriteMath extends BoardAction {
   final String latex;
   final double size;
   final BoardColor color;
-  const WriteMath({required this.elementId, required this.at, required this.latex, required this.size, required this.color, String? speech})
-    : super(speech);
+  const WriteMath({
+    required this.elementId,
+    required this.at,
+    required this.latex,
+    required this.size,
+    required this.color,
+    String? speech,
+  }) : super(speech);
   @override
   String get name => ToolNames.writeMath;
 }
@@ -121,7 +133,8 @@ final class MarkLandmarks extends BoardAction {
   final String targetId;
   final List<String> landmarks;
   final BoardColor color;
-  const MarkLandmarks({required this.targetId, required this.landmarks, required this.color, String? speech}) : super(speech);
+  const MarkLandmarks({required this.targetId, required this.landmarks, required this.color, String? speech})
+    : super(speech);
   @override
   String get name => ToolNames.markLandmarks;
 
@@ -269,14 +282,12 @@ final Map<String, Object?> _newId = _str(
 final Map<String, Object?> _edits = {
   'type': 'array',
   'maxItems': ToolLimits.maxEdits,
-  'description': 'Targeted edits. Each old_text must appear exactly once in the current text. Use an empty old_text '
+  'description':
+      'Targeted edits. Each old_text must appear exactly once in the current text. Use an empty old_text '
       'only when the text is blank.',
   'items': {
     'type': 'object',
-    'properties': {
-      'old_text': _str('Exact text to replace.'),
-      'new_text': _str('Replacement text.'),
-    },
+    'properties': {'old_text': _str('Exact text to replace.'), 'new_text': _str('Replacement text.')},
     'required': ['old_text', 'new_text'],
   },
 };
@@ -317,7 +328,8 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.drawSvg,
-    description: 'Draw a diagram given as SVG markup (shapes, paths and text only; no scripts, images or links). '
+    description:
+        'Draw a diagram given as SVG markup (shapes, paths and text only; no scripts, images or links). '
         'The SVG is scaled into the rectangle. $_coords',
     parameters: {
       'element_id': _newId,
@@ -332,7 +344,8 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.plotFunction,
-    description: 'Plot y = f(x). The app computes every point; give only the expression and the range. Allowed: '
+    description:
+        'Plot y = f(x). The app computes every point; give only the expression and the range. Allowed: '
         'numbers, x, pi, e, + - * / ^, parentheses and sin cos tan asin acos atan sinh cosh tanh sqrt cbrt abs ln '
         'log log2 exp floor ceil round sign. $_coords',
     parameters: {
@@ -353,7 +366,8 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.markLandmarks,
-    description: 'Mark points of one of your plots. The app computes their positions. The marks get the id '
+    description:
+        'Mark points of one of your plots. The app computes their positions. The marks get the id '
         '"<element_id>~<names joined by +>".',
     parameters: {
       'element_id': _str('Id of a plot you created.'),
@@ -363,7 +377,17 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
         'maxItems': 4,
         'items': {
           'type': 'string',
-          'enum': ['roots', 'x_intercepts', 'y_intercept', 'intercepts', 'maxima', 'minima', 'extrema', 'vertex', 'inflection_points'],
+          'enum': [
+            'roots',
+            'x_intercepts',
+            'y_intercept',
+            'intercepts',
+            'maxima',
+            'minima',
+            'extrema',
+            'vertex',
+            'inflection_points',
+          ],
         },
       },
       'color': _color,
@@ -373,7 +397,8 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.editElement,
-    description: 'Change one of your elements in place: move or resize it, replace its content, or both. Give only '
+    description:
+        'Change one of your elements in place: move or resize it, replace its content, or both. Give only '
         'the fields that change. You cannot edit the student\'s ink. $_coords',
     parameters: {
       'element_id': _str('Id of an element you created.'),
@@ -417,7 +442,8 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.focusViewport,
-    description: 'Move the camera without changing the board: to a centre point, a rectangle, or one of your '
+    description:
+        'Move the camera without changing the board: to a centre point, a rectangle, or one of your '
         'elements. $_coords',
     parameters: {
       'x': _num('Centre x, or left edge when width and height are given.', min: 0, max: BoardSpec.width),
@@ -431,21 +457,24 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
   ),
   ToolDeclaration(
     name: ToolNames.updateSessionObservation,
-    description: 'Update your note on this session: at most two short paragraphs, 1200 characters, important '
+    description:
+        'Update your note on this session: at most two short paragraphs, 1200 characters, important '
         'observations only.',
     parameters: {'edits': _edits},
   ),
   if (withMemory)
     ToolDeclaration(
       name: ToolNames.updateMemory,
-      description: 'Update your record of this student across sessions (level, goals, preferences, confusions), at '
+      description:
+          'Update your record of this student across sessions (level, goals, preferences, confusions), at '
           'most 2000 characters. Never store personal information.',
       parameters: {'edits': _edits},
     ),
   if (withSearch)
     ToolDeclaration(
       name: ToolNames.searchSessionObservations,
-      description: 'Search your notes on earlier sessions of this workspace by content, by date or both. Use it only '
+      description:
+          'Search your notes on earlier sessions of this workspace by content, by date or both. Use it only '
           'when you need older history.',
       parameters: {
         'query': _str('What to look for.'),

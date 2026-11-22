@@ -13,7 +13,10 @@ void main() {
       final teacher = names(tutorTools(withMemory: false));
       expect(personal, contains(ToolNames.updateMemory));
       expect(teacher, isNot(contains(ToolNames.updateMemory)));
-      expect(names(tutorTools(withMemory: true, withSearch: false)), isNot(contains(ToolNames.searchSessionObservations)));
+      expect(
+        names(tutorTools(withMemory: true, withSearch: false)),
+        isNot(contains(ToolNames.searchSessionObservations)),
+      );
       expect(personal.length, 13);
       // No tool reaches the network, other sessions or erases ink.
       expect(personal.where((n) => n.contains('erase') || n.contains('clear') || n.contains('fetch')), isEmpty);
@@ -32,24 +35,39 @@ void main() {
 
   group('decodeToolCall', () {
     test('decodes board actions with defaults', () {
-      final text = decodeToolCall(ToolNames.writeText, {'element_id': 'eq-1', 'x': 10, 'y': 20.5, 'text': 'x = 2'}).action as WriteText;
-      expect([text.elementId, text.at, text.text, text.size, text.color, text.speech], ['eq-1', const Pt(10, 20.5), 'x = 2', 32.0, BoardColor.ink, null]);
+      final text =
+          decodeToolCall(ToolNames.writeText, {'element_id': 'eq-1', 'x': 10, 'y': 20.5, 'text': 'x = 2'}).action
+              as WriteText;
+      expect(
+        [text.elementId, text.at, text.text, text.size, text.color, text.speech],
+        ['eq-1', const Pt(10, 20.5), 'x = 2', 32.0, BoardColor.ink, null],
+      );
 
-      final plot = decodeToolCall(ToolNames.plotFunction, {
-        'element_id': 'p',
-        'x': 0,
-        'y': 0,
-        'width': 400,
-        'height': 300,
-        'expression': 'x^2',
-        'x_min': -2,
-        'x_max': 2,
-        'color': 'blue',
-        'accompanying_speech': '  Here is the parabola. ',
-      }).action as PlotFunction;
-      expect([plot.rect, plot.color, plot.speech, plot.yMin], [BRect.fromXYWH(0, 0, 400, 300), BoardColor.blue, 'Here is the parabola.', null]);
+      final plot =
+          decodeToolCall(ToolNames.plotFunction, {
+                'element_id': 'p',
+                'x': 0,
+                'y': 0,
+                'width': 400,
+                'height': 300,
+                'expression': 'x^2',
+                'x_min': -2,
+                'x_max': 2,
+                'color': 'blue',
+                'accompanying_speech': '  Here is the parabola. ',
+              }).action
+              as PlotFunction;
+      expect(
+        [plot.rect, plot.color, plot.speech, plot.yMin],
+        [BRect.fromXYWH(0, 0, 400, 300), BoardColor.blue, 'Here is the parabola.', null],
+      );
 
-      final marks = decodeToolCall(ToolNames.markLandmarks, {'element_id': 'p', 'landmarks': ['roots', 'roots', 'vertex']}).action as MarkLandmarks;
+      final marks =
+          decodeToolCall(ToolNames.markLandmarks, {
+                'element_id': 'p',
+                'landmarks': ['roots', 'roots', 'vertex'],
+              }).action
+              as MarkLandmarks;
       expect(marks.landmarks, ['roots', 'vertex']);
       expect(marks.elementId, 'p~roots+vertex');
     });
@@ -59,15 +77,21 @@ void main() {
       expect(decodeToolCall(ToolNames.resumeExplanation, {}).action, isA<ResumeExplanation>());
       final point = decodeToolCall(ToolNames.pointAt, {'element_id': 'a', 'label': 'here'}).action as PointAt;
       expect([point.elementId, point.at, point.label], ['a', null, 'here']);
-      final focus = decodeToolCall(ToolNames.focusViewport, {'x': 10, 'y': 10, 'width': 100, 'height': 50, 'zoom': 20}).action as FocusViewport;
+      final focus =
+          decodeToolCall(ToolNames.focusViewport, {'x': 10, 'y': 10, 'width': 100, 'height': 50, 'zoom': 20}).action
+              as FocusViewport;
       expect([focus.rect, focus.zoom], [BRect.fromXYWH(10, 10, 100, 50), 8.0]);
-      final edits = decodeToolCall(ToolNames.updateMemory, {
-        'edits': [
-          {'old_text': '', 'new_text': 'Likes graphs.'},
-        ],
-      }).action as UpdateMemory;
+      final edits =
+          decodeToolCall(ToolNames.updateMemory, {
+                'edits': [
+                  {'old_text': '', 'new_text': 'Likes graphs.'},
+                ],
+              }).action
+              as UpdateMemory;
       expect(edits.edits.single.newText, 'Likes graphs.');
-      final search = decodeToolCall(ToolNames.searchSessionObservations, {'from': '2026-01-01', 'to': '2026-02-01'}).action as SearchSessionObservations;
+      final search =
+          decodeToolCall(ToolNames.searchSessionObservations, {'from': '2026-01-01', 'to': '2026-02-01'}).action
+              as SearchSessionObservations;
       expect([search.from, search.to, search.query], [DateTime.utc(2026), DateTime.utc(2026, 2), null]);
       final edit = decodeToolCall(ToolNames.editElement, {'element_id': 'a', 'text': 'new'}).action as EditTutorElement;
       expect([edit.changesContent, edit.changesGeometry], [true, false]);
@@ -79,11 +103,45 @@ void main() {
       expect(err(ToolNames.writeText, {'element_id': 'a', 'x': 1, 'text': 'hi'}), ToolDecodeError.missingArgument);
       expect(err(ToolNames.writeText, {'element_id': 'a', 'x': '1', 'y': 1, 'text': 'hi'}), ToolDecodeError.badType);
       expect(err(ToolNames.writeText, {'element_id': 'a b', 'x': 1, 'y': 1, 'text': 'hi'}), ToolDecodeError.badId);
-      expect(err(ToolNames.writeText, {'element_id': 'a', 'x': 1, 'y': 1, 'text': 'hi', 'color': 'pink'}), ToolDecodeError.badValue);
-      expect(err(ToolNames.writeMath, {'element_id': 'a', 'x': 1, 'y': 1, 'latex': 'x' * 2049}), ToolDecodeError.tooLong);
-      expect(err(ToolNames.plotFunction, {'element_id': 'p', 'x': 0, 'y': 0, 'width': 10, 'height': 10, 'expression': 'x', 'x_min': 2, 'x_max': 1}), ToolDecodeError.badValue);
-      expect(err(ToolNames.plotFunction, {'element_id': 'p', 'x': 0, 'y': 0, 'width': 10, 'height': 10, 'expression': 'x', 'x_min': 1, 'x_max': 2, 'y_min': 0}), ToolDecodeError.badValue);
-      expect(err(ToolNames.drawSvg, {'element_id': 'a', 'x': 0, 'y': 0, 'width': 0, 'height': 10, 'svg': '<svg/>'}), ToolDecodeError.badValue);
+      expect(
+        err(ToolNames.writeText, {'element_id': 'a', 'x': 1, 'y': 1, 'text': 'hi', 'color': 'pink'}),
+        ToolDecodeError.badValue,
+      );
+      expect(
+        err(ToolNames.writeMath, {'element_id': 'a', 'x': 1, 'y': 1, 'latex': 'x' * 2049}),
+        ToolDecodeError.tooLong,
+      );
+      expect(
+        err(ToolNames.plotFunction, {
+          'element_id': 'p',
+          'x': 0,
+          'y': 0,
+          'width': 10,
+          'height': 10,
+          'expression': 'x',
+          'x_min': 2,
+          'x_max': 1,
+        }),
+        ToolDecodeError.badValue,
+      );
+      expect(
+        err(ToolNames.plotFunction, {
+          'element_id': 'p',
+          'x': 0,
+          'y': 0,
+          'width': 10,
+          'height': 10,
+          'expression': 'x',
+          'x_min': 1,
+          'x_max': 2,
+          'y_min': 0,
+        }),
+        ToolDecodeError.badValue,
+      );
+      expect(
+        err(ToolNames.drawSvg, {'element_id': 'a', 'x': 0, 'y': 0, 'width': 0, 'height': 10, 'svg': '<svg/>'}),
+        ToolDecodeError.badValue,
+      );
       expect(err(ToolNames.editElement, {'element_id': 'a'}), ToolDecodeError.missingArgument);
       expect(err(ToolNames.pointAt, {}), ToolDecodeError.missingArgument);
       expect(err(ToolNames.updateSessionObservation, {'edits': []}), ToolDecodeError.badValue);

@@ -125,9 +125,13 @@ class ContextBuilder {
 
   Future<TutorPrompt> build(ContextInput input) async {
     final window = input.videoWindow.clamp(1, kMaxVideoWindow);
-    final students = [for (final e in input.history) if (e is StudentEntry) e];
+    final students = [
+      for (final e in input.history)
+        if (e is StudentEntry) e,
+    ];
     final inWindow = <int>{
-      for (final s in students.reversed.take(window)) if (s.video != null) s.seq,
+      for (final s in students.reversed.take(window))
+        if (s.video != null) s.seq,
     };
     final newestSeq = students.isEmpty ? null : students.last.seq;
 
@@ -238,7 +242,10 @@ String _systemInstruction(ContextInput input) {
   }
 
   final past = [...input.pastObservations]..sort((a, b) => b.date.compareTo(a.date));
-  final recent = [for (final o in past.take(kObservationSessions)) if (o.text.trim().isNotEmpty) o];
+  final recent = [
+    for (final o in past.take(kObservationSessions))
+      if (o.text.trim().isNotEmpty) o,
+  ];
   if (recent.isNotEmpty) {
     b.write('\n\n# Observations of earlier sessions (newest first)');
     for (final o in recent) {

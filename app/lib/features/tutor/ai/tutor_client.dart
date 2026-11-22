@@ -52,7 +52,6 @@ final class TutorDeclined extends TutorResult {
 }
 
 class TutorClient {
-  final AiGateway _gateway;
   final String workspaceId;
   final String actorId;
   final String sessionId;
@@ -62,7 +61,6 @@ class TutorClient {
   final Stopwatch Function() _stopwatch;
 
   TutorClient({
-    required AiGateway gateway,
     required this.workspaceId,
     required this.actorId,
     required this.sessionId,
@@ -70,8 +68,7 @@ class TutorClient {
     Random? random,
     Future<void> Function(Duration)? sleep,
     Stopwatch Function()? stopwatch,
-  }) : _gateway = gateway,
-       _backoff = backoff,
+  }) : _backoff = backoff,
        _random = random ?? Random(),
        _sleep = sleep ?? Future<void>.delayed,
        _stopwatch = stopwatch ?? Stopwatch.new;
@@ -81,8 +78,11 @@ class TutorClient {
 
   /// Sends one Tutor turn on the `tutor_llm` role. Retries a timeout or server error up to 3 attempts with jittered
   /// backoff. A retry of the same logical turn by the user must pass a new call (new Request_Id).
+  ///
+  /// The call is one part of [bundle], the Turn_Bundle of the user action, which settles once when it closes.
   Future<TutorResult> send(
     TutorPrompt prompt, {
+    required AiBundle bundle,
     List<PromptTurn> followUp = const [],
     CostConfirmation? confirm,
   }) async {
@@ -99,7 +99,7 @@ class TutorClient {
     );
     final watch = _stopwatch()..start();
     for (var attempt = 0; ; attempt++) {
-      final outcome = await _gateway.generate(request, confirm: confirm);
+      final outcome = await bundle.generate(request, confirm: confirm);
       switch (outcome) {
         case AiSuccess(:final response, :final requestId, :final settlement):
           return TutorReplied(
@@ -123,7 +123,7 @@ class TutorClient {
 
   /// Transcribes one Student_Turn video on the `transcription_llm` role, charged as its own request. Returns the
   /// transcript, or null on any failure (the Tutor turn never depends on it).
-  Future<String?> transcribe(VideoPart video) async {
+  Future<String?> transcribe(VideoPart video, {required AiBundle bundle}) async {
     final request = AiRequest(
       role: ModelRole.transcriptionLlm,
       turns: transcriptionTurns(video),
@@ -134,7 +134,7 @@ class TutorClient {
       reason: LedgerReason.transcription,
       flag: Flag.tutor,
     );
-    final outcome = await _gateway.generate(request);
+    final outcome = await bundle.generate(request);
     return switch (outcome) {
       AiSuccess(:final response) => parseTranscript(response.text),
       _ => null,

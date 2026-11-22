@@ -77,10 +77,13 @@ class SessionEventWriter {
         }
         _last = seqs.last;
         issued.complete(seqs);
-        Future.wait(acks).then((_) => acked.complete(), onError: (Object e, StackTrace s) {
-          _needsResync = true;
-          acked.completeError(e, s);
-        });
+        Future.wait(acks).then(
+          (_) => acked.complete(),
+          onError: (Object e, StackTrace s) {
+            _needsResync = true;
+            acked.completeError(e, s);
+          },
+        );
       } on Object catch (e, s) {
         _needsResync = true;
         issued.completeError(e, s);

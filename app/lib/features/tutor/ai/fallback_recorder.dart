@@ -32,7 +32,14 @@ class FallbackRecorder {
   void _record(ModelFallback f) {
     // The client repeats the notice on every call that uses the fallback; one record per switch is enough.
     if (!_seen.add(f.eventCode)) return;
-    unawaited(_writer.append([[EventPayload.system(code: f.eventCode)]]).acked.catchError((Object _) {}));
+    unawaited(
+      _writer
+          .append([
+            [EventPayload.system(code: f.eventCode)],
+          ])
+          .acked
+          .catchError((Object _) {}),
+    );
     final to = f.to;
     if (to != null) {
       final modelId = _modelIdOf?.call(f);
