@@ -639,7 +639,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 #### Acceptance Criteria
 
 1. THE Client_App SHALL send at most the video window size of Turn_Videos (default 7, maximum 10) as video in one request.
-2. WHEN a Tutor_Session holds more Student_Turns than the video window size, THE Client_App SHALL transcribe each older Student_Turn once in the background with the `transcription` Cloud_Model, in parallel with the Tutor's reply, and persist the transcript in that turn's metadata event.
+2. WHEN a Student_Turn is sent, THE Client_App SHALL transcribe it once in the background with the `transcription` Cloud_Model, in parallel with the Tutor's reply, and persist the transcript in that turn's metadata event, so that every turn keeps both its Turn_Video and its transcript and text-only models (including On_Device_Models) can work from the transcripts.
 3. THE Client_App SHALL charge each transcription to the Active_Workspace as its own metered request under Requirement 52.
 4. WHEN a request includes a Student_Turn older than the video window, THE Client_App SHALL send its persisted transcript in place of its Turn_Video.
 5. IF a transcript is not available when a request is built, THEN THE Client_App SHALL wait up to 10 seconds and then send a placeholder that marks the turn as untranscribed.

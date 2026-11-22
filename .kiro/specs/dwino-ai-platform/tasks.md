@@ -476,7 +476,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 25, 26, 27, 35_
 
   - [x] 21.4 Implement `TranscriptionScheduler`
-    - Background transcription of the turn leaving the 7-video window, at most once per turn, status tracked in metadata, failure tolerant, backfill on resume
+    - Background transcription of every turn as it is sent (the turn keeps its video and its transcript), at most once per turn, status tracked in metadata, failure tolerant, backfill on resume
     - _Requirements: 25_
 
   - [x] 21.5 Send Tutor requests through the AI gateway
@@ -523,7 +523,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 25**
 
   - [x] 21.15 Write property test for transcription scheduling
-    - **Property 14: Each older turn is transcribed at most once**
+    - **Property 14: Each turn is transcribed at most once**
     - **Validates: Requirements 25**
 
   - [x] 21.16 Write property test for context contents

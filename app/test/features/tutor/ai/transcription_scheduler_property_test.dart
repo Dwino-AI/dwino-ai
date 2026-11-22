@@ -8,10 +8,10 @@ void main() {
   final ops = list(integer(min: 0, max: 1), minLength: 1, maxLength: 25);
   final failing = list(integer(min: 1, max: 30), maxLength: 8);
 
-  // Feature: dwino-ai-platform, Property 14: Each older turn is transcribed at most once
+  // Feature: dwino-ai-platform, Property 14: Each turn is transcribed at most once
   property('Feature: dwino-ai-platform, Property 14: a turn is requested once while pending or done, and again only after a failure and a later send', () {
-    forAll(combine3(ops, failing, integer(min: 1, max: 10)), (v) async {
-      final (sequence, failSeqs, window) = v;
+    forAll(combine2(ops, failing), (v) async {
+      final (sequence, failSeqs) = v;
       final fails = failSeqs.toSet();
       final status = <int, TranscriptStatus>{};
       final text = <int, String>{};
@@ -20,7 +20,6 @@ void main() {
       var turns = 0;
 
       final scheduler = TranscriptionScheduler(
-        window: () => window,
         transcribe: (seq) async {
           requests.add((seq, sends));
           await Future<void>.delayed(Duration.zero);
@@ -49,13 +48,18 @@ void main() {
         }
       }
 
+      // Let the queue run out: requests go one at a time.
+      for (var i = 0; i < 4 * (turns + 2); i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      // Every sent turn is asked for, the newest included.
+      expect({for (final (seq, _) in requests) seq}, {for (var s = 1; s <= turns; s++) s});
       final bySeq = <int, List<int>>{};
       for (final (seq, at) in requests) {
         (bySeq[seq] ??= []).add(at);
       }
       for (final MapEntry(key: seq, value: at) in bySeq.entries) {
-        // Only turns that have left the window, or are the oldest of it (about to leave), are transcribed ahead.
-        expect(seq <= turns - window + 1, isTrue, reason: 'seq $seq with $turns turns, window $window');
+        expect(seq <= turns, isTrue);
         if (!fails.contains(seq)) {
           expect(at, hasLength(1), reason: 'turn $seq succeeded, so it is asked for once');
         } else {
@@ -76,7 +80,6 @@ void main() {
         final done = <int>{};
         final requested = <int>[];
         TranscriptionScheduler make() => TranscriptionScheduler(
-          window: () => 2,
           transcribe: (seq) async {
             requested.add(seq);
             return 't$seq';

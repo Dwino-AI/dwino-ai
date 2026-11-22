@@ -144,7 +144,6 @@ class TutorSessionController {
     _scheduler = TranscriptionScheduler(
       transcribe: _transcribe,
       persist: _persistTranscript,
-      window: () => _videoWindow().clamp(1, kMaxVideoWindow),
     );
   }
 

@@ -656,7 +656,7 @@ tools              = function declarations (below)
 
 **Video window.** Let `V` be the Student_Turns in order. The newest 7 are sent as `inlineData` video/mp4. Every older turn is sent as its persisted transcript. If a transcript is not ready, the builder waits up to 10 s (injectable clock) and then sends the placeholder `[Earlier student turn — transcript unavailable]`. The window size is `transcriptionThreshold` from Remote_Config (default 7, maximum 10, the model request limit), so it can change without a release.
 
-**Transcribe-ahead.** When a turn is sent and the count exceeds 7, the turn about to fall out of the window (the oldest of the 7) is transcribed in the background by a separate, tool-less, single-video Cloud_Model request, in parallel with the Tutor reply. `TranscriptionScheduler` guarantees each turn is requested at most once: the status (`none|pending|done|failed`) is written to the metadata event before the request and the transcript after. A failure marks `failed`, logs a code only, never fails the Tutor turn, and is retried on the next send. On resume the scheduler backfills missing transcripts oldest-first, one at a time. The prompt requests a verbatim, self-contained record (speech, resolved references with board coordinates, board changes, intent) inside one fenced block, and the parser extracts that block.
+**Transcription of every turn.** Every Student_Turn is transcribed as soon as it is sent, by a separate, tool-less, single-video Cloud_Model request in the background, in parallel with the Tutor reply and as a part of the same Turn_Bundle. The turn keeps both its Turn_Video and its transcript: the video is sent while the turn is among the newest 7, the transcript after that, and text-only consumers (Session_Summaries, Companion_Tools on an On_Device_Model, search) read the transcripts. `TranscriptionScheduler` guarantees each turn is requested at most once: the status (`none|pending|done|failed`) is written to the metadata event before the request and the transcript after. A failure marks `failed`, logs a code only, never fails the Tutor turn, and is retried on the next send. On resume the scheduler backfills missing transcripts oldest-first, one at a time. The prompt requests a verbatim, self-contained record (speech, resolved references with board coordinates, board changes, intent) inside one fenced block, and the parser extracts that block.
 
 **Caching note.** The history prefix is stable between turns except where a video becomes a transcript. Implicit prompt caching applies to the stable prefix; the design does not rely on it for correctness.
 
@@ -1371,9 +1371,9 @@ For any history of Student_Turns with arbitrary transcript availability and arri
 
 **Validates: Requirements 25**
 
-### Property 14: Each older turn is transcribed at most once
+### Property 14: Each turn is transcribed at most once
 
-For any sequence of sends, retries and resumes, the scheduler requests a transcript for a turn at most once while its status is `pending` or `done`, and a failed turn is retried only on a later send.
+For any sequence of sends, retries and resumes, every sent turn is requested for transcription, the scheduler requests a transcript for a turn at most once while its status is `pending` or `done`, and a failed turn is retried only on a later send.
 
 **Validates: Requirements 25**
 

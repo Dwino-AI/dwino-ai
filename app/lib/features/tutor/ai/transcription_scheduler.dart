@@ -1,6 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
-// Transcribes the Student_Turns that fall out of the video window, once each (design "Transcribe-ahead",
-// Requirement 25.2 to 25.6, Property 14). Pure Dart: the request itself is injected.
+// Transcribes every Student_Turn once, as soon as it is sent (design "Transcription of every turn", Requirement 25.2
+// to 25.6, Property 14). The turn keeps its video too. Pure Dart: the request itself is injected.
 import 'dart:async';
 import 'dart:collection';
 
@@ -24,7 +24,6 @@ typedef PersistTranscript = Future<void> Function(int seq, TranscriptStatus stat
 class TranscriptionScheduler {
   final TranscribeTurn _transcribe;
   final PersistTranscript _persist;
-  final int Function() _window;
 
   final Map<int, String> _done = {};
   final Set<int> _inFlight = {}; // queued or running in this run
@@ -39,18 +38,15 @@ class TranscriptionScheduler {
   TranscriptionScheduler({
     required TranscribeTurn transcribe,
     required PersistTranscript persist,
-    required int Function() window,
   }) : _transcribe = transcribe,
-       _persist = persist,
-       _window = window;
+       _persist = persist;
 
   /// Every turn a request was made for, in order. A turn appears once per attempt.
   List<int> get requested => List.unmodifiable(_requests);
 
   /// Call when a Student_Turn is sent. [turns] is every Student_Turn of the session, oldest first, the new one
-  /// included. Schedules the turns outside the next request's window and the one about to fall out of it, each
-  /// at most once: a turn that is queued, running or done is skipped, and a turn that failed is retried only at a
-  /// later send.
+  /// included. Schedules every turn without a transcript, the new one included, each at most once: a turn that is
+  /// queued, running or done is skipped, and a turn that failed is retried only at a later send.
   void onSend(List<TurnTranscriptState> turns) {
     _sends++;
     _schedule(turns);
@@ -66,11 +62,8 @@ class TranscriptionScheduler {
     for (final t in sorted) {
       if (t.status == TranscriptStatus.done && (t.transcript?.isNotEmpty ?? false)) _done[t.seq] = t.transcript!;
     }
-    final window = _window();
-    final last = sorted.length - window; // index of the oldest turn of the window
-    if (last < 0) return;
-    for (var i = 0; i <= last; i++) {
-      final seq = sorted[i].seq;
+    for (final turn in sorted) {
+      final seq = turn.seq;
       if (_done.containsKey(seq) || _inFlight.contains(seq)) continue;
       final failedAt = _failedAtSend[seq];
       if (failedAt != null && failedAt >= _sends) continue; // retried at a later send
