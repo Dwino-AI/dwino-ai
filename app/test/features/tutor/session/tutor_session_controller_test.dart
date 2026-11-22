@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
