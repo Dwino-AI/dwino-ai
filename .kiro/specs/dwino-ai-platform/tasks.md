@@ -435,7 +435,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Render committed elements to a `PictureRecorder` at 720×540, reuse the previous buffer when the revision is unchanged, and sample at 1 FPS in sync with audio
     - _Requirements: 23, 40_
 
-  - [ ] 19.2 Implement the native `TurnVideoEncoder`
+  - [x] 19.2 Implement the native `TurnVideoEncoder`
     - Use `flutter_quick_video_encoder` (H.264 plus Opus into MP4), one video frame and exactly 1 s of PCM per step, and temp file cleanup
     - _Requirements: 23, 40_
 
