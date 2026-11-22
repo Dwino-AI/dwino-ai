@@ -382,7 +382,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Add `BoardSpec` (1600×1200), `BoardGeometry.clampPoint/clampRect`, the sealed `BoardElement` types, `BoardOp` and `BoardState.apply`, `TutorRegistry` (create, edit and remove rules that touch only Tutor-created ids), and undo and redo for Student history
     - _Requirements: 21, 24_
 
-  - [ ] 18.2 Implement the eraser
+  - [x] 18.2 Implement the eraser
     - `Eraser.apply` with segment-distance tests that split strokes into runs of at least 2 points without bridging, applied identically to Student and Tutor ink; rich elements are removed whole
     - _Requirements: 21_
 
