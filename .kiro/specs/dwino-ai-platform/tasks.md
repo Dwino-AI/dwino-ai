@@ -414,7 +414,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Accept no coordinates from the Tutor
     - _Requirements: 24_
 
-  - [ ] 18.9 Write property test for plots and landmarks
+  - [x] 18.9 Write property test for plots and landmarks
     - **Property 5: Plots and landmarks are computed on the device and stay in bounds**
     - **Validates: Requirements 24**
 
