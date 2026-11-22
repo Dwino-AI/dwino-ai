@@ -33,6 +33,10 @@ abstract interface class SessionRepository {
 
   Future<void> updateObservation(String sessionId, String observation);
 
+  /// Records that [role] is served by [modelId] after a fallback. This is the only change to a session's models
+  /// that Requirement 18.3 allows; the resolved `models` stay as they were.
+  Future<void> recordFallback(String sessionId, String role, String modelId);
+
   Future<void> setThumbnail(String sessionId, List<int> pngBytes);
 
   /// Deletes every event in batches of at most 400, then the session. Safe to call again after an interruption.

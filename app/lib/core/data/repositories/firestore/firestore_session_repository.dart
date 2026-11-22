@@ -74,6 +74,10 @@ class FirestoreSessionRepository implements SessionRepository {
       _raw(sessionId).update({'observation': observation, 'updatedAt': FieldValue.serverTimestamp()});
 
   @override
+  Future<void> recordFallback(String sessionId, String role, String modelId) =>
+      _raw(sessionId).update({'fallbacks.$role': modelId, 'updatedAt': FieldValue.serverTimestamp()});
+
+  @override
   Future<void> setThumbnail(String sessionId, List<int> pngBytes) => _raw(
     sessionId,
   ).update({'thumbnail': Blob(Uint8List.fromList(pngBytes)), 'updatedAt': FieldValue.serverTimestamp()});

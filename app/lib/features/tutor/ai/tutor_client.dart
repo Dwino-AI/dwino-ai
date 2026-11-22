@@ -1,0 +1,143 @@
+// ignore_for_file: prefer_initializing_formals
+// Sends Tutor and transcription requests through the AI gateway (Requirements 11, 24, 25, 31, 34; design "Tutor
+// request assembly"). Every call is one metered request: pre-flight, call, settlement. Nothing is charged for a
+// failed call. This file holds no content logging.
+import 'dart:async';
+import 'dart:math';
+
+import 'package:dwino_ai/core/ai/ai_gateway.dart';
+import 'package:dwino_ai/core/ai/ai_types.dart';
+import 'package:dwino_ai/core/data/repositories/credit_service.dart' show SettlementResult;
+import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/core/utils/backoff.dart';
+import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
+import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
+
+sealed class TutorResult {
+  const TutorResult();
+}
+
+/// The model answered. [reply] is the parsed answer; [response] keeps the raw parts for storage.
+final class TutorReplied extends TutorResult {
+  final ParsedReply reply;
+  final ModelResponse response;
+  final String requestId;
+  final int latencyMs;
+
+  /// Completes when the settlement ran (null result when it is queued for later).
+  final Future<SettlementResult?> settlement;
+  const TutorReplied({
+    required this.reply,
+    required this.response,
+    required this.requestId,
+    required this.latencyMs,
+    required this.settlement,
+  });
+}
+
+/// The request did not produce a reply and nothing was charged.
+final class TutorFailed extends TutorResult {
+  final AppError error;
+  final int? requiredMicro;
+  final int? availableMicro;
+  const TutorFailed(this.error, {this.requiredMicro, this.availableMicro});
+}
+
+/// The user declined the estimated cost.
+final class TutorDeclined extends TutorResult {
+  const TutorDeclined();
+}
+
+class TutorClient {
+  final AiGateway _gateway;
+  final String workspaceId;
+  final String actorId;
+  final String sessionId;
+  final Backoff _backoff;
+  final Random _random;
+  final Future<void> Function(Duration) _sleep;
+  final Stopwatch Function() _stopwatch;
+
+  TutorClient({
+    required AiGateway gateway,
+    required this.workspaceId,
+    required this.actorId,
+    required this.sessionId,
+    Backoff backoff = Backoff.userDriven,
+    Random? random,
+    Future<void> Function(Duration)? sleep,
+    Stopwatch Function()? stopwatch,
+  }) : _gateway = gateway,
+       _backoff = backoff,
+       _random = random ?? Random(),
+       _sleep = sleep ?? Future<void>.delayed,
+       _stopwatch = stopwatch ?? Stopwatch.new;
+
+  /// Errors that a second try can fix. Rate limits are already retried by the cloud client (Requirement 34.6).
+  static bool _transient(AppError e) => e is Timeout || e is ServerError;
+
+  /// Sends one Tutor turn on the `tutor_llm` role. Retries a timeout or server error up to 3 attempts with jittered
+  /// backoff. A retry of the same logical turn by the user must pass a new call (new Request_Id).
+  Future<TutorResult> send(
+    TutorPrompt prompt, {
+    List<PromptTurn> followUp = const [],
+    CostConfirmation? confirm,
+  }) async {
+    final request = AiRequest(
+      role: ModelRole.tutorLlm,
+      turns: [...prompt.turns, ...followUp],
+      systemInstruction: prompt.systemInstruction,
+      workspaceId: workspaceId,
+      actorId: actorId,
+      sessionId: sessionId,
+      reason: LedgerReason.tutorTurn,
+      flag: Flag.tutor,
+      tools: prompt.tools,
+    );
+    final watch = _stopwatch()..start();
+    for (var attempt = 0; ; attempt++) {
+      final outcome = await _gateway.generate(request, confirm: confirm);
+      switch (outcome) {
+        case AiSuccess(:final response, :final requestId, :final settlement):
+          return TutorReplied(
+            reply: ReplyParser.parse(response.parts.isEmpty ? [TextPart(response.text)] : response.parts),
+            response: response,
+            requestId: requestId,
+            latencyMs: watch.elapsedMilliseconds,
+            settlement: settlement,
+          );
+        case AiDeclined():
+          return const TutorDeclined();
+        case AiFailure(:final error, :final requiredMicro, :final availableMicro):
+          if (_transient(error) && _backoff.allows(attempt + 1)) {
+            await _sleep(_backoff.delay(attempt, _random));
+            continue;
+          }
+          return TutorFailed(error, requiredMicro: requiredMicro, availableMicro: availableMicro);
+      }
+    }
+  }
+
+  /// Transcribes one Student_Turn video on the `transcription_llm` role, charged as its own request. Returns the
+  /// transcript, or null on any failure (the Tutor turn never depends on it).
+  Future<String?> transcribe(VideoPart video) async {
+    final request = AiRequest(
+      role: ModelRole.transcriptionLlm,
+      turns: transcriptionTurns(video),
+      systemInstruction: kTranscriptionInstruction,
+      workspaceId: workspaceId,
+      actorId: actorId,
+      sessionId: sessionId,
+      reason: LedgerReason.transcription,
+      flag: Flag.tutor,
+    );
+    final outcome = await _gateway.generate(request);
+    return switch (outcome) {
+      AiSuccess(:final response) => parseTranscript(response.text),
+      _ => null,
+    };
+  }
+}

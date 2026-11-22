@@ -479,7 +479,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Background transcription of the turn leaving the 7-video window, at most once per turn, status tracked in metadata, failure tolerant, backfill on resume
     - _Requirements: 25_
 
-  - [ ] 21.5 Send Tutor requests through the AI gateway
+  - [x] 21.5 Send Tutor requests through the AI gateway
     - Use the `tutor_llm` role for turns and the `transcription_llm` role for background transcription, one metered debit per call, 45 MB upload validation with size reduction and plain-language errors, jittered retries (3 attempts), offline disabling, and no charge on failure and settlement on success
     - Record the resolved models on the session and write `model_fallback` events when the fallback role is used
     - _Requirements: 11, 12, 24, 25, 28, 31, 34_

@@ -128,6 +128,13 @@ class FakeSessionRepository implements SessionRepository {
     );
   }
 
+  final Map<String, Map<String, String>> fallbacks = {};
+
+  @override
+  Future<void> recordFallback(String sessionId, String role, String modelId) async {
+    (fallbacks[sessionId] ??= {})[role] = modelId;
+  }
+
   @override
   Future<void> updateObservation(String sessionId, String observation) async {}
 

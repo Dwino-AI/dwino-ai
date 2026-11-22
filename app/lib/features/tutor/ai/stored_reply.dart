@@ -89,3 +89,37 @@ ReplyHistory replyHistoryOf(Iterable<Map<String, Object?>> storedItems) {
   }
   return ReplyHistory(model, responses);
 }
+
+/// The stored items of a reply, in the order the model produced them. [rejected] lists the calls that could not be
+/// used; each gets `{ok: false, error: code}`. [results] overrides the function response of a call that was
+/// applied (for example the failure message of a rejected memory edit); a call in neither gets `{ok: true}`.
+///
+/// Calls are matched by identity with the parts the parser saw.
+List<StoredReplyItem> storedItemsOf(
+  List<PromptPart> parts, {
+  List<({FunctionCallPart call, String code})> rejected = const [],
+  Map<FunctionCallPart, Map<String, Object?>> results = const {},
+}) {
+  final out = <StoredReplyItem>[];
+  for (final p in parts) {
+    switch (p) {
+      case TextPart(:final text, :final signature):
+        final trimmed = text.trim();
+        if (trimmed.isNotEmpty) out.add(StoredText(trimmed, signature: signature));
+      case FunctionCallPart(:final name, :final args, :final id, :final signature):
+        final reject = rejected.where((r) => identical(r.call, p)).firstOrNull;
+        out.add(
+          StoredCall(
+            name: name,
+            args: args,
+            response: reject != null ? {'ok': false, 'error': reject.code} : (results[p] ?? const {'ok': true}),
+            id: id,
+            signature: signature,
+          ),
+        );
+      default:
+        break;
+    }
+  }
+  return out;
+}
