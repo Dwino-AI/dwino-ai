@@ -531,7 +531,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 15: Context includes required Tutor inputs**
     - **Validates: Requirements 25, 26, 35, 45**
 
-  - [ ] 21.17 Write property test for speech engine selection
+  - [x] 21.17 Write property test for speech engine selection
     - **Property 36: Cloud speech selection**
     - **Validates: Requirements 29**
 
