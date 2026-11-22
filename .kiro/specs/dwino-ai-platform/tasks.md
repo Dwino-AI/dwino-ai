@@ -431,7 +431,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 24**
 
 - [ ] 19. Turn capture and video encoding
-  - [ ] 19.1 Implement `BoardCapture` and the frame sampler
+  - [x] 19.1 Implement `BoardCapture` and the frame sampler
     - Render committed elements to a `PictureRecorder` at 720×540, reuse the previous buffer when the revision is unchanged, and sample at 1 FPS in sync with audio
     - _Requirements: 23, 40_
 
