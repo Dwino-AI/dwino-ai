@@ -2,6 +2,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/session/session_open_controller.dart';
+import 'package:dwino_ai/features/session/session_view.dart';
 import 'package:dwino_ai/features/system/system_pages.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -9,12 +10,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A Tutor_Session. It opens the session, takes the writer lease and shows which Workspace pays for it
-/// (Requirements 18.10, 19). The board, voice and Tutor controls are added by their own tasks inside [boardArea].
+/// (Requirements 18.10, 19) and shows the Tutor session itself. [boardArea] replaces it, for tests.
 class SessionPage extends ConsumerWidget {
   final String workspaceId;
   final String sessionId;
 
-  /// The board and controls. Replaced when the whiteboard and the session controller exist.
+  /// Replaces the session content, for tests.
   final Widget? boardArea;
 
   const SessionPage({super.key, required this.workspaceId, required this.sessionId, this.boardArea});
@@ -76,14 +77,20 @@ class SessionPage extends ConsumerWidget {
         else if (banner != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg),
-            child: StatusBanner(
-              kind: StatusKind.info,
-              message: banner.$1,
-              actionLabel: banner.$2,
-              onAction: banner.$3,
-            ),
+            child: StatusBanner(kind: StatusKind.info, message: banner.$1, actionLabel: banner.$2, onAction: banner.$3),
           ),
-        Expanded(child: boardArea ?? const SizedBox.shrink()),
+        Expanded(
+          child:
+              boardArea ??
+              (open.value == null
+                  ? const SizedBox.shrink()
+                  : TutorSessionView(
+                      key: ValueKey(sessionId),
+                      session: open.value!,
+                      holding: open.lease == LeaseStatus.holding,
+                      workspaceName: workspaceName,
+                    )),
+        ),
       ],
     );
   }

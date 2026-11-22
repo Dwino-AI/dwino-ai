@@ -13,7 +13,6 @@ import 'package:flutter/foundation.dart';
 
 enum BoardTool { pen, line, eraser, pan }
 
-
 /// Fixed sizes of the drawing tools, in board units.
 abstract final class BoardTools {
   static const double penWidth = 4;
@@ -43,6 +42,8 @@ class BoardController {
   final ValueNotifier<bool> readOnly = ValueNotifier(false);
 
   final StreamController<BoardOp> _applied = StreamController<BoardOp>.broadcast(sync: true);
+  final StreamController<void> _inkStarted = StreamController<void>.broadcast(sync: true);
+  final StreamController<BoardOp> _studentApplied = StreamController<BoardOp>.broadcast(sync: true);
   final String _idPrefix;
   int _counter = 0;
 
@@ -56,6 +57,18 @@ class BoardController {
 
   /// Every op that changed the board, in order: Student drawing and ops applied through [apply].
   Stream<BoardOp> get applied => _applied.stream;
+
+  /// Fires when the Student puts the pen down (or erases): the Tutor halts at once (Requirement 24.10).
+  Stream<void> get studentInk => _inkStarted.stream;
+
+  /// Ops that the Student's own drawing and history actions changed the board with. Tutor ops are not in it.
+  Stream<BoardOp> get studentApplied => _studentApplied.stream;
+
+  SkipReason? _applyStudent(BoardOp op) {
+    final why = apply(op);
+    if (why == null) _studentApplied.add(op);
+    return why;
+  }
 
   String _newId() => 's$_idPrefix-${_counter++}';
 
@@ -75,15 +88,15 @@ class BoardController {
   bool get canRedo => state.value.canRedo;
 
   void undo() {
-    if (!readOnly.value) apply(const Undo());
+    if (!readOnly.value) _applyStudent(const Undo());
   }
 
   void redo() {
-    if (!readOnly.value) apply(const Redo());
+    if (!readOnly.value) _applyStudent(const Redo());
   }
 
   void clear() {
-    if (!readOnly.value) apply(const Clear());
+    if (!readOnly.value) _applyStudent(const Clear());
   }
 
   // --- Student input, in board units -----------------------------------------------------------------------
@@ -94,6 +107,7 @@ class BoardController {
     if (p == null) return;
     final t = tool.value;
     live.value = LiveStroke(t, [p], color.value);
+    _inkStarted.add(null);
     if (t == BoardTool.eraser) {
       _eraseBase = state.value;
       _erasePath = [p];
@@ -128,10 +142,10 @@ class BoardController {
     if (current == null) return;
     switch (current.tool) {
       case BoardTool.pen:
-        apply(AddStroke(_stroke(current.points, current.argb)));
+        _applyStudent(AddStroke(_stroke(current.points, current.argb)));
       case BoardTool.line:
         if (current.points.length == 2 && current.points[0] != current.points[1]) {
-          apply(AddStroke(_stroke(current.points, current.argb)));
+          _applyStudent(AddStroke(_stroke(current.points, current.argb)));
         }
       case BoardTool.eraser:
         final base = _eraseBase;
@@ -140,7 +154,7 @@ class BoardController {
         state.value = base;
         final op = Eraser.eraseBoard(base, _erasePath, BoardTools.eraserRadius);
         _erasePath = const [];
-        if (op != null) apply(op);
+        if (op != null) _applyStudent(op);
       case BoardTool.pan:
         break;
     }
@@ -162,8 +176,13 @@ class BoardController {
     state.value = op == null ? base : base.apply(op);
   }
 
-  InkStroke _stroke(List<Pt> points, int argb) =>
-      InkStroke(id: _newId(), origin: Origin.student, points: List.unmodifiable(points), argb: argb, width: BoardTools.penWidth);
+  InkStroke _stroke(List<Pt> points, int argb) => InkStroke(
+    id: _newId(),
+    origin: Origin.student,
+    points: List.unmodifiable(points),
+    argb: argb,
+    width: BoardTools.penWidth,
+  );
 
   /// Replaces the whole board, for resume. Does not announce an op.
   void restore(BoardState restored) {
@@ -182,5 +201,7 @@ class BoardController {
     readOnly.dispose();
     viewport.dispose();
     _applied.close();
+    _inkStarted.close();
+    _studentApplied.close();
   }
 }

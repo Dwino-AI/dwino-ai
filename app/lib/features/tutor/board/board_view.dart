@@ -3,12 +3,14 @@ import 'dart:math' as math;
 
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
+import 'package:dwino_ai/features/tutor/board/board_overlays.dart';
 import 'package:dwino_ai/features/tutor/board/board_painters.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_state.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 import 'package:dwino_ai/features/tutor/board/rich_element_view.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +19,10 @@ import 'package:flutter/services.dart';
 /// accepted point). One pointer draws; two pointers pan and zoom; the wheel and trackpad pinch zoom.
 class BoardView extends StatefulWidget {
   final BoardController controller;
-  const BoardView({super.key, required this.controller});
+
+  /// Elements fading in and the Tutor's pointer. Absent when nothing animates (tests, read-only views).
+  final BoardOverlays? overlays;
+  const BoardView({super.key, required this.controller, this.overlays});
 
   @override
   State<BoardView> createState() => _BoardViewState();
@@ -168,7 +173,7 @@ class _BoardViewState extends State<BoardView> {
                           maxWidth: BoardSpec.width,
                           minHeight: BoardSpec.height,
                           maxHeight: BoardSpec.height,
-                          child: _BoardPaper(controller: _c),
+                          child: _BoardPaper(controller: _c, overlays: widget.overlays),
                         ),
                       ),
                     ),
@@ -186,7 +191,8 @@ class _BoardViewState extends State<BoardView> {
 /// The 1600×1200 board: paper, committed elements in z-order, then the live stroke.
 class _BoardPaper extends StatelessWidget {
   final BoardController controller;
-  const _BoardPaper({required this.controller});
+  final BoardOverlays? overlays;
+  const _BoardPaper({required this.controller, this.overlays});
 
   List<Widget> _layers(BoardState state, BoardInkPalette palette) {
     final out = <Widget>[];
@@ -207,7 +213,17 @@ class _BoardPaper extends StatelessWidget {
         batch.add(e);
       } else {
         flush();
-        out.add(RichElementView(key: ValueKey(e.id), element: e));
+        final reveal = overlays?.reveal;
+        out.add(
+          reveal == null
+              ? RichElementView(key: ValueKey(e.id), element: e)
+              : _Revealed(
+                  key: ValueKey('reveal:${e.id}'),
+                  id: e.id,
+                  reveal: reveal,
+                  child: RichElementView(key: ValueKey(e.id), element: e),
+                ),
+        );
       }
     }
     flush();
@@ -227,8 +243,10 @@ class _BoardPaper extends StatelessWidget {
           children: [
             ValueListenableBuilder<BoardState>(
               valueListenable: controller.state,
-              builder: (context, state, _) => Stack(fit: StackFit.expand, children: _layers(state, BoardInkPalette.of(colors))),
+              builder: (context, state, _) =>
+                  Stack(fit: StackFit.expand, children: _layers(state, BoardInkPalette.of(colors))),
             ),
+            if (overlays != null) _PointerLayer(pointer: overlays!.pointer),
             Positioned.fill(
               child: RepaintBoundary(
                 child: CustomPaint(
@@ -243,6 +261,70 @@ class _BoardPaper extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Fades an element in while it is listed in [reveal]. Only this wrapper rebuilds on each animation tick.
+class _Revealed extends StatelessWidget {
+  final String id;
+  final ValueListenable<Map<String, double>> reveal;
+  final Widget child;
+  const _Revealed({super.key, required this.id, required this.reveal, required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Map<String, double>>(
+    valueListenable: reveal,
+    child: child,
+    builder: (context, map, child) {
+      final opacity = map[id];
+      return opacity == null ? child! : Opacity(opacity: opacity.clamp(0.0, 1.0), child: child);
+    },
+  );
+}
+
+/// The Tutor's pointer: a ring with an optional label, drawn over the elements and under the live stroke.
+class _PointerLayer extends StatelessWidget {
+  final ValueListenable<TutorPointer?> pointer;
+  const _PointerLayer({required this.pointer});
+
+  static const double _ring = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ValueListenableBuilder<TutorPointer?>(
+      valueListenable: pointer,
+      builder: (context, p, _) {
+        if (p == null) return const SizedBox.shrink();
+        return Positioned(
+          left: p.at.x - _ring / 2,
+          top: p.at.y - _ring / 2,
+          child: IgnorePointer(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: _ring,
+                  height: _ring,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colors.brand.withValues(alpha: 0.2),
+                    border: Border.all(color: colors.brand, width: 4),
+                  ),
+                ),
+                if (p.label != null && p.label!.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(8)),
+                    child: Text(p.label!, style: TextStyle(color: colors.onBrand, fontSize: 28)),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

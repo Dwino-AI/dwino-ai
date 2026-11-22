@@ -460,7 +460,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [x] 20. Checkpoint - Voice, board and capture
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Tutor loop
+- [x] 21. Tutor loop
   - [x] 21.1 Define the tool schema and `ReplyParser`
     - Add `tools.dart` with the function declarations, typed action classes, and the parser for `<[IGNORE_TURN]>` (Ignore, Invalid, or ordered items with undecodable items dropped)
     - _Requirements: 24_
@@ -502,7 +502,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Apply the Tutor safety rules: tool allow-list, SVG and LaTeX sanitisation with size and time limits, and code-only safety logs
     - _Requirements: 24, 26, 27, 34_
 
-  - [ ] 21.10 Build the session screen
+  - [x] 21.10 Build the session screen
     - Board-first layout with slim top bar (title and paying Workspace), control cluster (mute, captions, upload, overflow with undo, redo and end session), caption pill, listening and thinking indicators, offline, retry, credit and cap banners, lease read-only mode with take over, landscape lock on Android and iOS, keyboard shortcuts on web and macOS, and the Student_Memory view and clear screen
     - _Requirements: 13, 19, 21, 24, 26, 29, 34, 38, 39_
 

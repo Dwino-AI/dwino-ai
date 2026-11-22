@@ -37,6 +37,10 @@ class SessionEventWriter {
        _last = lastSeq,
        _needsResync = resync;
 
+  /// Reads the highest stored number before the next append. Call it when the writer role was lost and regained, since
+  /// another device may have written meanwhile.
+  void resync() => _needsResync = true;
+
   /// The newest sequence number handed out.
   int get lastSeq => _last;
 

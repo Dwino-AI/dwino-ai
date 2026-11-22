@@ -977,6 +977,86 @@ class Translations$session$en {
 
   /// en: 'Read-only'
   String get readOnly => 'Read-only';
+
+  /// en: 'Turn the microphone off'
+  String get mute => 'Turn the microphone off';
+
+  /// en: 'Turn the microphone on'
+  String get unmute => 'Turn the microphone on';
+
+  /// en: 'Show captions'
+  String get captionsOn => 'Show captions';
+
+  /// en: 'Hide captions'
+  String get captionsOff => 'Hide captions';
+
+  /// en: 'Add files'
+  String get upload => 'Add files';
+
+  /// en: 'More'
+  String get more => 'More';
+
+  /// en: 'End session'
+  String get endSession => 'End session';
+
+  /// en: 'Stop the tutor'
+  String get stop => 'Stop the tutor';
+
+  /// en: 'What the tutor remembers'
+  String get memory => 'What the tutor remembers';
+
+  /// en: 'Send again'
+  String get sendAgain => 'Send again';
+
+  /// en: 'Your last message wasn't answered yet.'
+  String get unanswered => 'Your last message wasn\'t answered yet.';
+
+  /// en: 'That turn was too long to send. Try saying less at a time.'
+  String get rejectedTooLarge => 'That turn was too long to send. Try saying less at a time.';
+
+  /// en: 'That turn couldn't be recorded. Please try again.'
+  String get rejectedEncoder => 'That turn couldn\'t be recorded. Please try again.';
+
+  /// en: 'That turn couldn't be saved. Please try again.'
+  String get rejectedPersist => 'That turn couldn\'t be saved. Please try again.';
+
+  /// en: 'Files for your next message'
+  String get uploadTitle => 'Files for your next message';
+
+  /// en: 'They are sent with your next message and then removed.'
+  String get uploadHint => 'They are sent with your next message and then removed.';
+
+  /// en: 'Choose files'
+  String get uploadChoose => 'Choose files';
+
+  /// en: 'Remove {name}'
+  String uploadRemove({required Object name}) => 'Remove ${name}';
+
+  /// en: 'No files chosen yet.'
+  String get uploadEmpty => 'No files chosen yet.';
+
+  /// en: '{name} is too large to add.'
+  String uploadTooLarge({required Object name}) => '${name} is too large to add.';
+
+  /// en: 'You can add up to 5 files to one message.'
+  String get uploadTooMany => 'You can add up to 5 files to one message.';
+
+  /// en: '{name} can't be used. Use a PDF, plain text, PNG, JPEG, WebP or HEIC file.'
+  String uploadUnsupported({required Object name}) =>
+      '${name} can\'t be used. Use a PDF, plain text, PNG, JPEG, WebP or HEIC file.';
+
+  /// en: '{name} has no content.'
+  String uploadEmptyFile({required Object name}) => '${name} has no content.';
+
+  /// en: '{name} is too big to send with your recording, even after making it smaller.'
+  String uploadOverBudget({required Object name}) =>
+      '${name} is too big to send with your recording, even after making it smaller.';
+
+  /// en: 'The file couldn't be added. Please try another one.'
+  String get uploadFailed => 'The file couldn\'t be added. Please try another one.';
+
+  /// en: 'Sending again'
+  String get retrying => 'Sending again';
 }
 
 // Path: board
@@ -1611,6 +1691,36 @@ extension on Translations {
       'session.needsUpdate' => 'This session was made with a newer version of Dwino AI. Update the app to open it.',
       'session.loadFailed' => 'This session couldn\'t be loaded.',
       'session.readOnly' => 'Read-only',
+      'session.mute' => 'Turn the microphone off',
+      'session.unmute' => 'Turn the microphone on',
+      'session.captionsOn' => 'Show captions',
+      'session.captionsOff' => 'Hide captions',
+      'session.upload' => 'Add files',
+      'session.more' => 'More',
+      'session.endSession' => 'End session',
+      'session.stop' => 'Stop the tutor',
+      'session.memory' => 'What the tutor remembers',
+      'session.sendAgain' => 'Send again',
+      'session.unanswered' => 'Your last message wasn\'t answered yet.',
+      'session.rejectedTooLarge' => 'That turn was too long to send. Try saying less at a time.',
+      'session.rejectedEncoder' => 'That turn couldn\'t be recorded. Please try again.',
+      'session.rejectedPersist' => 'That turn couldn\'t be saved. Please try again.',
+      'session.uploadTitle' => 'Files for your next message',
+      'session.uploadHint' => 'They are sent with your next message and then removed.',
+      'session.uploadChoose' => 'Choose files',
+      'session.uploadRemove' => ({required Object name}) => 'Remove ${name}',
+      'session.uploadEmpty' => 'No files chosen yet.',
+      'session.uploadTooLarge' => ({required Object name}) => '${name} is too large to add.',
+      'session.uploadTooMany' => 'You can add up to 5 files to one message.',
+      'session.uploadUnsupported' => ({
+        required Object name,
+      }) => '${name} can\'t be used. Use a PDF, plain text, PNG, JPEG, WebP or HEIC file.',
+      'session.uploadEmptyFile' => ({required Object name}) => '${name} has no content.',
+      'session.uploadOverBudget' => ({
+        required Object name,
+      }) => '${name} is too big to send with your recording, even after making it smaller.',
+      'session.uploadFailed' => 'The file couldn\'t be added. Please try another one.',
+      'session.retrying' => 'Sending again',
       'board.canvasLabel' => 'Whiteboard',
       'board.toolPen' => 'Pen',
       'board.toolLine' => 'Straight line',
