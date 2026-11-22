@@ -355,7 +355,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Expose turn state to the UI as a non-covering status indicator and a muted indicator
     - _Requirements: 22, 23_
 
-  - [ ] 16.5 Write property test for VAD input framing
+  - [x] 16.5 Write property test for VAD input framing
     - **Property 8: Silero input framing is independent of chunking**
     - **Validates: Requirements 22**
 
