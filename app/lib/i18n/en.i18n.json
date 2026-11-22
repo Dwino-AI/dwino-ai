@@ -335,5 +335,26 @@
     "needsUpdate": "This session was made with a newer version of Dwino AI. Update the app to open it.",
     "loadFailed": "This session couldn't be loaded.",
     "readOnly": "Read-only"
+  },
+  "board": {
+    "canvasLabel": "Whiteboard",
+    "toolPen": "Pen",
+    "toolLine": "Straight line",
+    "toolEraser": "Eraser",
+    "toolPan": "Move the board",
+    "color": "Pen colour",
+    "colorInk": "Black or white, matching the theme",
+    "colorBlue": "Blue",
+    "colorRed": "Red",
+    "colorGreen": "Green",
+    "colorOrange": "Orange",
+    "undo": "Undo",
+    "redo": "Redo",
+    "clear": "Clear the board",
+    "clearTitle": "Clear the whiteboard?",
+    "clearMessage": "Everything on the board is removed. You can undo this right after.",
+    "clearConfirm": "Clear",
+    "toolbar": "Whiteboard tools",
+    "readOnly": "The board is read-only right now."
   }
 }

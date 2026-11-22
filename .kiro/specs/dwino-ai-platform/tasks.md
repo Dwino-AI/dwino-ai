@@ -386,7 +386,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - `Eraser.apply` with segment-distance tests that split strokes into runs of at least 2 points without bridging, applied identically to Student and Tutor ink; rich elements are removed whole
     - _Requirements: 21_
 
-  - [ ] 18.3 Build the board canvas, gestures and toolbar
+  - [x] 18.3 Build the board canvas, gestures and toolbar
     - Committed and live-stroke layers, point thinning, one `Path` per stroke, `RepaintBoundary` per rich element, pen, finger and stylus input, straight lines with drag preview, erase, undo, redo, clear with confirmation, and a single colour picker
     - Render Tutor SVG, LaTeX, text and plots on the same layer as ink, with zoom and pan
     - Add semantic labels and non-pointer alternatives for each toolbar control

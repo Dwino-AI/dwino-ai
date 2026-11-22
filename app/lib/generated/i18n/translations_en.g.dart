@@ -63,6 +63,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$models$en models = Translations$models$en.internal(_root);
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
+  late final Translations$board$en board = Translations$board$en.internal(_root);
 }
 
 // Path: common
@@ -977,6 +978,72 @@ class Translations$session$en {
   String get readOnly => 'Read-only';
 }
 
+// Path: board
+class Translations$board$en {
+  Translations$board$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Whiteboard'
+  String get canvasLabel => 'Whiteboard';
+
+  /// en: 'Pen'
+  String get toolPen => 'Pen';
+
+  /// en: 'Straight line'
+  String get toolLine => 'Straight line';
+
+  /// en: 'Eraser'
+  String get toolEraser => 'Eraser';
+
+  /// en: 'Move the board'
+  String get toolPan => 'Move the board';
+
+  /// en: 'Pen colour'
+  String get color => 'Pen colour';
+
+  /// en: 'Black or white, matching the theme'
+  String get colorInk => 'Black or white, matching the theme';
+
+  /// en: 'Blue'
+  String get colorBlue => 'Blue';
+
+  /// en: 'Red'
+  String get colorRed => 'Red';
+
+  /// en: 'Green'
+  String get colorGreen => 'Green';
+
+  /// en: 'Orange'
+  String get colorOrange => 'Orange';
+
+  /// en: 'Undo'
+  String get undo => 'Undo';
+
+  /// en: 'Redo'
+  String get redo => 'Redo';
+
+  /// en: 'Clear the board'
+  String get clear => 'Clear the board';
+
+  /// en: 'Clear the whiteboard?'
+  String get clearTitle => 'Clear the whiteboard?';
+
+  /// en: 'Everything on the board is removed. You can undo this right after.'
+  String get clearMessage => 'Everything on the board is removed. You can undo this right after.';
+
+  /// en: 'Clear'
+  String get clearConfirm => 'Clear';
+
+  /// en: 'Whiteboard tools'
+  String get toolbar => 'Whiteboard tools';
+
+  /// en: 'The board is read-only right now.'
+  String get readOnly => 'The board is read-only right now.';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1510,6 +1577,25 @@ extension on Translations {
       'session.needsUpdate' => 'This session was made with a newer version of Dwino AI. Update the app to open it.',
       'session.loadFailed' => 'This session couldn\'t be loaded.',
       'session.readOnly' => 'Read-only',
+      'board.canvasLabel' => 'Whiteboard',
+      'board.toolPen' => 'Pen',
+      'board.toolLine' => 'Straight line',
+      'board.toolEraser' => 'Eraser',
+      'board.toolPan' => 'Move the board',
+      'board.color' => 'Pen colour',
+      'board.colorInk' => 'Black or white, matching the theme',
+      'board.colorBlue' => 'Blue',
+      'board.colorRed' => 'Red',
+      'board.colorGreen' => 'Green',
+      'board.colorOrange' => 'Orange',
+      'board.undo' => 'Undo',
+      'board.redo' => 'Redo',
+      'board.clear' => 'Clear the board',
+      'board.clearTitle' => 'Clear the whiteboard?',
+      'board.clearMessage' => 'Everything on the board is removed. You can undo this right after.',
+      'board.clearConfirm' => 'Clear',
+      'board.toolbar' => 'Whiteboard tools',
+      'board.readOnly' => 'The board is read-only right now.',
       _ => null,
     };
   }
