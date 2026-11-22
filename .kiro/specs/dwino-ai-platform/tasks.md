@@ -563,7 +563,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Status, capabilities (image support, input limit, structured output), prepare, generate and stream with cancel, validated `fromMap` parsing, a stub returning `unsupported`, conditional imports, and the conformance test suite
     - _Requirements: 31, 41_
 
-  - [ ] 23.2 Implement the Android platform channel
+  - [x] 23.2 Implement the Android platform channel
     - Kotlin handler wrapping the Firebase AI Logic Android hybrid API in on-device-only mode (ML Kit Prompt API, supported devices, text and one image), status and download callbacks, off the main thread, no prompt logging
     - _Requirements: 31_
 
