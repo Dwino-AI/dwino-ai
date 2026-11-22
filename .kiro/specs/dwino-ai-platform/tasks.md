@@ -535,7 +535,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 36: Cloud speech selection**
     - **Validates: Requirements 29**
 
-  - [ ] 21.18 Write property test for the speech pipeline
+  - [x] 21.18 Write property test for the speech pipeline
     - **Property 20: Speech pipeline is sequential with depth-one prefetch and failure tolerance**
     - **Validates: Requirements 29**
 
