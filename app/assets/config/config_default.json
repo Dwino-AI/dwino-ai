@@ -261,6 +261,13 @@
         "sha256": "00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31",
         "sizeBytes": 11123370,
         "required": true
+      },
+      {
+        "id": "phonon_int8.litertlm",
+        "url": "https://huggingface.co/sitatech/phonon-31m-en/resolve/main/phonon_int8.litertlm",
+        "sha256": "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe",
+        "sizeBytes": 87205888,
+        "required": false
       }
     ]
   },

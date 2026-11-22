@@ -72,10 +72,11 @@ void main() {
       expect(defaultConfigMap['cfg_credits'] as Map, isNot(contains('initialGrantMicro')));
     });
 
-    test('the model pack lists the pinned initial files', () {
+    test('the model pack lists the pinned initial files and the optional Local_TTS voice pack', () {
       final pack = DefaultConfig.parse(defaultConfigJson).app.modelPack;
-      expect(pack.map((f) => f.id), ['silero_vad.onnx', 'smart-turn-v3.2-int8.onnx']);
-      expect(pack.every((f) => f.url.contains('55bb908b84109ce15b181c11c43cbf59298a779d')), isTrue);
+      expect(pack.map((f) => f.id), ['silero_vad.onnx', 'smart-turn-v3.2-int8.onnx', 'phonon_int8.litertlm']);
+      expect(pack.where((f) => f.required).every((f) => f.url.contains('55bb908b84109ce15b181c11c43cbf59298a779d')), isTrue);
+      expect(pack.last.required, isFalse);
     });
   });
 

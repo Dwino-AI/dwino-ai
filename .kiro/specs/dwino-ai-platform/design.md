@@ -33,7 +33,7 @@ Each row resolves a place where requirements pull in different directions or whe
 | A9 | `mediapipe_retrieval` has no usable runtime in WebKit, needs a hardware WebGPU adapter in other browsers, keeps its index in memory on the web, and needs a 388 MB model | Semantic search is opt-in. The Lexical_Index is the default on the web and wherever the self-test fails. On native platforms the index persists in a SQLite file. |
 | A10 | Phonon local TTS speaks US English voices only, and web synthesis cannot be cancelled mid-call | Local_TTS is selected only for locales its voices cover. Streaming synthesis is used everywhere so a cancel lands between chunks. Other locales use the Cloud_TTS_Model. |
 | A11 | VAD model layout | The Dart port follows the reference layout (`input [1,576]`, `state [2,1,128]`, `sr int64`) and checks the model input names at load. |
-| A12 | 45 MB upload limit versus the Firebase AI Logic request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget. If the reduced payload still exceeds it, the Student sees a plain-language error. |
+| A12 | 45 MB upload limit versus the Firebase AI Logic request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget PDFs are not processed on the device: they are sent to the model as they are, and a PDF over the request budget is refused. If the reduced payload still exceeds it, the Student sees a plain-language error. |
 | A13 | Teachers cannot write sessions but must see a missing summary generated (Req 50) | The summary is a create-once document `sessionSummaries/{sessionId}`, created by the session owner or by the Workspace owner. The session document carries only `hasSummary`. |
 | A14 | Release 1 ships only the student experience | Teacher collections, rules, backend operations and screens are specified here and tagged deferred. Release 1 stores every field they need (`workspaceId`, `ownerId`, nullable `assignmentId`, `schemaVersion`), so deferred phases add collections, rules and indexes and need no data migration. |
 | A15 | Documents are not a ledger by themselves | Ledger entry IDs derive from the Request_Id and entry type, so every backend retry is idempotent. In Phase S a daily reconciliation job recomputes balances from entries and blocks a Workspace on mismatch; in the beta an operator script runs the same check. |
@@ -726,6 +726,9 @@ for each item:
 |----|-----------|--------|
 | `silero_vad.onnx` | 2327524 | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` |
 | `smart-turn-v3.2-int8.onnx` | 11123370 | `00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31` |
+| `phonon_int8.litertlm` (optional, `required: false`, Local_TTS voice pack) | 87205888 | `b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe` |
+
+The Phonon file comes from `https://huggingface.co/sitatech/phonon-31m-en/resolve/main/phonon_int8.litertlm` and goes through the same `ModelProvisioner` as the other files, started only by an explicit user action. Local_TTS loads it with `modelPath`.
 
 The model input and output layout was **not** inspected. Task 16 verifies it at load time against decision A11 (Open Item 8). Build-time defines can override the URLs for testing. Two optional packs follow the same mechanism and are never downloaded without an explicit user action: the Local_TTS voice pack (Phonon, about 87 MB) and the semantic search model (about 388 MB).
 
