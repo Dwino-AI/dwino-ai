@@ -405,7 +405,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 1: Board coordinates stay in bounds**
     - **Validates: Requirements 21, 24**
 
-  - [ ] 18.7 Write property test for the eraser
+  - [x] 18.7 Write property test for the eraser
     - **Property 2: Eraser splits strokes without bridging**
     - **Validates: Requirements 21**
 
