@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:dwino_ai/features/tutor/capture/encoder/turn_video_encoder_factory.dart' show cleanTurnEncodingFiles;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/app.dart';
 import 'package:dwino_ai/bootstrap/app_check.dart';
@@ -104,6 +106,8 @@ Future<void> bootstrap({
     settingsService.fetch(force: true);
     settingsService.listenForUpdates();
     AppLifecycleListener(onResume: settingsService.onForeground);
+    // Encode files left by a turn that was interrupted by a crash or kill (Requirement 23.8).
+    unawaited(cleanTurnEncodingFiles());
   });
 }
 

@@ -61,8 +61,8 @@ enum Fallback {
   cloudTts,
   lexicalIndex,
 
-  /// The Tutor receives the turn as audio with the board described in text.
-  audioOnlyTurn,
+  /// No turns are sent: tutor sessions are video based, so the session says they are not supported here.
+  sessionsUnsupported,
   cloudRoute,
 }
 
@@ -72,7 +72,7 @@ extension FeatureFallback on Feature {
     Feature.turnDetector => Fallback.silenceTimeout,
     Feature.localTts => Fallback.cloudTts,
     Feature.retrieval => Fallback.lexicalIndex,
-    Feature.videoEncoder => Fallback.audioOnlyTurn,
+    Feature.videoEncoder => Fallback.sessionsUnsupported,
     Feature.hybrid => Fallback.cloudRoute,
   };
 

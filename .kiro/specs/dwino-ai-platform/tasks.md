@@ -439,9 +439,9 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Use `flutter_quick_video_encoder` (H.264 plus Opus into MP4), one video frame and exactly 1 s of PCM per step, and temp file cleanup
     - _Requirements: 23, 40_
 
-  - [ ] 19.3 Implement the web encoder and the audio-only fallback
+  - [x] 19.3 Implement the web encoder and the unsupported state
     - WebCodecs with a vendored `mp4-muxer` through `js_interop`, closing every `VideoFrame` and `AudioData`
-    - Capability probe with a fallback that sends audio-only transcript turns
+    - Capability probe and encoder self-test; when either fails, no turn is sent and the session shows that tutor sessions are not supported on this browser or device (no audio-only fallback)
     - _Requirements: 23, 32_
 
   - [ ] 19.4 Implement the quality ladder, spool and `TurnPipeline`

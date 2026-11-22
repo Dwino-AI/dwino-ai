@@ -848,9 +848,9 @@ class Translations$capability$en {
   String get fallbackLocalTts =>
       'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.';
 
-  /// en: 'Video recording isn't available here, so the tutor hears you but can't see your recorded board.'
+  /// en: 'Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.'
   String get fallbackVideoEncoder =>
-      'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.';
+      'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.';
 }
 
 // Path: models
@@ -1541,8 +1541,7 @@ extension on Translations {
         'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
       'capability.fallbackLocalTts' =>
         'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
-      'capability.fallbackVideoEncoder' =>
-        'Video recording isn\'t available here, so the tutor hears you but can\'t see your recorded board.',
+      'capability.fallbackVideoEncoder' => 'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.',
       'models.setupTitle' => 'Set up voice',
       'models.setupMessage' =>
         'Voice needs two small files that are stored on your device. Drawing on the board works without them.',

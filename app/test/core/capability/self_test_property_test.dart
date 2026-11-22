@@ -98,7 +98,7 @@ void main() {
     expect(Feature.localTts.fallback, Fallback.cloudTts);
     expect(Feature.retrieval.fallback, Fallback.lexicalIndex);
     expect(Feature.hybrid.fallback, Fallback.cloudRoute);
-    expect(Feature.videoEncoder.fallback, Fallback.audioOnlyTurn);
+    expect(Feature.videoEncoder.fallback, Fallback.sessionsUnsupported);
     expect(Feature.turnDetector.fallback, Fallback.silenceTimeout);
   });
 }

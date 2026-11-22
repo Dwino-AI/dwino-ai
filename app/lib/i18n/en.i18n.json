@@ -296,7 +296,7 @@
     "fallbackVad": "Voice isn't available on this device, so you can draw on the board but the tutor can't hear you.",
     "fallbackTurnDetector": "Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.",
     "fallbackLocalTts": "On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.",
-    "fallbackVideoEncoder": "Video recording isn't available here, so the tutor hears you but can't see your recorded board."
+    "fallbackVideoEncoder": "Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board."
   },
   "models": {
     "setupTitle": "Set up voice",

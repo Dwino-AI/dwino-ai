@@ -7,6 +7,7 @@ import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/features/tutor/capture/capture_providers.dart';
 import 'package:dwino_ai/features/tutor/voice/voice_models.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
@@ -29,7 +30,7 @@ Future<ProbeSnapshot> Function() probeRunner(Ref ref) =>
 /// The Self_Tests of the features that exist. Each feature task adds its case here (VAD and Turn_Detector, the video
 /// encoder, Local_TTS, the Retrieval_Index, hybrid inference).
 @Riverpod(keepAlive: true)
-List<SelfTestCase> selfTestCases(Ref ref) => [...ref.watch(voiceSelfTestsProvider)];
+List<SelfTestCase> selfTestCases(Ref ref) => [...ref.watch(voiceSelfTestsProvider), ...ref.watch(captureSelfTestsProvider)];
 
 class _PrefsSelfTestStore implements SelfTestStore {
   static const key = 'capability.self_tests.v1';
