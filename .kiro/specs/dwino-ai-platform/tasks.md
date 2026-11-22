@@ -475,7 +475,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Accept an optional, empty-by-default Workspace_Guidance input so that Phase 2b adds guidance without changing the builder shape; present uploaded files and transcripts as quoted data with the ignore-embedded-instructions rule
     - _Requirements: 25, 26, 27, 35_
 
-  - [ ] 21.4 Implement `TranscriptionScheduler`
+  - [x] 21.4 Implement `TranscriptionScheduler`
     - Background transcription of the turn leaving the 7-video window, at most once per turn, status tracked in metadata, failure tolerant, backfill on resume
     - _Requirements: 25_
 
