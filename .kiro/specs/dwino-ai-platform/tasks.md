@@ -518,7 +518,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 19: Speech chunking preserves text**
     - **Validates: Requirements 29**
 
-  - [ ] 21.14 Write property test for the video window
+  - [x] 21.14 Write property test for the video window
     - **Property 13: Video window and transcript substitution**
     - **Validates: Requirements 25**
 
