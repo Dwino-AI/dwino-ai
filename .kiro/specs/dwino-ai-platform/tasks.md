@@ -583,7 +583,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Two option cards with descriptions (on-device models are less powerful), stored in the profile and cached offline, on-device status with prepare and progress, the model downloads page, and a Local_TTS and semantic search opt-in
     - _Requirements: 31, 30, 37_
 
-  - [ ] 23.7 Write property test for inference routing
+  - [x] 23.7 Write property test for inference routing
     - **Property 35: Inference routing**
     - **Validates: Requirements 31, 42**
 
