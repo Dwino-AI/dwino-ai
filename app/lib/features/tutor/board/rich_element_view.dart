@@ -1,10 +1,13 @@
 // Widgets for Tutor elements: text, LaTeX, SVG, plots and landmarks. Each sits in its own RepaintBoundary.
 import 'package:dwino_ai/features/tutor/board/board_painters.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
+import 'package:dwino_ai/features/tutor/board/plot/plot_geometry.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
+final PlotCache _plots = PlotCache();
 
 /// Renders one non-stroke element at its board position. Must be placed in a [Stack] sized to the board.
 class RichElementView extends StatelessWidget {
@@ -36,7 +39,13 @@ class RichElementView extends StatelessWidget {
       case SvgElement():
         child = SvgPicture.string(e.svg, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink());
       case PlotElement():
-        child = const SizedBox.shrink(); // drawn by the plot layer (task 18.8)
+        final geometry = _plots.get(e);
+        child = geometry == null
+            ? const SizedBox.shrink() // invalid or too slow: skipped
+            : CustomPaint(
+                size: Size(e.rect.width, e.rect.height),
+                painter: PlotPainter(geometry, resolveBoardColor(e.argb, colors.boardInk), colors.hairline),
+              );
       case LandmarkElement():
         return Positioned.fill(
           child: RepaintBoundary(

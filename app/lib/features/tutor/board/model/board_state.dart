@@ -2,6 +2,7 @@
 import 'package:dwino_ai/features/tutor/board/model/board_op.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
+import 'package:dwino_ai/features/tutor/board/plot/expression.dart';
 
 /// Why an op changed nothing. Logged by the caller as a code, never with content.
 enum SkipReason {
@@ -233,6 +234,7 @@ final class BoardState {
       default:
         final rect = BoardGeometry.clampRect(e.bounds);
         if (rect == null) return null;
+        if (e is PlotElement && PlotExpression.parse(e.expression) == null) return null;
         if (e is PlotElement && !(e.xMin.isFinite && e.xMax.isFinite && e.xMin < e.xMax)) return null;
         if (e is PlotElement && (!(e.yMin?.isFinite ?? true) || !(e.yMax?.isFinite ?? true))) return null;
         if (e is TextElement && !e.size.isFinite) return null;

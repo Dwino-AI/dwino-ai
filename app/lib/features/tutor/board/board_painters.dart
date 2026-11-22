@@ -2,6 +2,7 @@
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
+import 'package:dwino_ai/features/tutor/board/plot/plot_geometry.dart';
 import 'package:flutter/widgets.dart';
 
 /// Resolves a stored colour: [kThemeInk] follows the theme's ink colour.
@@ -127,4 +128,50 @@ class LandmarkPainter extends CustomPainter {
   @override
   bool shouldRepaint(LandmarkPainter old) =>
       !identical(old.element, element) || old.color != color || old.labelColor != labelColor;
+}
+
+/// A sampled plot: axes where they fall inside the range, then the curve. Coordinates are board units.
+class PlotPainter extends CustomPainter {
+  final PlotGeometry geometry;
+  final Color color;
+  final Color axisColor;
+  const PlotPainter(this.geometry, this.color, this.axisColor);
+
+  static const double curveWidth = 3;
+  static const double axisWidth = 1.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final f = geometry.frame;
+    final axis = Paint()
+      ..color = axisColor
+      ..strokeWidth = axisWidth;
+    // The element sits at rect.topLeft, so draw in board space relative to it.
+    canvas.translate(-f.rect.left, -f.rect.top);
+    if (f.yMin <= 0 && f.yMax >= 0) {
+      final y = f.toBoardY(0);
+      canvas.drawLine(Offset(f.rect.left, y), Offset(f.rect.right, y), axis);
+    }
+    if (f.xMin <= 0 && f.xMax >= 0) {
+      final x = f.toBoardX(0);
+      canvas.drawLine(Offset(x, f.rect.top), Offset(x, f.rect.bottom), axis);
+    }
+    final curve = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = curveWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    for (final line in geometry.polylines) {
+      final path = Path()..moveTo(line.first.x, line.first.y);
+      for (var i = 1; i < line.length; i++) {
+        path.lineTo(line[i].x, line[i].y);
+      }
+      canvas.drawPath(path, curve);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PlotPainter old) =>
+      !identical(old.geometry, geometry) || old.color != color || old.axisColor != axisColor;
 }

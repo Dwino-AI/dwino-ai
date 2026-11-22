@@ -409,7 +409,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 2: Eraser splits strokes without bridging**
     - **Validates: Requirements 21**
 
-  - [ ] 18.8 Implement the plot evaluator and landmark computation
+  - [x] 18.8 Implement the plot evaluator and landmark computation
     - Parse analytic expressions, sample on-device within the element rectangle, and compute landmarks (roots, extrema, intercepts and similar) by name, skipping names that do not apply
     - Accept no coordinates from the Tutor
     - _Requirements: 24_
