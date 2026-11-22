@@ -1,6 +1,5 @@
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
-import 'package:dwino_ai/features/tutor/ai/tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
 

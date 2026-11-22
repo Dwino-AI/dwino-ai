@@ -514,7 +514,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 21: Observation and memory edits**
     - **Validates: Requirements 26**
 
-  - [ ] 21.13 Write property test for speech chunking
+  - [x] 21.13 Write property test for speech chunking
     - **Property 19: Speech chunking preserves text**
     - **Validates: Requirements 29**
 
