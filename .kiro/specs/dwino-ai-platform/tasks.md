@@ -378,7 +378,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 18**
 
 - [ ] 18. Whiteboard
-  - [ ] 18.1 Implement the board model and operations
+  - [x] 18.1 Implement the board model and operations
     - Add `BoardSpec` (1600×1200), `BoardGeometry.clampPoint/clampRect`, the sealed `BoardElement` types, `BoardOp` and `BoardState.apply`, `TutorRegistry` (create, edit and remove rules that touch only Tutor-created ids), and undo and redo for Student history
     - _Requirements: 21, 24_
 
