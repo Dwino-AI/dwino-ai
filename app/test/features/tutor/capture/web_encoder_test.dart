@@ -38,7 +38,7 @@ void main() {
     }
     for (var s = 0; s < 3; s++) {
       await encoder.appendVideoFrame(frame);
-      await encoder.appendAudioFrame(Uint8List(TurnAudio.bytesPerSecond));
+      await encoder.appendAudioFrame(Uint8List(TurnAudioFormat.bytesPerSecond));
     }
     final mp4 = await encoder.finish();
     expect(SelfTestJudges.mp4(mp4).passed, isTrue);

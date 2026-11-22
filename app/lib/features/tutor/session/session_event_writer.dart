@@ -10,8 +10,6 @@ import 'package:dwino_ai/core/data/repositories/event_repository.dart';
 /// at a time, in call order. Events of one group share a sequence number, so a Student_Turn's metadata and its
 /// video part land together.
 class SessionEventWriter {
-  static const int _maxConflictRetries = 3;
-
   final EventRepository _events;
   final String sessionId;
   final String ownerId;
@@ -42,54 +40,56 @@ class SessionEventWriter {
   /// The newest sequence number handed out.
   int get lastSeq => _last;
 
-  /// Appends [groups], each group sharing one new sequence number, and returns those numbers in order.
-  /// [checkpointGroup] is the index of the `board_checkpoint` group: the session's `checkpointSeq` moves to it in
-  /// the same batch. On failure nothing is assumed committed and the next call re-reads the highest stored number.
-  Future<List<int>> append(List<List<EventPayload>> groups, {int? checkpointGroup}) {
-    if (groups.isEmpty) return Future.value(const []);
-    final done = Completer<List<int>>();
+  /// Appends [groups], each group sharing one new sequence number. [checkpointGroup] is the index of the
+  /// `board_checkpoint` group: the session's `checkpointSeq` moves to it in the same batch.
+  ///
+  /// Writes are issued in call order without waiting for the server: the Firestore offline cache applies them
+  /// locally at once and uploads them in order, so drawing offline keeps queuing (Requirement 34.2). [PendingAppend]
+  /// tells when the write is issued (it is then in the local cache) and when the server acknowledged it. After a
+  /// rejected write, the next append re-reads the highest stored number.
+  PendingAppend append(List<List<EventPayload>> groups, {int? checkpointGroup}) {
+    if (groups.isEmpty) return PendingAppend._(Future.value(const []), Future.value());
+    final issued = Completer<List<int>>();
+    final acked = Completer<void>();
     _tail = _tail.then((_) async {
       try {
-        done.complete(await _write(groups, checkpointGroup));
-      } on Object catch (e, s) {
-        done.completeError(e, s);
-      }
-    });
-    return done.future;
-  }
-
-  Future<List<int>> _write(List<List<EventPayload>> groups, int? checkpointGroup) async {
-    for (var attempt = 0;; attempt++) {
-      if (_needsResync) {
-        _last = await _events.highestSeq(sessionId);
-        _needsResync = false;
-      }
-      final seqs = [for (var i = 0; i < groups.length; i++) _last + 1 + i];
-      try {
+        if (_needsResync) {
+          _last = await _events.highestSeq(sessionId);
+          _needsResync = false;
+        }
+        final seqs = [for (var i = 0; i < groups.length; i++) _last + 1 + i];
+        final acks = <Future<void>>[];
         for (var start = 0; start < groups.length; start += EventRepository.maxSeqAdvance) {
           final end = (start + EventRepository.maxSeqAdvance).clamp(0, groups.length);
           final checkpoint = checkpointGroup != null && checkpointGroup >= start && checkpointGroup < end
               ? seqs[checkpointGroup]
               : null;
-          await _events.appendBatch(
-            sessionId: sessionId,
-            events: [
-              for (var g = start; g < end; g++)
-                for (final payload in groups[g]) _event(seqs[g], payload),
-            ],
-            checkpointSeq: checkpoint,
+          acks.add(
+            _events.appendBatch(
+              sessionId: sessionId,
+              events: [
+                for (var g = start; g < end; g++)
+                  for (final payload in groups[g]) _event(seqs[g], payload),
+              ],
+              checkpointSeq: checkpoint,
+            ),
           );
-          _last = seqs[end - 1];
         }
-        return seqs;
-      } on SeqConflictException {
+        _last = seqs.last;
+        issued.complete(seqs);
+        Future.wait(acks).then((_) => acked.complete(), onError: (Object e, StackTrace s) {
+          _needsResync = true;
+          acked.completeError(e, s);
+        });
+      } on Object catch (e, s) {
         _needsResync = true;
-        if (attempt >= _maxConflictRetries) rethrow;
-      } on Object {
-        _needsResync = true;
-        rethrow;
+        issued.completeError(e, s);
+        acked.completeError(e, s);
       }
-    }
+    });
+    // Callers that only care about issuance must not see an unhandled acknowledgement error.
+    acked.future.ignore();
+    return PendingAppend._(issued.future, acked.future);
   }
 
   SessionEvent _event(int seq, EventPayload payload) {
@@ -106,4 +106,15 @@ class SessionEventWriter {
       payload: payload,
     );
   }
+}
+
+/// A write handed to [SessionEventWriter.append].
+final class PendingAppend {
+  /// The sequence numbers, once the write is in the local cache.
+  final Future<List<int>> issued;
+
+  /// Completes when the server accepted the write, or fails when it was rejected (for example a lost lease).
+  final Future<void> acked;
+
+  const PendingAppend._(this.issued, this.acked);
 }

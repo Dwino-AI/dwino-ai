@@ -30,7 +30,10 @@ final class TurnAudio extends TurnSignal {
 /// The turn ended and must be encoded and sent exactly once.
 final class TurnFinalized extends TurnSignal {
   final FinalizeReason reason;
-  const TurnFinalized(this.reason);
+
+  /// Whether the VAD confirmed speech in the turn. A turn without speech is sent only for a board change.
+  final bool hasSpeech;
+  const TurnFinalized(this.reason, {this.hasSpeech = true});
 }
 
 /// The turn had no speech and no board change: nothing is sent.
@@ -60,7 +63,15 @@ class TurnTimings {
   });
 }
 
-class VoiceTurnController {
+/// What the turn pipeline needs from the voice side: the turn signals and the state transitions it reports back.
+abstract interface class TurnVoiceDriver {
+  Stream<TurnSignal> get signals;
+  void boardChanged();
+  void sendStarted();
+  void turnDone();
+}
+
+class VoiceTurnController implements TurnVoiceDriver {
   final VadPipeline vad;
   final TurnTimings timings;
 
@@ -92,6 +103,7 @@ class VoiceTurnController {
   int _judgement = 0;
   bool _closed = false;
 
+  @override
   Stream<TurnSignal> get signals => _signals.stream;
   Stream<TurnState> get states => _states.stream;
   TurnState get state => _machine.state;
@@ -117,12 +129,15 @@ class VoiceTurnController {
   void setMuted(bool muted) => _apply(MuteChanged(muted));
 
   /// The Whiteboard changed (any accepted operation).
+  @override
   void boardChanged() => _apply(const BoardChanged());
 
+  @override
   void sendStarted() => _apply(const SendStarted());
   void replyStarted() => _apply(const ReplyStarted());
 
   /// The turn is over; the controller listens again.
+  @override
   void turnDone() => _apply(const TurnDone());
 
   /// A new microphone session: forgets partial audio and the model state.
@@ -178,7 +193,7 @@ class VoiceTurnController {
         unawaited(_judge());
       case FinalizeTurn(:final reason):
         _cancelTimers();
-        _signals.add(TurnFinalized(reason));
+        _signals.add(TurnFinalized(reason, hasSpeech: _machine.hasSpeech));
       case DiscardTurn():
         _cancelTimers();
         _signals.add(const TurnDiscarded());

@@ -121,7 +121,7 @@ class WebTurnVideoEncoder implements TurnVideoEncoder {
     final muxer = (lib['Muxer']! as JSFunction).callAsConstructor<_Muxer>(
       _jsObject({
         'video': {'codec': 'avc', 'width': tier.width, 'height': tier.height},
-        'audio': {'codec': 'opus', 'numberOfChannels': 1, 'sampleRate': TurnAudio.sampleRate},
+        'audio': {'codec': 'opus', 'numberOfChannels': 1, 'sampleRate': TurnAudioFormat.sampleRate},
         'fastStart': 'in-memory',
         'firstTimestampBehavior': 'offset',
       })..['target'] = target,
@@ -155,7 +155,7 @@ class WebTurnVideoEncoder implements TurnVideoEncoder {
       audio.configure(
         _jsObject({
           'codec': 'opus',
-          'sampleRate': TurnAudio.sampleRate,
+          'sampleRate': TurnAudioFormat.sampleRate,
           'numberOfChannels': 1,
           'bitrate': tier.audioBitrate,
         }),
@@ -200,14 +200,14 @@ class WebTurnVideoEncoder implements TurnVideoEncoder {
   @override
   Future<void> appendAudioFrame(Uint8List pcm16Mono16k) async {
     _require();
-    if (pcm16Mono16k.length != TurnAudio.bytesPerSecond) {
-      throw ArgumentError.value(pcm16Mono16k.length, 'pcm16Mono16k', 'expected ${TurnAudio.bytesPerSecond} bytes');
+    if (pcm16Mono16k.length != TurnAudioFormat.bytesPerSecond) {
+      throw ArgumentError.value(pcm16Mono16k.length, 'pcm16Mono16k', 'expected ${TurnAudioFormat.bytesPerSecond} bytes');
     }
     final data = _AudioData(
       _jsObject({
         'format': 's16',
-        'sampleRate': TurnAudio.sampleRate,
-        'numberOfFrames': TurnAudio.sampleRate,
+        'sampleRate': TurnAudioFormat.sampleRate,
+        'numberOfFrames': TurnAudioFormat.sampleRate,
         'numberOfChannels': 1,
         'timestamp': _audioSeconds * _stepMicros,
       })..['data'] = Uint8List.fromList(pcm16Mono16k).toJS,

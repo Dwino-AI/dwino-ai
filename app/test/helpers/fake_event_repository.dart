@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/data/converters/blob_splitter.dart';
@@ -21,6 +22,9 @@ class FakeEventRepository implements EventRepository {
   /// Fails the next appendBatch calls with this error while non-empty.
   final List<Object> failures = [];
 
+  /// Offline: writes land in the local documents but the server never acknowledges them.
+  bool offline = false;
+
   List<SessionEvent> get sorted => docs.values.toList()..sort((a, b) => a.id.compareTo(b.id));
 
   @override
@@ -36,6 +40,7 @@ class FakeEventRepository implements EventRepository {
     }
     if (checkpointSeq != null) this.checkpointSeq = checkpointSeq;
     batches++;
+    if (offline) await Completer<void>().future;
   }
 
   @override

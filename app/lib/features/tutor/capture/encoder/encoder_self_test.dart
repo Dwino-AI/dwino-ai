@@ -40,8 +40,8 @@ class EncoderSelfTest implements SelfTestCase {
 
   /// One second of a 440 Hz square wave at low volume.
   static Uint8List _tone() {
-    final pcm = ByteData(TurnAudio.bytesPerSecond);
-    for (var i = 0; i < TurnAudio.sampleRate; i++) {
+    final pcm = ByteData(TurnAudioFormat.bytesPerSecond);
+    for (var i = 0; i < TurnAudioFormat.sampleRate; i++) {
       pcm.setInt16(i * 2, (i ~/ 18).isEven ? 2000 : -2000, Endian.little);
     }
     return pcm.buffer.asUint8List();

@@ -49,7 +49,7 @@ void main() {
     final encoder = NativeTurnVideoEncoder();
     await encoder.setup(EncoderTierSpec.t0);
     await encoder.appendVideoFrame(Uint8List(EncoderTierSpec.t0.frameBytes));
-    await encoder.appendAudioFrame(Uint8List(TurnAudio.bytesPerSecond));
+    await encoder.appendAudioFrame(Uint8List(TurnAudioFormat.bytesPerSecond));
     expect(() => encoder.appendVideoFrame(Uint8List(10)), throwsArgumentError);
     expect(() => encoder.appendAudioFrame(Uint8List(31999)), throwsArgumentError);
     final bytes = await encoder.finish();

@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 TurnVideoEncoder createPlatformEncoder() => NativeTurnVideoEncoder();
 
-/// Removes encode files left by an earlier run (Requirement 23.8). Call at application start.
+/// Removes encode files and spool directories left by an earlier run (Requirement 23.8). Call at application start.
 Future<void> cleanTurnEncodingFiles() => NativeTurnVideoEncoder.cleanTemp();
 
 class NativeTurnVideoEncoder implements TurnVideoEncoder {
@@ -26,8 +26,12 @@ class NativeTurnVideoEncoder implements TurnVideoEncoder {
     try {
       final dir = await getTemporaryDirectory();
       await for (final entity in dir.list()) {
-        if (entity is File && entity.uri.pathSegments.last.startsWith(_prefix)) {
-          await entity.delete().catchError((Object _) => entity);
+        final name = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
+        if (!name.startsWith(_prefix)) continue;
+        try {
+          await entity.delete(recursive: true); // encode files and per-turn spool directories
+        } on Object {
+          // in use or already gone
         }
       }
     } on Object {
@@ -53,7 +57,7 @@ class NativeTurnVideoEncoder implements TurnVideoEncoder {
         profileLevel: ProfileLevel.mainAutoLevel,
         audioChannels: 1,
         audioBitrate: tier.audioBitrate,
-        sampleRate: TurnAudio.sampleRate,
+        sampleRate: TurnAudioFormat.sampleRate,
         filepath: file.path,
       );
       _tier = tier;
@@ -77,8 +81,8 @@ class NativeTurnVideoEncoder implements TurnVideoEncoder {
   @override
   Future<void> appendAudioFrame(Uint8List pcm16Mono16k) async {
     _requireTier();
-    if (pcm16Mono16k.length != TurnAudio.bytesPerSecond) {
-      throw ArgumentError.value(pcm16Mono16k.length, 'pcm16Mono16k', 'expected ${TurnAudio.bytesPerSecond} bytes');
+    if (pcm16Mono16k.length != TurnAudioFormat.bytesPerSecond) {
+      throw ArgumentError.value(pcm16Mono16k.length, 'pcm16Mono16k', 'expected ${TurnAudioFormat.bytesPerSecond} bytes');
     }
     await _guard(() => FlutterQuickVideoEncoder.appendAudioFrame(pcm16Mono16k));
   }

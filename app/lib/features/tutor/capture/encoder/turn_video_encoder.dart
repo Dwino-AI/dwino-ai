@@ -29,7 +29,7 @@ final class EncoderTierSpec {
 }
 
 /// Audio format shared by every encoder: PCM16 little-endian, mono, 16 kHz.
-abstract final class TurnAudio {
+abstract final class TurnAudioFormat {
   static const int sampleRate = 16000;
   static const int bytesPerSecond = sampleRate * 2;
 }
@@ -52,7 +52,7 @@ abstract interface class TurnVideoEncoder {
   /// One RGBA frame of exactly `tier.frameBytes`.
   Future<void> appendVideoFrame(Uint8List rgba);
 
-  /// Exactly [TurnAudio.bytesPerSecond] bytes (one second). The caller zero-pads the last partial second.
+  /// Exactly [TurnAudioFormat.bytesPerSecond] bytes (one second). The caller zero-pads the last partial second.
   Future<void> appendAudioFrame(Uint8List pcm16Mono16k);
 
   /// Finishes the file and returns the MP4 bytes. Temporary files are removed.

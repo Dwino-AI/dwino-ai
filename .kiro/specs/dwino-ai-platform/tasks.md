@@ -444,7 +444,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Capability probe and encoder self-test; when either fails, no turn is sent and the session shows that tutor sessions are not supported on this browser or device (no audio-only fallback)
     - _Requirements: 23, 32_
 
-  - [ ] 19.4 Implement the quality ladder, spool and `TurnPipeline`
+  - [x] 19.4 Implement the quality ladder, spool and `TurnPipeline`
     - Per-turn spool, tiers T0, T1 and T2 with the 900 KiB ceiling, and a plain-language error if T2 still exceeds it
     - Wire the voice pipeline, frame sampler, encoder and turn persistence (metadata plus `turn_video` events in one batch) before sending
     - _Requirements: 20, 23, 34_

@@ -144,6 +144,24 @@ void main() {
     });
   });
 
+  test('offline writes keep being issued in order although the server never acknowledges them', () {
+    fakeAsync((async) {
+      final r = _Rig(async);
+      r.repo.offline = true;
+      r.journal;
+      r.board.apply(AddStroke(_stroke('a')));
+      async.elapse(const Duration(seconds: 6));
+      r.board.apply(AddStroke(_stroke('b')));
+      async.elapse(const Duration(seconds: 6));
+      r.journal.flushNow();
+      async.flushMicrotasks();
+      expect(r.repo.batches, 3);
+      expect(r.journal.pending, 0);
+      expect([for (final e in r.repo.sorted) e.seq], [1, 2, 3]); // two op events, then the checkpoint
+      expect(r.repo.sorted.last.isHeavy, isTrue);
+    });
+  });
+
   test('resume without a readable checkpoint replays every op', () async {
     final r = _Rig();
     r.journal;

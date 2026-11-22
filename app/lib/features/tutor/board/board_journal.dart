@@ -100,8 +100,8 @@ class BoardJournal {
     });
   }
 
-  /// Writes everything now and takes a checkpoint. Completes when the write was acknowledged, or fails with the
-  /// write error (the ops stay buffered).
+  /// Writes everything now and takes a checkpoint. Completes when the write is in the local cache (a server
+  /// rejection later puts the ops back in the buffer), or fails when it could not be issued.
   Future<void> flushNow() {
     _timer?.cancel();
     _timer = null;
@@ -146,30 +146,37 @@ class BoardJournal {
             EventPayload.boardCheckpoint(part: i, parts: parts.length, data: parts[i]),
         ]);
       }
-      await _writer.append(groups, checkpointGroup: checkpointGroup);
-      _failures = 0;
+      final pending = _writer.append(groups, checkpointGroup: checkpointGroup);
+      await pending.issued;
       if (snapshotState != null) {
         _opsSinceCheckpoint = _buffer.length;
         _checkpointDue = false;
         _changingSince = _buffer.isEmpty ? null : _now();
       }
+      // The write is in the local cache now; the server acknowledges it whenever it is reachable.
+      unawaited(
+        pending.acked.then((_) => _failures = 0, onError: (Object e) {
+          _requeue(ops, from, e);
+        }),
+      );
     } on Object catch (e) {
-      // Keep the ops, in order, in front of anything that arrived meanwhile, and retry with backoff.
-      _buffer.insertAll(0, ops);
-      _fromRevision = from;
-      _failures++;
-      onWriteError?.call(e);
-      if (!_disposed) {
-        _timer ??= Timer(
-          flushInterval + Backoff.background.delay(_failures, _random),
-          () {
-            _timer = null;
-            unawaited(_flush(checkpoint: false));
-          },
-        );
-      }
+      _requeue(ops, from, e);
       rethrow;
     }
+  }
+
+  /// Keeps rejected ops, in order, in front of anything that arrived meanwhile, and retries with backoff.
+  void _requeue(List<BoardOp> ops, int from, Object error) {
+    if (ops.isEmpty && _opsSinceCheckpoint == 0) return;
+    _buffer.insertAll(0, ops);
+    _fromRevision = from;
+    _failures++;
+    onWriteError?.call(error);
+    if (_disposed) return;
+    _timer ??= Timer(flushInterval + Backoff.background.delay(_failures, _random), () {
+      _timer = null;
+      unawaited(_flush(checkpoint: false));
+    });
   }
 
   /// Stops listening. Pending ops are written first when [flush] is true.
