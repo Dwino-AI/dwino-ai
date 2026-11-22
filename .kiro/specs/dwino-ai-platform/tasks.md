@@ -543,7 +543,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 17: Playback executes in order and resumes correctly**
     - **Validates: Requirements 24**
 
-  - [ ] 21.20 Write property test for Tutor operations on Tutor elements
+  - [x] 21.20 Write property test for Tutor operations on Tutor elements
     - **Property 3: Tutor operations only touch Tutor elements**
     - **Validates: Requirements 24**
 
