@@ -12,8 +12,10 @@ class FakeConfigRepository implements ConfigRepository {
   Duration? configuredMinInterval;
 
   @override
-  Future<void> configure({required Duration minimumFetchInterval, Duration fetchTimeout = const Duration(seconds: 15)}) async =>
-      configuredMinInterval = minimumFetchInterval;
+  Future<void> configure({
+    required Duration minimumFetchInterval,
+    Duration fetchTimeout = const Duration(seconds: 15),
+  }) async => configuredMinInterval = minimumFetchInterval;
 
   @override
   Future<bool> fetchAndActivate() async {

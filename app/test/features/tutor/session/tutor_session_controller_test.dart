@@ -3,96 +3,21 @@ import 'dart:typed_data';
 
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
-import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
-import 'package:dwino_ai/core/data/models/user_models.dart';
-import 'package:dwino_ai/core/data/repositories/memory_repository.dart';
-import 'package:dwino_ai/core/remote_config/config_types.dart' show ModelRole;
 import 'package:dwino_ai/core/utils/app_error.dart';
-import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
 import 'package:dwino_ai/features/tutor/playback/playback_engine.dart';
 import 'package:dwino_ai/features/tutor/session/session_event_writer.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_session_controller.dart';
-import 'package:dwino_ai/features/tutor/session/tutor_turn_calls.dart';
 import 'package:dwino_ai/features/tutor/voice/voice_turn_controller.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 
 import '../../../helpers/fake_event_repository.dart';
 import '../../../helpers/fake_session_repository.dart';
 import '../../../helpers/playback_fakes.dart';
-
-class _Memory implements MemoryRepository {
-  String? text;
-  @override
-  Future<StudentMemory?> get(String uid) async => text == null ? null : StudentMemory(text: text!);
-  @override
-  Stream<StudentMemory?> watch(String uid) => const Stream.empty();
-  @override
-  Future<void> save(String uid, String text) async => this.text = text;
-  @override
-  Future<void> clear(String uid) async => text = null;
-}
-
-class _Voice implements TurnVoiceDriver {
-  final _signals = StreamController<TurnSignal>.broadcast();
-  int done = 0;
-  @override
-  Stream<TurnSignal> get signals => _signals.stream;
-  void emit(TurnSignal s) => _signals.add(s);
-  @override
-  void boardChanged() {}
-  @override
-  void sendStarted() {}
-  @override
-  void turnDone() => done++;
-}
-
-/// One scripted turn bundle.
-class _Calls implements TutorTurnCalls {
-  final List<TutorResult> script;
-  final prompts = <TutorPrompt>[];
-  bool closed = false;
-  _Calls(this.script);
-  @override
-  AiBundle? get bundle => null;
-  @override
-  Future<TutorResult> send(TutorPrompt prompt) async {
-    prompts.add(prompt);
-    return script[prompts.length - 1];
-  }
-
-  @override
-  Future<String?> transcribe(VideoPart video) async => null;
-  @override
-  Future<void> close() async => closed = true;
-}
-
-TutorReplied _reply(List<PromptPart> parts) => TutorReplied(
-  reply: ReplyParser.parse(parts),
-  response: ModelResponse(
-    text: '',
-    modelId: 'm',
-    servedRole: ModelRole.tutorLlm,
-    usage: const ModelUsage(),
-    parts: parts,
-  ),
-  requestId: 'r',
-  latencyMs: 5,
-  settlement: Future.value(),
-);
-
-TurnReady _turn(int seq, {InterruptionContext? interruption}) => TurnReady(
-  seq: seq,
-  video: Uint8List(4),
-  tier: EncoderTier.t0,
-  durationMs: 2000,
-  hasSpeech: true,
-  extras: (uploads: const <UploadInfo>[], interruption: interruption),
-  acked: Future.value(),
-);
+import '../../../helpers/tutor_session_fakes.dart';
 
 FunctionCallPart _write(String id, {String? speech}) => FunctionCallPart('write_text', {
   'element_id': id,
@@ -105,22 +30,22 @@ FunctionCallPart _write(String id, {String? speech}) => FunctionCallPart('write_
 void main() {
   late FakeEventRepository events;
   late FakeSessionRepository sessions;
-  late _Memory memory;
-  late _Voice voice;
+  late FakeMemory memory;
+  late FakeVoice voice;
   late FakeBoard board;
   late FakeSpeech speech;
   late PlaybackEngine engine;
   late StreamController<TurnOutcome> outcomes;
   late StreamController<void> ink;
   late SessionEventWriter writer;
-  late List<_Calls> bundles;
+  late List<FakeCalls> bundles;
   late TutorSessionController controller;
 
   Future<TutorSessionController> build({bool personal = true, String observation = ''}) async {
     events = FakeEventRepository();
     sessions = FakeSessionRepository();
-    memory = _Memory();
-    voice = _Voice();
+    memory = FakeMemory();
+    voice = FakeVoice();
     board = FakeBoard();
     speech = FakeSpeech();
     engine = PlaybackEngine(board: board, speech: speech);
@@ -171,11 +96,11 @@ void main() {
   test('a turn is sent, the reply is stored before it is played, then played and the bundle closed', () async {
     await build();
     bundles.add(
-      _Calls([
-        _reply([const TextPart('Look at this.'), _write('a', speech: 'Here.')]),
+      FakeCalls([
+        fakeReply([const TextPart('Look at this.'), _write('a', speech: 'Here.')]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     final reply = stored().whereType<TutorReplyPayload>().single;
     expect(reply.items.map((i) => i['type']), ['text', 'call']);
@@ -195,8 +120,8 @@ void main() {
 
   test('a failed request leaves the board alone and a retry sends the stored turn again', () async {
     await build();
-    bundles.add(_Calls([const TutorFailed(ServerError())]));
-    outcomes.add(_turn(1));
+    bundles.add(FakeCalls([const TutorFailed(ServerError())]));
+    outcomes.add(readyTurn(1));
     await settle();
     expect(controller.state.value.phase, TutorPhase.failed);
     expect(controller.state.value.canRetry, isTrue);
@@ -205,8 +130,8 @@ void main() {
     expect(bundles.first.closed, isTrue);
 
     bundles.add(
-      _Calls([
-        _reply([const TextPart('Back again.')]),
+      FakeCalls([
+        fakeReply([const TextPart('Back again.')]),
       ]),
     ); // the retry opens a new bundle
     await controller.retryTurn();
@@ -221,7 +146,7 @@ void main() {
   test('insufficient credits keep the turn and report the amounts', () async {
     await build();
     bundles.add(
-      _Calls([
+      FakeCalls([
         const TutorFailed(
           InsufficientCredits(requiredMicro: 9, availableMicro: 2),
           requiredMicro: 9,
@@ -229,7 +154,7 @@ void main() {
         ),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     final s = controller.state.value;
     expect((s.requiredMicro, s.availableMicro, s.canRetry), (9, 2, true));
@@ -239,11 +164,11 @@ void main() {
     await build();
     speech.hold = true;
     bundles.add(
-      _Calls([
-        _reply([const TextPart('One. Two. Three.')]),
+      FakeCalls([
+        fakeReply([const TextPart('One. Two. Three.')]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     // The Student speaks over the Tutor while "Two." plays.
     speech.interruptAt = 1;
@@ -255,11 +180,11 @@ void main() {
     speech.spoken.clear();
 
     bundles.add(
-      _Calls([
-        _reply([const TextPart(kIgnoreTurnSentinel)]),
+      FakeCalls([
+        fakeReply([const TextPart(kIgnoreTurnSentinel)]),
       ]),
     );
-    outcomes.add(_turn(2, interruption: controller.interruptionContext));
+    outcomes.add(readyTurn(2, interruption: controller.interruptionContext));
     await settle();
     expect(stored().whereType<TutorReplyPayload>().last.responseKind, 'ignore');
     expect(speech.spoken, [
@@ -272,11 +197,11 @@ void main() {
     await build();
     speech.hold = true;
     bundles.add(
-      _Calls([
-        _reply([const TextPart('One. Two.')]),
+      FakeCalls([
+        fakeReply([const TextPart('One. Two.')]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     speech.interruptAt = 0;
     voice.emit(TurnStarted(Uint8List(0)));
@@ -284,7 +209,7 @@ void main() {
     expect(controller.suspended, isNotNull);
     speech.hold = false;
     speech.spoken.clear();
-    bundles.add(_Calls(const []));
+    bundles.add(FakeCalls(const []));
     voice.emit(const TurnDiscarded());
     await settle();
     expect(speech.spoken, [
@@ -297,11 +222,11 @@ void main() {
     await build();
     speech.hold = true;
     bundles.add(
-      _Calls([
-        _reply([const TextPart('One. Two.')]),
+      FakeCalls([
+        fakeReply([const TextPart('One. Two.')]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     voice.emit(TurnStarted(Uint8List(0)));
     await settle();
@@ -317,11 +242,11 @@ void main() {
   test('a reply with the sentinel and other content is invalid: nothing is played, a code is stored', () async {
     await build();
     bundles.add(
-      _Calls([
-        _reply([const TextPart('$kIgnoreTurnSentinel and more')]),
+      FakeCalls([
+        fakeReply([const TextPart('$kIgnoreTurnSentinel and more')]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     expect(speech.spoken, isEmpty);
     expect(stored().whereType<SystemPayload>().single.code, 'ignore_sentinel_mixed');
@@ -332,8 +257,8 @@ void main() {
     await build(observation: 'Likes graphs.');
     memory.text = 'Grade 9.';
     bundles.add(
-      _Calls([
-        _reply([
+      FakeCalls([
+        fakeReply([
           FunctionCallPart('update_session_observation', {
             'edits': [
               {'old_text': 'Likes graphs.', 'new_text': 'Likes graphs. Struggles with signs.'},
@@ -347,7 +272,7 @@ void main() {
         ]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     final items = stored().whereType<TutorReplyPayload>().single.items;
     expect((items[0]['response'] as Map)['ok'], true);
@@ -358,8 +283,8 @@ void main() {
   test('without a personal workspace the memory tool is refused and not offered', () async {
     await build(personal: false);
     bundles.add(
-      _Calls([
-        _reply([
+      FakeCalls([
+        fakeReply([
           FunctionCallPart('update_memory', {
             'edits': [
               {'old_text': '', 'new_text': 'x'},
@@ -368,7 +293,7 @@ void main() {
         ]),
       ]),
     );
-    outcomes.add(_turn(1));
+    outcomes.add(readyTurn(1));
     await settle();
     expect(bundles.single.prompts.single.tools.map((t) => t.name), isNot(contains('update_memory')));
     final items = stored().whereType<TutorReplyPayload>().single.items;

@@ -65,7 +65,7 @@ class FakeEventRepository implements EventRepository {
   @override
   Future<Uint8List?> loadHeavy(String sessionId, int seq) async {
     final parts = <Uint8List>[];
-    for (var p = 0;; p++) {
+    for (var p = 0; ; p++) {
       final e = docs['${seq.toString().padLeft(10, '0')}-${p.toString().padLeft(2, '0')}'];
       if (e == null) return p == 0 ? null : BlobSplitter.join(parts);
       parts.add(switch (e.payload) {
@@ -80,5 +80,10 @@ class FakeEventRepository implements EventRepository {
   Future<int> highestSeq(String sessionId) async => docs.values.fold<int>(0, (m, e) => e.seq > m ? e.seq : m);
 
   @override
-  Future<void> updateTranscript(String sessionId, int seq, {String? transcript, required TranscriptStatus status}) async {}
+  Future<void> updateTranscript(
+    String sessionId,
+    int seq, {
+    String? transcript,
+    required TranscriptStatus status,
+  }) async {}
 }

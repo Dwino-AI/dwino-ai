@@ -88,13 +88,25 @@ class FakeSessionRepository implements SessionRepository {
   }
 
   @override
-  Future<Page<Versioned<TutorSession>>> list(String workspaceId, String ownerId, {PageCursor? after, int? limit}) async {
+  Future<Page<Versioned<TutorSession>>> list(
+    String workspaceId,
+    String ownerId, {
+    PageCursor? after,
+    int? limit,
+  }) async {
     final size = clampPageSize(limit);
     final all = [
       for (final s in sessions.values)
         if (s.workspaceId == workspaceId && s.ownerId == ownerId) s,
       for (final f in forward.values)
-        if (f['workspaceId'] == workspaceId && f['ownerId'] == ownerId) TutorSession(id: f['id']! as String, workspaceId: workspaceId, ownerId: ownerId, title: '', updatedAt: f['updatedAt'] as DateTime?),
+        if (f['workspaceId'] == workspaceId && f['ownerId'] == ownerId)
+          TutorSession(
+            id: f['id']! as String,
+            workspaceId: workspaceId,
+            ownerId: ownerId,
+            title: '',
+            updatedAt: f['updatedAt'] as DateTime?,
+          ),
     ];
     // Newest update first; a pending timestamp counts as newest. Ties by id, as the real query's document order.
     all.sort((a, b) {

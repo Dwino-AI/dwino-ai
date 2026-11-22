@@ -32,13 +32,19 @@ class ModelGen {
   String get id => 'id${r.nextInt(1 << 30)}';
 
   /// UTC time with microsecond precision, the precision a Firestore Timestamp keeps.
-  DateTime get time => DateTime.fromMicrosecondsSinceEpoch(r.nextInt(1 << 31) * 1000000 + r.nextInt(1000000), isUtc: true);
+  DateTime get time =>
+      DateTime.fromMicrosecondsSinceEpoch(r.nextInt(1 << 31) * 1000000 + r.nextInt(1000000), isUtc: true);
 
   Uint8List get blob => Uint8List.fromList([for (var i = 0; i < r.nextInt(64); i++) r.nextInt(256)]);
 
   Map<String, String> get stringMap => {for (var i = 0; i < r.nextInt(4); i++) 'k$i': str};
 
-  Map<String, Object?> get jsonMap => {'a': nonNegative(), 'b': str, 'c': [nonNegative(), str], 'd': {'e': boolean}};
+  Map<String, Object?> get jsonMap => {
+    'a': nonNegative(),
+    'b': str,
+    'c': [nonNegative(), str],
+    'd': {'e': boolean},
+  };
 
   UserProfile userProfile() => UserProfile(
     uid: id,
@@ -57,7 +63,13 @@ class ModelGen {
 
   ConsentRecord consentRecord() => ConsentRecord(
     id: id,
-    type: pick([ConsentType.terms, ConsentType.privacy, ConsentType.parental, ConsentType.analytics, ConsentType.crashReports]),
+    type: pick([
+      ConsentType.terms,
+      ConsentType.privacy,
+      ConsentType.parental,
+      ConsentType.analytics,
+      ConsentType.crashReports,
+    ]),
     version: str,
     grantedBy: pick([GrantedBy.self, GrantedBy.parent]),
     grantedAt: time,
@@ -92,11 +104,8 @@ class ModelGen {
 
   Balance balance() => Balance(availableMicro: big, lastEntryId: id, updatedAt: time);
 
-  LimitsDocument limitsDocument() => LimitsDocument(
-    maxEntryMicro: big,
-    dailyRequests: nonNegative(10000),
-    dailySpendMicro: big,
-  );
+  LimitsDocument limitsDocument() =>
+      LimitsDocument(maxEntryMicro: big, dailyRequests: nonNegative(10000), dailySpendMicro: big);
 
   LedgerEntry ledgerEntry() => LedgerEntry(
     id: id,
@@ -115,8 +124,14 @@ class ModelGen {
     createdAt: time,
   );
 
-  DailyUsage dailyUsage() =>
-      DailyUsage(id: id, uid: id, day: nonNegative(30000), requests: nonNegative(500), spentMicro: nonNegative(1 << 30), expireAt: time);
+  DailyUsage dailyUsage() => DailyUsage(
+    id: id,
+    uid: id,
+    day: nonNegative(30000),
+    requests: nonNegative(500),
+    spentMicro: nonNegative(1 << 30),
+    expireAt: time,
+  );
 
   Lease lease() => Lease(deviceId: id, expiresAt: time);
 
@@ -173,8 +188,15 @@ class ModelGen {
           hasSpeech: boolean,
           boardRevision: nonNegative(),
           transcript: maybe(() => str),
-          transcriptStatus: pick([TranscriptStatus.none, TranscriptStatus.pending, TranscriptStatus.done, TranscriptStatus.failed]),
-          uploads: [for (var i = 0; i < r.nextInt(3); i++) UploadInfo(name: str, mime: 'image/png', sizeBytes: nonNegative())],
+          transcriptStatus: pick([
+            TranscriptStatus.none,
+            TranscriptStatus.pending,
+            TranscriptStatus.done,
+            TranscriptStatus.failed,
+          ]),
+          uploads: [
+            for (var i = 0; i < r.nextInt(3); i++) UploadInfo(name: str, mime: 'image/png', sizeBytes: nonNegative()),
+          ],
           interruptionContext: maybe(
             () => InterruptionContext(
               interruptedActionIndex: nonNegative(50),
@@ -185,9 +207,19 @@ class ModelGen {
           ),
         );
       case 1:
-        return EventPayload.tutorReply(items: [jsonMap, jsonMap], responseKind: str, model: str, latencyMs: nonNegative());
+        return EventPayload.tutorReply(
+          items: [jsonMap, jsonMap],
+          responseKind: str,
+          model: str,
+          latencyMs: nonNegative(),
+        );
       case 2:
-        return EventPayload.speech(text: str, startMs: nonNegative(), durationMs: nonNegative(), actionIndex: maybe(() => nonNegative(50)));
+        return EventPayload.speech(
+          text: str,
+          startMs: nonNegative(),
+          durationMs: nonNegative(),
+          actionIndex: maybe(() => nonNegative(50)),
+        );
       case 3:
         return EventPayload.boardOps(ops: [jsonMap], fromRevision: nonNegative(), toRevision: nonNegative());
       case 4:
@@ -211,7 +243,9 @@ class ModelGen {
       _ => 0,
     };
     return SessionEvent(
-      id: heavy ? '${seq.toString().padLeft(10, '0')}-${part.toString().padLeft(2, '0')}' : seq.toString().padLeft(10, '0'),
+      id: heavy
+          ? '${seq.toString().padLeft(10, '0')}-${part.toString().padLeft(2, '0')}'
+          : seq.toString().padLeft(10, '0'),
       ownerId: id,
       deviceId: id,
       seq: seq,
