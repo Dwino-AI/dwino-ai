@@ -449,7 +449,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Wire the voice pipeline, frame sampler, encoder and turn persistence (metadata plus `turn_video` events in one batch) before sending
     - _Requirements: 20, 23, 34_
 
-  - [ ] 19.5 Write property test for frame downscale
+  - [x] 19.5 Write property test for frame downscale
     - **Property 11: Frame downscale preserves aspect and respects the limit**
     - **Validates: Requirements 23**
 
