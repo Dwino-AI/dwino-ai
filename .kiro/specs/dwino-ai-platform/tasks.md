@@ -551,7 +551,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 4: Invalid actions are isolated**
     - **Validates: Requirements 24**
 
-  - [ ] 21.22 Write property test for failed requests preserving the board
+  - [x] 21.22 Write property test for failed requests preserving the board
     - **Property 43: Failed Tutor request preserves the board**
     - **Validates: Requirements 34**
 

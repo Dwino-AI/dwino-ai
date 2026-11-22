@@ -32,7 +32,6 @@ BoardState _withStudentInk() {
   return state;
 }
 
-
 ReplyAction _call(String name, TutorAction a) => ReplyAction(a, FunctionCallPart(name, const {}));
 
 /// kind: 0 write, 1 plot, 2 edit, 3 remove, 4 mark landmarks, 5 point, 6 focus.
