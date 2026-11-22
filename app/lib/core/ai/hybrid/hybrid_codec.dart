@@ -64,6 +64,14 @@ abstract final class HybridCodec {
     return text(message);
   }
 
+  /// The JSON object inside a model answer: the text between the first `{` and the last `}`, which drops code fences
+  /// and a sentence before or after it. The whole text when there is no object.
+  static String jsonObjectText(String answer) {
+    final start = answer.indexOf('{');
+    final end = answer.lastIndexOf('}');
+    return start >= 0 && end > start ? answer.substring(start, end + 1) : answer.trim();
+  }
+
   static Map<String, Object?> request(HybridRequest r, {required String id}) => {
     'id': id,
     'prompt': r.prompt,

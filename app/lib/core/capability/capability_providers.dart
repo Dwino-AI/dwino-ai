@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/capability/capability_state.dart';
 import 'package:dwino_ai/core/capability/capability_resolver.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -35,6 +36,7 @@ List<SelfTestCase> selfTestCases(Ref ref) => [
   ...ref.watch(voiceSelfTestsProvider),
   ...ref.watch(captureSelfTestsProvider),
   ...ref.watch(speechSelfTestsProvider),
+  ...ref.watch(hybridSelfTestsProvider),
 ];
 
 class _PrefsSelfTestStore implements SelfTestStore {

@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_startup.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
@@ -27,6 +28,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(telemetrySyncProvider);
     // Capability probes and Self_Tests start after the first frame, off the critical path (Requirement 32.8).
     ref.watch(capabilityStartupProvider);
+    // Reads the status of the on-device model after the probes (Requirement 31.8, 40.7).
+    ref.watch(hybridStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
     return MaterialApp.router(

@@ -571,7 +571,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Swift handler shared by iOS and macOS wrapping the Apple SDK with the system language model, text only, one session per call, availability reporting and a prompt to enable Apple Intelligence
     - _Requirements: 31_
 
-  - [ ] 23.4 Implement the web bridge
+  - [x] 23.4 Implement the web bridge
     - `js_interop` bindings to the Firebase JS SDK hybrid mode in on-device-only mode, Chrome 139 desktop probe, initialisation from a user gesture with download progress, text and JPEG or PNG input, and the 9 216-token limit
     - _Requirements: 31, 32_
 
