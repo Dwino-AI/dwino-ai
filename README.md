@@ -49,7 +49,7 @@ An AI-powered e-learning platform built around a human-like STEM tutor.
 
 - **The tutor:** a student talks to the tutor and works with it on a shared whiteboard. The student draws and speaks;
   the tutor answers by voice and by writing, drawing, plotting and pointing on the same board.
-- **Companion tools:** Summarize, Translate, Quiz and a True/False game played by the student and the LLM to help students study their own material.
+- **Companion tools:** Summarize, Translate, Quiz and a True/False game the student can play with an AI to help students study their own material.
 - **Workspaces and teachers:** AI use is paid with credits that belong to a workspace. Every student has a personal
   workspace; teachers can create workspaces for their classes, invite students, set assignments and spending
   limits, and review and replay sessions (teacher features come in later releases).
