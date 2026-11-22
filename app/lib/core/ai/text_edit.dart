@@ -39,11 +39,7 @@ class _TextReplacement {
   final int matchLength;
   final String newText;
 
-  _TextReplacement({
-    required this.matchIndex,
-    required this.matchLength,
-    required this.newText,
-  });
+  _TextReplacement({required this.matchIndex, required this.matchLength, required this.newText});
 }
 
 class _MatchedEdit extends _TextReplacement {
@@ -69,11 +65,7 @@ class _ReplacementGroup {
   int endLine;
   final List<_TextReplacement> replacements;
 
-  _ReplacementGroup({
-    required this.startLine,
-    required this.endLine,
-    required this.replacements,
-  });
+  _ReplacementGroup({required this.startLine, required this.endLine, required this.replacements});
 }
 
 // --- Line Ending & BOM Utilities ---
@@ -139,10 +131,7 @@ List<_LineSpan> _getLineSpans(String content) {
   return spans;
 }
 
-_LineRange _getReplacementLineRange(
-  List<_LineSpan> lines,
-  _TextReplacement replacement,
-) {
+_LineRange _getReplacementLineRange(List<_LineSpan> lines, _TextReplacement replacement) {
   final replacementStart = replacement.matchIndex;
   final replacementEnd = replacement.matchIndex + replacement.matchLength;
 
@@ -169,19 +158,13 @@ _LineRange _getReplacementLineRange(
   return _LineRange(startLine, endLine + 1);
 }
 
-String _applyReplacements(
-  String content,
-  List<_TextReplacement> replacements, [
-  int offset = 0,
-]) {
+String _applyReplacements(String content, List<_TextReplacement> replacements, [int offset = 0]) {
   var result = content;
   for (var i = replacements.length - 1; i >= 0; i--) {
     final replacement = replacements[i];
     final matchIndex = replacement.matchIndex - offset;
     result =
-        result.substring(0, matchIndex) +
-        replacement.newText +
-        result.substring(matchIndex + replacement.matchLength);
+        result.substring(0, matchIndex) + replacement.newText + result.substring(matchIndex + replacement.matchLength);
   }
   return result;
 }
@@ -197,14 +180,11 @@ String _applyReplacementsPreservingUnchangedLines(
   final baseLines = _getLineSpans(baseContent);
 
   if (originalLines.length != baseLines.length) {
-    throw Exception(
-      'Cannot preserve unchanged lines because the base content has a different line count.',
-    );
+    throw Exception('Cannot preserve unchanged lines because the base content has a different line count.');
   }
 
   final groups = <_ReplacementGroup>[];
-  final sortedReplacements = [...replacements]
-    ..sort((a, b) => a.matchIndex.compareTo(b.matchIndex));
+  final sortedReplacements = [...replacements]..sort((a, b) => a.matchIndex.compareTo(b.matchIndex));
 
   for (final replacement in sortedReplacements) {
     final range = _getReplacementLineRange(baseLines, replacement);
@@ -214,31 +194,19 @@ String _applyReplacementsPreservingUnchangedLines(
       current.replacements.add(replacement);
       continue;
     }
-    groups.add(
-      _ReplacementGroup(
-        startLine: range.startLine,
-        endLine: range.endLine,
-        replacements: [replacement],
-      ),
-    );
+    groups.add(_ReplacementGroup(startLine: range.startLine, endLine: range.endLine, replacements: [replacement]));
   }
 
   var originalLineIndex = 0;
   final buffer = StringBuffer();
 
   for (final group in groups) {
-    buffer.write(
-      originalLines.sublist(originalLineIndex, group.startLine).join(),
-    );
+    buffer.write(originalLines.sublist(originalLineIndex, group.startLine).join());
     final groupStartOffset = baseLines[group.startLine].start;
     final groupEndOffset = baseLines[group.endLine - 1].end;
 
     buffer.write(
-      _applyReplacements(
-        baseContent.substring(groupStartOffset, groupEndOffset),
-        group.replacements,
-        groupStartOffset,
-      ),
+      _applyReplacements(baseContent.substring(groupStartOffset, groupEndOffset), group.replacements, groupStartOffset),
     );
     originalLineIndex = group.endLine;
   }
@@ -309,11 +277,7 @@ Exception _getDuplicateError(int editIndex, int totalEdits, int occurrences) {
 }
 
 Exception _getEmptyOldTextError(int editIndex, int totalEdits) {
-  return Exception(
-    totalEdits == 1
-        ? 'oldText must not be empty.'
-        : 'edits[$editIndex].oldText must not be empty.',
-  );
+  return Exception(totalEdits == 1 ? 'oldText must not be empty.' : 'edits[$editIndex].oldText must not be empty.');
 }
 
 Exception _getNoChangeError(int totalEdits) {
@@ -341,12 +305,7 @@ String applyEdits(String content, List<Edit> edits) {
   final normalizedContent = _normalizeToLF(textWithoutBom);
 
   final normalizedEdits = edits
-      .map(
-        (edit) => Edit(
-          oldText: _normalizeToLF(edit.oldText),
-          newText: _normalizeToLF(edit.newText),
-        ),
-      )
+      .map((edit) => Edit(oldText: _normalizeToLF(edit.oldText), newText: _normalizeToLF(edit.newText)))
       .toList();
 
   for (var i = 0; i < normalizedEdits.length; i++) {
@@ -355,13 +314,9 @@ String applyEdits(String content, List<Edit> edits) {
     }
   }
 
-  final initialMatches = normalizedEdits
-      .map((edit) => _fuzzyFindText(normalizedContent, edit.oldText))
-      .toList();
+  final initialMatches = normalizedEdits.map((edit) => _fuzzyFindText(normalizedContent, edit.oldText)).toList();
   final usedFuzzyMatch = initialMatches.any((match) => match.usedFuzzyMatch);
-  final replacementBaseContent = usedFuzzyMatch
-      ? _normalizeForFuzzyMatch(normalizedContent)
-      : normalizedContent;
+  final replacementBaseContent = usedFuzzyMatch ? _normalizeForFuzzyMatch(normalizedContent) : normalizedContent;
 
   final matchedEdits = <_MatchedEdit>[];
 
@@ -403,11 +358,7 @@ String applyEdits(String content, List<Edit> edits) {
 
   // 5. Apply the edits
   final newContent = usedFuzzyMatch
-      ? _applyReplacementsPreservingUnchangedLines(
-          normalizedContent,
-          replacementBaseContent,
-          matchedEdits,
-        )
+      ? _applyReplacementsPreservingUnchangedLines(normalizedContent, replacementBaseContent, matchedEdits)
       : _applyReplacements(replacementBaseContent, matchedEdits);
 
   if (normalizedContent == newContent) {
@@ -425,9 +376,7 @@ String applyEdits(String content, List<Edit> edits) {
 /// edit's new text becomes the initial content.
 String applyNotebookEdits(String current, List<Edit> edits) {
   if (edits.isEmpty) return current;
-  if (current.trim().isEmpty &&
-      edits.length == 1 &&
-      edits.first.oldText.isEmpty) {
+  if (current.trim().isEmpty && edits.length == 1 && edits.first.oldText.isEmpty) {
     return edits.first.newText.trim();
   }
   return applyEdits(current, edits).trim();
@@ -435,9 +384,6 @@ String applyNotebookEdits(String current, List<Edit> edits) {
 
 /// Keeps at most the first two paragraphs of [text].
 String clampToTwoParagraphs(String text) {
-  final parts = text
-      .split(RegExp(r'\n\s*\n'))
-      .where((e) => e.trim().isNotEmpty)
-      .toList();
+  final parts = text.split(RegExp(r'\n\s*\n')).where((e) => e.trim().isNotEmpty).toList();
   return parts.take(2).join('\n\n');
 }

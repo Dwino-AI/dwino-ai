@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/ai/cloud_client.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/credits/client_credit_service.dart';
 import 'package:dwino_ai/core/credits/pending_calls.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
@@ -347,6 +349,92 @@ void main() {
       expect(await call, isA<AiSuccess>());
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(await ledger(), ['${bundle.id}~0:settle']);
+    });
+  });
+
+  group('hybrid calls', () {
+    AiRequest companion() => AiRequest(
+      role: ModelRole.companionLlm,
+      turns: const [
+        PromptTurn.user([TextPart('Summarize this text')]),
+      ],
+      workspaceId: ws,
+      actorId: 'u1',
+      reason: LedgerReason.companionSummarize,
+    );
+
+    test('the call gets the registry model of the role as its cloud model', () async {
+      String? cloud;
+      await gateway.generateHybrid(companion(), (entry) async {
+        cloud = entry.modelId;
+        return const HybridResponse(text: 'x', source: InferenceSource.onDevice);
+      });
+      expect(cloud, defaultSettings.models.roles[ModelRole.companionLlm]!.modelId);
+    });
+
+    test('an on-device answer charges nothing and leaves no marker', () async {
+      final outcome = await gateway.generateHybrid(
+        companion(),
+        (_) async => const HybridResponse(text: 'device', source: InferenceSource.onDevice),
+      ) as AiSuccess;
+      expect(outcome.response.onDevice, isTrue);
+      expect(await outcome.settlement, isNull);
+      expect(await ledger(), isEmpty);
+      expect(await balance(), 10000000);
+      expect(await pending.all(), isEmpty);
+    });
+
+    test('a cloud answer is settled from its usage', () async {
+      final outcome = await gateway.generateHybrid(
+        companion(),
+        (_) async => const HybridResponse(
+          text: 'cloud',
+          source: InferenceSource.inCloud,
+          usage: ModelUsage(prompt: {Modality.text: 1000}, candidates: {Modality.text: 200}),
+        ),
+      ) as AiSuccess;
+      expect(outcome.response.onDevice, isFalse);
+      final result = (await outcome.settlement)!;
+      expect(result.chargedMicro, greaterThan(0));
+      expect(await ledger(), ['${outcome.requestId}:settle']);
+    });
+
+    test('a cloud answer without usage is billed from an estimate, never for free', () async {
+      final outcome = await gateway.generateHybrid(
+        companion(),
+        (_) async => const HybridResponse(text: 'cloud answer text', source: InferenceSource.inCloud),
+      ) as AiSuccess;
+      expect((await outcome.settlement)!.chargedMicro, greaterThan(0));
+    });
+
+    test('the check runs at the cloud price before the call', () async {
+      await db.doc('workspaces/$ws/balance/current').update({'availableMicro': 10});
+      var called = false;
+      final outcome = await gateway.generateHybrid(companion(), (_) async {
+        called = true;
+        return const HybridResponse(text: 'x', source: InferenceSource.onDevice);
+      });
+      expect((outcome as AiFailure).error, isA<InsufficientCredits>());
+      expect(called, isFalse);
+    });
+
+    test('a failed call charges nothing; a cancel is passed on', () async {
+      final failed = await gateway.generateHybrid(
+        companion(),
+        (_) async => throw const HybridException(HybridFailure('model_error')),
+      );
+      expect((failed as AiFailure).error, isA<ServerError>());
+      final timedOut = await gateway.generateHybrid(
+        companion(),
+        (_) async => throw const HybridException(HybridFailure(kHybridTimeout)),
+      );
+      expect((timedOut as AiFailure).error, isA<Timeout>());
+      await expectLater(
+        gateway.generateHybrid(companion(), (_) async => throw const HybridException(HybridFailure(kHybridCancelled))),
+        throwsA(isA<HybridException>()),
+      );
+      expect(await ledger(), isEmpty);
+      expect(await pending.all(), isEmpty);
     });
   });
 }

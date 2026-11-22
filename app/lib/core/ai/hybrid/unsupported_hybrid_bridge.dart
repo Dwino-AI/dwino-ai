@@ -1,10 +1,12 @@
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 
-/// The bridge of platforms without an on-device model (other browsers, Windows, Linux): always `unsupported`, so the
-/// router uses the cloud with no user action.
+/// The bridge of platforms without the hybrid SDK: calls use the cloud client (Requirement 31.9).
 class UnsupportedHybridBridge implements HybridBridge {
   const UnsupportedHybridBridge();
+
+  @override
+  bool get available => false;
 
   @override
   HybridStatus get status => const HybridUnsupported();
@@ -22,11 +24,11 @@ class UnsupportedHybridBridge implements HybridBridge {
   Future<HybridStatus> prepare() async => const HybridUnsupported();
 
   @override
-  Future<String> generate(HybridRequest request, {HybridCancelToken? cancel}) =>
+  Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel}) =>
       Future.error(const HybridException(HybridFailure(kHybridNotReady)));
 
   @override
-  Stream<String> generateStream(HybridRequest request, {HybridCancelToken? cancel}) =>
+  Stream<HybridChunk> generateStream(HybridRequest request, {HybridCancelToken? cancel}) =>
       Stream.error(const HybridException(HybridFailure(kHybridNotReady)));
 
   @override

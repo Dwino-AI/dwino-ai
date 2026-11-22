@@ -27,7 +27,11 @@ class FirebaseAiEndpoint implements ModelEndpoint {
           ? null
           : SpeechConfig(voiceName: request.audioOutput!.voiceName, languageCode: request.audioOutput!.languageCode),
     ),
-    tools: request.tools.isEmpty ? null : [Tool.functionDeclarations([for (final t in request.tools) declaration(t)])],
+    tools: request.tools.isEmpty
+        ? null
+        : [
+            Tool.functionDeclarations([for (final t in request.tools) declaration(t)]),
+          ],
   );
 
   /// A pure [ai.ToolDeclaration] as an SDK declaration.
@@ -78,7 +82,10 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         final required = (s['required'] as List? ?? const []).cast<String>();
         return JSONSchema.object(
           properties: {for (final e in properties.entries) e.key: jsonSchema((e.value as Map).cast<String, Object?>())},
-          optionalProperties: [for (final k in properties.keys) if (!required.contains(k)) k],
+          optionalProperties: [
+            for (final k in properties.keys)
+              if (!required.contains(k)) k,
+          ],
           description: description,
           nullable: nullable,
         );
@@ -88,7 +95,8 @@ class FirebaseAiEndpoint implements ModelEndpoint {
 
   /// A part with a thought signature. The SDK has no public constructor for one, so the part is sent as raw JSON
   /// in the wire format.
-  static Part _signed(Map<String, Object?> json, String signature) => UnknownPart({...json, 'thoughtSignature': signature});
+  static Part _signed(Map<String, Object?> json, String signature) =>
+      UnknownPart({...json, 'thoughtSignature': signature});
 
   static List<Content> contents(ai.AiRequest request) => [
     for (final turn in request.turns)
@@ -103,7 +111,11 @@ class FirebaseAiEndpoint implements ModelEndpoint {
                   : _signed({
                       'functionCall': {'name': name, 'args': args, 'id': ?id},
                     }, signature),
-            ai.FunctionResponsePart(:final name, :final response, :final id) => FunctionResponse(name, response, id: id),
+            ai.FunctionResponsePart(:final name, :final response, :final id) => FunctionResponse(
+              name,
+              response,
+              id: id,
+            ),
             ai.ImagePart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
             ai.AudioPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
             ai.VideoPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),

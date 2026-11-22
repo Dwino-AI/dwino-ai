@@ -1,11 +1,11 @@
 // ignore_for_file: prefer_initializing_formals
-// The Hybrid_Bridge of the web: the Firebase JS SDK in on-device-only mode over Chrome's Prompt API (design "Hybrid
-// bridge", task 23.4). Chrome desktop 139 or newer. The on-device model must be initialised inside a user gesture, so
-// the model is created by an explicit `prepare` (a button in the settings, or the first Companion tool tap).
+// The Hybrid_Bridge of the web: the Firebase JS SDK hybrid mode over Chrome's Prompt API (design "Hybrid bridge",
+// A5). It uses the default Firebase app that FlutterFire already initialised (with its App Check), so Firebase is set
+// up once: `firebase_core_web` keeps the loaded `firebase-app.js` module on `window.firebase_core`, and the AI module
+// is loaded from the same CDN folder and version on first use, so both share the same app registry. Nothing is added
+// to the first download.
 //
-// The SDK modules are loaded from the Firebase CDN on first use, so nothing is added to the first download. The
-// bridge makes its own Firebase app from the options of the app, so it does not depend on the version that
-// `firebase_core_web` loads.
+// This file only calls the SDK and the browser and passes their values on; every decision is made in Dart.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
@@ -14,24 +14,21 @@ import 'dart:js_interop_unsafe';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 
-/// The Firebase JS SDK that provides hybrid mode (12.5.0 or newer).
-const String kHybridWebSdkVersion = '13.3.0';
-
-/// The on-device input limit of the Prompt API through the SDK (design: about 9 216 tokens).
-const int kHybridWebMaxInputTokens = 9216;
-
-/// The only image types the on-device model takes on the web.
-const Set<String> kHybridWebImageTypes = {'image/jpeg', 'image/png'};
+/// What Chrome's on-device model takes through the SDK: text and one JPEG or PNG image, about 9 216 tokens.
+const HybridCapabilities kWebHybridCapabilities = HybridCapabilities(supportsImage: true, maxInputTokens: 9216);
 
 class WebHybridBridge implements HybridBridge {
-  /// The options of the Firebase app (`apiKey`, `appId`, `projectId`, ...). Read lazily, when the bridge is prepared.
-  final Map<String, Object?> Function() _firebaseOptions;
+  /// The Firebase JS SDK version FlutterFire loaded. The AI module must be the same version to share its app.
+  final String Function() _sdkVersion;
   final StreamController<HybridStatus> _statuses = StreamController<HybridStatus>.broadcast();
   HybridStatus _status = const HybridUnsupported();
-  JSObject? _model;
+  Future<HybridStatus>? _preparing;
   bool _disposed = false;
 
-  WebHybridBridge({required Map<String, Object?> Function() firebaseOptions}) : _firebaseOptions = firebaseOptions;
+  WebHybridBridge({required String Function() sdkVersion}) : _sdkVersion = sdkVersion;
+
+  @override
+  bool get available => true;
 
   @override
   HybridStatus get status => _status;
@@ -40,9 +37,8 @@ class WebHybridBridge implements HybridBridge {
   Stream<HybridStatus> get statuses => _statuses.stream;
 
   @override
-  HybridCapabilities get capabilities => _status is HybridReady
-      ? const HybridCapabilities(supportsImage: true, maxInputTokens: kHybridWebMaxInputTokens, structuredOutput: true)
-      : HybridCapabilities.none;
+  HybridCapabilities get capabilities =>
+      _status is HybridUnsupported ? HybridCapabilities.none : kWebHybridCapabilities;
 
   void _set(HybridStatus next) {
     if (_disposed || next == _status) return;
@@ -58,135 +54,127 @@ class WebHybridBridge implements HybridBridge {
 
   @override
   Future<HybridStatus> refresh() async {
-    if (_status is HybridReady || _preparing) return _status;
+    if (_disposed || _preparing != null) return _status;
+    return _readStatus();
+  }
+
+  Future<HybridStatus> _readStatus() async {
     final lm = _languageModel;
     if (lm == null) {
       _set(const HybridUnsupported());
       return _status;
     }
     try {
-      final availability = (await (lm.callMethod('availability'.toJS) as JSPromise<JSString>).toDart).toDart;
-      _set(switch (availability) {
-        'unavailable' => const HybridUnsupported(),
-        'downloading' => const HybridDownloading(),
-        // `available` still needs the SDK's initialisation inside a user gesture, so it also waits for `prepare`.
-        _ => const HybridDownloadable(),
-      });
+      final value = (await (lm.callMethod('availability'.toJS) as JSPromise<JSString>).toDart).toDart;
+      _set(HybridCodec.status({'status': value}));
     } on Object {
       _set(const HybridFailed(HybridFailure('availability_failed', retryable: true)));
     }
     return _status;
   }
 
-  bool _preparing = false;
-
   @override
-  Future<HybridStatus> prepare() async {
-    if (_status is HybridReady || _status is HybridUnsupported || _preparing) return _status;
-    _preparing = true;
+  Future<HybridStatus> prepare() => _preparing ??= _prepare().whenComplete(() => _preparing = null);
+
+  /// Initialises the on-device model of the SDK. Must start inside a user gesture (Chrome's rule).
+  Future<HybridStatus> _prepare() async {
+    if (_disposed) return _status;
+    await _readStatus();
+    if (_status is HybridUnsupported || _status is HybridReady) return _status;
     try {
       _set(const HybridDownloading(0));
-      final ai = await _modules();
-      final model = ai.callMethod<JSObject>(
-        'getGenerativeModel'.toJS,
-        ai['ai'] as JSObject,
-        {'mode': 'only_on_device'}.jsify(),
-      );
-      void onProgress(JSNumber progress) => _set(HybridDownloading(progress.toDartDouble.clamp(0.0, 1.0)));
+      final model = await _model(const HybridRequest(prompt: '', mode: HybridMode.onlyOnDevice));
+      void onProgress(JSNumber fraction) {
+        final next = HybridCodec.downloadEvent({'event': 'progress', 'fraction': fraction.toDartDouble});
+        if (next != null) _set(next);
+      }
+
       await (model.callMethod('initializeDeviceModel'.toJS, onProgress.toJS) as JSPromise<JSAny?>).toDart;
-      _model = model;
-      _set(const HybridReady());
     } on Object {
-      _model = null;
-      _set(const HybridFailed(HybridFailure('prepare_failed', retryable: true)));
-    } finally {
-      _preparing = false;
+      _set(const HybridFailed(HybridFailure('download_failed', retryable: true)));
+      return _status;
     }
-    return _status;
+    return _readStatus();
   }
 
   Future<JSObject>? _loaded;
 
-  /// The loaded SDK modules plus the `ai` service of the bridge's own Firebase app, as one object.
-  Future<JSObject> _modules() => _loaded ??=
-      () async {
-        const base = 'https://www.gstatic.com/firebasejs/$kHybridWebSdkVersion';
-        final app = await importModule('$base/firebase-app.js'.toJS).toDart;
-        final aiModule = await importModule('$base/firebase-ai.js'.toJS).toDart;
-        final firebaseApp = app.callMethod<JSObject>(
-          'initializeApp'.toJS,
-          _firebaseOptions().jsify(),
-          'dwino-hybrid'.toJS,
-        );
-        final backend = (aiModule['GoogleAIBackend'] as JSFunction).callAsConstructor<JSObject>();
-        final service = aiModule.callMethod<JSObject>('getAI'.toJS, firebaseApp, {'backend': backend}.jsify());
-        // Keep the `ai` service on the module object so callers need one handle.
-        aiModule['ai'] = service;
-        return aiModule;
-      }().catchError((Object e) {
-        _loaded = null;
-        throw e;
-      });
-
-  String _promptOf(HybridRequest r) {
-    final schema = r.jsonSchema;
-    if (schema == null) return r.prompt;
-    return '${r.prompt}\n\nReply with only a JSON object that matches this JSON schema, with no other text:\n$schema';
+  /// The `firebase-ai.js` module and the AI service of the default app.
+  Future<({JSObject module, JSObject ai})> _ai() async {
+    final module = await (_loaded ??=
+        importModule('https://www.gstatic.com/firebasejs/${_sdkVersion()}/firebase-ai.js'.toJS).toDart
+            .catchError((Object e) {
+              _loaded = null;
+              throw e;
+            }));
+    final core = globalContext['firebase_core'];
+    if (!core.isA<JSObject>()) throw const HybridException(HybridFailure(kHybridNotReady));
+    final app = (core as JSObject).callMethod<JSObject>('getApp'.toJS);
+    final backend = (module['GoogleAIBackend'] as JSFunction).callAsConstructor<JSObject>();
+    final ai = module.callMethod<JSObject>(
+      'getAI'.toJS,
+      app,
+      <String, Object?>{'useLimitedUseAppCheckTokens': true}.jsify() as JSObject..['backend'] = backend,
+    );
+    return (module: module, ai: ai);
   }
 
-  JSArray<JSAny?> _partsOf(HybridRequest r) {
-    final image = r.image;
-    if (image != null && !kHybridWebImageTypes.contains(image.mimeType)) {
-      throw const HybridException(HybridFailure(kHybridUnsupportedInput));
-    }
-    return <Object?>[
-          _promptOf(r),
-          if (image != null)
-            {
-              'inlineData': {'data': base64Encode(image.bytes), 'mimeType': image.mimeType},
-            },
-        ].jsify()
-        as JSArray<JSAny?>;
+  /// A model for one request: the mode and the cloud model come from Dart.
+  Future<JSObject> _model(HybridRequest r) async {
+    final (:module, :ai) = await _ai();
+    final params = <String, Object?>{
+      'mode': r.mode.wire,
+      if (r.cloudModel != null)
+        'inCloudParams': {
+          'model': r.cloudModel,
+          if (r.maxOutputTokens != null && r.maxOutputTokens! > 0)
+            'generationConfig': {'maxOutputTokens': r.maxOutputTokens},
+        },
+    };
+    return module.callMethod<JSObject>('getGenerativeModel'.toJS, ai, params.jsify());
   }
 
-  JSObject _ready() {
-    final model = _model;
-    if (_status is! HybridReady || model == null) throw const HybridException(HybridFailure(kHybridNotReady));
-    return model;
-  }
+  JSArray<JSAny?> _parts(HybridRequest r) =>
+      <Object?>[
+            r.prompt,
+            if (r.image != null)
+              {
+                'inlineData': {'data': base64Encode(r.image!.bytes), 'mimeType': r.image!.mimeType},
+              },
+          ].jsify()
+          as JSArray<JSAny?>;
+
+  /// The SDK response as the plain map the codec reads.
+  static Map<String, Object?> _map(JSObject response) => {
+    'text': (response.callMethod('text'.toJS) as JSString).toDart,
+    'inferenceSource': (response['inferenceSource'] as JSString?)?.toDart,
+    'usage': response['usageMetadata']?.dartify(),
+  };
 
   static HybridException _failure(Object e) =>
       e is HybridException ? e : const HybridException(HybridFailure('model_error', retryable: true));
 
   @override
-  Future<String> generate(HybridRequest request, {HybridCancelToken? cancel}) async {
-    final model = _ready();
-    final parts = _partsOf(request);
+  Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel}) async {
     if (cancel?.isCancelled ?? false) throw const HybridException(HybridFailure(kHybridCancelled));
-    final done = Completer<String>();
-    // The browser call cannot be aborted: a cancel or a timeout stops waiting and drops the answer.
+    final done = Completer<HybridResponse>();
+    // A browser call cannot be aborted: a cancel or a timeout stops waiting and drops the answer.
     final remove = cancel?.onCancel(() {
       if (!done.isCompleted) done.completeError(const HybridException(HybridFailure(kHybridCancelled)));
     });
     final timer = Timer(request.timeout, () {
       if (!done.isCompleted) done.completeError(const HybridException(HybridFailure(kHybridTimeout)));
     });
-    unawaited(
-      (model.callMethod('generateContent'.toJS, parts) as JSPromise<JSObject>).toDart.then<void>(
-        (result) {
-          if (done.isCompleted) return;
-          try {
-            final response = result['response'] as JSObject;
-            done.complete((response.callMethod('text'.toJS) as JSString).toDart);
-          } on Object catch (e) {
-            done.completeError(_failure(e));
-          }
-        },
-        onError: (Object e) {
-          if (!done.isCompleted) done.completeError(_failure(e));
-        },
-      ),
-    );
+    unawaited(() async {
+      try {
+        final model = await _model(request);
+        final result = await (model.callMethod('generateContent'.toJS, _parts(request)) as JSPromise<JSObject>).toDart;
+        final response = HybridCodec.response(_map(result['response'] as JSObject));
+        if (!done.isCompleted) done.complete(response);
+      } on Object catch (e) {
+        if (!done.isCompleted) done.completeError(_failure(e));
+      }
+    }());
     try {
       return await done.future;
     } finally {
@@ -196,26 +184,30 @@ class WebHybridBridge implements HybridBridge {
   }
 
   @override
-  Stream<String> generateStream(HybridRequest request, {HybridCancelToken? cancel}) async* {
-    final model = _ready();
-    final parts = _partsOf(request);
+  Stream<HybridChunk> generateStream(HybridRequest request, {HybridCancelToken? cancel}) async* {
     if (cancel?.isCancelled ?? false) throw const HybridException(HybridFailure(kHybridCancelled));
     final deadline = DateTime.now().add(request.timeout);
     try {
-      final result = await (model.callMethod('generateContentStream'.toJS, parts) as JSPromise<JSObject>).toDart;
+      final model = await _model(request);
+      final result =
+          await (model.callMethod('generateContentStream'.toJS, _parts(request)) as JSPromise<JSObject>).toDart;
       final stream = result['stream'] as JSObject;
       final symbol = (globalContext['Symbol'] as JSObject)['asyncIterator'] as JSAny;
       final iterator = stream.callMethod<JSObject>(symbol);
-      final text = StringBuffer();
+      var soFar = '';
       while (true) {
         if (cancel?.isCancelled ?? false) throw const HybridException(HybridFailure(kHybridCancelled));
         if (DateTime.now().isAfter(deadline)) throw const HybridException(HybridFailure(kHybridTimeout));
         final next = await (iterator.callMethod('next'.toJS) as JSPromise<JSObject>).toDart;
         if ((next['done'] as JSBoolean?)?.toDart ?? false) break;
-        final chunk = next['value'] as JSObject;
-        text.write((chunk.callMethod('text'.toJS) as JSString).toDart);
-        yield text.toString();
+        final piece = ((next['value'] as JSObject).callMethod('text'.toJS) as JSString).toDart;
+        final chunk = HybridCodec.chunk({'text': piece}, soFar);
+        soFar = chunk.text;
+        yield chunk;
       }
+      final last = await (result['response'] as JSPromise<JSObject>).toDart;
+      final map = _map(last);
+      yield HybridCodec.chunk({'done': true, 'inferenceSource': map['inferenceSource'], 'usage': map['usage']}, soFar);
     } on Object catch (e) {
       throw _failure(e);
     }

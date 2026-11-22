@@ -1,10 +1,11 @@
-// The typed contract of the Hybrid_Bridge (design "Inference routing and the hybrid bridge", Requirement 31.8).
-// Plain Dart: the native and web adapters speak these types, and the router decides every fallback (design A5).
+// The typed contract of the Hybrid_Bridge (design "Inference routing and the hybrid bridge", A5, Requirement 31.8).
+// Plain Dart: the native and web adapters only expose the SDK hybrid calls; every decision (the mode, the cloud model,
+// the prompt, billing) is made in Dart.
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
+import 'package:dwino_ai/core/ai/ai_types.dart' show ModelUsage;
 
-/// Why the on-device model cannot be used or failed. Codes only, never content.
-@immutable
+/// Why the on-device model cannot be used or a call failed. Codes only, never content.
 final class HybridFailure {
   final String code;
   final bool retryable;
@@ -25,7 +26,7 @@ sealed class HybridStatus {
   const HybridStatus();
 }
 
-/// This device or browser has no on-device model: the cloud route is used silently (Requirement 31.9).
+/// This device or browser has no on-device model. Hybrid calls are answered by the cloud.
 final class HybridUnsupported extends HybridStatus {
   const HybridUnsupported();
   @override
@@ -71,57 +72,91 @@ final class HybridFailed extends HybridStatus {
 }
 
 /// What the on-device model accepts.
-@immutable
 final class HybridCapabilities {
   final bool supportsImage;
 
-  /// Input limit in tokens; the router falls back to the cloud above it.
+  /// Input limit of the on-device model in tokens.
   final int maxInputTokens;
-  final bool structuredOutput;
-  const HybridCapabilities({required this.supportsImage, required this.maxInputTokens, required this.structuredOutput});
+  const HybridCapabilities({required this.supportsImage, required this.maxInputTokens});
 
   /// Used until the bridge reports its own: nothing is supported.
-  static const HybridCapabilities none = HybridCapabilities(
-    supportsImage: false,
-    maxInputTokens: 0,
-    structuredOutput: false,
-  );
+  static const HybridCapabilities none = HybridCapabilities(supportsImage: false, maxInputTokens: 0);
 
   @override
   bool operator ==(Object other) =>
-      other is HybridCapabilities &&
-      other.supportsImage == supportsImage &&
-      other.maxInputTokens == maxInputTokens &&
-      other.structuredOutput == structuredOutput;
+      other is HybridCapabilities && other.supportsImage == supportsImage && other.maxInputTokens == maxInputTokens;
 
   @override
-  int get hashCode => Object.hash(supportsImage, maxInputTokens, structuredOutput);
+  int get hashCode => Object.hash(supportsImage, maxInputTokens);
 }
 
-/// One image of a request. Android and web take one; Apple devices take none.
-@immutable
+/// The SDK inference modes the app uses.
+enum HybridMode {
+  /// The SDK tries the on-device model and answers from the cloud when it cannot.
+  preferOnDevice('prefer_on_device'),
+
+  /// On-device only: the call fails rather than reach the cloud. Never charged.
+  onlyOnDevice('only_on_device'),
+
+  /// Cloud only, through the hybrid SDK.
+  onlyInCloud('only_in_cloud');
+
+  final String wire;
+  const HybridMode(this.wire);
+}
+
+/// Which model answered.
+enum InferenceSource { onDevice, inCloud }
+
+/// One image of a request.
 final class HybridImage {
   final Uint8List bytes;
   final String mimeType;
   const HybridImage(this.bytes, this.mimeType);
 }
 
-/// One self-contained generation: single turn, no history, no tools (design A7).
-@immutable
+/// One self-contained generation: a single prompt, no history, no tools (design A7). The system instruction and any
+/// response schema are already written into [prompt] by Dart.
 final class HybridRequest {
   final String prompt;
   final HybridImage? image;
+  final HybridMode mode;
 
-  /// JSON schema of the answer, as a JSON string. Null for free text.
-  final String? jsonSchema;
+  /// The cloud model of the role, from the Model_Registry. Required unless [mode] is [HybridMode.onlyOnDevice].
+  final String? cloudModel;
+  final int? maxOutputTokens;
   final Duration timeout;
-  const HybridRequest({required this.prompt, this.image, this.jsonSchema, this.timeout = const Duration(seconds: 30)});
+  const HybridRequest({
+    required this.prompt,
+    required this.mode,
+    this.image,
+    this.cloudModel,
+    this.maxOutputTokens,
+    this.timeout = const Duration(seconds: 30),
+  });
+}
+
+/// The answer of a hybrid call.
+final class HybridResponse {
+  final String text;
+  final InferenceSource source;
+
+  /// The usage metadata of a cloud answer. Null for an on-device answer, or when the SDK reported none.
+  final ModelUsage? usage;
+  const HybridResponse({required this.text, required this.source, this.usage});
+}
+
+/// One event of a streamed call: the text so far, and on the last event the source and the usage.
+final class HybridChunk {
+  final String text;
+  final HybridResponse? done;
+  const HybridChunk(this.text, {this.done});
 }
 
 /// Stops a request in flight. The bridge cancels the native or browser work where the platform allows it.
 class HybridCancelToken {
   bool _cancelled = false;
-  final List<VoidCallback> _listeners = [];
+  final List<void Function()> _listeners = [];
 
   bool get isCancelled => _cancelled;
 
@@ -135,7 +170,7 @@ class HybridCancelToken {
   }
 
   /// Runs [listener] on cancel, at once when already cancelled. Returns a function that removes it.
-  VoidCallback onCancel(VoidCallback listener) {
+  void Function() onCancel(void Function() listener) {
     if (_cancelled) {
       listener();
       return () {};
@@ -145,7 +180,7 @@ class HybridCancelToken {
   }
 }
 
-/// A generation failed: the model gave an error, timed out, was cancelled, or the status is not ready.
+/// A generation failed: the model gave an error, timed out or was cancelled.
 class HybridException implements Exception {
   final HybridFailure failure;
   const HybridException(this.failure);
@@ -156,10 +191,12 @@ class HybridException implements Exception {
   String toString() => 'HybridException(${failure.code})';
 }
 
-/// The on-device model, behind one interface for Android, iOS, macOS and web. It always asks the platform SDK for
-/// on-device-only inference: the Dart router decides every fallback, so every cloud call is billed (design A5).
+/// The Firebase AI Logic hybrid SDK of the platform, behind one interface.
 abstract interface class HybridBridge {
-  /// The status now. [HybridUnsupported] until the first probe finishes.
+  /// False where the platform has no hybrid SDK: calls then use the cloud client (Requirement 31.9).
+  bool get available;
+
+  /// The status of the on-device model. [HybridUnsupported] until the first [refresh].
   HybridStatus get status;
 
   /// Emits every status change.
@@ -167,18 +204,18 @@ abstract interface class HybridBridge {
 
   HybridCapabilities get capabilities;
 
-  /// Reads the platform status again, for example after the user enabled Apple Intelligence.
+  /// Reads the platform status again.
   Future<HybridStatus> refresh();
 
-  /// Starts the download or the initialisation. On the web this must run inside a user gesture. Completes when the
-  /// model is ready or the attempt failed; progress arrives on [statuses].
+  /// Starts the download or the initialisation of the on-device model, so a feature can offer it before its first
+  /// call. On the web this must run inside a user gesture. Progress arrives on [statuses].
   Future<HybridStatus> prepare();
 
-  /// Runs [request] and returns the whole answer. Throws [HybridException].
-  Future<String> generate(HybridRequest request, {HybridCancelToken? cancel});
+  /// Runs [request]. Throws [HybridException].
+  Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel});
 
-  /// Runs [request] and emits the answer as it grows (each event is a new piece of text). Throws [HybridException].
-  Stream<String> generateStream(HybridRequest request, {HybridCancelToken? cancel});
+  /// Runs [request] as a stream. Throws [HybridException].
+  Stream<HybridChunk> generateStream(HybridRequest request, {HybridCancelToken? cancel});
 
   Future<void> dispose();
 }

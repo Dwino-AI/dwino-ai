@@ -1,34 +1,42 @@
-// A fake native handler for the hybrid channels, so the bridge and its conformance suite run in CI without a device.
-
+// A test double for the native hybrid handler: it answers the same channels as the Kotlin handler, so the Dart
+// bridge and its conformance suite run in CI without a device.
 import 'package:dwino_ai/core/ai/hybrid/channel_hybrid_bridge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeHybridNative {
-  /// What `status` and `prepare` answer.
-  Map<String, Object?> statusReply = {'state': 'ready'};
-  Map<String, Object?>? prepareReply;
-  Duration prepareDelay = Duration.zero;
-  Object? capabilitiesReply = {'supportsImage': true, 'maxInputTokens': 9216, 'structuredOutput': true};
+  /// What `checkStatus` answers.
+  Object? statusReply = {'status': 'AVAILABLE'};
+
+  /// What the download channel sends, then it ends.
+  List<Object?> downloadEvents = [
+    {'event': 'started', 'bytesToDownload': 100},
+    {'event': 'progress', 'bytesDownloaded': 50},
+    {'event': 'completed'},
+  ];
   bool missing = false;
+  int warmUps = 0;
 
   /// What `generate` answers, or a function of the request.
-  Object? Function(Map<Object?, Object?> request) onGenerate = (r) => {'text': 'echo: ${r['prompt']}'};
+  Object? Function(Map<Object?, Object?> request) onGenerate = (r) => {
+    'text': 'echo: ${r['prompt']}',
+    'inferenceSource': r['mode'] == 'only_in_cloud' ? 'IN_CLOUD' : 'ON_DEVICE',
+    'usage': r['mode'] == 'only_in_cloud' ? {'promptTokenCount': 10, 'candidatesTokenCount': 5} : null,
+  };
 
   /// Answer after a delay, to test timeouts and cancels.
   Duration generateDelay = Duration.zero;
   List<Object?> streamEvents = [
     {'text': 'a'},
-    {'text': 'ab'},
-    {'done': true},
+    {'text': 'b'},
+    {'done': true, 'inferenceSource': 'ON_DEVICE'},
   ];
   final List<String> cancelled = [];
   final List<Map<Object?, Object?>> requests = [];
-  MockStreamHandlerEventSink? _statusSink;
   bool streamCancelled = false;
 
   static const method = MethodChannel(kHybridMethodChannel);
-  static const statusChannel = EventChannel(kHybridStatusChannel);
+  static const downloadChannel = EventChannel(kHybridDownloadChannel);
   static const streamChannel = EventChannel(kHybridStreamChannel);
 
   void install() {
@@ -36,13 +44,11 @@ class FakeHybridNative {
     messenger.setMockMethodCallHandler(method, (call) async {
       if (missing) throw MissingPluginException();
       switch (call.method) {
-        case 'status':
+        case 'checkStatus':
           return statusReply;
-        case 'capabilities':
-          return capabilitiesReply;
-        case 'prepare':
-          if (prepareDelay > Duration.zero) await Future<void>.delayed(prepareDelay);
-          return prepareReply ?? {'state': 'ready'};
+        case 'warmUp':
+          warmUps++;
+          return <String, Object?>{};
         case 'generate':
           final args = Map<Object?, Object?>.of(call.arguments as Map);
           requests.add(args);
@@ -55,8 +61,16 @@ class FakeHybridNative {
       throw MissingPluginException();
     });
     messenger.setMockStreamHandler(
-      statusChannel,
-      MockStreamHandler.inline(onListen: (args, sink) => _statusSink = sink, onCancel: (args) => _statusSink = null),
+      downloadChannel,
+      MockStreamHandler.inline(
+        onListen: (args, sink) {
+          for (final e in downloadEvents) {
+            sink.success(e);
+          }
+          statusReply = {'status': 'AVAILABLE'};
+          sink.endOfStream();
+        },
+      ),
     );
     messenger.setMockStreamHandler(
       streamChannel,
@@ -73,13 +87,10 @@ class FakeHybridNative {
     );
   }
 
-  /// Sends a status event, as the native side does during a download.
-  void emitStatus(Map<String, Object?> message) => _statusSink?.success(message);
-
   void uninstall() {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(method, null);
-    messenger.setMockStreamHandler(statusChannel, null);
+    messenger.setMockStreamHandler(downloadChannel, null);
     messenger.setMockStreamHandler(streamChannel, null);
   }
 }

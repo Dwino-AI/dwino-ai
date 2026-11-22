@@ -43,7 +43,12 @@ class ToolDeclaration {
   final String description;
   final Map<String, Map<String, Object?>> parameters;
   final List<String> optional;
-  const ToolDeclaration({required this.name, required this.description, required this.parameters, this.optional = const []});
+  const ToolDeclaration({
+    required this.name,
+    required this.description,
+    required this.parameters,
+    this.optional = const [],
+  });
 
   Map<String, Object?> toJson() => {
     'name': name,
@@ -51,7 +56,10 @@ class ToolDeclaration {
     'parameters': {
       'type': 'object',
       'properties': parameters,
-      'required': [for (final k in parameters.keys) if (!optional.contains(k)) k],
+      'required': [
+        for (final k in parameters.keys)
+          if (!optional.contains(k)) k,
+      ],
     },
   };
 }
@@ -152,7 +160,9 @@ class AiRequest {
       for (final p in t.parts) {
         yield switch (p) {
           FunctionCallPart(:final name, :final args) => TextPart(jsonEncode({'name': name, 'args': args})),
-          FunctionResponsePart(:final name, :final response) => TextPart(jsonEncode({'name': name, 'response': response})),
+          FunctionResponsePart(:final name, :final response) => TextPart(
+            jsonEncode({'name': name, 'response': response}),
+          ),
           _ => p,
         };
       }
@@ -191,6 +201,10 @@ class ModelResponse {
   /// The answer in order: [TextPart]s and [FunctionCallPart]s, with their thought signatures. Thought summaries
   /// are not included.
   final List<PromptPart> parts;
+
+  /// True when the on-device model of a hybrid call answered: nothing is charged and [modelId] is the cloud model
+  /// that would have answered otherwise.
+  final bool onDevice;
   const ModelResponse({
     required this.text,
     required this.modelId,
@@ -198,6 +212,7 @@ class ModelResponse {
     required this.usage,
     this.audio,
     this.parts = const [],
+    this.onDevice = false,
   });
 }
 

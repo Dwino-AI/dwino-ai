@@ -1,6 +1,9 @@
-// Parses the plain maps that the native and web adapters send (design: "Every message is a plain map validated by a
-// typed parser; unknown shapes become `failed`"). Pure Dart, so the same parser serves every platform.
+// Parses the plain maps the native and web adapters send (design: "Every message is a plain map validated by a typed
+// parser; unknown shapes become `failed`"). The adapters pass the SDK values through as they are; this file turns them
+// into the typed contract. Pure Dart.
+import 'package:dwino_ai/core/ai/ai_types.dart' show ModelUsage;
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
+import 'package:dwino_ai/core/remote_config/config_types.dart' show Modality;
 
 const String kHybridBadMessage = 'bad_message';
 const String kHybridCancelled = 'cancelled';
@@ -9,59 +12,133 @@ const String kHybridNotReady = 'not_ready';
 const String kHybridUnsupportedInput = 'unsupported_input';
 
 abstract final class HybridCodec {
-  /// `{state: unsupported|downloadable|downloading|ready|failed, progress?, code?, retryable?}`. Anything else is a
-  /// failure with the code `bad_message`.
+  /// The SDK status of the on-device model: `{status: AVAILABLE|DOWNLOADABLE|DOWNLOADING|UNAVAILABLE}` from Android,
+  /// `{status: available|downloadable|downloading|unavailable}` from Chrome. Anything else is a `bad_message` failure.
   static HybridStatus status(Object? message) {
     if (message is! Map) return const HybridFailed(HybridFailure(kHybridBadMessage));
-    switch (message['state']) {
-      case 'unsupported':
-        return const HybridUnsupported();
-      case 'downloadable':
-        return const HybridDownloadable();
-      case 'downloading':
-        final p = message['progress'];
-        return HybridDownloading(p is num && p.isFinite ? p.toDouble().clamp(0.0, 1.0) : null);
-      case 'ready':
+    final value = message['status'];
+    if (value is! String) return const HybridFailed(HybridFailure(kHybridBadMessage));
+    return switch (value.toLowerCase()) {
+      'available' => const HybridReady(),
+      'downloadable' => const HybridDownloadable(),
+      'downloading' => const HybridDownloading(),
+      'unavailable' => const HybridUnsupported(),
+      _ => const HybridFailed(HybridFailure(kHybridBadMessage)),
+    };
+  }
+
+  /// One download event: `{event: started, bytesToDownload}`, `{event: progress, bytesDownloaded}`,
+  /// `{event: completed}`, `{event: failed}` (Android), or `{event: progress, fraction}` (web). [total] is the size of
+  /// the download from the `started` event. Returns the status the event means, or null for an unknown event.
+  static HybridStatus? downloadEvent(Object? message, {int? total}) {
+    if (message is! Map) return null;
+    switch (message['event']) {
+      case 'started':
+        return const HybridDownloading(0);
+      case 'progress':
+        final fraction = message['fraction'];
+        if (fraction is num && fraction.isFinite) return HybridDownloading(fraction.toDouble().clamp(0.0, 1.0));
+        final done = message['bytesDownloaded'];
+        if (done is int && total != null && total > 0) return HybridDownloading((done / total).clamp(0.0, 1.0));
+        return const HybridDownloading();
+      case 'completed':
         return const HybridReady();
       case 'failed':
-        final code = message['code'];
-        return HybridFailed(
-          HybridFailure(
-            code is String && code.isNotEmpty ? code : kHybridBadMessage,
-            retryable: message['retryable'] == true,
-          ),
-        );
+        return const HybridFailed(HybridFailure('download_failed', retryable: true));
     }
-    return const HybridFailed(HybridFailure(kHybridBadMessage));
+    return null;
   }
 
-  /// `{supportsImage, maxInputTokens, structuredOutput}`. Anything else means nothing is supported.
-  static HybridCapabilities capabilities(Object? message) {
-    if (message is! Map) return HybridCapabilities.none;
-    final image = message['supportsImage'];
-    final tokens = message['maxInputTokens'];
-    final structured = message['structuredOutput'];
-    if (image is! bool || tokens is! int || tokens < 0 || structured is! bool) return HybridCapabilities.none;
-    return HybridCapabilities(supportsImage: image, maxInputTokens: tokens, structuredOutput: structured);
-  }
-
-  /// `{text}` from a one-shot generation. Throws [HybridException] for an error map or an unknown shape.
-  static String text(Object? message) {
+  /// A complete answer: `{text, inferenceSource, usage?}`. Throws [HybridException] for `{error}` or an unknown shape.
+  static HybridResponse response(Object? message) {
     if (message is Map) {
       final error = message['error'];
-      if (error is String) {
-        throw HybridException(HybridFailure(error, retryable: message['retryable'] == true));
-      }
+      if (error is String) throw HybridException(HybridFailure(error, retryable: message['retryable'] == true));
       final text = message['text'];
-      if (text is String) return text;
+      final source = _source(message['inferenceSource']);
+      if (text is String && source != null) {
+        return HybridResponse(
+          text: text,
+          source: source,
+          usage: source == InferenceSource.inCloud ? usage(message['usage']) : null,
+        );
+      }
     }
     throw const HybridException(HybridFailure(kHybridBadMessage));
   }
 
-  /// One event of a stream: `{text}` (the text so far), `{done: true}` or `{error}`. Returns null for done.
-  static String? streamEvent(Object? message) {
-    if (message is Map && message['done'] == true) return null;
-    return text(message);
+  /// One stream event: `{text}` (a new piece), `{done: true, inferenceSource, usage?}` or `{error}`.
+  static HybridChunk chunk(Object? message, String soFar) {
+    if (message is Map) {
+      final error = message['error'];
+      if (error is String) throw HybridException(HybridFailure(error, retryable: message['retryable'] == true));
+      if (message['done'] == true) {
+        final source = _source(message['inferenceSource']);
+        if (source == null) throw const HybridException(HybridFailure(kHybridBadMessage));
+        return HybridChunk(
+          soFar,
+          done: HybridResponse(
+            text: soFar,
+            source: source,
+            usage: source == InferenceSource.inCloud ? usage(message['usage']) : null,
+          ),
+        );
+      }
+      final text = message['text'];
+      if (text is String) return HybridChunk(soFar + text);
+    }
+    throw const HybridException(HybridFailure(kHybridBadMessage));
+  }
+
+  /// `ON_DEVICE` / `IN_CLOUD` (Android), `on_device` / `in_cloud` (web).
+  static InferenceSource? _source(Object? value) => switch (value is String ? value.toLowerCase() : null) {
+    'on_device' => InferenceSource.onDevice,
+    'in_cloud' => InferenceSource.inCloud,
+    _ => null,
+  };
+
+  /// The SDK usage metadata, passed through as a map: `promptTokenCount`, `candidatesTokenCount`,
+  /// `cachedContentTokenCount`, `thoughtsTokenCount`, `toolUsePromptTokenCount` and the `*TokensDetails` lists of
+  /// `{modality, tokenCount}`. Null when there is none. Tool-use prompt tokens are billed as input text, as in the
+  /// cloud client.
+  static ModelUsage? usage(Object? m) {
+    if (m is! Map) return null;
+    int count(String key) => switch (m[key]) {
+      final num n when n.isFinite && n >= 0 => n.toInt(),
+      _ => 0,
+    };
+    final prompt = _byModality(m['promptTokensDetails'], total: count('promptTokenCount'));
+    final tool = count('toolUsePromptTokenCount');
+    if (tool > 0) prompt[Modality.text] = (prompt[Modality.text] ?? 0) + tool;
+    final result = ModelUsage(
+      prompt: prompt,
+      cached: _byModality(m['cacheTokensDetails'], total: count('cachedContentTokenCount')),
+      candidates: _byModality(m['candidatesTokensDetails'], total: count('candidatesTokenCount')),
+      thoughts: count('thoughtsTokenCount'),
+    );
+    return result.isEmpty ? null : result;
+  }
+
+  static Map<Modality, int> _byModality(Object? details, {required int total}) {
+    final out = <Modality, int>{};
+    if (details is List) {
+      for (final d in details) {
+        if (d is! Map) continue;
+        final n = d['tokenCount'];
+        if (n is! num || !n.isFinite || n < 0) continue;
+        final name = d['modality'];
+        final m = switch (name is String ? name.toLowerCase() : '') {
+          'image' => Modality.image,
+          'audio' => Modality.audio,
+          'video' => Modality.video,
+          _ => Modality.text,
+        };
+        out[m] = (out[m] ?? 0) + n.toInt();
+      }
+    }
+    // Without a breakdown the total is billed as text.
+    if (out.isEmpty && total > 0) out[Modality.text] = total;
+    return out;
   }
 
   /// The JSON object inside a model answer: the text between the first `{` and the last `}`, which drops code fences
@@ -75,8 +152,10 @@ abstract final class HybridCodec {
   static Map<String, Object?> request(HybridRequest r, {required String id}) => {
     'id': id,
     'prompt': r.prompt,
+    'mode': r.mode.wire,
     'timeoutMs': r.timeout.inMilliseconds,
-    if (r.jsonSchema != null) 'jsonSchema': r.jsonSchema,
+    if (r.cloudModel != null) 'cloudModel': r.cloudModel,
+    if (r.maxOutputTokens != null && r.maxOutputTokens! > 0) 'maxOutputTokens': r.maxOutputTokens,
     if (r.image != null) ...{'imageBytes': r.image!.bytes, 'imageMime': r.image!.mimeType},
   };
 }

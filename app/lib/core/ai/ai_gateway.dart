@@ -5,6 +5,8 @@ import 'dart:math';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/ai/cloud_client.dart';
 import 'package:dwino_ai/core/ai/cost_estimator.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart' show kHybridCancelled, kHybridTimeout;
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/model_selection.dart';
 import 'package:dwino_ai/core/credits/credit_markers.dart';
 import 'package:dwino_ai/core/credits/credit_math.dart';
@@ -79,6 +81,9 @@ final class AiStreamDone extends AiStreamEvent {
   final Future<SettlementResult?> settlement;
   const AiStreamDone({this.error, this.partial = false, required this.settlement});
 }
+
+/// Runs one hybrid call with [cloudModel], the registry model of the role (design A5).
+typedef HybridCall = Future<HybridResponse> Function(ModelEntry cloudModel);
 
 /// Asks the user to confirm an estimated cost above the threshold (Requirement 13.3).
 typedef CostConfirmation = Future<bool> Function(int maxCostMicro);
@@ -203,6 +208,34 @@ class AiGateway {
       requestId: request.requestId,
     );
     final outcome = await bundle.generate(request, confirm: confirm);
+    final settlement = bundle.close();
+    if (outcome is AiSuccess) {
+      return AiSuccess(
+        outcome.response,
+        requestId: outcome.requestId,
+        maxCostMicro: outcome.maxCostMicro,
+        settlement: settlement,
+      );
+    }
+    await settlement;
+    return outcome;
+  }
+
+  /// One hybrid call, settled on its own (a bundle of one call). See [AiBundle.generateHybrid].
+  Future<AiOutcome> generateHybrid(AiRequest request, HybridCall call, {CostConfirmation? confirm}) async {
+    final bundle = openBundle(
+      workspaceId: request.workspaceId,
+      actorId: request.actorId,
+      sessionId: request.sessionId,
+      requestId: request.requestId,
+    );
+    final AiOutcome outcome;
+    try {
+      outcome = await bundle.generateHybrid(request, call, confirm: confirm);
+    } on Object {
+      await bundle.close();
+      rethrow;
+    }
     final settlement = bundle.close();
     if (outcome is AiSuccess) {
       return AiSuccess(
@@ -354,6 +387,60 @@ class AiBundle {
         // one billed.
         await _finishPart(request, p, part, response.usage);
         return AiSuccess(response, requestId: id, maxCostMicro: p.maxCost, settlement: settlement);
+      } finally {
+        _g._markers.inFlight.release();
+      }
+    } finally {
+      _leave();
+    }
+  }
+
+  /// One call made through the hybrid SDK (design A5). The credit check runs at the cloud price of the role, because
+  /// the SDK may answer from the cloud; [call] then runs with the registry model of the role as its cloud model. An
+  /// on-device answer is free; a cloud answer is settled from its usage metadata, or from an estimate of the input and
+  /// the text when the SDK reported none. A [HybridException] with the code `cancelled` is rethrown.
+  Future<AiOutcome> generateHybrid(AiRequest request, HybridCall call, {CostConfirmation? confirm}) async {
+    final stop = _guard(request);
+    if (stop != null) return stop;
+    _enter();
+    try {
+      final prepared = await _g._prepare(request, confirm);
+      if (prepared is AiOutcome) return prepared;
+      final p = prepared as _Prepared;
+      await _g._markers.inFlight.acquire();
+      try {
+        final part = await _startPart(request, p);
+        final HybridResponse answer;
+        try {
+          answer = await call(p.selection.entry);
+        } on HybridException catch (e) {
+          await _g._markers.discardPart(id, part.partId); // no answer: nothing is charged
+          if (e.code == kHybridCancelled) rethrow;
+          _g._event(AppErrorEvent(code: 'hybrid_${e.code}', area: 'ai_${request.role.wire}', requestId: id));
+          return AiFailure(e.code == kHybridTimeout ? const Timeout() : const ServerError());
+        }
+        final onDevice = answer.source == InferenceSource.onDevice;
+        if (onDevice) {
+          await _g._markers.discardPart(id, part.partId);
+        } else {
+          final usage =
+              answer.usage ??
+              CostEstimator(_g._pricing().tokenRatios)
+                  .partialUsage(request, p.price, outputCharacters: answer.text.length);
+          await _finishPart(request, p, part, usage);
+        }
+        return AiSuccess(
+          ModelResponse(
+            text: answer.text,
+            modelId: p.selection.entry.modelId,
+            servedRole: p.selection.served,
+            usage: answer.usage ?? const ModelUsage(),
+            onDevice: onDevice,
+          ),
+          requestId: id,
+          maxCostMicro: p.maxCost,
+          settlement: settlement,
+        );
       } finally {
         _g._markers.inFlight.release();
       }

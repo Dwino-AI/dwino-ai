@@ -575,7 +575,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - `js_interop` bindings to the Firebase JS SDK hybrid mode on the default Firebase app, with the mode and cloud model chosen in Dart, Chrome 139 desktop probe, initialisation from a user gesture with download progress, text and JPEG or PNG input, and the 9 216-token limit
     - _Requirements: 31, 32_
 
-  - [ ] 23.5 Implement `InferenceRouter`
+  - [x] 23.5 Implement `InferenceRouter`
     - Pure mode selection plus `run`: Tutor-turn calls never use the bridge, every other call goes through the bridge in the mode Dart picks (preference, flag, Self_Test, credit check, on-device status), billing through the AI gateway from the inference source (on-device free, cloud from usage), a cloud retry for unusable output, and the `producedBy` result
     - _Requirements: 31, 42_
 

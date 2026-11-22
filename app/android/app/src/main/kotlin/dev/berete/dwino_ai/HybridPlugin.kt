@@ -1,6 +1,5 @@
 package dev.berete.dwinoai
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
@@ -8,12 +7,18 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.DownloadStatus
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.OnDeviceModelStatus
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.ContentModality
+import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.ModalityTokenCount
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.UsageMetadata
 import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -30,42 +35,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 /**
- * The Android side of the Hybrid_Bridge (design "Hybrid bridge", task 23.2).
- *
- * It wraps the Firebase AI Logic hybrid API in `ONLY_ON_DEVICE` mode, so the SDK never falls back to the cloud: the
- * Dart router decides every fallback and bills every cloud call (design A5). The on-device model is the ML Kit
- * Prompt API through AICore, available on supported devices only. Work runs off the main thread and no prompt or
- * answer is ever logged.
- *
- * Protocol (shared with Apple and web): method channel `status`, `capabilities`, `prepare`, `generate`, `cancel`;
- * event channel `status` for progress; event channel `stream` for streamed answers. See `channel_hybrid_bridge.dart`.
+ * The Android side of the Hybrid_Bridge (design "Hybrid bridge", A5). It only exposes the Firebase AI Logic hybrid
+ * calls and passes the SDK values back as plain maps: the mode, the cloud model, the prompt and every decision come
+ * from Dart (`channel_hybrid_bridge.dart` documents the protocol). Work runs off the main thread and no prompt or
+ * answer is logged.
  */
 @OptIn(PublicPreviewAPI::class)
 class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val jobs = ConcurrentHashMap<String, Job>()
-    private var statusSink: EventChannel.EventSink? = null
+    private var downloadJob: Job? = null
     private var streamJob: Job? = null
-
-    // The SDK needs a cloud model name to build a model. It is never used in on-device-only mode.
-    private val model: GenerativeModel by lazy {
-        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = UNUSED_CLOUD_MODEL,
-            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-        )
-    }
 
     init {
         MethodChannel(messenger, METHOD_CHANNEL).setMethodCallHandler(this)
-        EventChannel(messenger, STATUS_CHANNEL).setStreamHandler(
+        EventChannel(messenger, DOWNLOAD_CHANNEL).setStreamHandler(
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
-                    statusSink = events
+                    downloadJob?.cancel()
+                    downloadJob = scope.launch { download(events) }
                 }
 
                 override fun onCancel(arguments: Any?) {
-                    statusSink = null
+                    downloadJob?.cancel()
+                    downloadJob = null
                 }
             },
         )
@@ -73,7 +67,7 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                     streamJob?.cancel()
-                    streamJob = startStream(arguments as? Map<*, *>, events)
+                    streamJob = stream(arguments as? Map<*, *> ?: emptyMap<Any, Any>(), events)
                 }
 
                 override fun onCancel(arguments: Any?) {
@@ -86,138 +80,175 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "status" -> scope.launch { reply(result) { currentStatus() } }
-            "capabilities" -> result.success(
-                mapOf(
-                    "supportsImage" to true,
-                    "maxInputTokens" to MAX_INPUT_TOKENS,
-                    // The schema goes into the prompt: the SDK takes only compile-time schemas on device.
-                    "structuredOutput" to true,
-                ),
-            )
-            "prepare" -> scope.launch { reply(result) { prepare() } }
-            "generate" -> {
-                val args = call.arguments as? Map<*, *>
-                val id = args?.get("id") as? String
-                if (args == null || id == null) {
-                    result.success(errorMap("bad_request"))
-                    return
+            "checkStatus" -> scope.launch { reply(result) { mapOf("status" to statusName()) } }
+            "warmUp" -> scope.launch {
+                reply(result) {
+                    statusModel().onDeviceExtension?.warmUp()
+                    emptyMap()
                 }
+            }
+            "generate" -> {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                val id = args["id"] as? String ?: ""
                 jobs[id] = scope.launch {
-                    reply(result) { generate(args) }
+                    reply(result) { withTimeout(timeoutOf(args)) { responseMap(model(args).generateContent(contentOf(args))) } }
                     jobs.remove(id)
                 }
             }
             "cancel" -> {
-                (call.arguments as? Map<*, *>)?.get("id")?.let { jobs.remove(it as String)?.cancel() }
+                (call.arguments as? Map<*, *>)?.get("id")?.let { jobs.remove(it)?.cancel() }
                 result.success(null)
             }
             else -> result.notImplemented()
         }
     }
 
-    // ---- status ----
+    // ---- SDK objects ----
 
-    private suspend fun currentStatus(): Map<String, Any?> {
-        val extension = model.onDeviceExtension ?: return mapOf("state" to "unsupported")
-        return try {
-            when (extension.checkStatus()) {
-                OnDeviceModelStatus.AVAILABLE -> mapOf("state" to "ready")
-                OnDeviceModelStatus.DOWNLOADABLE -> mapOf("state" to "downloadable")
-                OnDeviceModelStatus.DOWNLOADING -> mapOf("state" to "downloading")
-                else -> mapOf("state" to "unsupported")
-            }
-        } catch (e: Exception) {
-            mapOf("state" to "unsupported")
+    private fun ai() = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
+
+    private fun modeOf(wire: Any?): InferenceMode = when (wire) {
+        "prefer_on_device" -> InferenceMode.PREFER_ON_DEVICE
+        "only_in_cloud" -> InferenceMode.ONLY_IN_CLOUD
+        else -> InferenceMode.ONLY_ON_DEVICE
+    }
+
+    /** The model of one request, with the mode and the cloud model Dart chose. */
+    private fun model(args: Map<*, *>): GenerativeModel {
+        val maxTokens = args["maxOutputTokens"] as? Int
+        return ai().generativeModel(
+            modelName = args["cloudModel"] as? String ?: NO_CLOUD_MODEL,
+            generationConfig = maxTokens?.let { generationConfig { maxOutputTokens = it } },
+            onDeviceConfig = OnDeviceConfig(mode = modeOf(args["mode"]), maxOutputTokens = maxTokens),
+        )
+    }
+
+    /** A model for the status, download and warm-up calls, which never reach the cloud. */
+    private fun statusModel(): GenerativeModel = ai().generativeModel(
+        modelName = NO_CLOUD_MODEL,
+        onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
+    )
+
+    private suspend fun statusName(): String {
+        val extension = statusModel().onDeviceExtension ?: return "UNAVAILABLE"
+        return when (extension.checkStatus()) {
+            OnDeviceModelStatus.AVAILABLE -> "AVAILABLE"
+            OnDeviceModelStatus.DOWNLOADABLE -> "DOWNLOADABLE"
+            OnDeviceModelStatus.DOWNLOADING -> "DOWNLOADING"
+            else -> "UNAVAILABLE"
         }
-    }
-
-    private suspend fun prepare(): Map<String, Any?> {
-        val extension = model.onDeviceExtension ?: return mapOf("state" to "unsupported")
-        val current = currentStatus()
-        if (current["state"] == "ready" || current["state"] == "unsupported") return current
-        var total = 0L
-        var last: Map<String, Any?> = mapOf("state" to "downloading")
-        try {
-            extension.download().collect { status ->
-                when (status) {
-                    is DownloadStatus.DownloadStarted -> {
-                        total = status.bytesToDownload
-                        emitStatus(mapOf("state" to "downloading", "progress" to 0.0))
-                    }
-                    is DownloadStatus.DownloadInProgress -> {
-                        val progress = if (total > 0) (status.totalBytesDownloaded.toDouble() / total).coerceIn(0.0, 1.0) else null
-                        emitStatus(mapOf("state" to "downloading", "progress" to progress))
-                    }
-                    is DownloadStatus.DownloadCompleted -> last = mapOf("state" to "ready")
-                    is DownloadStatus.DownloadFailed ->
-                        last = mapOf("state" to "failed", "code" to "download_failed", "retryable" to true)
-                    else -> Unit
-                }
-            }
-            if (last["state"] == "ready") runCatching { extension.warmUp() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            last = mapOf("state" to "failed", "code" to "download_failed", "retryable" to true)
-        }
-        return last
-    }
-
-    private fun emitStatus(map: Map<String, Any?>) {
-        main.post { statusSink?.success(map) }
-    }
-
-    // ---- generation ----
-
-    private fun promptOf(args: Map<*, *>): String {
-        val prompt = args["prompt"] as? String ?: ""
-        val schema = args["jsonSchema"] as? String ?: return prompt
-        return "$prompt\n\nReply with only a JSON object that matches this JSON schema, with no other text:\n$schema"
     }
 
     private fun contentOf(args: Map<*, *>) = content {
-        val bytes = args["imageBytes"] as? ByteArray
-        if (bytes != null) {
-            val bitmap: Bitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            if (bitmap != null) image(bitmap)
+        (args["imageBytes"] as? ByteArray)?.let { bytes ->
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { image(it) }
         }
-        text(promptOf(args))
+        text(args["prompt"] as? String ?: "")
     }
 
-    private suspend fun generate(args: Map<*, *>): Map<String, Any?> =
-        withTimeout((args["timeoutMs"] as? Int ?: DEFAULT_TIMEOUT_MS).toLong()) {
-            val response = model.generateContent(contentOf(args))
-            mapOf("text" to (response.text ?: ""))
-        }
+    private fun timeoutOf(args: Map<*, *>): Long = (args["timeoutMs"] as? Int ?: DEFAULT_TIMEOUT_MS).toLong()
 
-    private fun startStream(args: Map<*, *>?, events: EventChannel.EventSink): Job? {
-        if (args == null) {
-            main.post { events.success(errorMap("bad_request")); events.endOfStream() }
-            return null
+    // ---- results as plain maps ----
+
+    private fun responseMap(r: GenerateContentResponse): Map<String, Any?> = mapOf(
+        "text" to (r.text ?: ""),
+        "inferenceSource" to sourceName(r.inferenceSource),
+        "usage" to r.usageMetadata?.let { usageMap(it) },
+    )
+
+    private fun sourceName(s: InferenceSource): String = if (s == InferenceSource.ON_DEVICE) "ON_DEVICE" else "IN_CLOUD"
+
+    private fun usageMap(u: UsageMetadata): Map<String, Any?> = mapOf(
+        "promptTokenCount" to u.promptTokenCount,
+        "candidatesTokenCount" to u.candidatesTokenCount,
+        "thoughtsTokenCount" to u.thoughtsTokenCount,
+        "cachedContentTokenCount" to u.cachedContentTokenCount,
+        "toolUsePromptTokenCount" to u.toolUsePromptTokenCount,
+        "promptTokensDetails" to u.promptTokensDetails.map(::detailMap),
+        "candidatesTokensDetails" to u.candidatesTokensDetails.map(::detailMap),
+        "cacheTokensDetails" to u.cacheTokensDetails.map(::detailMap),
+    )
+
+    private fun detailMap(d: ModalityTokenCount): Map<String, Any?> = mapOf(
+        "modality" to when (d.modality) {
+            ContentModality.IMAGE -> "IMAGE"
+            ContentModality.AUDIO -> "AUDIO"
+            ContentModality.VIDEO -> "VIDEO"
+            else -> "TEXT"
+        },
+        "tokenCount" to d.tokenCount,
+    )
+
+    private fun errorMap(code: String, retryable: Boolean = false): Map<String, Any?> =
+        mapOf("error" to code, "retryable" to retryable)
+
+    // ---- calls ----
+
+    private suspend fun download(events: EventChannel.EventSink) {
+        val extension = statusModel().onDeviceExtension
+        if (extension == null) {
+            send(events, mapOf("event" to "failed"), end = true)
+            return
         }
-        val id = args["id"] as? String
+        try {
+            extension.download().collect { status ->
+                val event: Map<String, Any?>? = when (status) {
+                    is DownloadStatus.DownloadStarted -> mapOf("event" to "started", "bytesToDownload" to status.bytesToDownload)
+                    is DownloadStatus.DownloadInProgress -> mapOf("event" to "progress", "bytesDownloaded" to status.totalBytesDownloaded)
+                    is DownloadStatus.DownloadCompleted -> mapOf("event" to "completed")
+                    is DownloadStatus.DownloadFailed -> mapOf("event" to "failed")
+                    else -> null
+                }
+                if (event != null) send(events, event)
+            }
+            send(events, null, end = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            send(events, mapOf("event" to "failed"), end = true)
+        }
+    }
+
+    private fun stream(args: Map<*, *>, events: EventChannel.EventSink): Job {
+        val id = args["id"] as? String ?: ""
         val job = scope.launch {
             try {
-                withTimeout((args["timeoutMs"] as? Int ?: DEFAULT_TIMEOUT_MS).toLong()) {
-                    val text = StringBuilder()
-                    model.generateContentStream(contentOf(args)).collect { chunk ->
-                        text.append(chunk.text ?: "")
-                        val soFar = text.toString()
-                        main.post { events.success(mapOf("text" to soFar)) }
+                var last: GenerateContentResponse? = null
+                withTimeout(timeoutOf(args)) {
+                    model(args).generateContentStream(contentOf(args)).collect { chunk ->
+                        last = chunk
+                        send(events, mapOf("text" to (chunk.text ?: "")))
                     }
                 }
-                main.post { events.success(mapOf("done" to true)); events.endOfStream() }
+                val final = last
+                send(
+                    events,
+                    mapOf(
+                        "done" to true,
+                        "inferenceSource" to (final?.let { sourceName(it.inferenceSource) } ?: "IN_CLOUD"),
+                        "usage" to final?.usageMetadata?.let { usageMap(it) },
+                    ),
+                    end = true,
+                )
+            } catch (e: TimeoutCancellationException) {
+                send(events, errorMap("timeout"), end = true)
             } catch (e: CancellationException) {
-                if (e is TimeoutCancellationException) {
-                    main.post { events.success(errorMap("timeout")); events.endOfStream() }
-                }
+                // Dart stopped listening.
             } catch (e: Exception) {
-                main.post { events.success(errorMap("model_error", retryable = true)); events.endOfStream() }
+                send(events, errorMap("model_error", retryable = true), end = true)
+            } finally {
+                jobs.remove(id)
             }
         }
-        if (id != null) jobs[id] = job
+        jobs[id] = job
         return job
+    }
+
+    private fun send(events: EventChannel.EventSink, event: Map<String, Any?>?, end: Boolean = false) {
+        main.post {
+            if (event != null) events.success(event)
+            if (end) events.endOfStream()
+        }
     }
 
     /** Runs [block] and sends its map, or an error map that holds only a code. */
@@ -234,21 +265,17 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
         main.post { result.success(answer) }
     }
 
-    private fun errorMap(code: String, retryable: Boolean = false): Map<String, Any?> =
-        mapOf("error" to code, "retryable" to retryable)
-
     fun dispose() {
         scope.cancel()
     }
 
     private companion object {
         const val METHOD_CHANNEL = "dev.berete.dwinoai/hybrid"
-        const val STATUS_CHANNEL = "dev.berete.dwinoai/hybrid/status"
+        const val DOWNLOAD_CHANNEL = "dev.berete.dwinoai/hybrid/download"
         const val STREAM_CHANNEL = "dev.berete.dwinoai/hybrid/stream"
-        const val UNUSED_CLOUD_MODEL = "unused-in-on-device-only-mode"
 
-        // Verify on a device: the ML Kit Prompt API limit (design Open Item 2).
-        const val MAX_INPUT_TOKENS = 4000
+        // The SDK needs a model name to build a model; calls in on-device-only mode never use it.
+        const val NO_CLOUD_MODEL = "on-device-only"
         const val DEFAULT_TIMEOUT_MS = 30000
     }
 }

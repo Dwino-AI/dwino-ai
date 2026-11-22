@@ -1,6 +1,14 @@
-// The Hybrid_Bridge of Android, iOS and macOS: one method channel and two event channels to the native handlers
-// (design "Hybrid bridge"). The protocol is the same on every platform; the native side runs the platform SDK in
-// on-device-only mode and never logs a prompt.
+// The Hybrid_Bridge of the native platforms: a method channel and two event channels to a thin native handler that
+// only exposes the Firebase AI Logic hybrid calls (design "Hybrid bridge", A5). Every decision is made here.
+//
+// Native protocol:
+// - method `checkStatus` -> `{status}` (the SDK status name)
+// - method `warmUp` -> null
+// - method `generate` {id, prompt, mode, cloudModel?, maxOutputTokens?, timeoutMs, imageBytes?, imageMime?}
+//   -> `{text, inferenceSource, usage?}` or `{error, retryable?}`
+// - method `cancel` {id}
+// - event channel `download`: raw download events, see [HybridCodec.downloadEvent]
+// - event channel `stream` (arguments as `generate`): `{text}` pieces, then `{done, inferenceSource, usage?}`
 import 'dart:async';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
@@ -8,31 +16,39 @@ import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:flutter/services.dart';
 
 const String kHybridMethodChannel = 'dev.berete.dwinoai/hybrid';
-const String kHybridStatusChannel = 'dev.berete.dwinoai/hybrid/status';
+const String kHybridDownloadChannel = 'dev.berete.dwinoai/hybrid/download';
 const String kHybridStreamChannel = 'dev.berete.dwinoai/hybrid/stream';
+
+/// What the Android on-device model (ML Kit Prompt API) takes. Verify the token limit on a device (Open Item 2).
+const HybridCapabilities kAndroidHybridCapabilities = HybridCapabilities(supportsImage: true, maxInputTokens: 4000);
 
 class ChannelHybridBridge implements HybridBridge {
   final MethodChannel _method;
-  final EventChannel _statusEvents;
+  final EventChannel _downloadEvents;
   final EventChannel _streamEvents;
+  final HybridCapabilities _platformCapabilities;
 
   /// Time added to a request's own timeout before Dart gives up on a native side that never answered.
   final Duration grace;
   final StreamController<HybridStatus> _statuses = StreamController<HybridStatus>.broadcast();
-  StreamSubscription<Object?>? _statusSub;
   HybridStatus _status = const HybridUnsupported();
-  HybridCapabilities _capabilities = HybridCapabilities.none;
+  Future<HybridStatus>? _preparing;
   int _next = 0;
   bool _disposed = false;
 
   ChannelHybridBridge({
     MethodChannel? method,
-    EventChannel? statusEvents,
+    EventChannel? downloadEvents,
     EventChannel? streamEvents,
+    HybridCapabilities capabilities = kAndroidHybridCapabilities,
     this.grace = const Duration(seconds: 5),
   }) : _method = method ?? const MethodChannel(kHybridMethodChannel),
-       _statusEvents = statusEvents ?? const EventChannel(kHybridStatusChannel),
-       _streamEvents = streamEvents ?? const EventChannel(kHybridStreamChannel);
+       _downloadEvents = downloadEvents ?? const EventChannel(kHybridDownloadChannel),
+       _streamEvents = streamEvents ?? const EventChannel(kHybridStreamChannel),
+       _platformCapabilities = capabilities;
+
+  @override
+  bool get available => true;
 
   @override
   HybridStatus get status => _status;
@@ -41,7 +57,7 @@ class ChannelHybridBridge implements HybridBridge {
   Stream<HybridStatus> get statuses => _statuses.stream;
 
   @override
-  HybridCapabilities get capabilities => _capabilities;
+  HybridCapabilities get capabilities => _status is HybridUnsupported ? HybridCapabilities.none : _platformCapabilities;
 
   void _set(HybridStatus next) {
     if (_disposed || next == _status) return;
@@ -49,41 +65,24 @@ class ChannelHybridBridge implements HybridBridge {
     _statuses.add(next);
   }
 
-  void _listenToStatus() {
-    _statusSub ??= _statusEvents.receiveBroadcastStream().listen(
-      (message) => _set(HybridCodec.status(message)),
-      onError: (Object e) => _set(HybridFailed(_failureOf(e))),
-    );
-  }
-
   static HybridFailure _failureOf(Object e) => switch (e) {
     PlatformException(:final code) => HybridFailure(code),
     _ => const HybridFailure(kHybridBadMessage),
   };
-
-  Future<T?> _invoke<T>(String method, [Object? args]) async {
-    try {
-      return await _method.invokeMethod<T>(method, args);
-    } on MissingPluginException {
-      throw const _NoNativeSide();
-    }
-  }
 
   void _cancelNative(String id) =>
       unawaited(_method.invokeMethod<void>('cancel', {'id': id}).catchError((Object _) {}));
 
   @override
   Future<HybridStatus> refresh() async {
-    if (_disposed) return _status;
+    if (_disposed || _preparing != null) return _status;
+    return _readStatus();
+  }
+
+  Future<HybridStatus> _readStatus() async {
     try {
-      _listenToStatus();
-      _set(HybridCodec.status(await _invoke<Object?>('status')));
-      if (_status is HybridUnsupported) {
-        _capabilities = HybridCapabilities.none;
-      } else {
-        _capabilities = HybridCodec.capabilities(await _invoke<Object?>('capabilities'));
-      }
-    } on _NoNativeSide {
+      _set(HybridCodec.status(await _method.invokeMethod<Object?>('checkStatus')));
+    } on MissingPluginException {
       _set(const HybridUnsupported());
     } on PlatformException catch (e) {
       _set(HybridFailed(_failureOf(e)));
@@ -92,40 +91,57 @@ class ChannelHybridBridge implements HybridBridge {
   }
 
   @override
-  Future<HybridStatus> prepare() async {
-    if (_disposed) return _status;
-    if (_status is HybridUnsupported || _status is HybridReady) return _status;
-    try {
-      _listenToStatus();
-      _set(const HybridDownloading());
-      _set(HybridCodec.status(await _invoke<Object?>('prepare')));
-      if (_status is HybridReady) _capabilities = HybridCodec.capabilities(await _invoke<Object?>('capabilities'));
-    } on _NoNativeSide {
-      _set(const HybridUnsupported());
-    } on PlatformException catch (e) {
-      _set(HybridFailed(_failureOf(e)));
-    }
-    return _status;
-  }
+  Future<HybridStatus> prepare() => _preparing ??= _prepare().whenComplete(() => _preparing = null);
 
-  void _check(HybridRequest r) {
-    if (_status is! HybridReady) throw const HybridException(HybridFailure(kHybridNotReady));
-    if (r.image != null && !_capabilities.supportsImage) {
-      throw const HybridException(HybridFailure(kHybridUnsupportedInput));
+  Future<HybridStatus> _prepare() async {
+    if (_disposed) return _status;
+    await _readStatus();
+    if (_status is HybridDownloadable || _status is HybridDownloading || _status is HybridFailed) {
+      final done = Completer<void>();
+      int? total;
+      _set(const HybridDownloading(0));
+      final sub = _downloadEvents.receiveBroadcastStream().listen(
+        (event) {
+          if (event is Map && event['event'] == 'started' && event['bytesToDownload'] is int) {
+            total = event['bytesToDownload'] as int;
+          }
+          final next = HybridCodec.downloadEvent(event, total: total);
+          if (next == null) return;
+          if (next is HybridReady || next is HybridFailed) {
+            if (next is HybridFailed) _set(next);
+            if (!done.isCompleted) done.complete();
+          } else {
+            _set(next);
+          }
+        },
+        onError: (Object e) {
+          _set(HybridFailed(_failureOf(e)));
+          if (!done.isCompleted) done.complete();
+        },
+        onDone: () {
+          if (!done.isCompleted) done.complete();
+        },
+      );
+      await done.future;
+      await sub.cancel();
+      if (_status is HybridFailed) return _status;
     }
-    if (r.jsonSchema != null && !_capabilities.structuredOutput) {
-      throw const HybridException(HybridFailure(kHybridUnsupportedInput));
+    // Loaded into memory, the first call answers without the start-up delay.
+    try {
+      await _method.invokeMethod<void>('warmUp');
+    } on Object {
+      // A failed warm-up changes nothing: the first call loads the model itself.
     }
+    return _readStatus();
   }
 
   String _id() => 'h${_next++}';
 
   @override
-  Future<String> generate(HybridRequest request, {HybridCancelToken? cancel}) async {
-    _check(request);
+  Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel}) async {
     if (cancel?.isCancelled ?? false) throw const HybridException(HybridFailure(kHybridCancelled));
     final id = _id();
-    final done = Completer<String>();
+    final done = Completer<HybridResponse>();
 
     void stop(String code) {
       _cancelNative(id);
@@ -135,22 +151,26 @@ class ChannelHybridBridge implements HybridBridge {
     final remove = cancel?.onCancel(() => stop(kHybridCancelled));
     final timer = Timer(request.timeout + grace, () => stop(kHybridTimeout));
     unawaited(
-      _invoke<Object?>('generate', HybridCodec.request(request, id: id)).then<void>(
-        (reply) {
-          if (done.isCompleted) return;
-          try {
-            done.complete(HybridCodec.text(reply));
-          } on HybridException catch (e) {
-            done.completeError(e);
-          }
-        },
-        onError: (Object e) {
-          if (done.isCompleted) return;
-          done.completeError(
-            e is _NoNativeSide ? const HybridException(HybridFailure(kHybridNotReady)) : HybridException(_failureOf(e)),
-          );
-        },
-      ),
+      _method
+          .invokeMethod<Object?>('generate', HybridCodec.request(request, id: id))
+          .then<void>(
+            (reply) {
+              if (done.isCompleted) return;
+              try {
+                done.complete(HybridCodec.response(reply));
+              } on HybridException catch (e) {
+                done.completeError(e);
+              }
+            },
+            onError: (Object e) {
+              if (done.isCompleted) return;
+              done.completeError(
+                e is MissingPluginException
+                    ? const HybridException(HybridFailure(kHybridNotReady))
+                    : HybridException(_failureOf(e)),
+              );
+            },
+          ),
     );
     try {
       return await done.future;
@@ -161,12 +181,13 @@ class ChannelHybridBridge implements HybridBridge {
   }
 
   @override
-  Stream<String> generateStream(HybridRequest request, {HybridCancelToken? cancel}) {
-    late StreamController<String> out;
+  Stream<HybridChunk> generateStream(HybridRequest request, {HybridCancelToken? cancel}) {
+    late StreamController<HybridChunk> out;
     StreamSubscription<Object?>? sub;
     Timer? timer;
-    VoidCallback? remove;
+    void Function()? remove;
     final id = _id();
+    var soFar = '';
 
     void finish([HybridException? error]) {
       timer?.cancel();
@@ -184,14 +205,8 @@ class ChannelHybridBridge implements HybridBridge {
       finish(HybridException(HybridFailure(code)));
     }
 
-    out = StreamController<String>(
+    out = StreamController<HybridChunk>(
       onListen: () {
-        try {
-          _check(request);
-        } on HybridException catch (e) {
-          finish(e);
-          return;
-        }
         if (cancel?.isCancelled ?? false) return finish(const HybridException(HybridFailure(kHybridCancelled)));
         remove = cancel?.onCancel(() => abort(kHybridCancelled));
         timer = Timer(request.timeout + grace, () => abort(kHybridTimeout));
@@ -200,15 +215,16 @@ class ChannelHybridBridge implements HybridBridge {
             .listen(
               (message) {
                 try {
-                  final text = HybridCodec.streamEvent(message);
-                  if (text == null) return finish();
-                  if (!out.isClosed) out.add(text);
+                  final chunk = HybridCodec.chunk(message, soFar);
+                  soFar = chunk.text;
+                  if (!out.isClosed) out.add(chunk);
+                  if (chunk.done != null) finish();
                 } on HybridException catch (e) {
                   finish(e);
                 }
               },
               onError: (Object e) => finish(HybridException(_failureOf(e))),
-              onDone: finish,
+              onDone: () => finish(const HybridException(HybridFailure(kHybridBadMessage))),
             );
       },
       onCancel: () {
@@ -227,11 +243,6 @@ class ChannelHybridBridge implements HybridBridge {
   @override
   Future<void> dispose() async {
     _disposed = true;
-    await _statusSub?.cancel();
     await _statuses.close();
   }
-}
-
-class _NoNativeSide implements Exception {
-  const _NoNativeSide();
 }
