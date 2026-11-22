@@ -488,7 +488,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Split on `.`, `!`, `?`, depth-one prefetch, sequential playback, captions equal to the playing chunk, and failure fallback to a caption
     - _Requirements: 29_
 
-  - [ ] 21.7 Implement speech engines
+  - [x] 21.7 Implement speech engines
     - Local_TTS through `mediapipe_audio` Phonon with `synthesizeStream`, enabled only when its self-test passed and its voices cover the locale; `CloudSpeech` for the `tutor_tts` role with one debit per reply and in-memory WAV; engine selection and fallback; word timestamps for caption highlighting
     - _Requirements: 29, 32_
 

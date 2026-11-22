@@ -86,6 +86,20 @@ class PromptTurn {
   const PromptTurn.model(this.parts) : fromModel = true;
 }
 
+/// Asks the model to answer with speech (the `tutor_tts` role). The audio comes back as 16-bit PCM mono at
+/// [kCloudSpeechSampleRate].
+class AudioOutput {
+  /// A prebuilt voice of the TTS model.
+  final String voiceName;
+
+  /// BCP-47 language tag of the speech, or null to let the model decide from the text.
+  final String? languageCode;
+  const AudioOutput({required this.voiceName, this.languageCode});
+}
+
+/// The sample rate of the PCM audio that the Gemini speech models return.
+const int kCloudSpeechSampleRate = 24000;
+
 /// A cloud AI request as features build it. It holds content only in memory; nothing here is logged.
 class AiRequest {
   final ModelRole role;
@@ -111,6 +125,9 @@ class AiRequest {
 
   /// Functions the model may call. Empty for tool-less requests.
   final List<ToolDeclaration> tools;
+
+  /// Set for a speech request: the model answers with audio.
+  final AudioOutput? audioOutput;
   const AiRequest({
     required this.role,
     required this.turns,
@@ -124,6 +141,7 @@ class AiRequest {
     this.responseSchema,
     this.extraOutputEstimate = const {},
     this.tools = const [],
+    this.audioOutput,
   });
 
   /// Every input part, for estimates. Tool declarations and function parts count as their JSON text.

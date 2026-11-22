@@ -59,6 +59,15 @@ class CostEstimator {
   int maxCost(AiRequest request, ModelEntry model, ModelPrice price, CreditsConfig credits) {
     final input = {...estimateInput(request, price)};
     request.extraOutputEstimate.forEach((k, v) => input[k] = (input[k] ?? 0) + v);
+    if (request.audioOutput != null) {
+      // A speech request: the output is audio, about as long as the text takes to say (at a slow 12 characters a
+      // second, so the estimate errs high).
+      final ms = _ceil(inputCharacters(request) / 12 * 1000);
+      final unit = price.rates[RateKind.audioOut]?.unit;
+      input[RateKind.audioOut] =
+          (input[RateKind.audioOut] ?? 0) +
+          (unit == PriceUnit.perSecondAudio ? ms : _ceil(ms / 1000 * ratios.audioTokensPerSecond));
+    }
     return CreditMath.maxCost(
       inputUsage: input,
       maxOutputTokens: model.maxOutputTokens,

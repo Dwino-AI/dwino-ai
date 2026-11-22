@@ -19,9 +19,13 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     model: entry.modelId,
     systemInstruction: request.systemInstruction == null ? null : Content.system(request.systemInstruction!),
     generationConfig: GenerationConfig(
-      maxOutputTokens: entry.maxOutputTokens,
+      maxOutputTokens: entry.maxOutputTokens > 0 ? entry.maxOutputTokens : null,
       responseMimeType: request.responseSchema == null ? null : 'application/json',
       responseJsonSchema: request.responseSchema,
+      responseModalities: request.audioOutput == null ? null : [ResponseModalities.audio],
+      speechConfig: request.audioOutput == null
+          ? null
+          : SpeechConfig(voiceName: request.audioOutput!.voiceName, languageCode: request.audioOutput!.languageCode),
     ),
     tools: request.tools.isEmpty ? null : [Tool.functionDeclarations([for (final t in request.tools) declaration(t)])],
   );

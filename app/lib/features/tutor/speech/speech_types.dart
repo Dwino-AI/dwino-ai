@@ -20,6 +20,9 @@ class SynthesizedChunk {
 /// Turns one chunk of text into audio. Throws when synthesis fails.
 abstract interface class SpeechSynthesizer {
   Future<SynthesizedChunk> synthesize(String chunk);
+
+  /// Abandons the synthesis in flight, as far as the engine can (a web synthesis ends between chunks).
+  void cancel();
 }
 
 /// Plays one chunk. [play] completes when the chunk has played or [stop] was called.

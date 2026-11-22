@@ -76,6 +76,7 @@ dependencies:
   disk_space_plus: ^0.2.8
   web: ^1.1.2
   flutter_math_fork: ^0.7.4
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:

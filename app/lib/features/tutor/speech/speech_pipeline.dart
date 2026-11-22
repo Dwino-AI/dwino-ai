@@ -85,6 +85,7 @@ class SpeechPipeline {
     final run = _run;
     if (run == null) return;
     run.cancel();
+    _synth.cancel();
     await _player.stop();
     _onCaption(null);
   }
