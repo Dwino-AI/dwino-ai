@@ -401,7 +401,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Resume from the checkpoint plus later ops; run compression off the UI thread
     - _Requirements: 18, 20, 21, 34, 40_
 
-  - [ ] 18.6 Write property test for coordinate bounds
+  - [x] 18.6 Write property test for coordinate bounds
     - **Property 1: Board coordinates stay in bounds**
     - **Validates: Requirements 21, 24**
 
