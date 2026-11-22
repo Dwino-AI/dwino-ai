@@ -367,13 +367,13 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 10: Turn state machine behaviour**
     - **Validates: Requirements 22, 23**
 
-- [ ] 17. Student home and session management
+- [x] 17. Student home and session management
   - [x] 17.1 Build the home screen and session list
     - Workspace-scoped paged list ordered by `updatedAt` with title, time and thumbnail, skeletons, empty state with one primary New Session action, rename, confirmed paged delete with progress and resume after interruption, and resume of a session with board and viewport restored
     - Create sessions in under 2 s, recording workspace, resolved models per role, Remote_Config version and generation settings; acquire the writer lease on open and show the paying Workspace
     - _Requirements: 18, 19, 20_
 
-  - [ ] 17.2 Write property test for session list ordering and deletion
+  - [x] 17.2 Write property test for session list ordering and deletion
     - **Property 47: Session list ordering and deletion**
     - **Validates: Requirements 18**
 
@@ -675,7 +675,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [ ] 28. Checkpoint - Release 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
-## DEFERRED - Phase B: Backend foundation (before the teacher phases)
+## Phase B: Backend foundation (before the teacher phases)
 
 The small Cloud Functions backend that the teacher operations need. It does not enforce credits (that is Phase S).
 
@@ -692,7 +692,7 @@ The small Cloud Functions backend that the teacher operations need. It does not 
   - Ensure all tests pass, ask the user if questions arise.
 
 
-## DEFERRED - Phase 2a: Teacher workspaces and invitations (not part of Release 1)
+## Phase 2a: Teacher workspaces and invitations (not part of Release 1)
 
 Start only after Release 1 is tested and validated.
 
@@ -732,7 +732,7 @@ Start only after Release 1 is tested and validated.
 - [ ] 32. Checkpoint - Phase 2a (deferred)
   - Ensure all tests pass, ask the user if questions arise.
 
-## DEFERRED - Phase 2b: Groups, assignments, guidance and spending limits (not part of Release 1)
+## Phase 2b: Groups, assignments, guidance and spending limits (not part of Release 1)
 
 - [ ] 33. Groups, assignments, guardrails and spending limits
   - [ ] 33.1 Implement Groups
@@ -778,7 +778,7 @@ Start only after Release 1 is tested and validated.
 - [ ] 34. Checkpoint - Phase 2b (deferred)
   - Ensure all tests pass, ask the user if questions arise.
 
-## DEFERRED - Phase 2c: Teacher review, Replay and summaries (not part of Release 1)
+## Phase 2c: Teacher review, Replay and summaries (not part of Release 1)
 
 - [ ] 35. Session review and Replay
   - [ ] 35.1 Implement `ReplayTimeline` and `ReplayController`
@@ -812,7 +812,7 @@ Start only after Release 1 is tested and validated.
 - [ ] 36. Checkpoint - Phase 2c (deferred)
   - Ensure all tests pass, ask the user if questions arise.
 
-## DEFERRED - Phase 2d: Teacher search and final hardening (not part of Release 1)
+## Phase 2d: Teacher search and final hardening (not part of Release 1)
 
 - [ ] 37. Teacher-scoped search and final hardening
   - [ ] 37.1 Extend the Retrieval_Index and sync to teacher scope
