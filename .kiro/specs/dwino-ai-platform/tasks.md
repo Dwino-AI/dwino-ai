@@ -590,7 +590,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 
 - [ ] 24. Semantic search over the user own data
   - [ ] 24.1 Implement the `RetrievalIndex` implementations and chunker
-    - `MediaPipeRetrievalIndex` over `mediapipe_retrieval` (SQLite file on native, memory on web, metadata filters, checkpoints and version entries) selected only when the probes and self-test pass and the user opted in; `LexicalIndex` default on web and fallback; `IndexChunker` (text only, at most 800 characters)
+    - One persistent SQLite Retrieval_Index (`sqlite3`: FFI on native, WebAssembly with OPFS or IndexedDB on web) with chunk, FTS5, vector and meta tables; keyword search with FTS5 `bm25()` and SQL filters; semantic search with `mediapipe_retrieval` `UniversalEmbedder.embedText` and cosine ranking in Dart where probes, the embedder Self_Test and the downloaded model allow; `IndexChunker` (text only, at most 800 characters); the embedding model as an optional Model_Pack entry and the embedder Self_Test
     - Entries carry `workspaceId`, owner and kind so teacher scope can be added without a rebuild
     - _Requirements: 32, 33_
 
@@ -599,7 +599,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 33, 6_
 
   - [ ] 24.3 Build search and the observation search tool
-    - Search screen with ranked results and a semantic or keyword label, and `search_session_observations` wired into `TutorSessionController`
+    - Search screen with ranked results and a semantic or keyword label, the embedding model download offer, the native-app recommendation on Apple browsers, the optional files in the setup sheet, and `search_session_observations` wired into `TutorSessionController`
     - _Requirements: 25, 33_
 
   - [ ] 24.4 Write property test for sync checkpoint safety

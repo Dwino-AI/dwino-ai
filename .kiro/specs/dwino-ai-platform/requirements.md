@@ -103,8 +103,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 - **VAD**: Voice activity detection with the Silero VAD ONNX model.
 - **Turn_Detector**: The Smart Turn ONNX model that judges whether the Student has finished speaking.
 - **Local_TTS**: On-device text-to-speech (Phonon) through the `mediapipe_audio` package.
-- **Retrieval_Index**: The local semantic index maintained through the `mediapipe_retrieval` package.
-- **Lexical_Index**: The in-memory keyword index used when semantic embeddings are unavailable.
+- **Retrieval_Index**: The local search index of the signed-in user: one SQLite database with a keyword (full-text) index and, where available, semantic embeddings made with the `mediapipe_retrieval` package. It persists on every platform.
 - **Model_Pack**: The downloadable ONNX files (VAD and Turn_Detector) and any Local_TTS assets.
 - **Capability_Probe**: A runtime feature test that reports whether one platform capability works.
 - **Self_Test**: A runtime test that runs a feature on bundled fixed input and rejects degenerate output.
@@ -744,6 +743,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 9. WHEN the download runs over a metered connection on a mobile device, THE Client_App SHALL ask the user to confirm before it begins.
 10. IF the device has less free storage than the download size plus 100 MB, THEN THE Client_App SHALL display the required space and SHALL NOT start the download.
 11. THE Client_App SHALL send an Analytics_Event for download start, completion and failure with file, size bucket and error code only.
+12. THE Client_App SHALL download the optional files (the Local_TTS voice pack and the semantic search embedding model) through the same mechanism, with progress, size and checksum verification, only after an explicit user action, and SHALL list them as unselected options next to the required files in the setup prompt.
 
 ### Requirement 31: Inference preference, model routing and fallback
 
@@ -781,11 +781,11 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 7. IF a browser lacks an optional capability, THEN THE Client_App SHALL keep the other features usable and display a non-blocking message that names the unavailable feature in plain language.
 8. THE Client_App SHALL run a Self_Test in the background within 10 seconds after the first frame, without blocking any screen, for: VAD on a bundled speech clip and a silence clip, Turn_Detector on a bundled sample, Local_TTS on a fixed phrase, Retrieval_Index embedding on three fixed strings, and the video encoder on two frames and one second of audio.
 9. THE Self_Test SHALL reject degenerate output: an embedding whose values are all zero or whose vectors for different strings are identical, synthesised audio that is silent (root mean square below the threshold from Remote_Config) or has a duration outside 0.5 to 2 times the expected duration, a VAD result that does not separate speech from silence by at least 0.3, and an encoder output that is empty or not a valid MP4 container.
-10. WHEN the Self_Test of a feature fails, THE Client_App SHALL select the verified fallback for that feature: Cloud_TTS_Model for Local_TTS, the Lexical_Index for the Retrieval_Index, the cloud route for hybrid inference, and, for the video encoder, the unsupported message of Requirement 23 criterion 6.
+10. WHEN the Self_Test of a feature fails, THE Client_App SHALL select the verified fallback for that feature: Cloud_TTS_Model for Local_TTS, keyword search for semantic search, the cloud route for hybrid inference, and, for the video encoder, the unsupported message of Requirement 23 criterion 6.
 11. WHEN a feature fails at runtime 3 consecutive times, THE Client_App SHALL demote that feature to its fallback for the rest of the application run and run its Self_Test again at the next start.
 12. THE Client_App SHALL cache Self_Test results per application version, browser or operating system version and feature for 7 days, and SHALL run them again after an update or when a Feature_Flag requests it.
 13. WHEN a fallback is selected, THE Client_App SHALL display a short message in plain language that names the feature and the effect (for example that cloud voice is used and costs credits), dismissible and shown once per application run.
-14. WHILE the Client_App runs in Safari or in any browser on iOS, THE Client_App SHALL treat the semantic Retrieval_Index and Local_TTS as unverified until their Self_Test passes, because a source reports degenerate output for the retrieval package on those browsers.
+14. WHILE the Client_App runs in Safari or in any browser on iOS, THE Client_App SHALL not offer semantic search, because the retrieval package returns zero vectors there, SHALL treat Local_TTS as unverified until its Self_Test passes, and SHALL recommend the native iOS or macOS app once per device on the search screen and in the settings.
 15. WHERE WebAssembly threads are needed for performance, THE Platform SHALL serve the web build with the headers that enable cross-origin isolation and SHALL run single-threaded when isolation is not active.
 16. THE Client_App SHALL send Capability_Probe and Self_Test outcomes as Analytics_Events with feature names and result codes only.
 
@@ -805,9 +805,11 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 6. IF a sync fails, THEN THE Client_App SHALL keep the previous checkpoint, serve search from the existing index and retry with exponential backoff and jitter up to 5 minutes.
 7. WHEN a document is deleted, THE Client_App SHALL remove it from the index using the deletion tombstone.
 8. WHILE the application is in the foreground and connected, THE Client_App SHALL keep the index current with listeners limited to documents changed after the checkpoint.
-9. WHEN the index schema or the embedding model version changes, THE Client_App SHALL rebuild the index from Firestore.
-10. WHERE the Self_Test of the semantic index fails, THE Client_App SHALL build the Lexical_Index from the same documents and return keyword-ranked results through the same search screen.
-11. THE Client_App SHALL return the top 10 ranked results for a query and display the match kind (semantic or keyword).
+9. WHEN the index schema changes, THE Client_App SHALL rebuild the index from Firestore, and WHEN the embedding model version changes, THE Client_App SHALL recompute the embeddings only.
+10. THE Client_App SHALL always provide keyword search over the index, and SHALL provide semantic search only where the capability probes and the Self_Test of the embedder pass and the embedding model is downloaded.
+11. THE Client_App SHALL return the top 10 ranked results for a query, filtered by Workspace, kind and date range where asked, and display the match kind (semantic or keyword).
+12. THE Client_App SHALL persist the index on every platform, so that a start after sign-in reads from Firestore only the documents changed since the last checkpoint.
+13. WHEN the Student opens the search screen where semantic search is possible and the embedding model is not downloaded, THE Client_App SHALL offer its download with its size, without blocking keyword search.
 
 ### Requirement 34: Offline, resume and error handling
 
@@ -1135,7 +1137,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 
 #### Acceptance Criteria
 
-1. THE Client_App SHALL let a Teacher search the Session_Observations and Session_Summaries of one opened Teacher_Workspace by meaning or by keyword, filtered by Student and Assignment, through the Retrieval_Index or the Lexical_Index.
+1. THE Client_App SHALL let a Teacher search the Session_Observations and Session_Summaries of one opened Teacher_Workspace by meaning or by keyword, filtered by Student and Assignment, through the Retrieval_Index (semantic or keyword).
 2. THE Client_App SHALL limit the Teacher's Retrieval_Index to the documents of the opened Teacher_Workspace, with at most 5 000 documents, and SHALL delete it when the Teacher switches Workspace or signs out.
 3. THE Platform SHALL extend the Security_Rules tests with an actor matrix of Teacher owner, Teacher of another Workspace, member Student, Student of another Workspace and unauthenticated client, covering every Teacher-side collection.
 4. THE Platform SHALL include Privileged_Backend tests for Invite redemption races, repeated redemption, the failed-redemption limit and Exit_Policy application, against the Firebase emulators.

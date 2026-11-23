@@ -30,7 +30,7 @@ Each row resolves a place where requirements pull in different directions or whe
 | A7 | On-device models are single-turn, text-and-image at best, with no tools | On-device inference is used only for Companion_Tools. The True_False_Game keeps its state in the app and sends one self-contained prompt per call. Image translation is available on Android and web only, never on Apple platforms. |
 
 | A8 | Firestore Enterprise has no automatic indexes, and a missing index causes a collection scan, not an error | Every index is declared in version control. CI runs each repository query with Query Explain against an Enterprise test database and fails on a collection scan. Index entries cost write units, so only needed fields are indexed. |
-| A9 | `mediapipe_retrieval` has no usable runtime in WebKit, needs a hardware WebGPU adapter in other browsers, keeps its index in memory on the web, and needs a 388 MB model | Semantic search is opt-in. The Lexical_Index is the default on the web and wherever the self-test fails. On native platforms the index persists in a SQLite file. |
+| A9 | `mediapipe_retrieval` returns zero vectors in WebKit, needs a hardware WebGPU adapter in browsers, keeps its own index in memory on the web, and needs a 388 MB model | The Retrieval_Index is one SQLite database (`sqlite3` package: FFI on native, WebAssembly with an OPFS or IndexedDB file system on the web) that persists on every platform. Keyword search uses SQLite FTS5 (BM25 ranking) and is always available. Semantic search is opt-in: only the embedding call of `mediapipe_retrieval` (`UniversalEmbedder.embedText`) is used, vectors are stored in the same database and ranked by cosine similarity in Dart. It is used where the capability probes and its Self_Test pass and the user has downloaded the embedding model; elsewhere search is keyword-only, and on Apple devices in a browser the app recommends the native app. |
 | A10 | Phonon local TTS speaks US English voices only, and web synthesis cannot be cancelled mid-call | Local_TTS is selected only for locales its voices cover. Streaming synthesis is used everywhere so a cancel lands between chunks. Other locales use the Cloud_TTS_Model. |
 | A11 | VAD model layout | The Dart port follows the reference layout (`input [1,576]`, `state [2,1,128]`, `sr int64`) and checks the model input names at load. |
 | A12 | 45 MB upload limit versus the Firebase AI Logic request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget PDFs are not processed on the device: they are sent to the model as they are, and a PDF over the request budget is refused. If the reduced payload still exceeds it, the Student sees a plain-language error. |
@@ -72,7 +72,7 @@ flowchart LR
     Enc["TurnVideoEncoder"]
     Ort["OnnxRuntime (VAD, Turn_Detector)"]
     Tts["LocalSpeech / CloudSpeech"]
-    Ret["Retrieval_Index / Lexical_Index"]
+    Ret["Retrieval_Index (SQLite: FTS5 + vectors)"]
   end
   Screens --> Feat --> Core --> Data
   Repos --> FS
@@ -689,7 +689,7 @@ There is no erase/clear tool. Ignoring a turn is the exact reply text `<[IGNORE_
 
 **Observation and memory edits.** `applyNotebookEdits` in `core/ai/text_edit.dart` applies the edits of one call all or nothing: each `old_text` must match exactly once (exact first, then a fuzzy match that ignores trailing whitespace per line and treats smart quotes, Unicode dashes and special spaces as their ASCII forms), edits must not overlap, an edit must change the text, and an empty `old_text` is accepted only as the single edit of a blank text ("set"). Line endings and a BOM are preserved. A failed call changes nothing and its error message is returned to the model as the function response. `TutorTextEdits` then clamps the observation to two paragraphs and 1 200 characters, and rejects a memory above 2 000 characters with a function response asking for a shorter revision. Both are pure.
 
-**Observation search.** `search_session_observations` queries the Retrieval_Index with the text query, then filters by date range from entry metadata (over-fetching top-K if the index lacks metadata filters). Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
+**Observation search.** `search_session_observations` queries the Retrieval_Index with the text query (semantic when available, keyword otherwise) and filters by Workspace, kind and date range in the same SQL query. Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
 
 ### Playback engine (Req 24, 29)
 
@@ -730,8 +730,9 @@ for each item:
 | `silero_vad.onnx` | 2327524 | `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3` |
 | `smart-turn-v3.2-int8.onnx` | 11123370 | `00cd131551e8d1e9011f31345edb632a26116dd83e159782c4ddff610718ea31` |
 | `phonon_int8.litertlm` (optional, `required: false`, Local_TTS voice pack) | 87205888 | `b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe` |
+| `embeddinggemma-2-text-vision-440m.litertlm` (optional, `required: false`, semantic search embedding model) | 387710976 | `92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0` |
 
-The Phonon file comes from `https://huggingface.co/sitatech/phonon-31m-en/resolve/main/phonon_int8.litertlm` and goes through the same `ModelProvisioner` as the other files, started only by an explicit user action. Local_TTS loads it with `modelPath`.
+The Phonon file comes from `https://huggingface.co/sitatech/phonon-31m-en/resolve/main/phonon_int8.litertlm` and goes through the same `ModelProvisioner` as the other files, started only by an explicit user action. Local_TTS loads it with `modelPath`. The embedding model comes from `https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm/resolve/e301f74d5551b0c2641bd5cb4652a76239d5c5f8/embeddinggemma-2-text-vision-440m.litertlm` (the generic file that `mediapipe_retrieval` pins; the chip-specific files of the repository are not used) and is loaded with `modelPath`; it is never downloaded by the package itself. Both optional files are offered in the voice setup sheet next to the required files, unselected, and the embedding model is also offered when the Student opens Search without it.
 
 The model input and output layout was **not** inspected. Task 16 verifies it at load time against decision A11 (Open Item 8). Build-time defines can override the URLs for testing. Two optional packs follow the same mechanism and are never downloaded without an explicit user action: the Local_TTS voice pack (Phonon, about 87 MB) and the semantic search model (about 388 MB).
 
@@ -755,7 +756,7 @@ The model input and output layout was **not** inspected. Task 16 verifies it at 
 | VAD | Bundled speech clip and silence clip | Speech probability exceeds silence by at least 0.3 | Voice features show the setup or unsupported message |
 | Turn_Detector | Bundled sample | Output finite and in range | Fall back to a silence timeout (1.2 s) turn end |
 | Local_TTS | One fixed phrase, streamed | RMS above the floor, duration within 0.5 to 2 times expected, not constant | Cloud_TTS_Model |
-| Retrieval_Index | Three fixed strings | No all-zero vector, vectors for different strings differ, similar strings closer than dissimilar | Lexical_Index |
+| Semantic search (embedder) | Three fixed strings | No all-zero vector, vectors for different strings differ, similar strings closer than dissimilar | Keyword search only |
 | Video encoder | Two frames and one second of audio | Non-empty, valid MP4 box structure | Tutor sessions unsupported message (no turns sent) |
 | Hybrid | A trivial prompt with a JSON schema | Valid JSON returned within the timeout | Cloud route |
 
@@ -769,18 +770,20 @@ Results are cached for 7 days per app version, OS or browser version and feature
 | VAD and Turn_Detector (`flutter_onnxruntime`) | yes | yes | yes | yes (`onnxruntime-web` script in the page) | yes | yes, single-threaded unless cross-origin isolated |
 | Turn video encoding | native encoder | native encoder | native encoder | WebCodecs + MP4 muxer (Chrome and Edge 94+, including Android) | WebCodecs + MP4 muxer (Firefox 130+; not Firefox for Android) | WebCodecs + MP4 muxer (Safari 26+, the first with `AudioEncoder`) |
 | Local_TTS (Phonon) | 64-bit only | yes | arm64, macOS 14+ | yes | yes | self-test must pass, else cloud |
-| Semantic Retrieval_Index | yes (Android 9+) | yes (iOS 15+) | arm64, macOS 14+ | only with a hardware WebGPU adapter, index in memory | no WebGPU path, Lexical_Index | not offered, Lexical_Index |
+| Semantic search (embedder) | yes (Android 9+) | yes (iOS 15+) | arm64, macOS 14+ | only with a hardware WebGPU adapter | only with a hardware WebGPU adapter | not offered (zero vectors); keyword search and a native-app recommendation |
 | On-device inference | supported devices | Apple Intelligence devices | Apple Intelligence devices | Chrome 139+ desktop | no | no |
 | Crashlytics | yes | yes | yes | no | no | no |
 
-Rules derived from the matrix: the Lexical_Index is the default on the web and for any device that fails the retrieval self-test; semantic search is an opt-in download elsewhere; Intel macOS builds use the Lexical_Index and cloud speech; the web build is served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` only if every third-party resource used is compatible, else the models run single-threaded.
+Rules derived from the matrix: keyword search works everywhere; semantic search is an opt-in download where the probe and the embedder Self_Test pass, decided from capabilities and never from the browser name; Intel macOS builds use keyword search and cloud speech; the web build is served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` only if every third-party resource used is compatible, else the models run single-threaded.
 
 ### Retrieval_Index and sync (Req 33)
 
-One interface, two implementations selected by the capability service. Methods follow from the flows below: insert or replace an entry, remove by ID, remove by owner and kind, query with filters, read and write sync checkpoints, destroy.
+One SQLite database per signed-in user holds the whole index (A9). Methods follow from the flows below: insert or replace the chunks of a document, remove by document ID, remove by owner and kind, query with filters, read and write sync checkpoints, destroy.
 
-- **`MediaPipeRetrievalIndex`.** Wraps `mediapipe_retrieval`. On native platforms it uses a SQLite file in application support, so the index survives restarts and the sync after startup is incremental. On the web it is memory-only, so each run rebuilds it from Firestore, which is why it is opt-in there. Checkpoints and the `schemaVersion` plus `embeddingModelVersion` are stored as reserved entries inside the same index. Embedding batches are at most 16 chunks and run off the UI thread through the plugin. Metadata (`kind`, `workspaceId`, `date`) filters use the package metadata filter.
-- **`LexicalIndex`.** An in-memory BM25-style index over the same chunks, with a tokenizer that handles Unicode and basic stemming. Rebuilt on each run from the same sync (fast because only text is indexed). The results screen shows the same list and a small "keyword match" label.
+- **Storage.** The `sqlite3` package: FFI on Android, iOS and macOS (a file in application support), WebAssembly on the web with an OPFS file system, falling back to IndexedDB, then memory (reported by the capability service). The web module `sqlite3.wasm` is served with the web build and loaded on first use, so it is not part of the first-route download. Tables: `chunks` (document id, chunk index, text, `kind`, `workspaceId`, `ownerId`, `date`, `updatedAt`), `chunks_fts` (an FTS5 table over the chunk text), `vectors` (chunk id, embedding as a float32 blob, embedding model version) and `meta` (checkpoints, `schemaVersion`, `embeddingModelVersion`).
+- **Keyword search.** FTS5 `MATCH` ranked by `bm25()`, filtered by `kind`, `workspaceId` and date in the same query. Always available.
+- **Semantic search.** Where available (capability, embedder Self_Test, downloaded model), `UniversalEmbedder.embedText` of `mediapipe_retrieval` embeds each chunk at upsert (batches of at most 16, off the UI thread) and the query at search. Candidate vectors are read with the same filters and ranked by cosine similarity in Dart; the Student scope (a few thousand chunks) needs no approximate index. When the model is added later, the vectors of existing chunks are filled in the background.
+- **Results.** The top 10 results of the best available kind are shown with their match kind (semantic or keyword).
 - **Chunking.** `IndexChunker` takes only text fields (observation, summary, Companion result) and splits at paragraph then sentence boundaries into chunks of at most 800 characters. Turn_Video bytes never enter the index.
 - **Scope (Release 1).** The signed-in user own Session_Observations, Session_Summaries and Companion results, each entry carrying `workspaceId`, owner and kind. Teacher scope is added in Phase 2d.
 - **Incremental sync.** Per `(collection, workspaceId)` key:
@@ -797,7 +800,7 @@ on failure: keep the checkpoint, serve the existing index, retry with backoff (1
 
   After the first sync, snapshot listeners attach with `updatedAt > checkpoint` and only while the app is in the foreground and connected. Cost is bounded because each listener returns only changed documents and these collections hold text, not binary.
 - **Deletes.** A deletion writes a tombstone (`users/{uid}/tombstones/{id}` with `collection`, `docId`, `updatedAt`, `purgeAt` and a Firestore TTL policy on `purgeAt`, 30 days). Sync reads tombstones after their own checkpoint and removes the entries. A Workspace Membership that disappears triggers removal of that Workspace entries.
-- **Version change.** A stored `schemaVersion + embeddingModelVersion` that differs from the build constants destroys and rebuilds the index from Firestore.
+- **Version change.** A stored `schemaVersion` that differs from the build constant destroys and rebuilds the index from Firestore; a different `embeddingModelVersion` drops and refills only the vectors.
 - **Sign-out and deletion.** `destroy()` removes the index file, checkpoints and cached model references.
 
 ### Companion tools (Req 42)
