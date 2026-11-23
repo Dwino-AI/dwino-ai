@@ -15,7 +15,9 @@ void main() {
   <rect x="0" y="0" width="3" height="3" fill="url(http://evil/g)"/>
   <text x="1" y="2">A</text>
 </svg>''';
-      final out = sanitizeSvg(dirty)!;
+      // A generous budget: this test is about what is removed, and the 100 ms limit is tested on its own. A cold, busy
+      // test machine can exceed 100 ms on the first parse.
+      final out = sanitizeSvg(dirty, budget: const Duration(seconds: 10))!;
       expect(out, contains('<circle'));
       expect(out, contains('<text'));
       expect(out, contains('>A<'));
@@ -24,6 +26,9 @@ void main() {
       }
     });
 
+    test('an SVG that takes longer than its budget is skipped', () {
+      expect(sanitizeSvg('<svg><circle r="1"/></svg>', budget: const Duration(microseconds: -1)), isNull);
+    });
     test('rejects oversize, malformed, non-svg roots and too many elements', () {
       expect(sanitizeSvg('<svg>${' ' * (kMaxSvgBytes + 1)}</svg>'), isNull);
       expect(sanitizeSvg('<svg><g></svg>'), isNull);
