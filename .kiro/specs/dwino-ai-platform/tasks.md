@@ -639,7 +639,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Run every Release 1 repository query once to prove declared indexes and paging limits
     - _Requirements: 15, 20_
 
-- [ ] 26. Checkpoint - Release 1, Step 1 complete
+- [x] 26. Checkpoint - Release 1, Step 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Release 1, Step 2: Companion tools (Student perspective only)
