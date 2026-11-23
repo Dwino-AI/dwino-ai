@@ -631,7 +631,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Sign-in, verification, onboarding, home, session screen, credits and settings at text scale 2.0 with semantics and focus assertions
     - _Requirements: 37, 39, 41_
 
-  - [ ] 25.5 Write integration tests with fake endpoints
+  - [x] 25.5 Write integration tests with fake endpoints
     - Replay recorded model replies (including `<[IGNORE_TURN]>`, edits and invalid actions) through the playback engine and the AI gateway, persisted turn recovery after relaunch, and offline queue and reconnect
     - _Requirements: 24, 34, 11_
 
