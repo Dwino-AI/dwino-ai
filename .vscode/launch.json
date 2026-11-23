@@ -1,0 +1,62 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "App physical device (prod release)",
+      "cwd": "app",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release",
+      "program": "lib/main_production.dart",
+      "args": [
+        "--flavor",
+        "production",
+        // Local speech-model server (run app/startserver.sh first).
+        // Without these defines the app defaults to the production URLs.
+        // TODO: REPLACE localhost with host local ip address
+        "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",
+        "--dart-define=SMART_TURN_LOCAL_URL=http://localhost:8765/smart-turn-v3.2-int8.onnx",
+        "--dart-define=PHONON_LOCAL_URL=http://localhost:8765/phonon_int8.litertlm",
+        "--dart-define=EMBEDDINGGEMMA_LOCAL_URL=http://localhost:8765/embeddinggemma-2-text-vision-440m.litertlm"
+      ]
+    },
+    {
+      "name": "App (dev debug)",
+      "cwd": "app",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "program": "lib/main_dev.dart",
+      "args": [
+        "--flavor",
+        "dev",
+        // Local speech-model server (run app/startserver.sh first).
+        // Without these defines the app defaults to the production URLs.
+        "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",
+        "--dart-define=SMART_TURN_LOCAL_URL=http://localhost:8765/smart-turn-v3.2-int8.onnx",
+        "--dart-define=PHONON_LOCAL_URL=http://localhost:8765/phonon_int8.litertlm",
+        "--dart-define=EMBEDDINGGEMMA_LOCAL_URL=http://localhost:8765/embeddinggemma-2-text-vision-440m.litertlm"
+      ]
+    },
+    {
+      "name": "App Wasm (dev release)",
+      "cwd": "app",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release",
+      "program": "lib/main_dev.dart",
+      "args": [
+        "--wasm",
+        // Local speech-model server (run app/startserver.sh first).
+        // Without these defines the app defaults to the production URLs.
+        "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",
+        "--dart-define=SMART_TURN_LOCAL_URL=http://localhost:8765/smart-turn-v3.2-int8.onnx",
+        "--dart-define=PHONON_LOCAL_URL=http://localhost:8765/phonon_int8.litertlm",
+        "--dart-define=EMBEDDINGGEMMA_LOCAL_URL=http://localhost:8765/embeddinggemma-2-text-vision-440m.litertlm"
+      ]
+    }
+  ]
+}

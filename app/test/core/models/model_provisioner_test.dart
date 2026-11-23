@@ -139,6 +139,21 @@ void main() {
     expect(localModelUrls(debug: false, defines: const {'x.onnx': 'http://localhost/x'}), isEmpty);
     expect(modelSpecs([file], local: const {}).single.url.toString(), 'https://a/x');
   });
+  test('manifest: on Android a localhost server is reached through the emulator host address', () {
+    const defines = {
+      'a.onnx': 'http://localhost:8765/a.onnx',
+      'b.onnx': 'http://127.0.0.1:8765/b.onnx',
+      'c.onnx': 'http://192.168.1.20:8765/c.onnx',
+      'd.onnx': 'https://example.test/d.onnx',
+    };
+    expect(localModelUrls(debug: true, android: true, defines: defines), {
+      'a.onnx': 'http://10.0.2.2:8765/a.onnx',
+      'b.onnx': 'http://10.0.2.2:8765/b.onnx',
+      'c.onnx': 'http://192.168.1.20:8765/c.onnx',
+      'd.onnx': 'https://example.test/d.onnx',
+    });
+    expect(localModelUrls(debug: true, android: false, defines: defines)['a.onnx'], 'http://localhost:8765/a.onnx');
+  });
 }
 
 class _Multi implements RangeFetcher {

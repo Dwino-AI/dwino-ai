@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kDebugMode, kIsWeb;
 
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
@@ -22,12 +22,30 @@ const Map<String, String> _localUrlDefines = {
   'embeddinggemma-2-text-vision-440m.litertlm': String.fromEnvironment('EMBEDDINGGEMMA_LOCAL_URL'),
 };
 
-/// The local server URL of each file that has one set, or none outside debug mode.
-Map<String, String> localModelUrls({bool debug = kDebugMode, Map<String, String> defines = _localUrlDefines}) => {
+/// The address an Android emulator uses for the host machine: `localhost` there is the emulator itself.
+const String kAndroidEmulatorHost = '10.0.2.2';
+
+bool get _isAndroidApp => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+/// The local server URL of each file that has one set, or none outside debug mode. On Android a `localhost` or
+/// `127.0.0.1` host becomes [kAndroidEmulatorHost], so the same define works on the emulator. A physical Android
+/// device needs the LAN address of the computer in the define instead.
+Map<String, String> localModelUrls({
+  bool debug = kDebugMode,
+  bool android = false,
+  Map<String, String> defines = _localUrlDefines,
+}) => {
   if (debug)
     for (final e in defines.entries)
-      if (e.value.trim().isNotEmpty) e.key: e.value.trim(),
+      if (e.value.trim().isNotEmpty) e.key: _forPlatform(e.value.trim(), android: android),
 };
+
+String _forPlatform(String url, {required bool android}) {
+  if (!android) return url;
+  final uri = Uri.tryParse(url);
+  if (uri == null || (uri.host != 'localhost' && uri.host != '127.0.0.1')) return url;
+  return uri.replace(host: kAndroidEmulatorHost).toString();
+}
 
 /// The Remote_Config `modelPack` list as download specs. Checksums and sizes always come from Remote_Config; only
 /// the URL can be overridden (Requirement 30.1, 30.2). A malformed override string is ignored.
@@ -36,7 +54,7 @@ List<ModelSpec> modelSpecs(
   String overrides = kModelUrlOverrides,
   Map<String, String>? local,
 }) {
-  final localUrls = local ?? localModelUrls();
+  final localUrls = local ?? localModelUrls(android: _isAndroidApp);
   var urls = <String, String>{};
   if (overrides.isNotEmpty) {
     try {
