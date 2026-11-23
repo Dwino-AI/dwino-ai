@@ -99,6 +99,8 @@ class SessionListView extends ConsumerWidget {
         ),
         for (final item in data.items)
           GestureDetector(
+            // The row and its menu button carry the semantics; the wrapper would add an unlabelled tap target.
+            excludeFromSemantics: true,
             // Right click on web and macOS opens the same actions as the row menu.
             onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
             child: ListRow(

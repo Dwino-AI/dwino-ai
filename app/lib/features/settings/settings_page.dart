@@ -36,7 +36,9 @@ class SettingsPage extends ConsumerWidget {
           'account' => const AccountPage(),
           'inference' => const SingleChildScrollView(child: InferenceSettings()),
           'models' => const SingleChildScrollView(child: ModelSettings()),
-          _ => Column(
+          // Scrolls, so the list stays reachable at 200% text scale and on short windows (Requirement 39.3).
+          _ => SingleChildScrollView(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SectionCard(
@@ -76,6 +78,7 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
           ),
         },
       ),
