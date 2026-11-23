@@ -614,7 +614,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 22: Observation search filters**
     - **Validates: Requirements 25**
 
-- [ ] 25. Student-side hardening
+- [x] 25. Student-side hardening
   - [x] 25.1 Implement connectivity state and lifecycle behaviour
     - Combine connectivity with Firestore snapshot metadata, disable cloud actions offline with a banner, flush the journal, stop the microphone and suspend playback on pause, and implement the version gate, maintenance screen and web reload prompt
     - _Requirements: 16, 34_
@@ -635,7 +635,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Replay recorded model replies (including `<[IGNORE_TURN]>`, edits and invalid actions) through the playback engine and the AI gateway, persisted turn recovery after relaunch, and offline queue and reconnect
     - _Requirements: 24, 34, 11_
 
-  - [ ] 25.6 Write repository query tests
+  - [x] 25.6 Write repository query tests
     - Run every Release 1 repository query once to prove declared indexes and paging limits
     - _Requirements: 15, 20_
 
