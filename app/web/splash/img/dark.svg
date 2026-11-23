@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 170" width="100%" height="100%">
+  <style>
+        .loader-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        }
+
+        /* Gentle breathing pulse when assembled */
+        #logo-d {
+        transform-origin: 500px 500px;
+        animation: logo-breathe 3.2s ease-in-out infinite;
+        }
+
+        /* Ribbon mask stroke defaults */
+        .mask-stroke {
+        fill: none;
+        stroke: #ffffff;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 108 108;
+        stroke-dashoffset: 108;
+        animation: ribbon-flow 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+        }
+
+        /* Staggered flow timing for each ribbon */
+        .mask-spine  { animation-delay: 0s; }
+        .mask-yellow { animation-delay: 0.14s; }
+        .mask-green  { animation-delay: 0.28s; }
+
+        /* Specular light sweep across the completed logo */
+        .sheen-mover {
+        opacity: 0;
+        animation: sheen-sweep 3.2s ease-in-out infinite;
+        }
+
+        @keyframes ribbon-flow {
+        0% {
+            stroke-dashoffset: 108;
+        }
+        34% {
+            stroke-dashoffset: 0;
+        }
+        58% {
+            stroke-dashoffset: 0;
+        }
+        90%, 100% {
+            stroke-dashoffset: -108;
+        }
+        }
+
+        @keyframes logo-breathe {
+        0%, 34% {
+            transform: scale(0.95);
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.06));
+        }
+        47% {
+            transform: scale(1.04);
+            filter: drop-shadow(0 14px 24px rgba(130, 195, 0, 0.25));
+        }
+        62%, 100% {
+            transform: scale(0.95);
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.06));
+        }
+        }
+
+        @keyframes sheen-sweep {
+        0%, 35% {
+            opacity: 0;
+            transform: translateX(-350px);
+        }
+        40% {
+            opacity: 0.9;
+        }
+        53% {
+            opacity: 0.9;
+        }
+        58%, 100% {
+            opacity: 0;
+            transform: translateX(1150px);
+        }
+        }
+
+        @keyframes text-pulse {
+        0%, 100% { opacity: 0.45; }
+        47%      { opacity: 1; }
+        }
+    </style>
+    <defs>
+    <!-- Original Gradients -->
+    <linearGradient id="grad-orange-spine" gradientUnits="userSpaceOnUse" x1="250" y1="81" x2="360" y2="740">
+        <stop offset="0%" stop-color="#dc4a00" />
+        <stop offset="45%" stop-color="#f18500" />
+        <stop offset="80%" stop-color="#f8a900" />
+        <stop offset="100%" stop-color="#fbc100" />
+    </linearGradient>
+
+    <linearGradient id="grad-green-ribbon" gradientUnits="userSpaceOnUse" x1="140" y1="800" x2="720" y2="480">
+        <stop offset="0%" stop-color="#7bc400" />
+        <stop offset="40%" stop-color="#5cb900" />
+        <stop offset="72%" stop-color="#2da800" />
+        <stop offset="100%" stop-color="#099400" />
+    </linearGradient>
+
+    <linearGradient id="grad-yellow-ribbon" gradientUnits="userSpaceOnUse" x1="340" y1="150" x2="710" y2="850">
+        <stop offset="0%" stop-color="#f3b600" />
+        <stop offset="38%" stop-color="#d8d200" />
+        <stop offset="68%" stop-color="#a9d300" />
+        <stop offset="100%" stop-color="#76c700" />
+    </linearGradient>
+
+    <!-- Sheen Gradient -->
+    <linearGradient id="grad-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Animated Stroke Masks for each Ribbon -->
+    <mask id="mask-orange-spine" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-spine"
+        pathLength="100"
+        stroke-width="310"
+        d="M 370,150 Q 230,150 230,260 L 230,450 Q 230,500 420,500 Q 230,500 230,570 L 230,650"
+        />
+    </mask>
+
+    <mask id="mask-green-ribbon" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-green"
+        pathLength="100"
+        stroke-width="300"
+        d="M 190,650 C 190,835 205,845 320,845 L 470,845 C 625,845 715,690 715,520 C 715,440 680,380 645,340"
+        />
+    </mask>
+
+    <mask id="mask-yellow-ribbon" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+        <path
+        class="mask-stroke mask-yellow"
+        pathLength="100"
+        stroke-width="290"
+        d="M 375,170 C 400,155 430,155 465,155 C 675,155 800,295 800,500 C 800,695 695,845 535,912"
+        />
+    </mask>
+
+    <!-- Clip Path matching full D silhouette for the light sheen -->
+    <clipPath id="clip-logo-d">
+        <path d="M 127,156 C 127,114.6 160.6,81 202,81 L 465,81 C 711,81 875,249 875,500 C 875,751 711,918 465,918 L 202,918 C 160.6,918 127,884.4 127,843 Z
+                M 307,260 L 460,260 C 596,260 703,366 703,500 C 703,634 596,740 460,740 L 307,740 C 307,590 395,500 538,500 C 395,500 307,410 307,260 Z"
+            clip-rule="evenodd" />
+    </clipPath>
+    </defs>
+  <g transform="scale(0.15) translate(40,50)">
+    <g id="logo-d">
+    <!-- Layer 1 (Bottom): Left Orange Spine -->
+    <path
+        id="left-orange-spine"
+        fill="url(#grad-orange-spine)"
+        mask="url(#mask-orange-spine)"
+        d="M 127,156
+            C 127,114.6 160.6,81 202,81
+            L 464,81
+            C 382,81 315,161 315,260
+            L 307,260
+            C 307,410 395,500 538,500
+            C 395,500 307,590 307,740
+            L 315,740
+            C 214,740 127,673 127,586
+            Z"
+    />
+
+    <!-- Layer 2 (Middle): Bottom-Left to Inner-Right Green Ribbon -->
+    <path
+        id="bottom-green-ribbon"
+        fill="url(#grad-green-ribbon)"
+        mask="url(#mask-green-ribbon)"
+        d="M 127,578
+            C 127,667 208,740 307,740
+            L 460,740
+            C 596,740 703,634 703,500
+            C 703,438.36 680.36,382.64 642.66,340.45
+            C 708,412 740,465 740,525
+            C 740,655 648,886 535,914
+            C 512,917 488,918 465,918
+            L 202,918
+            C 160.6,918 127,884.4 127,843
+            Z"
+    />
+
+    <!-- Layer 3 (Top): Top-Right Yellow-to-Lime Arch Ribbon -->
+    <path
+        id="top-right-yellow-ribbon"
+        fill="url(#grad-yellow-ribbon)"
+        mask="url(#mask-yellow-ribbon)"
+        d="M 456,81
+            L 465,81
+            C 711,81 875,249 875,500
+            C 875,728.41 739.19,887.26 529.3,914.1
+            C 625,888 730,640 730,525
+            C 730,460 704.1,409.3 642.66,340.45
+            C 598.42,290.91 533.44,260 460,260
+            L 307,260
+            C 307,161 374,81 456,81
+            Z"
+    />
+
+    <!-- Specular Light Sheen Overlay -->
+    <g clip-path="url(#clip-logo-d)">
+        <g class="sheen-mover">
+        <rect x="0" y="-100" width="240" height="1200" fill="url(#grad-sheen)" transform="skewX(-22)" />
+        </g>
+    </g>
+    </g>
+  </g>
+  <g transform="scale(1.50) translate(95,20)">
+    <svg width="325" height="76" viewBox="0 0 321.25 76" xmlns="http://www.w3.org/2000/svg"><g id="svgGroup" stroke-linecap="round" fill-rule="nonzero" font-size="9pt" stroke="#000000" stroke-width="0.5mm" fill="#000000" style="stroke:#000000;stroke-width:01mm;fill:#000000"><path d="M 25 73.001 L 16.2 73.001 L 0 22.001 L 8.75 22.001 L 19.4 57.751 L 20.75 62.301 L 21.05 62.301 L 22.4 58.101 L 33.8 22.001 L 42.55 22.001 L 53.95 57.801 L 55.35 62.201 L 55.65 62.201 L 56.95 57.901 L 67.65 22.001 L 76.25 22.001 L 59.8 73.001 L 51.05 73.001 L 39.15 36.051 L 38.15 32.451 L 37.85 32.451 L 36.75 36.051 L 25 73.001 Z M 248.45 73.001 L 239.25 73.001 L 266.5 1.401 L 276.25 1.401 L 303.25 73.001 L 293.9 73.001 L 274.3 19.401 L 271.45 10.801 L 271.15 10.801 L 268.3 19.401 L 248.45 73.001 Z M 105.85 73.001 L 105.85 22.001 L 113.95 22.001 L 113.95 31.001 L 112.6 29.501 L 114.25 29.501 Q 116.45 25.601 121.1 23.001 Q 125.75 20.401 130.85 20.401 Q 139.85 20.401 144.8 25.651 Q 149.75 30.901 149.75 40.301 L 149.75 73.001 L 141.25 73.001 L 141.25 41.601 Q 141.25 34.901 138.05 31.501 Q 134.85 28.101 128.55 28.101 Q 122.55 28.101 118.45 32.901 Q 114.35 37.701 114.35 44.301 L 114.35 73.001 L 105.85 73.001 Z M 185.45 74.601 Q 174.15 74.601 166.7 66.851 Q 159.25 59.101 159.25 47.451 Q 159.25 35.601 166.725 28.001 Q 174.2 20.401 185.45 20.401 Q 196.65 20.401 204.15 28.076 Q 211.65 35.751 211.65 47.451 Q 211.65 59.101 204.225 66.851 Q 196.8 74.601 185.45 74.601 Z M 185.45 66.901 Q 192.95 66.901 198.05 61.451 Q 203.15 56.001 203.15 47.451 Q 203.15 38.751 198 33.426 Q 192.85 28.101 185.45 28.101 Q 177.95 28.101 172.825 33.451 Q 167.7 38.801 167.7 47.451 Q 167.7 56.001 172.775 61.451 Q 177.85 66.901 185.45 66.901 Z M 321.25 73.001 L 312.75 73.001 L 312.75 1.401 L 321.25 1.401 L 321.25 73.001 Z M 92.5 73.001 L 84 73.001 L 84 22.001 L 92.5 22.001 L 92.5 73.001 Z M 289.65 53.301 L 250.85 53.301 L 253.75 45.301 L 286.75 45.301 L 289.65 53.301 Z M 88.25 11.401 Q 85.9 11.401 84.2 9.701 Q 82.5 8.001 82.5 5.651 Q 82.5 3.201 84.2 1.601 Q 85.9 0.001 88.25 0.001 Q 90.7 0.001 92.3 1.601 Q 93.9 3.201 93.9 5.651 Q 93.9 8.001 92.3 9.701 Q 90.7 11.401 88.25 11.401 Z"/></g></svg>
+  </g>
+</svg>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    <!-- Gradient for the left orange/gold spine -->
+    <linearGradient id="grad-orange-spine" gradientUnits="userSpaceOnUse" x1="250" y1="81" x2="360" y2="740">
+      <stop offset="0%" stop-color="#dc4a00" />
+      <stop offset="45%" stop-color="#f18500" />
+      <stop offset="80%" stop-color="#f8a900" />
+      <stop offset="100%" stop-color="#fbc100" />
+    </linearGradient>
+
+    <!-- Gradient for the bottom-right green ribbon -->
+    <linearGradient id="grad-green-ribbon" gradientUnits="userSpaceOnUse" x1="140" y1="800" x2="720" y2="480">
+      <stop offset="0%" stop-color="#7bc400" />
+      <stop offset="40%" stop-color="#5cb900" />
+      <stop offset="72%" stop-color="#2da800" />
+      <stop offset="100%" stop-color="#099400" />
+    </linearGradient>
+
+    <!-- Gradient for the top-right yellow-to-lime ribbon -->
+    <linearGradient id="grad-yellow-ribbon" gradientUnits="userSpaceOnUse" x1="340" y1="150" x2="710" y2="850">
+      <stop offset="0%" stop-color="#f3b600" />
+      <stop offset="38%" stop-color="#d8d200" />
+      <stop offset="68%" stop-color="#a9d300" />
+      <stop offset="100%" stop-color="#76c700" />
+    </linearGradient>
+  </defs>
+
+  <g id="logo-d">
+    <!-- Layer 1 (Bottom): Left Orange Spine with Middle Cusp -->
+    <path
+      id="left-orange-spine"
+      fill="url(#grad-orange-spine)"
+      d="M 127,156
+         C 127,114.6 160.6,81 202,81
+         L 464,81
+         C 382,81 315,161 315,260
+         L 307,260
+         C 307,410 395,500 538,500
+         C 395,500 307,590 307,740
+         L 315,740
+         C 214,740 127,673 127,586
+         Z"
+    />
+
+    <!-- Layer 2 (Middle): Bottom-Left to Inner-Right Green Ribbon -->
+    <path
+      id="bottom-green-ribbon"
+      fill="url(#grad-green-ribbon)"
+      d="M 127,578
+         C 127,667 208,740 307,740
+         L 460,740
+         C 596,740 703,634 703,500
+         C 703,438.36 680.36,382.64 642.66,340.45
+         C 708,412 740,465 740,525
+         C 740,655 648,886 535,914
+         C 512,917 488,918 465,918
+         L 202,918
+         C 160.6,918 127,884.4 127,843
+         Z"
+    />
+
+    <!-- Layer 3 (Top): Top-Right Yellow-to-Lime Arch Ribbon -->
+    <path
+      id="top-right-yellow-ribbon"
+      fill="url(#grad-yellow-ribbon)"
+      d="M 456,81
+         L 465,81
+         C 711,81 875,249 875,500
+         C 875,728.41 739.19,887.26 529.3,914.1
+         C 625,888 730,640 730,525
+         C 730,460 704.1,409.3 642.66,340.45
+         C 598.42,290.91 533.44,260 460,260
+         L 307,260
+         C 307,161 374,81 456,81
+         Z"
+    />
+  </g>
+</svg>
