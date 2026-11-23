@@ -152,6 +152,20 @@ void main() {
     expect(await indexed('alpha'), {'a'});
   });
 
+  test('a workspace joined after its documents were skipped is indexed from the start', () async {
+    sessions.add(fakeChange('a', 'alpha', minute: 1));
+    sessions.add(fakeChange('t', 'alpha', workspace: 'w-teacher', minute: 2));
+    allowed = {'p-u1'};
+    final e = engine();
+    await e.applyMemberships(allowed!);
+    await e.syncAll();
+    expect(await indexed('alpha'), {'a'});
+    allowed = {'p-u1', 'w-teacher'};
+    await e.applyMemberships(allowed!);
+    await e.syncAll();
+    expect(await indexed('alpha'), {'a', 't'});
+  });
+
   test('an index that was not fully synced for longer than the tombstone lifetime is rebuilt', () async {
     sessions.add(fakeChange('a', 'alpha', minute: 1));
     await engine().syncAll();

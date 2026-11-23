@@ -67,6 +67,10 @@ abstract interface class RetrievalIndex {
   Future<void> setCheckpoint(String key, DateTime value);
   Future<void> clearCheckpoints();
 
+  /// Small named values that live and die with the index (for example the Workspaces it was last synced for).
+  Future<String?> readNote(String key);
+  Future<void> writeNote(String key, String value);
+
   /// Removes every document and every checkpoint, so the next sync rebuilds the index from Firestore.
   Future<void> clearAll();
 

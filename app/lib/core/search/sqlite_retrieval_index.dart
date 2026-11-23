@@ -15,6 +15,7 @@ const int kIndexSchemaVersion = 1;
 const String _schemaKey = 'schemaVersion';
 const String _modelKey = 'embeddingModelVersion';
 const String _checkpointPrefix = 'cp:';
+const String _notePrefix = 'note:';
 
 /// FTS5 `MATCH` expression for free text: every word quoted (so no operator can be injected), the last one as a
 /// prefix, joined with OR so a longer query still finds partial matches and `bm25()` ranks the best ones first.
@@ -378,6 +379,14 @@ class SqliteRetrievalIndex implements RetrievalIndex {
 
   @override
   Future<void> clearCheckpoints() => _db.execute('DELETE FROM meta WHERE key LIKE ?', ['$_checkpointPrefix%']);
+
+  @override
+  Future<String?> readNote(String key) async =>
+      (await _db.getOptional('SELECT value FROM meta WHERE key = ?', ['$_notePrefix$key']))?['value'] as String?;
+
+  @override
+  Future<void> writeNote(String key, String value) =>
+      _db.execute('INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)', ['$_notePrefix$key', value]);
 
   @override
   Future<void> clearAll() => _db.writeTransaction((tx) async {

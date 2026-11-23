@@ -606,7 +606,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Property 39: Incremental sync checkpoint safety**
     - **Validates: Requirements 33**
 
-  - [ ] 24.5 Write property test for index scope and removal
+  - [x] 24.5 Write property test for index scope and removal
     - **Property 40: Index scope and removal (Student scope)**
     - **Validates: Requirements 33**
 

@@ -7,6 +7,9 @@ import 'package:dwino_ai/core/search/retrieval_service.dart';
 import 'package:dwino_ai/core/search/sync/sync_types.dart';
 import 'package:dwino_ai/core/utils/backoff.dart';
 
+/// Note key of the Workspaces the index was last synced for.
+const String _membersKey = 'members';
+
 /// Checkpoint key of the time the last full pass finished.
 const String _syncedAtKey = 'syncedAt';
 
@@ -148,12 +151,17 @@ class IndexSyncEngine {
   }
 
   /// The Memberships changed. Entries of a Workspace that is not in [workspaceIds] are removed (Requirement 46.7,
-  /// Property 40), and the checkpoints are cleared so that a Workspace joined again is indexed again. Does nothing
-  /// for an empty set, which means the Memberships are not known yet.
+  /// Property 40). When a Workspace was added or entries were removed, the checkpoints are cleared, so a Workspace
+  /// joined (or joined again) is indexed from its documents, which the sync skipped while it was not a Membership.
+  /// Does nothing for an empty set, which means the Memberships are not known yet.
   Future<void> applyMemberships(Set<String> workspaceIds) async {
     if (workspaceIds.isEmpty) return;
+    final previous = (await index.readNote(_membersKey))?.split(',').where((e) => e.isNotEmpty).toSet();
     final removed = await index.removeWorkspacesExcept(workspaceIds);
-    if (removed > 0) await index.clearCheckpoints();
+    final gained = previous != null && workspaceIds.any((w) => !previous.contains(w));
+    if (removed > 0 || gained) await index.clearCheckpoints();
+    final sorted = workspaceIds.toList()..sort();
+    await index.writeNote(_membersKey, sorted.join(','));
   }
 }
 
