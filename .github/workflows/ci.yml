@@ -24,7 +24,15 @@ jobs:
       - name: Translations are complete
         run: dart run tool/check_translations.dart
       - run: flutter analyze
-      - run: flutter test
+      - name: Tests (including the static architecture, accessibility and string checks in test/static)
+        run: flutter test
+      - name: The web build compiles
+        run: flutter build web --no-tree-shake-icons -t lib/main_dev.dart
+      - name: First web route stays under 6 MB compressed (Requirement 40.6)
+        run: |
+          size=$(cat build/web/main.dart.js build/web/main.dart.js_*.part.js build/web/flutter_bootstrap.js 2>/dev/null | gzip -c | wc -c)
+          echo "compressed first-route code: $size bytes"
+          test "$size" -lt 6000000
 
   firestore-rules:
     runs-on: ubuntu-latest

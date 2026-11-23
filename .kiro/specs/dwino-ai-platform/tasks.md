@@ -623,7 +623,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Semantic labels, 200% text scale, 48×48 targets, focus traversal and visible focus on web and macOS, reduced motion, cold start under 3 s, frame budget checks and memory and battery profile of a long session
     - _Requirements: 38, 39, 40_
 
-  - [ ] 25.3 Add static checks and CI
+  - [x] 25.3 Add static checks and CI
     - `flutter analyze` with zero warnings, generated-code drift check, string-literal lint, `print` ban, import-boundary check, Slang analyze, rules emulator tests and the Enterprise query-plan job
     - _Requirements: 15, 35, 41_
 
