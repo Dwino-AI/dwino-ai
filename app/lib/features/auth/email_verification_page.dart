@@ -6,12 +6,16 @@ class EmailVerificationPage extends StatefulWidget {
   final double? maxWidth;
   final String? redirectTo;
 
+  /// Replaces `FirebaseAuth.instance`, for tests.
+  final FirebaseAuth? auth;
+
   const EmailVerificationPage({
     super.key,
     this.showHeader = true,
     this.showSideWidget = true,
     this.maxWidth,
     this.redirectTo,
+    this.auth,
   });
 
   @override
@@ -25,6 +29,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       child: Consumer(
         builder: (context, ref, _) {
           return EmailVerificationScreen(
+            auth: widget.auth,
             maxWidth: widget.maxWidth,
             headerBuilder: widget.showHeader
                 ? (context, constraints, _) => _AuthHeaderWidget(constraints: constraints)
@@ -38,7 +43,12 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                 await _waitForFullStateUpdate(ref);
                 if (context.mounted) {
                   context.replace(widget.redirectTo?.isNotEmpty == true ? widget.redirectTo! : "/");
-                  Toast.show(context, context.tr.auth.successBannerConfirming, kind: StatusKind.success, afterFrame: true);
+                  Toast.show(
+                    context,
+                    context.tr.auth.successBannerConfirming,
+                    kind: StatusKind.success,
+                    afterFrame: true,
+                  );
                 }
               }),
               AuthCancelledAction((_) {

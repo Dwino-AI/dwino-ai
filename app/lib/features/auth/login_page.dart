@@ -183,20 +183,24 @@ class _AuthHeaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The header has a fixed height; at a large text scale its content shrinks to fit instead of overflowing.
     return _AuthBackgroundWidget(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DwinoLogo(scale: 1.2, textColor: Colors.white),
-          if (constraints.maxHeight > 90) ...[
-            const SizedBox(height: 8),
-            Text(
-              textAlign: TextAlign.center,
-              context.tr.auth.welcome.tagline,
-              style: TextStyle(fontSize: 18, color: Colors.white),
-            ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DwinoLogo(scale: 1.2, textColor: Colors.white),
+            if (constraints.maxHeight > 90) ...[
+              const SizedBox(height: 8),
+              Text(
+                textAlign: TextAlign.center,
+                context.tr.auth.welcome.tagline,
+                style: TextStyle(fontSize: 18, color: Colors.white),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

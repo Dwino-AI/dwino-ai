@@ -627,7 +627,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - `flutter analyze` with zero warnings, generated-code drift check, string-literal lint, `print` ban, import-boundary check, Slang analyze, rules emulator tests and the Enterprise query-plan job
     - _Requirements: 15, 35, 41_
 
-  - [ ] 25.4 Write widget tests for the main screens
+  - [x] 25.4 Write widget tests for the main screens
     - Sign-in, verification, onboarding, home, session screen, credits and settings at text scale 2.0 with semantics and focus assertions
     - _Requirements: 37, 39, 41_
 
