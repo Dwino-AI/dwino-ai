@@ -619,7 +619,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Combine connectivity with Firestore snapshot metadata, disable cloud actions offline with a banner, flush the journal, stop the microphone and suspend playback on pause, and implement the version gate, maintenance screen and web reload prompt
     - _Requirements: 16, 34_
 
-  - [ ] 25.2 Accessibility and performance pass
+  - [x] 25.2 Accessibility and performance pass
     - Semantic labels, 200% text scale, 48×48 targets, focus traversal and visible focus on web and macOS, reduced motion, cold start under 3 s, frame budget checks and memory and battery profile of a long session
     - _Requirements: 38, 39, 40_
 

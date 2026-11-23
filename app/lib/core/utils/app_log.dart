@@ -31,6 +31,7 @@ enum LogCode {
   tutorCallRejected,
   tutorTurnFailed,
   tutorWriteRejected,
+  perfSample,
 }
 
 /// Redacting logger: event code, an optional exception type name, and numeric fields only.

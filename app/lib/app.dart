@@ -1,5 +1,6 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_startup.dart';
+import 'package:dwino_ai/core/perf/perf_probe.dart';
 import 'package:dwino_ai/core/search/index_sync_providers.dart';
 import 'package:dwino_ai/features/system/update_banner.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
@@ -32,6 +33,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(capabilityStartupProvider);
     // Reads the status of the on-device model after the probes (Requirement 31.8, 40.7).
     ref.watch(hybridStartupProvider);
+    // Logs frame and memory numbers when the build was started with PERF_PROBE=true (Requirement 40.12).
+    ref.watch(perfProbeProvider);
     // Keeps the search index current after the first frame, for a signed-in user in the foreground (Requirement 33).
     ref.watch(indexSyncStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
@@ -44,12 +47,15 @@ class MainApp extends ConsumerWidget {
       locale: TranslationProvider.of(context).flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: [...GlobalMaterialLocalizations.delegates, FirebaseUILocalizations.delegate],
-      builder: (context, child) => Stack(
-        children: [
-          ?child,
-          const Positioned(top: 0, left: 0, right: 0, child: UpdateBanner()),
-          if (ref.watch(guardInputsProvider.select((g) => g.loading))) const Positioned.fill(child: SplashView()),
-        ],
+      builder: (context, child) => FocusTraversalGroup(
+        policy: ReadingOrderTraversalPolicy(),
+        child: Stack(
+          children: [
+            ?child,
+            const Positioned(top: 0, left: 0, right: 0, child: UpdateBanner()),
+            if (ref.watch(guardInputsProvider.select((g) => g.loading))) const Positioned.fill(child: SplashView()),
+          ],
+        ),
       ),
     );
   }
