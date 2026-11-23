@@ -200,7 +200,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 7. THE Client_App SHALL create every new user in Release 1 with the role `student`.
 8. THE Platform SHALL keep the role unchanged after onboarding.
 9. THE Client_App SHALL strip control characters from the display name and store the result as entered otherwise.
-10. THE Client_App SHALL let the user edit display name, avatar, locale preference, Inference_Preference,caption and Local_TTS defaults, theme mode, and the usage analytics and crash report consents (each on its own) from the settings screen, and SHALL persist each change within 2 seconds on a connected device.
+10. THE Client_App SHALL let the user edit display name, avatar, locale preference, Inference_Preference, caption default, theme mode, and the usage analytics and crash report consents (each on its own) from the settings screen, and SHALL persist each change within 2 seconds on a connected device. The choices that depend on files stored on one device (the Local_TTS voice and semantic search) are kept per device, not on the User_Profile, and are changed from the models and downloads screen.
 11. WHERE the user has not completed onboarding, THE Client_App SHALL keep the onboarding state resumable at the first incomplete step after an application restart.
 12. WHEN onboarding completes, THE Client_App SHALL navigate to the stored Target_Path or to the Student home.
 
