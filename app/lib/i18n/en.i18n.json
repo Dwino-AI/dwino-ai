@@ -85,7 +85,7 @@
     "cloudOnlyTitle": "Cloud only",
     "cloudOnlyDescription": "Every request runs on our servers. Works on every device.",
     "onDeviceTitle": "On this device first",
-    "onDeviceDescription": "Study tools run on your device when it can, and fall back to the cloud.",
+    "onDeviceDescription": "Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.",
     "language": "Language",
     "consentTitle": "Your privacy",
     "acceptLegal": "I accept the Terms of Service and the Privacy Policy",
@@ -133,7 +133,11 @@
     "settings": "Settings",
     "signOut": "Sign out",
     "account": "Account",
-    "accountDescription": "Sign-in methods, email, your data and deleting your account"
+    "accountDescription": "Sign-in methods, email, your data and deleting your account",
+    "inference": "Where AI runs",
+    "inferenceDescription": "Cloud only, or on this device first",
+    "models": "Voice and downloads",
+    "modelsDescription": "Voice files, on-device voice and search"
   },
   "home": {
     "emptyMessage": "Your tutor sessions will appear here.",
@@ -392,5 +396,24 @@
     "personalOnly": "Tutor memory belongs to your personal workspace.",
     "openPersonal": "Open personal workspace",
     "updated": "Last updated {date}"
+  },
+  "settings": {
+    "inferenceIntro": "The tutor always runs in the cloud. This choice is for study tools and summaries.",
+    "inferenceSaveFailed": "Your choice couldn't be saved. Please try again.",
+    "onDeviceModelTitle": "On-device model",
+    "onDeviceUnsupported": "This device or browser has no on-device model, so the cloud is used.",
+    "onDeviceDownloadable": "The on-device model isn't on this device yet. Download it so the first request doesn't wait.",
+    "onDeviceDownloading": "Downloading the on-device model…",
+    "onDeviceReady": "The on-device model is ready.",
+    "onDeviceFailed": "The on-device model couldn't be prepared. Try again.",
+    "onDevicePrepare": "Download",
+    "voiceFilesTitle": "Voice files",
+    "localVoiceTitle": "On-device voice",
+    "localVoiceDescription": "The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.",
+    "localVoiceToggle": "Use on-device voice",
+    "localVoiceDownload": "Download the voice",
+    "searchTitle": "Search by meaning",
+    "searchDescription": "Find past sessions by what they mean, not only by their words. Needs a {size} download.",
+    "searchToggle": "Use search by meaning"
   }
 }

@@ -579,7 +579,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Pure mode selection plus `run`: Tutor-turn calls never use the bridge, every other call goes through the bridge in the mode Dart picks (preference, flag, Self_Test, credit check, on-device status), billing through the AI gateway from the inference source (on-device free, cloud from usage), a cloud retry for unusable output, and the `producedBy` result
     - _Requirements: 31, 42_
 
-  - [ ] 23.6 Build the inference preference and model settings
+  - [x] 23.6 Build the inference preference and model settings
     - Two option cards with descriptions (on-device models are less powerful), stored in the profile and cached offline, on-device status with prepare and progress, the model downloads page, and a Local_TTS and semantic search opt-in
     - _Requirements: 31, 30, 37_
 

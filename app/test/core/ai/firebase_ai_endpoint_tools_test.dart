@@ -20,14 +20,20 @@ void main() {
           ai.FunctionCallPart('write_text', {'element_id': 'e1'}, id: 'c1', signature: 'sigB'),
           ai.FunctionCallPart('point_at', {'x': 1}),
         ]),
-        ai.PromptTurn.user([ai.FunctionResponsePart('write_text', {'ok': true}, id: 'c1')]),
+        ai.PromptTurn.user([
+          ai.FunctionResponsePart('write_text', {'ok': true}, id: 'c1'),
+        ]),
       ],
     );
     final wire = [for (final c in FirebaseAiEndpoint.contents(request)) c.toJson()];
     final modelParts = (wire[0] as Map)['parts'] as List;
     expect(modelParts[0], containsPair('text', 'Look here.'));
     expect(modelParts[0], containsPair('thoughtSignature', 'sigA'));
-    expect((modelParts[1] as Map)['functionCall'], {'name': 'write_text', 'args': {'element_id': 'e1'}, 'id': 'c1'});
+    expect((modelParts[1] as Map)['functionCall'], {
+      'name': 'write_text',
+      'args': {'element_id': 'e1'},
+      'id': 'c1',
+    });
     expect(modelParts[1], containsPair('thoughtSignature', 'sigB'));
     expect((modelParts[2] as Map).containsKey('thoughtSignature'), isFalse);
     expect((((wire[1] as Map)['parts'] as List)[0] as Map)['functionResponse'], containsPair('name', 'write_text'));
@@ -40,7 +46,10 @@ void main() {
           parsePart({'text': 'thinking...', 'thought': true}),
           parsePart({'text': 'Hi', 'thoughtSignature': 's1'}),
           parsePart({
-            'functionCall': {'name': 'draw_svg', 'args': {'x': 3}},
+            'functionCall': {
+              'name': 'draw_svg',
+              'args': {'x': 3},
+            },
             'thoughtSignature': 's2',
           }),
           const TextPart('bye'),
@@ -55,7 +64,14 @@ void main() {
     expect(parts.length, 3);
     expect((parts[0] as ai.TextPart).signature, 's1');
     final call = parts[1] as ai.FunctionCallPart;
-    expect([call.name, call.args, call.signature], ['draw_svg', {'x': 3}, 's2']);
+    expect(
+      [call.name, call.args, call.signature],
+      [
+        'draw_svg',
+        {'x': 3},
+        's2',
+      ],
+    );
     expect((parts[2] as ai.TextPart).text, 'bye');
   });
 
@@ -67,7 +83,10 @@ void main() {
         'element_id': {'type': 'string'},
         'landmarks': {
           'type': 'array',
-          'items': {'type': 'string', 'enum': ['roots', 'maxima']},
+          'items': {
+            'type': 'string',
+            'enum': ['roots', 'maxima'],
+          },
         },
         'size': {'type': 'number', 'minimum': 8, 'maximum': 96},
       },

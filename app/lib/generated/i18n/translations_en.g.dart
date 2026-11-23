@@ -65,6 +65,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$session$en session = Translations$session$en.internal(_root);
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
+  late final Translations$settings$en settings = Translations$settings$en.internal(_root);
 }
 
 // Path: common
@@ -294,8 +295,9 @@ class Translations$onboarding$en {
   /// en: 'On this device first'
   String get onDeviceTitle => 'On this device first';
 
-  /// en: 'Study tools run on your device when it can, and fall back to the cloud.'
-  String get onDeviceDescription => 'Study tools run on your device when it can, and fall back to the cloud.';
+  /// en: 'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.'
+  String get onDeviceDescription =>
+      'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.';
 
   /// en: 'Language'
   String get language => 'Language';
@@ -453,6 +455,18 @@ class Translations$nav$en {
 
   /// en: 'Sign-in methods, email, your data and deleting your account'
   String get accountDescription => 'Sign-in methods, email, your data and deleting your account';
+
+  /// en: 'Where AI runs'
+  String get inference => 'Where AI runs';
+
+  /// en: 'Cloud only, or on this device first'
+  String get inferenceDescription => 'Cloud only, or on this device first';
+
+  /// en: 'Voice and downloads'
+  String get models => 'Voice and downloads';
+
+  /// en: 'Voice files, on-device voice and search'
+  String get modelsDescription => 'Voice files, on-device voice and search';
 }
 
 // Path: home
@@ -1159,6 +1173,69 @@ class Translations$memory$en {
   String updated({required Object date}) => 'Last updated ${date}';
 }
 
+// Path: settings
+class Translations$settings$en {
+  Translations$settings$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'The tutor always runs in the cloud. This choice is for study tools and summaries.'
+  String get inferenceIntro => 'The tutor always runs in the cloud. This choice is for study tools and summaries.';
+
+  /// en: 'Your choice couldn't be saved. Please try again.'
+  String get inferenceSaveFailed => 'Your choice couldn\'t be saved. Please try again.';
+
+  /// en: 'On-device model'
+  String get onDeviceModelTitle => 'On-device model';
+
+  /// en: 'This device or browser has no on-device model, so the cloud is used.'
+  String get onDeviceUnsupported => 'This device or browser has no on-device model, so the cloud is used.';
+
+  /// en: 'The on-device model isn't on this device yet. Download it so the first request doesn't wait.'
+  String get onDeviceDownloadable =>
+      'The on-device model isn\'t on this device yet. Download it so the first request doesn\'t wait.';
+
+  /// en: 'Downloading the on-device model…'
+  String get onDeviceDownloading => 'Downloading the on-device model…';
+
+  /// en: 'The on-device model is ready.'
+  String get onDeviceReady => 'The on-device model is ready.';
+
+  /// en: 'The on-device model couldn't be prepared. Try again.'
+  String get onDeviceFailed => 'The on-device model couldn\'t be prepared. Try again.';
+
+  /// en: 'Download'
+  String get onDevicePrepare => 'Download';
+
+  /// en: 'Voice files'
+  String get voiceFilesTitle => 'Voice files';
+
+  /// en: 'On-device voice'
+  String get localVoiceTitle => 'On-device voice';
+
+  /// en: 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.'
+  String get localVoiceDescription =>
+      'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.';
+
+  /// en: 'Use on-device voice'
+  String get localVoiceToggle => 'Use on-device voice';
+
+  /// en: 'Download the voice'
+  String get localVoiceDownload => 'Download the voice';
+
+  /// en: 'Search by meaning'
+  String get searchTitle => 'Search by meaning';
+
+  /// en: 'Find past sessions by what they mean, not only by their words. Needs a {size} download.'
+  String searchDescription({required Object size}) =>
+      'Find past sessions by what they mean, not only by their words. Needs a ${size} download.';
+
+  /// en: 'Use search by meaning'
+  String get searchToggle => 'Use search by meaning';
+}
+
 // Path: core.widgets
 class Translations$core$widgets$en {
   Translations$core$widgets$en.internal(this._root);
@@ -1428,7 +1505,7 @@ extension on Translations {
       'onboarding.cloudOnlyTitle' => 'Cloud only',
       'onboarding.cloudOnlyDescription' => 'Every request runs on our servers. Works on every device.',
       'onboarding.onDeviceTitle' => 'On this device first',
-      'onboarding.onDeviceDescription' => 'Study tools run on your device when it can, and fall back to the cloud.',
+      'onboarding.onDeviceDescription' => 'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.',
       'onboarding.language' => 'Language',
       'onboarding.consentTitle' => 'Your privacy',
       'onboarding.acceptLegal' => 'I accept the Terms of Service and the Privacy Policy',
@@ -1483,6 +1560,10 @@ extension on Translations {
       'nav.signOut' => 'Sign out',
       'nav.account' => 'Account',
       'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
+      'nav.inference' => 'Where AI runs',
+      'nav.inferenceDescription' => 'Cloud only, or on this device first',
+      'nav.models' => 'Voice and downloads',
+      'nav.modelsDescription' => 'Voice files, on-device voice and search',
       'home.emptyMessage' => 'Your tutor sessions will appear here.',
       'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
       'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
@@ -1748,6 +1829,26 @@ extension on Translations {
       'memory.personalOnly' => 'Tutor memory belongs to your personal workspace.',
       'memory.openPersonal' => 'Open personal workspace',
       'memory.updated' => ({required Object date}) => 'Last updated ${date}',
+      'settings.inferenceIntro' => 'The tutor always runs in the cloud. This choice is for study tools and summaries.',
+      'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
+      'settings.onDeviceModelTitle' => 'On-device model',
+      'settings.onDeviceUnsupported' => 'This device or browser has no on-device model, so the cloud is used.',
+      'settings.onDeviceDownloadable' =>
+        'The on-device model isn\'t on this device yet. Download it so the first request doesn\'t wait.',
+      'settings.onDeviceDownloading' => 'Downloading the on-device model…',
+      'settings.onDeviceReady' => 'The on-device model is ready.',
+      'settings.onDeviceFailed' => 'The on-device model couldn\'t be prepared. Try again.',
+      'settings.onDevicePrepare' => 'Download',
+      'settings.voiceFilesTitle' => 'Voice files',
+      'settings.localVoiceTitle' => 'On-device voice',
+      'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
+      'settings.localVoiceToggle' => 'Use on-device voice',
+      'settings.localVoiceDownload' => 'Download the voice',
+      'settings.searchTitle' => 'Search by meaning',
+      'settings.searchDescription' => ({
+        required Object size,
+      }) => 'Find past sessions by what they mean, not only by their words. Needs a ${size} download.',
+      'settings.searchToggle' => 'Use search by meaning',
       _ => null,
     };
   }

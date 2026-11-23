@@ -17,6 +17,7 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/device_id.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
+import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:dwino_ai/features/tutor/ai/content_policy.dart';
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/fallback_recorder.dart';
@@ -279,7 +280,8 @@ class TutorSessionRuntime {
       SpeechEngineInputs(
         localAvailable: _c.read(capabilityControllerProvider).resolution(Feature.localTts).usable,
         localCoversLocale: localTtsCovers(_locale),
-        localEnabled: _c.read(flagEnabledProvider(Flag.localTts)),
+        localEnabled:
+            _c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice,
         cloudAvailable: _c.read(flagEnabledProvider(Flag.cloudTts)),
         cloudAffordable: balance == null || balance > 0,
       ),

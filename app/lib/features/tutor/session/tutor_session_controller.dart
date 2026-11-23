@@ -141,10 +141,7 @@ class TutorSessionController {
        _takeAttachments = takeAttachments ?? (() => const []),
        _search = search,
        _transcriptWait = transcriptWait {
-    _scheduler = TranscriptionScheduler(
-      transcribe: _transcribe,
-      persist: _persistTranscript,
-    );
+    _scheduler = TranscriptionScheduler(transcribe: _transcribe, persist: _persistTranscript);
   }
 
   /// The Turn_Bundle of the turn in progress, for the cloud speech of its reply.
