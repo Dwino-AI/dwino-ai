@@ -602,7 +602,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Search screen with ranked results and a semantic or keyword label, the embedding model download offer, the native-app recommendation on Apple browsers, the optional files in the setup sheet, and `search_session_observations` wired into `TutorSessionController`
     - _Requirements: 25, 33_
 
-  - [ ] 24.4 Write property test for sync checkpoint safety
+  - [x] 24.4 Write property test for sync checkpoint safety
     - **Property 39: Incremental sync checkpoint safety**
     - **Validates: Requirements 33**
 

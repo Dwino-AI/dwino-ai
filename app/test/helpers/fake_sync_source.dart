@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dwino_ai/core/search/text_embedder.dart';
 
 import 'package:dwino_ai/core/search/index_types.dart';
 import 'package:dwino_ai/core/search/sync/sync_types.dart';
@@ -9,6 +12,7 @@ class FakeSyncSource implements SyncSource {
   final String key;
   final List<SyncChange> changes = [];
   int fetches = 0;
+  int maxLimit = 0;
   Object? failNextFetch;
   final StreamController<List<SyncChange>> live = StreamController.broadcast(sync: true);
 
@@ -22,6 +26,7 @@ class FakeSyncSource implements SyncSource {
   @override
   Future<List<SyncChange>> fetch(DateTime after, int limit) async {
     fetches++;
+    if (limit > maxLimit) maxLimit = limit;
     final error = failNextFetch;
     if (error != null) {
       failNextFetch = null;
@@ -51,3 +56,16 @@ SyncChange fakeChange(String id, String text, {String workspace = 'p-u1', int mi
   updatedAt: DateTime.utc(2026, 1, 1, 0, minute),
   upsert: fakeDoc(id, text, workspace: workspace, minute: minute),
 );
+
+/// Embeds by counting words, and counts its calls.
+class CountingEmbedder implements TextEmbedder {
+  int calls = 0;
+  @override
+  Future<Float32List> embed(String text) async {
+    calls++;
+    return Float32List.fromList([text.length.toDouble(), 1]);
+  }
+
+  @override
+  Future<void> dispose() async {}
+}

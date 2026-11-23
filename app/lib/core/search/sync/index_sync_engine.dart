@@ -10,6 +10,9 @@ import 'package:dwino_ai/core/utils/backoff.dart';
 /// Checkpoint key of the time the last full pass finished.
 const String _syncedAtKey = 'syncedAt';
 
+/// The largest page the sync reads when many documents share one `updatedAt` (see `_syncSource`).
+const int kMaxSyncWidenedPage = 1600;
+
 /// The longest an index may go without a full pass (a little less than the tombstone TTL of 30 days).
 const Duration kMaxIndexAge = Duration(days: 28);
 
@@ -55,19 +58,31 @@ class IndexSyncEngine {
   }
 
   Future<void> _syncSource(SyncSource source) async {
+    var limit = pageSize;
     while (true) {
       final checkpoint = await index.checkpoint(source.key) ?? _epoch;
-      final page = await source.fetch(checkpoint, pageSize);
+      final page = await source.fetch(checkpoint, limit);
       if (page.isEmpty) return;
+      final full = page.length >= limit;
+      // A full page that is all one timestamp cannot be cut: the next query starts after that timestamp, so the
+      // documents of the group beyond the page would be skipped for good. The page is read again, twice as large,
+      // until the group ends. This only happens when `pageSize` or more documents share one `updatedAt`, which
+      // one batch write can cause; the limit stops it at `kMaxSyncWidenedPage`.
+      if (full && _singleTimestamp(page) && limit < kMaxSyncWidenedPage) {
+        limit *= 2;
+        continue;
+      }
       for (final change in page) {
         await _apply(change);
       }
-      final next = safeCheckpoint(page, full: page.length >= pageSize);
+      final next = safeCheckpoint(page, full: full);
       if (next.isAfter(checkpoint)) await index.setCheckpoint(source.key, next);
-      if (page.length < pageSize) return;
-      if (!next.isAfter(checkpoint)) return;
+      limit = pageSize;
+      if (!full || !next.isAfter(checkpoint)) return;
     }
   }
+
+  static bool _singleTimestamp(List<SyncChange> page) => page.every((c) => c.updatedAt == page.first.updatedAt);
 
   /// The timestamp up to which every document is in [page]. A full page may end in the middle of a group of
   /// documents with the same `updatedAt` (one batch has one timestamp), so the checkpoint stops before the last

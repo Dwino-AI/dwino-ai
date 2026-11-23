@@ -88,12 +88,14 @@ void main() {
     expect(await indexed('alpha'), {'a', 'b', 'c', 'd'});
   });
 
-  test('a page that is all one timestamp still makes progress', () async {
-    for (final id in ['a', 'b', 'c', 'd']) {
+  test('more documents with one timestamp than a page holds are all indexed', () async {
+    for (final id in ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
       sessions.add(fakeChange(id, 'alpha', minute: 1));
     }
+    sessions.add(fakeChange('h', 'alpha', minute: 2));
     await engine().syncAll();
-    expect(await index.checkpoint('sessions'), DateTime.utc(2026, 1, 1, 0, 1));
+    expect(await indexed('alpha'), {'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'});
+    expect(await index.checkpoint('sessions'), DateTime.utc(2026, 1, 1, 0, 2));
   });
 
   test('a second sync reads only what changed after the checkpoint', () async {
