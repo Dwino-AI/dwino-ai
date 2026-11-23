@@ -23,7 +23,8 @@ TargetPathStore targetPathStore(Ref ref) => TargetPathStore(ref.watch(sharedPref
 @Riverpod(keepAlive: true)
 Future<String> appVersion(Ref ref) async => (await PackageInfo.fromPlatform()).version;
 
-AppPlatform? get _platform {
+/// The platform the app runs on, as Remote_Config names it, or null for one the app does not ship on.
+AppPlatform? currentAppPlatform() {
   if (kIsWeb) return AppPlatform.web;
   return switch (defaultTargetPlatform) {
     TargetPlatform.android => AppPlatform.android,
@@ -40,7 +41,7 @@ GuardInputs guardInputs(Ref ref) {
   final flags = ref.watch(flagsConfigProvider);
   final app = ref.watch(appSectionProvider);
   final version = ref.watch(appVersionProvider).value;
-  final platform = _platform;
+  final platform = currentAppPlatform();
   final minimum = platform == null ? null : app.versions[platform]?.minVersion;
   final blocking = flags.isOn(Flag.maintenance)
       ? BlockingState.maintenance

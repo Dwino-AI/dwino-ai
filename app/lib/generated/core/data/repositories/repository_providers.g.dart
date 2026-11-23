@@ -517,3 +517,51 @@ final class IndexSourceRepositoryProvider
 
 String _$indexSourceRepositoryHash() =>
     r'9cbabd97e7e0d8218e2aa9b02b451a5c9193df54';
+
+@ProviderFor(syncStatusRepository)
+final syncStatusRepositoryProvider = SyncStatusRepositoryProvider._();
+
+final class SyncStatusRepositoryProvider
+    extends
+        $FunctionalProvider<
+          SyncStatusRepository,
+          SyncStatusRepository,
+          SyncStatusRepository
+        >
+    with $Provider<SyncStatusRepository> {
+  SyncStatusRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncStatusRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncStatusRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncStatusRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SyncStatusRepository create(Ref ref) {
+    return syncStatusRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncStatusRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncStatusRepository>(value),
+    );
+  }
+}
+
+String _$syncStatusRepositoryHash() =>
+    r'0cb31e8f4e0d9099586380e909736d8f67de1288';

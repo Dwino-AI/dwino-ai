@@ -426,6 +426,12 @@ class Translations$system$en {
 
   /// en: '{browser} {version} or newer'
   String minimumVersion({required Object browser, required Object version}) => '${browser} ${version} or newer';
+
+  /// en: 'A newer version of Dwino AI is available. Update when you can.'
+  String get updateRecommended => 'A newer version of Dwino AI is available. Update when you can.';
+
+  /// en: 'A new version of Dwino AI is ready. Reload to use it.'
+  String get newBuildAvailable => 'A new version of Dwino AI is ready. Reload to use it.';
 }
 
 // Path: nav
@@ -1639,6 +1645,8 @@ extension on Translations {
         required Object browser,
         required Object version,
       }) => '${browser} ${version} or newer',
+      'system.updateRecommended' => 'A newer version of Dwino AI is available. Update when you can.',
+      'system.newBuildAvailable' => 'A new version of Dwino AI is ready. Reload to use it.',
       'nav.home' => 'Home',
       'nav.search' => 'Search',
       'nav.credits' => 'Credits',

@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_startup.dart';
 import 'package:dwino_ai/core/search/index_sync_providers.dart';
+import 'package:dwino_ai/features/system/update_banner.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
@@ -46,6 +47,7 @@ class MainApp extends ConsumerWidget {
       builder: (context, child) => Stack(
         children: [
           ?child,
+          const Positioned(top: 0, left: 0, right: 0, child: UpdateBanner()),
           if (ref.watch(guardInputsProvider.select((g) => g.loading))) const Positioned.fill(child: SplashView()),
         ],
       ),

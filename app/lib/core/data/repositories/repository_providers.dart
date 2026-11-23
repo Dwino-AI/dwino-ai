@@ -5,6 +5,8 @@ import 'package:dwino_ai/core/data/repositories/credits_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_credit_request_repository.dart';
 import 'package:dwino_ai/core/data/repositories/event_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_index_source_repository.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_sync_status_repository.dart';
+import 'package:dwino_ai/core/data/repositories/sync_status_repository.dart';
 import 'package:dwino_ai/core/data/repositories/index_source_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_content_repositories.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_credits_repository.dart';
@@ -60,3 +62,7 @@ SummaryRepository summaryRepository(Ref ref) => FirestoreSummaryRepository(ref.w
 @Riverpod(keepAlive: true)
 IndexSourceRepository indexSourceRepository(Ref ref) =>
     FirestoreIndexSourceRepository(ref.watch(firestoreRefsProvider));
+
+@Riverpod(keepAlive: true)
+SyncStatusRepository syncStatusRepository(Ref ref) =>
+    FirestoreSyncStatusRepository(ref.watch(firestoreRefsProvider));

@@ -124,7 +124,9 @@
     "notAvailableYet": "This part of Dwino AI is not available yet.",
     "workspaceFallbackNotice": "Your last workspace is no longer available, so we opened your personal workspace.",
     "minimumVersionsTitle": "Supported browsers",
-    "minimumVersion": "{browser} {version} or newer"
+    "minimumVersion": "{browser} {version} or newer",
+    "updateRecommended": "A newer version of Dwino AI is available. Update when you can.",
+    "newBuildAvailable": "A new version of Dwino AI is ready. Reload to use it."
   },
   "nav": {
     "home": "Home",

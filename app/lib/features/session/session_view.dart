@@ -147,7 +147,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) unawaited(_runtime?.flush());
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) unawaited(_runtime?.onBackground());
   }
 
   @override

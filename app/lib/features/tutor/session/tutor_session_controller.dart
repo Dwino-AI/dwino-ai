@@ -609,6 +609,12 @@ class TutorSessionController {
     await _finishTurn(calls);
   }
 
+  /// The app goes to the background: speech and drawing stop where they are and the explanation stays suspended,
+  /// so it is never resumed by a false trigger while nobody is looking (Requirement 34, lifecycle).
+  Future<void> pauseForBackground() async {
+    if (_engine.isPlaying) await _halt(byVoice: false);
+  }
+
   /// The Student taps stop: audio and drawing halt, the suspended explanation is dropped and captions clear.
   Future<void> stop() async {
     await _engine.suspend();

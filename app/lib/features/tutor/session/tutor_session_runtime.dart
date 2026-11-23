@@ -472,6 +472,13 @@ class TutorSessionRuntime {
   /// The app goes to the background or the screen closes: whatever the board changed is written now.
   Future<void> flush() => journal.flushNow();
 
+  /// The app goes to the background (`paused` or `inactive`): the journal writes what changed and playback suspends.
+  /// The microphone and the lease are released by their own lifecycle listeners.
+  Future<void> onBackground() async {
+    await tutor.pauseForBackground();
+    await flush();
+  }
+
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;

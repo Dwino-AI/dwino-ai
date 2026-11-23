@@ -192,6 +192,24 @@ void main() {
     expect(controller.suspended, isNull);
   });
 
+  test('going to the background suspends playback and the explanation is not resumed by itself', () async {
+    await build();
+    speech.hold = true;
+    bundles.add(
+      FakeCalls([
+        fakeReply([const TextPart('One. Two. Three.')]),
+      ]),
+    );
+    outcomes.add(readyTurn(1));
+    await settle();
+    speech.interruptAt = 1;
+    await controller.pauseForBackground();
+    await settle();
+    expect(controller.suspended, isNotNull);
+    // Nothing ended the halt, so it stays suspended until the Student speaks or draws.
+    await settle();
+    expect(controller.suspended, isNotNull);
+  });
   test('a trigger without speech or drawing resumes the halted explanation', () async {
     await build();
     speech.hold = true;
