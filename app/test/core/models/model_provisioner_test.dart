@@ -17,8 +17,12 @@ class _Space implements FreeSpaceProbe {
   Future<int?> freeBytes() async => free;
 }
 
-ModelSpec _spec(String id, Uint8List bytes, {String? sha}) =>
-    ModelSpec(id: id, url: Uri.parse('https://example.test/$id'), sha256: sha ?? sha256Of(bytes), sizeBytes: bytes.length);
+ModelSpec _spec(String id, Uint8List bytes, {String? sha}) => ModelSpec(
+  id: id,
+  url: Uri.parse('https://example.test/$id'),
+  sha256: sha ?? sha256Of(bytes),
+  sizeBytes: bytes.length,
+);
 
 void main() {
   final a = bytesOf(1000, 1), b = bytesOf(500, 2);
@@ -121,6 +125,19 @@ void main() {
     expect(over.single.url.toString(), 'http://localhost/x');
     expect(over.single.sha256, 'ab');
     expect(modelSpecs([file], overrides: 'nope').single.url.toString(), 'https://a/x');
+  });
+  test('manifest: a local server URL wins over the overrides and the production URL, and only in debug builds', () {
+    const file = ModelPackFile(id: 'x.onnx', url: 'https://a/x', sha256: 'ab', sizeBytes: 3, required: true);
+    final local = localModelUrls(
+      debug: true,
+      defines: const {'x.onnx': ' http://localhost:8765/x.onnx ', 'y.onnx': ''},
+    );
+    expect(local, {'x.onnx': 'http://localhost:8765/x.onnx'});
+    final spec = modelSpecs([file], overrides: '{"x.onnx":"http://other/x"}', local: local).single;
+    expect(spec.url.toString(), 'http://localhost:8765/x.onnx');
+    expect(spec.sha256, 'ab', reason: 'the checksum still comes from Remote_Config');
+    expect(localModelUrls(debug: false, defines: const {'x.onnx': 'http://localhost/x'}), isEmpty);
+    expect(modelSpecs([file], local: const {}).single.url.toString(), 'https://a/x');
   });
 }
 
