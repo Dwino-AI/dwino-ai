@@ -7,6 +7,7 @@ import 'package:dwino_ai/core/routing/route_guard.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/features/memory/memory_page.dart';
+import 'package:dwino_ai/features/search/search_page.dart';
 import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
 import 'package:dwino_ai/features/credits/credits_page.dart';
@@ -71,10 +72,11 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   workspaceShell: (id, location, child) => WorkspaceShell(workspaceId: id, location: location, child: child),
   home: (id) => HomePage(workspaceId: id),
   session: (workspaceId, sessionId) => SessionPage(workspaceId: workspaceId, sessionId: sessionId),
-  // Search and tools arrive with their tasks.
+  // Tools arrive with their tasks.
   workspaceScreen: (id, name) => switch (name) {
     'credits' => CreditsPage(workspaceId: id),
     'memory' => MemoryPage(workspaceId: id),
+    'search' => SearchPage(workspaceId: id),
     _ => const NotAvailableYet(),
   },
 );

@@ -8,6 +8,7 @@ part '../../generated/core/state/device_preferences.g.dart';
 
 const String kLocalVoiceKey = 'device.localVoice.v1';
 const String kSemanticSearchKey = 'device.semanticSearch.v1';
+const String kNativeAppHintKey = 'device.nativeAppHintSeen.v1';
 
 /// Size of the semantic search model, for the opt-in text (design A9).
 const int kSemanticSearchModelBytes = 388 * 1000 * 1000;
@@ -18,7 +19,18 @@ class DevicePreferences {
 
   /// The Student opted in to the semantic search model. Off by default (design A9).
   final bool semanticSearch;
-  const DevicePreferences({this.localVoice = true, this.semanticSearch = false});
+
+  /// The Student has seen (and closed) the recommendation of the native app on Safari and iOS browsers, which is
+  /// shown once per device (Requirement 32.14).
+  final bool nativeAppHintSeen;
+
+  const DevicePreferences({this.localVoice = true, this.semanticSearch = false, this.nativeAppHintSeen = false});
+
+  DevicePreferences copyWith({bool? localVoice, bool? semanticSearch, bool? nativeAppHintSeen}) => DevicePreferences(
+    localVoice: localVoice ?? this.localVoice,
+    semanticSearch: semanticSearch ?? this.semanticSearch,
+    nativeAppHintSeen: nativeAppHintSeen ?? this.nativeAppHintSeen,
+  );
 }
 
 @Riverpod(keepAlive: true)
@@ -29,16 +41,22 @@ class DevicePreferencesController extends _$DevicePreferencesController {
     return DevicePreferences(
       localVoice: prefs.getBool(kLocalVoiceKey) ?? true,
       semanticSearch: prefs.getBool(kSemanticSearchKey) ?? false,
+      nativeAppHintSeen: prefs.getBool(kNativeAppHintKey) ?? false,
     );
   }
 
   Future<void> setLocalVoice(bool value) async {
     await ref.read(sharedPreferencesProvider).setBool(kLocalVoiceKey, value);
-    state = DevicePreferences(localVoice: value, semanticSearch: state.semanticSearch);
+    state = state.copyWith(localVoice: value);
   }
 
   Future<void> setSemanticSearch(bool value) async {
     await ref.read(sharedPreferencesProvider).setBool(kSemanticSearchKey, value);
-    state = DevicePreferences(localVoice: state.localVoice, semanticSearch: value);
+    state = state.copyWith(semanticSearch: value);
+  }
+
+  Future<void> markNativeAppHintSeen() async {
+    await ref.read(sharedPreferencesProvider).setBool(kNativeAppHintKey, true);
+    state = state.copyWith(nativeAppHintSeen: true);
   }
 }

@@ -53,7 +53,7 @@ final class IndexSyncEngineProvider
   }
 }
 
-String _$indexSyncEngineHash() => r'34df6d86ea72f033143d9733324ce64bc661a4bc';
+String _$indexSyncEngineHash() => r'2ab30ea48d62ec6a64fdab167eb8d501fd33310a';
 
 /// Keeps the Retrieval_Index current for the app lifetime (Requirement 33). Everything starts after the first frame,
 /// only for a user who finished onboarding, only in the foreground and while online:
@@ -117,4 +117,4 @@ final class IndexSyncStartupProvider
   }
 }
 
-String _$indexSyncStartupHash() => r'ba6d48bee293035263dd5ab22be226fbc5d5d590';
+String _$indexSyncStartupHash() => r'1059278e7ff9c73c1cd945ed5b027f60cb3be83d';

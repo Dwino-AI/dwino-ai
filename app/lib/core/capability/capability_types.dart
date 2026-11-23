@@ -97,7 +97,16 @@ class PlatformFacts {
   /// Product version such as `14.2`, or empty when unknown. On the web this is empty (no user agent parsing).
   final String osVersion;
 
-  const PlatformFacts({required this.isWeb, required this.os, required this.arch, this.osVersion = ''});
+  /// The browser runs on WebKit (Safari and every browser on iOS), as the retrieval package reports it from its own
+  /// capability query. Only used to recommend the native app (Requirement 32.14); features still come from probes.
+  final bool webKit;
+  const PlatformFacts({
+    required this.isWeb,
+    required this.os,
+    required this.arch,
+    this.osVersion = '',
+    this.webKit = false,
+  });
 
   bool get isNativeMobileOrDesktop => !isWeb && (os == 'android' || os == 'ios' || os == 'macos');
 

@@ -66,6 +66,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
   late final Translations$settings$en settings = Translations$settings$en.internal(_root);
+  late final Translations$search$en search = Translations$search$en.internal(_root);
 }
 
 // Path: common
@@ -922,6 +923,21 @@ class Translations$models$en {
 
   /// en: '{time} left'
   String remaining({required Object time}) => '${time} left';
+
+  /// en: 'Optional downloads'
+  String get optionalTitle => 'Optional downloads';
+
+  /// en: 'On-device voice'
+  String get localVoiceName => 'On-device voice';
+
+  /// en: 'The tutor speaks without using credits (English). {size}'
+  String localVoiceOption({required Object size}) => 'The tutor speaks without using credits (English). ${size}';
+
+  /// en: 'Search by meaning'
+  String get embeddingName => 'Search by meaning';
+
+  /// en: 'Find past sessions by what they mean. {size}'
+  String embeddingOption({required Object size}) => 'Find past sessions by what they mean. ${size}';
 }
 
 // Path: turn
@@ -1238,6 +1254,72 @@ class Translations$settings$en {
   /// en: 'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.'
   String get onDeviceAppleIntelligence =>
       'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.';
+
+  /// en: 'Checking that the search model works on this device…'
+  String get searchVerifying => 'Checking that the search model works on this device…';
+
+  /// en: 'Search by meaning isn't available on this device. Search by words works everywhere.'
+  String get searchUnavailable =>
+      'Search by meaning isn\'t available on this device. Search by words works everywhere.';
+}
+
+// Path: search
+class Translations$search$en {
+  Translations$search$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Search'
+  String get title => 'Search';
+
+  /// en: 'Search your sessions'
+  String get fieldLabel => 'Search your sessions';
+
+  /// en: 'Clear search'
+  String get clear => 'Clear search';
+
+  /// en: 'Type a word or a question to find it in your past sessions, summaries and tool results.'
+  String get prompt => 'Type a word or a question to find it in your past sessions, summaries and tool results.';
+
+  /// en: 'Nothing found for "{query}".'
+  String noResults({required Object query}) => 'Nothing found for "${query}".';
+
+  /// en: 'Search didn't work. Try again.'
+  String get failed => 'Search didn\'t work. Try again.';
+
+  /// en: 'Session notes'
+  String get kindObservation => 'Session notes';
+
+  /// en: 'Summaries'
+  String get kindSummary => 'Summaries';
+
+  /// en: 'Tool results'
+  String get kindCompanion => 'Tool results';
+
+  /// en: 'By meaning'
+  String get matchSemantic => 'By meaning';
+
+  /// en: 'By words'
+  String get matchKeyword => 'By words';
+
+  /// en: 'Search by meaning'
+  String get offerTitle => 'Search by meaning';
+
+  /// en: 'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.'
+  String get offerMessage =>
+      'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.';
+
+  /// en: 'Search by meaning is turned off.'
+  String get optedOut => 'Search by meaning is turned off.';
+
+  /// en: 'Turn on'
+  String get turnOn => 'Turn on';
+
+  /// en: 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.'
+  String get nativeAppHint =>
+      'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.';
 }
 
 // Path: core.widgets
@@ -1759,6 +1841,13 @@ extension on Translations {
       'models.sizeOfTotal' => ({required Object received, required Object total}) => '${received} of ${total}',
       'models.speed' => ({required Object speed}) => '${speed}/s',
       'models.remaining' => ({required Object time}) => '${time} left',
+      'models.optionalTitle' => 'Optional downloads',
+      'models.localVoiceName' => 'On-device voice',
+      'models.localVoiceOption' => ({
+        required Object size,
+      }) => 'The tutor speaks without using credits (English). ${size}',
+      'models.embeddingName' => 'Search by meaning',
+      'models.embeddingOption' => ({required Object size}) => 'Find past sessions by what they mean. ${size}',
       'turn.listening' => 'Listening',
       'turn.capturing' => 'Hearing you',
       'turn.sending' => 'Sending',
@@ -1855,6 +1944,26 @@ extension on Translations {
       'settings.searchToggle' => 'Use search by meaning',
       'settings.onDeviceAppleIntelligence' =>
         'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.',
+      'settings.searchVerifying' => 'Checking that the search model works on this device…',
+      'settings.searchUnavailable' =>
+        'Search by meaning isn\'t available on this device. Search by words works everywhere.',
+      'search.title' => 'Search',
+      'search.fieldLabel' => 'Search your sessions',
+      'search.clear' => 'Clear search',
+      'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
+      'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
+      'search.failed' => 'Search didn\'t work. Try again.',
+      'search.kindObservation' => 'Session notes',
+      'search.kindSummary' => 'Summaries',
+      'search.kindCompanion' => 'Tool results',
+      'search.matchSemantic' => 'By meaning',
+      'search.matchKeyword' => 'By words',
+      'search.offerTitle' => 'Search by meaning',
+      'search.offerMessage' =>
+        'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
+      'search.optedOut' => 'Search by meaning is turned off.',
+      'search.turnOn' => 'Turn on',
+      'search.nativeAppHint' => 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.',
       _ => null,
     };
   }

@@ -598,7 +598,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Per-collection incremental sync with checkpoint after a full page of at most 100, backoff, foreground listeners after the checkpoint, tombstones, membership removal, version rebuild and destroy on sign-out and deletion
     - _Requirements: 33, 6_
 
-  - [ ] 24.3 Build search and the observation search tool
+  - [x] 24.3 Build search and the observation search tool
     - Search screen with ranked results and a semantic or keyword label, the embedding model download offer, the native-app recommendation on Apple browsers, the optional files in the setup sheet, and `search_session_observations` wired into `TutorSessionController`
     - _Requirements: 25, 33_
 

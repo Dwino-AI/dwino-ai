@@ -3,8 +3,10 @@ import 'package:dwino_ai/core/capability/probes/platform_specific_probes_stub.da
     if (dart.library.io) 'package:dwino_ai/core/capability/probes/platform_specific_probes_io.dart'
     if (dart.library.js_interop) 'package:dwino_ai/core/capability/probes/platform_specific_probes_web.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:mediapipe_audio/mediapipe_audio.dart' show queryAudioClassifierCapabilities, queryTextToSpeechCapabilities;
-import 'package:mediapipe_retrieval/mediapipe_retrieval.dart' show TaskCapabilities, queryUniversalEmbedderCapabilities;
+import 'package:mediapipe_audio/mediapipe_audio.dart'
+    show queryAudioClassifierCapabilities, queryTextToSpeechCapabilities;
+import 'package:mediapipe_retrieval/mediapipe_retrieval.dart'
+    show BrowserEngine, TaskCapabilities, queryUniversalEmbedderCapabilities;
 
 /// Runs every Capability_Probe once (Requirement 32.1). Takes well under 100 ms: the package queries read static
 /// tables and the browser checks are capped. Never throws; a probe that fails reports false.
@@ -24,6 +26,7 @@ Future<ProbeSnapshot> runPlatformProbes({bool hybridAvailable = false}) async {
       os: kIsWeb ? 'web' : (facts?.operatingSystem ?? 'unknown'),
       arch: facts?.architecture ?? 'unknown',
       osVersion: kIsWeb ? '' : (facts?.version ?? ''),
+      webKit: kIsWeb && facts?.browserEngine == BrowserEngine.webkit,
     ),
     results: {
       ...specific,

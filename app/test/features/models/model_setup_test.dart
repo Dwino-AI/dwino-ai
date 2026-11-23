@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
+import 'package:dwino_ai/core/search/text_embedder.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/features/models/model_setup.dart';
@@ -28,7 +29,7 @@ void main() {
     sizeBytes: bytes.length,
   );
 
-  Future<void> pumpSheet(WidgetTester tester, {int? free}) async {
+  Future<MemoryModelFileStore> pumpSheet(WidgetTester tester, {int? free, List<ModelSpec>? specs}) async {
     final store = MemoryModelFileStore();
     final provisioner = ModelProvisioner(
       store: store,
@@ -39,7 +40,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          modelPackSpecsProvider.overrideWithValue([spec]),
+          modelPackSpecsProvider.overrideWithValue(specs ?? [spec]),
           meteredCheckProvider.overrideWithValue(() async => false),
           modelFileStoreProvider.overrideWith((ref) async => store),
           modelProvisionerProvider.overrideWith((ref) async => provisioner),
@@ -48,6 +49,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return store;
   }
 
   testWidgets('shows the size, downloads and then reports ready', (tester) async {
@@ -65,5 +67,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Not enough free storage'), findsOneWidget);
     expect(find.text('Voice is ready.'), findsNothing);
+  });
+  testWidgets('optional files are listed unselected, and only a ticked one downloads with the required files', (
+    tester,
+  ) async {
+    final optional = ModelSpec(
+      id: kEmbeddingModelFileId,
+      url: Uri.parse('https://x.test/e'),
+      sha256: sha256Of(bytes),
+      sizeBytes: bytes.length,
+      required: false,
+    );
+    final store = await pumpSheet(tester, specs: [spec, optional]);
+    expect(find.text('Optional downloads'), findsOneWidget);
+    expect(find.text('Search by meaning'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isFalse);
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(await store.hasFile('a.onnx'), isTrue);
+    expect(await store.hasFile(kEmbeddingModelFileId), isFalse, reason: 'unticked options never download');
+
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value, isTrue);
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(await store.hasFile(kEmbeddingModelFileId), isTrue);
   });
 }

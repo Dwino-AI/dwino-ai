@@ -5,6 +5,8 @@
 // Model_Pack is ready.
 import 'dart:async';
 
+import 'package:dwino_ai/core/search/search_providers.dart';
+import 'package:dwino_ai/features/tutor/session/observation_search.dart';
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
@@ -259,6 +261,12 @@ class TutorSessionRuntime {
       videoWindow: () => _c.read(thresholdsConfigProvider).transcriptionThreshold,
       pastObservations: () => _past,
       takeAttachments: _takeAttachments,
+      search: SessionObservationSearch(
+        service: () => _c.read(retrievalServiceProvider.future),
+        listPage: (after) => repo.list(workspaceId, _uid, after: after),
+        workspaceId: workspaceId,
+        excludeSessionId: sessionId,
+      ),
     );
 
     // The Student's pen halts the Tutor; only the Student's own ops count as a board change (Requirement 24.10).

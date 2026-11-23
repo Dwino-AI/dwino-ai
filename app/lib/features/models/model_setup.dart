@@ -1,5 +1,7 @@
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
+import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
+import 'package:dwino_ai/core/search/text_embedder.dart' show kEmbeddingModelFileId;
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/utils/byte_format.dart';
@@ -10,6 +12,19 @@ import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The plain-language name of an optional file; an unknown id shows as it is.
+String optionalFileName(Translations$models$en t, String id) => switch (id) {
+  kPhononModelId => t.localVoiceName,
+  kEmbeddingModelFileId => t.embeddingName,
+  _ => id,
+};
+
+String optionalFileDescription(Translations$models$en t, String id, String size) => switch (id) {
+  kPhononModelId => t.localVoiceOption(size: size),
+  kEmbeddingModelFileId => t.embeddingOption(size: size),
+  _ => size,
+};
 
 /// Opens the setup sheet with one [DownloadCard] per file (Requirement 30.3).
 Future<void> showModelSetup(BuildContext context) => AdaptiveSheet.show<void>(
@@ -40,11 +55,14 @@ class ModelSetupContent extends ConsumerStatefulWidget {
 class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
   Preflight? _blocked;
 
+  /// Optional files the Student ticked. They start unselected and are never downloaded without a tick
+  /// (Requirement 30.12).
+  final Set<String> _optional = {};
+
   Future<void> _start({bool confirmedMetered = false}) async {
-    // Optional files (for example the Local_TTS voices) are never downloaded without their own action.
     final result = await ref
         .read(modelPackStateProvider.notifier)
-        .start(confirmedMetered: confirmedMetered, where: (s) => s.required);
+        .start(confirmedMetered: confirmedMetered, where: (s) => s.required || _optional.contains(s.id));
     if (!mounted) return;
     setState(() => _blocked = result);
     if (result is PreflightConfirmMetered) await _confirmMetered(result);
@@ -70,8 +88,22 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
   Widget build(BuildContext context) {
     final t = context.tr.models;
     final states = ref.watch(modelPackStateProvider);
-    final specs = ref.watch(modelPackSpecsProvider).where((s) => s.required).toList();
-    final pending = [for (final s in specs) if (states[s.id]?.status != FileStatus.ready) s];
+    final all = ref.watch(modelPackSpecsProvider);
+    final specs = all.where((s) => s.required).toList();
+    // Optional files that are not stored yet, offered as unselected options (Requirement 30.12).
+    final optional = [
+      for (final s in all)
+        if (!s.required && states[s.id]?.status != FileStatus.ready) s,
+    ];
+    final wanted = [
+      ...specs,
+      for (final s in optional)
+        if (_optional.contains(s.id)) s,
+    ];
+    final pending = [
+      for (final s in wanted)
+        if (states[s.id]?.status != FileStatus.ready) s,
+    ];
     final busy = states.values.any((s) => s.status == FileStatus.downloading || s.status == FileStatus.verifying);
     final totalBytes = pending.fold<int>(0, (sum, s) => sum + s.sizeBytes);
     final blocked = _blocked;
@@ -84,11 +116,45 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
         Text(t.setupMessage),
         const SizedBox(height: DwinoSpacing.lg),
         for (final spec in specs) ...[
-          _FileCard(spec: spec, state: states[spec.id], onRetry: () => _start(), onCancel: () => ref.read(modelPackStateProvider.notifier).cancel()),
+          _FileCard(
+            spec: spec,
+            state: states[spec.id],
+            onRetry: () => _start(),
+            onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
+          ),
+          const SizedBox(height: DwinoSpacing.md),
+        ],
+        if (optional.isNotEmpty) ...[
+          Text(t.optionalTitle, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: DwinoSpacing.sm),
+          for (final spec in optional) ...[
+            if (busy && states[spec.id]?.status == FileStatus.downloading)
+              _FileCard(
+                spec: spec,
+                name: optionalFileName(t, spec.id),
+                state: states[spec.id],
+                onRetry: () => _start(),
+                onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
+              )
+            else
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(optionalFileName(t, spec.id)),
+                subtitle: Text(optionalFileDescription(t, spec.id, formatBytes(spec.sizeBytes))),
+                value: _optional.contains(spec.id),
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() => v == true ? _optional.add(spec.id) : _optional.remove(spec.id)),
+              ),
+          ],
           const SizedBox(height: DwinoSpacing.md),
         ],
         if (blocked is PreflightInsufficientSpace) ...[
-          StatusBanner(kind: StatusKind.danger, message: t.insufficientSpace(size: formatBytes(blocked.requiredBytes))),
+          StatusBanner(
+            kind: StatusKind.danger,
+            message: t.insufficientSpace(size: formatBytes(blocked.requiredBytes)),
+          ),
           const SizedBox(height: DwinoSpacing.md),
         ],
         if (notPersistent) ...[
@@ -110,10 +176,11 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
 
 class _FileCard extends StatelessWidget {
   final ModelSpec spec;
+  final String? name;
   final FileState? state;
   final VoidCallback onRetry;
   final VoidCallback onCancel;
-  const _FileCard({required this.spec, required this.state, required this.onRetry, required this.onCancel});
+  const _FileCard({required this.spec, this.name, required this.state, required this.onRetry, required this.onCancel});
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +196,7 @@ class _FileCard extends StatelessWidget {
     final speed = s?.bytesPerSecond;
     final remaining = s?.remaining;
     return DownloadCard(
-      name: spec.id,
+      name: name ?? spec.id,
       status: status,
       progress: s?.fraction,
       sizeLabel: status == DownloadStatus.downloading

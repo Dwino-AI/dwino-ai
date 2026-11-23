@@ -11,7 +11,11 @@ import 'package:dwino_ai/core/utils/byte_format.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
+import 'package:dwino_ai/core/search/search_providers.dart';
+import 'package:dwino_ai/core/search/semantic_status.dart';
+import 'package:dwino_ai/features/models/embedding_model_card.dart';
 import 'package:dwino_ai/features/models/model_setup.dart';
+import 'package:dwino_ai/features/models/native_app_hint.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -27,6 +31,7 @@ class ModelSettings extends ConsumerWidget {
     final theme = Theme.of(context);
     final prefs = ref.watch(devicePreferencesControllerProvider);
     final controller = ref.read(devicePreferencesControllerProvider.notifier);
+    final status = ref.watch(semanticSearchStatusProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -52,13 +57,29 @@ class ModelSettings extends ConsumerWidget {
         const SizedBox(height: DwinoSpacing.sm),
         Text(t.searchDescription(size: formatBytes(kSemanticSearchModelBytes)), style: theme.textTheme.bodyMedium),
         const SizedBox(height: DwinoSpacing.md),
-        SectionCard(
-          child: SwitchListTile(
-            title: Text(t.searchToggle),
-            value: prefs.semanticSearch,
-            onChanged: (v) => unawaited(controller.setSemanticSearch(v)),
+        const NativeAppHint(),
+        if (status != SemanticStatus.nativeAppRecommended && status != SemanticStatus.unavailable) ...[
+          SectionCard(
+            child: SwitchListTile(
+              title: Text(t.searchToggle),
+              value: prefs.semanticSearch,
+              onChanged: (v) {
+                if (v && status == SemanticStatus.modelMissing) {
+                  unawaited(startEmbeddingDownload(context, ref));
+                } else {
+                  unawaited(controller.setSemanticSearch(v));
+                }
+              },
+            ),
           ),
-        ),
+          const SizedBox(height: DwinoSpacing.md),
+          const EmbeddingModelCard(),
+          if (status == SemanticStatus.verifying) ...[
+            const SizedBox(height: DwinoSpacing.sm),
+            Text(t.searchVerifying, style: theme.textTheme.bodySmall),
+          ],
+        ],
+        if (status == SemanticStatus.unavailable) Text(t.searchUnavailable, style: theme.textTheme.bodySmall),
       ],
     );
   }

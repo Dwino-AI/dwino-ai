@@ -147,3 +147,50 @@ final class RetrievalServiceProvider
 }
 
 String _$retrievalServiceHash() => r'cda261953f3ccb09265e30b0e76276835a21b521';
+
+/// What the Student can do about semantic search now: offered, downloading, opted out, ready or not possible.
+
+@ProviderFor(semanticSearchStatus)
+final semanticSearchStatusProvider = SemanticSearchStatusProvider._();
+
+/// What the Student can do about semantic search now: offered, downloading, opted out, ready or not possible.
+
+final class SemanticSearchStatusProvider
+    extends $FunctionalProvider<SemanticStatus, SemanticStatus, SemanticStatus>
+    with $Provider<SemanticStatus> {
+  /// What the Student can do about semantic search now: offered, downloading, opted out, ready or not possible.
+  SemanticSearchStatusProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'semanticSearchStatusProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$semanticSearchStatusHash();
+
+  @$internal
+  @override
+  $ProviderElement<SemanticStatus> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SemanticStatus create(Ref ref) {
+    return semanticSearchStatus(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SemanticStatus value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SemanticStatus>(value),
+    );
+  }
+}
+
+String _$semanticSearchStatusHash() =>
+    r'4c8152b69b51c991bfd5bfd967e2ed0ddeda17fb';

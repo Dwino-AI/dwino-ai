@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
+import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/features/tutor/speech/local_speech.dart';
@@ -10,7 +11,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../../generated/features/tutor/speech/speech_providers.g.dart';
 
 /// Id of the Local_TTS voice pack in the Remote_Config manifest.
-const String kPhononFileId = 'phonon_int8.litertlm';
+const String kPhononFileId = kPhononModelId;
 
 /// Opens Phonon from the model store, or from the package's own copy when the store keeps files in memory (web).
 /// Throws when the voice pack is not installed: nothing is downloaded here, only an explicit user action does that.

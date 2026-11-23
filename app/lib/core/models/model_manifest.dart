@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 
+/// Id of the Local_TTS voice pack (Phonon) in the Remote_Config manifest.
+const String kPhononModelId = 'phonon_int8.litertlm';
+
 /// Build-time override of Model_Pack URLs for testing: a JSON object of file id to URL, passed as
 /// `--dart-define=MODEL_URL_OVERRIDES='{"silero_vad.onnx":"http://localhost:8000/silero_vad.onnx"}'`.
 const String kModelUrlOverrides = String.fromEnvironment('MODEL_URL_OVERRIDES');
