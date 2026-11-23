@@ -10,14 +10,13 @@ class FirestoreWorkspaceRepository implements WorkspaceRepository {
   FirestoreWorkspaceRepository(this._refs);
 
   @override
-  Stream<List<Membership>> watchMemberships(String uid) => _refs.membersGroup
-      .where('userId', isEqualTo: uid)
-      .snapshots()
-      .map((s) => [for (final d in s.docs) d.data()]);
+  Stream<List<Membership>> watchMemberships(String uid) =>
+      _refs.membersGroup.where('userId', isEqualTo: uid).snapshots().map((s) => [for (final d in s.docs) d.data()]);
 
   @override
-  Future<List<Membership>> memberships(String uid) async =>
-      [for (final d in (await _refs.membersGroup.where('userId', isEqualTo: uid).get()).docs) d.data()];
+  Future<List<Membership>> memberships(String uid) async => [
+    for (final d in (await _refs.membersGroup.where('userId', isEqualTo: uid).get()).docs) d.data(),
+  ];
 
   @override
   Future<Workspace?> workspace(String workspaceId) async => (await _refs.workspaces.doc(workspaceId).get()).data();
@@ -28,7 +27,10 @@ class FirestoreWorkspaceRepository implements WorkspaceRepository {
 
   @override
   Future<bool> personalWorkspaceExists(String uid) async {
-    final snapshot = await _refs.members(Workspace.personalId(uid)).doc(uid).get(const GetOptions(source: Source.server));
+    final snapshot = await _refs
+        .members(Workspace.personalId(uid))
+        .doc(uid)
+        .get(const GetOptions(source: Source.server));
     return snapshot.exists;
   }
 
@@ -38,10 +40,7 @@ class FirestoreWorkspaceRepository implements WorkspaceRepository {
     final id = Workspace.personalId(uid);
     final batch = _refs.db.batch()
       ..set(_refs.workspaces.doc(id), Workspace(id: id, type: WorkspaceType.personal, ownerId: uid, name: name))
-      ..set(
-        _refs.members(id).doc(uid),
-        Membership(id: uid, workspaceId: id, userId: uid, role: MembershipRole.owner),
-      )
+      ..set(_refs.members(id).doc(uid), Membership(id: uid, workspaceId: id, userId: uid, role: MembershipRole.owner))
       ..set(_refs.balance(id).doc('current'), const Balance(availableMicro: 0));
     await batch.commit();
   }

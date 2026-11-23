@@ -30,17 +30,20 @@ void main() {
     for (var i = 0; i < parts.length; i++) {
       final json = EventPayload.turnVideo(part: i, parts: parts.length, video: parts[i]).toJson();
       expect(parts[i].length, lessThanOrEqualTo(kMaxBinaryFieldBytes));
-      expect(estimateDocumentSize({...json, 'ownerId': 'u', 'deviceId': 'd', 'seq': 1, 't': 0, 'heavy': true}), lessThan(kMaxDocumentBytes));
+      expect(
+        estimateDocumentSize({...json, 'ownerId': 'u', 'deviceId': 'd', 'seq': 1, 't': 0, 'heavy': true}),
+        lessThan(kMaxDocumentBytes),
+      );
     }
     expect(BlobSplitter.join(parts), big);
   });
 
   test('the debug guard rejects oversized binary fields and documents', () {
+    expect(() => assertWithinDocumentLimits({'video': Uint8List(kMaxBinaryFieldBytes + 1)}), throwsStateError);
     expect(
-      () => assertWithinDocumentLimits({'video': Uint8List(kMaxBinaryFieldBytes + 1)}),
+      () => assertWithinDocumentLimits({'a': Uint8List(kMaxBinaryFieldBytes), 'b': Uint8List(200 * 1024)}),
       throwsStateError,
     );
-    expect(() => assertWithinDocumentLimits({'a': Uint8List(kMaxBinaryFieldBytes), 'b': Uint8List(200 * 1024)}), throwsStateError);
     expect(assertWithinDocumentLimits({'a': 'small'}), {'a': 'small'});
   });
 }

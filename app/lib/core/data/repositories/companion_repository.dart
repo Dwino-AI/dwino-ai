@@ -10,7 +10,4 @@ abstract interface class CompanionRepository {
 
   /// Deletes a result and writes a tombstone so the search index removes it.
   Future<void> delete(String uid, String resultId);
-
-  /// Results changed after [since], oldest first, for the index sync.
-  Future<List<CompanionResult>> changedSince(String uid, DateTime since, {int limit = 100});
 }

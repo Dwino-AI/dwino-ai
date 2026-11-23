@@ -7,12 +7,15 @@ import 'package:dwino_ai/core/data/lease_logic.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
+import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/event_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_content_repositories.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_credits_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_event_repository.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_index_source_repository.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_tombstones.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_profile_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_session_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_workspace_repository.dart';
@@ -94,7 +97,9 @@ void main() {
       final repo = FirestoreSessionRepository(refs, clock);
       final ids = <String>[];
       for (var i = 0; i < 5; i++) {
-        ids.add(await repo.create(workspaceId: 'p-u', ownerId: 'u', title: 'S$i', deviceId: 'd', models: {'tutor_llm': 'm'}));
+        ids.add(
+          await repo.create(workspaceId: 'p-u', ownerId: 'u', title: 'S$i', deviceId: 'd', models: {'tutor_llm': 'm'}),
+        );
         await Future<void>.delayed(const Duration(milliseconds: 2));
         // Distinct update times so the order is defined.
         await db.doc('sessions/${ids.last}').update({'updatedAt': Timestamp.fromDate(now.add(Duration(minutes: i)))});
@@ -169,6 +174,41 @@ void main() {
       expect((await db.collection('sessions/$id/events').get()).docs, isEmpty);
       expect((await db.doc('sessions/$id').get()).exists, isFalse);
       await repo.delete(id); // idempotent
+      final tombstones = (await db.collection('users/u/tombstones').get()).docs;
+      expect(tombstones.map((d) => (d.data()['collection'], d.data()['docId'])), [('sessions', id)]);
+    });
+  });
+  group('index source', () {
+    test('returns the documents of one owner after a timestamp, oldest first, limited, and tombstones too', () async {
+      final repo = FirestoreIndexSourceRepository(refs);
+      final sessions = FirestoreSessionRepository(refs, clock);
+      final ids = <String>[];
+      for (var i = 0; i < 3; i++) {
+        final id = await sessions.create(workspaceId: 'p-u', ownerId: 'u', title: 'S$i', deviceId: 'A');
+        await db.doc('sessions/$id').update({'updatedAt': Timestamp.fromDate(now.add(Duration(hours: i)))});
+        ids.add(id);
+      }
+      final other = await sessions.create(workspaceId: 'p-v', ownerId: 'v', title: 'X', deviceId: 'B');
+      await db.doc('sessions/$other').update({'updatedAt': Timestamp.fromDate(now.add(const Duration(hours: 5)))});
+      final since = now.subtract(const Duration(minutes: 1));
+      expect((await repo.sessionsChangedSince('u', since)).map((v) => (v as Current<TutorSession>).value.id), ids);
+      expect((await repo.sessionsChangedSince('u', since, limit: 2)), hasLength(2));
+      expect((await repo.sessionsChangedSince('u', now.add(const Duration(hours: 1)))), hasLength(1));
+      expect(repo.watchSessionsChangedSince('u', now.add(const Duration(hours: 1))).first, completion(hasLength(1)));
+
+      await refs.summaries
+          .doc('s1')
+          .set(const SessionSummary(id: 's1', ownerId: 'u', workspaceId: 'p-u', text: 't', createdBy: 'u'));
+      await db.doc('sessionSummaries/s1').update({'updatedAt': Timestamp.fromDate(now)});
+      expect((await repo.summariesChangedSince('u', since)).map((s) => s.id), ['s1']);
+      expect(await repo.summariesChangedSince('v', since), isEmpty);
+
+      await refs
+          .tombstones('u')
+          .doc('t1')
+          .set(Tombstone(id: '', collection: 'sessions', docId: 'x', updatedAt: now, purgeAt: now));
+      expect((await repo.tombstonesChangedSince('u', since)).map((t) => t.docId), ['x']);
+      expect(await repo.tombstonesChangedSince('u', now), isEmpty);
     });
   });
 
@@ -177,14 +217,20 @@ void main() {
     late FirestoreEventRepository events;
 
     setUp(() async {
-      sessionId = await FirestoreSessionRepository(refs, clock).create(workspaceId: 'p-u', ownerId: 'u', title: 'S', deviceId: 'd');
+      sessionId = await FirestoreSessionRepository(
+        refs,
+        clock,
+      ).create(workspaceId: 'p-u', ownerId: 'u', title: 'S', deviceId: 'd');
       events = FirestoreEventRepository(refs);
     });
 
     test('a student turn writes a metadata and a heavy event with the same sequence number in one batch', () async {
       await events.appendBatch(
         sessionId: sessionId,
-        events: [metaEvent(1, kind: 0), videoEvent(1, 0, 1, Uint8List.fromList([1, 2, 3]))],
+        events: [
+          metaEvent(1, kind: 0),
+          videoEvent(1, 0, 1, Uint8List.fromList([1, 2, 3])),
+        ],
       );
       final docs = (await db.collection('sessions/$sessionId/events').get()).docs.map((d) => d.id).toSet();
       expect(docs, {'0000000001', '0000000001-00'});
@@ -199,7 +245,11 @@ void main() {
     });
 
     test('lastSeq and checkpointSeq move in the same batch as the events', () async {
-      await events.appendBatch(sessionId: sessionId, events: [metaEvent(1), metaEvent(2), metaEvent(3)], checkpointSeq: 3);
+      await events.appendBatch(
+        sessionId: sessionId,
+        events: [metaEvent(1), metaEvent(2), metaEvent(3)],
+        checkpointSeq: 3,
+      );
       final session = (await db.doc('sessions/$sessionId').get()).data()!;
       expect(session['lastSeq'], 3);
       expect(session['checkpointSeq'], 3);
@@ -207,10 +257,20 @@ void main() {
     });
 
     test('rejects a wrong id and a batch that advances more than 20 sequence numbers', () async {
-      final wrong = SessionEvent(id: 'nope', ownerId: 'u', deviceId: 'd', seq: 1, t: 0, payload: const EventPayload.system(code: 'x'));
+      final wrong = SessionEvent(
+        id: 'nope',
+        ownerId: 'u',
+        deviceId: 'd',
+        seq: 1,
+        t: 0,
+        payload: const EventPayload.system(code: 'x'),
+      );
       await expectLater(events.appendBatch(sessionId: sessionId, events: [wrong]), throwsArgumentError);
       await expectLater(
-        events.appendBatch(sessionId: sessionId, events: [for (var i = 1; i <= EventRepository.maxSeqAdvance + 1; i++) metaEvent(i)]),
+        events.appendBatch(
+          sessionId: sessionId,
+          events: [for (var i = 1; i <= EventRepository.maxSeqAdvance + 1; i++) metaEvent(i)],
+        ),
         throwsArgumentError,
       );
     });
@@ -218,11 +278,20 @@ void main() {
     test('heavy payloads load on demand as the joined parts, and an incomplete payload is missing', () async {
       await events.appendBatch(
         sessionId: sessionId,
-        events: [videoEvent(5, 0, 3, Uint8List.fromList([1, 2])), videoEvent(5, 1, 3, Uint8List.fromList([3])), videoEvent(5, 2, 3, Uint8List.fromList([4, 5]))],
+        events: [
+          videoEvent(5, 0, 3, Uint8List.fromList([1, 2])),
+          videoEvent(5, 1, 3, Uint8List.fromList([3])),
+          videoEvent(5, 2, 3, Uint8List.fromList([4, 5])),
+        ],
       );
       expect(await events.loadHeavy(sessionId, 5), Uint8List.fromList([1, 2, 3, 4, 5]));
       expect(await events.loadHeavy(sessionId, 6), isNull);
-      await events.appendBatch(sessionId: sessionId, events: [videoEvent(7, 0, 2, Uint8List.fromList([1]))]);
+      await events.appendBatch(
+        sessionId: sessionId,
+        events: [
+          videoEvent(7, 0, 2, Uint8List.fromList([1])),
+        ],
+      );
       expect(await events.loadHeavy(sessionId, 7), isNull);
     });
 
@@ -236,50 +305,60 @@ void main() {
     });
 
     test('lastStudentTurns returns the newest turns first', () async {
-      await events.appendBatch(sessionId: sessionId, events: [metaEvent(1, kind: 0), metaEvent(2), metaEvent(3, kind: 0), metaEvent(4, kind: 0)]);
+      await events.appendBatch(
+        sessionId: sessionId,
+        events: [metaEvent(1, kind: 0), metaEvent(2), metaEvent(3, kind: 0), metaEvent(4, kind: 0)],
+      );
       expect((await events.lastStudentTurns(sessionId, 2)).map((e) => e.seq), [4, 3]);
     });
 
     // Feature: dwino-ai-platform, Property 25: Metadata queries never load heavy documents
     property('Feature: dwino-ai-platform, Property 25: Metadata pages hold only metadata events, ordered by sequence number, at most 50', () {
-      forAll(
-        combine2(list(boolean(), minLength: 1, maxLength: 130), integer(min: 1, max: 80)),
-        (v) async {
-          final (isHeavy, pageSize) = v;
-          final fresh = FakeFirebaseFirestore();
-          final freshRefs = FirestoreRefs(fresh);
-          await fresh.doc('sessions/s').set({'lastSeq': 0});
-          final repo = FirestoreEventRepository(freshRefs);
-          final metaSeqs = <int>[];
-          for (var i = 0; i < isHeavy.length; i++) {
-            final seq = i + 1;
-            if (isHeavy[i]) {
-              await freshRefs.events('s').doc(EventId.heavy(seq, 0)).set(videoEvent(seq, 0, 1, Uint8List(4)));
-            } else {
-              await freshRefs.events('s').doc(EventId.meta(seq)).set(metaEvent(seq));
-              metaSeqs.add(seq);
-            }
+      forAll(combine2(list(boolean(), minLength: 1, maxLength: 130), integer(min: 1, max: 80)), (v) async {
+        final (isHeavy, pageSize) = v;
+        final fresh = FakeFirebaseFirestore();
+        final freshRefs = FirestoreRefs(fresh);
+        await fresh.doc('sessions/s').set({'lastSeq': 0});
+        final repo = FirestoreEventRepository(freshRefs);
+        final metaSeqs = <int>[];
+        for (var i = 0; i < isHeavy.length; i++) {
+          final seq = i + 1;
+          if (isHeavy[i]) {
+            await freshRefs.events('s').doc(EventId.heavy(seq, 0)).set(videoEvent(seq, 0, 1, Uint8List(4)));
+          } else {
+            await freshRefs.events('s').doc(EventId.meta(seq)).set(metaEvent(seq));
+            metaSeqs.add(seq);
           }
-          final seen = <int>[];
-          PageCursor? cursor;
-          do {
-            final page = await repo.metadataPage('s', after: cursor, limit: pageSize);
-            expect(page.items.length, lessThanOrEqualTo(kMaxPageSize));
-            expect(page.items.every((e) => !e.isHeavy), isTrue);
-            seen.addAll(page.items.map((e) => e.seq));
-            cursor = page.next;
-          } while (cursor != null);
-          expect(seen, metaSeqs);
-        },
-      );
+        }
+        final seen = <int>[];
+        PageCursor? cursor;
+        do {
+          final page = await repo.metadataPage('s', after: cursor, limit: pageSize);
+          expect(page.items.length, lessThanOrEqualTo(kMaxPageSize));
+          expect(page.items.every((e) => !e.isHeavy), isTrue);
+          seen.addAll(page.items.map((e) => e.seq));
+          cursor = page.next;
+        } while (cursor != null);
+        expect(seen, metaSeqs);
+      });
     });
   });
 
   group('credits, workspaces, memory, companion, summary', () {
     test('memberships by collection-group query and workspace reads', () async {
       await db.doc('workspaces/p-u1').set({'type': 'personal', 'ownerId': 'u1', 'name': 'Me', 'schemaVersion': 1});
-      await db.doc('workspaces/p-u1/members/u1').set({'workspaceId': 'p-u1', 'userId': 'u1', 'role': 'owner', 'status': 'active'});
-      await db.doc('workspaces/p-u2/members/u2').set({'workspaceId': 'p-u2', 'userId': 'u2', 'role': 'owner', 'status': 'active'});
+      await db.doc('workspaces/p-u1/members/u1').set({
+        'workspaceId': 'p-u1',
+        'userId': 'u1',
+        'role': 'owner',
+        'status': 'active',
+      });
+      await db.doc('workspaces/p-u2/members/u2').set({
+        'workspaceId': 'p-u2',
+        'userId': 'u2',
+        'role': 'owner',
+        'status': 'active',
+      });
       final repo = FirestoreWorkspaceRepository(refs);
       expect((await repo.memberships('u1')).single.workspaceId, 'p-u1');
       expect((await repo.workspace('p-u1'))!.type, WorkspaceType.personal);
@@ -287,9 +366,19 @@ void main() {
     });
 
     test('balance, usage, limits and the ledger page of the member own actions', () async {
-      await db.doc('workspaces/w/balance/current').set({'availableMicro': 5000000, 'lastEntryId': 'e', 'schemaVersion': 1});
+      await db.doc('workspaces/w/balance/current').set({
+        'availableMicro': 5000000,
+        'lastEntryId': 'e',
+        'schemaVersion': 1,
+      });
       await db.doc('config/credits').set({'maxEntryMicro': 2, 'dailyRequests': 3, 'dailySpendMicro': 4});
-      await db.doc('workspaces/w/usage/20000~u').set({'uid': 'u', 'day': 20000, 'requests': 2, 'spentMicro': 9, 'expireAt': Timestamp.fromDate(now)});
+      await db.doc('workspaces/w/usage/20000~u').set({
+        'uid': 'u',
+        'day': 20000,
+        'requests': 2,
+        'spentMicro': 9,
+        'expireAt': Timestamp.fromDate(now),
+      });
       for (var i = 0; i < 3; i++) {
         await db.doc('workspaces/w/ledger/r$i:settle').set({
           'type': 'settle',
@@ -317,21 +406,45 @@ void main() {
       expect(await repo.get('u'), isNull);
     });
 
-    test('companion delete writes a tombstone and changedSince returns newer results oldest first', () async {
+    test('companion delete writes a tombstone and the index source returns newer results oldest first', () async {
       final repo = FirestoreCompanionRepository(refs, now: () => now);
-      final a = await repo.save('u', const CompanionResult(id: '', workspaceId: 'w', tool: CompanionTool.quiz, output: '{}', producedBy: ProducedBy.cloud));
+      final source = FirestoreIndexSourceRepository(refs);
+      final a = await repo.save(
+        'u',
+        const CompanionResult(
+          id: '',
+          workspaceId: 'w',
+          tool: CompanionTool.quiz,
+          output: '{}',
+          producedBy: ProducedBy.cloud,
+        ),
+      );
       await db.doc('users/u/companionResults/$a').update({'updatedAt': Timestamp.fromDate(now)});
-      final b = await repo.save('u', const CompanionResult(id: '', workspaceId: 'w', tool: CompanionTool.summarize, output: '{}', producedBy: ProducedBy.onDevice));
-      await db.doc('users/u/companionResults/$b').update({'updatedAt': Timestamp.fromDate(now.add(const Duration(hours: 1)))});
+      final b = await repo.save(
+        'u',
+        const CompanionResult(
+          id: '',
+          workspaceId: 'w',
+          tool: CompanionTool.summarize,
+          output: '{}',
+          producedBy: ProducedBy.onDevice,
+        ),
+      );
+      await db.doc('users/u/companionResults/$b').update({
+        'updatedAt': Timestamp.fromDate(now.add(const Duration(hours: 1))),
+      });
 
-      expect((await repo.changedSince('u', now.subtract(const Duration(minutes: 1)))).map((r) => r.id), [a, b]);
-      expect((await repo.changedSince('u', now)).map((r) => r.id), [b]);
+      expect(
+        (await source.companionResultsChangedSince('u', now.subtract(const Duration(minutes: 1)))).map((r) => r.id),
+        [a, b],
+      );
+      expect((await source.companionResultsChangedSince('u', now)).map((r) => r.id), [b]);
       expect((await repo.list('u', 'w')).items.map((r) => r.id), [b, a]);
 
       await repo.delete('u', a);
       final tombstones = (await db.collection('users/u/tombstones').get()).docs;
       expect(tombstones.single.data()['docId'], a);
-      expect((tombstones.single.data()['purgeAt'] as Timestamp).toDate().toUtc(), now.add(FirestoreCompanionRepository.tombstoneTtl));
+      expect((tombstones.single.data()['purgeAt'] as Timestamp).toDate().toUtc(), now.add(kTombstoneTtl));
       expect((await db.doc('users/u/companionResults/$a').get()).exists, isFalse);
     });
 

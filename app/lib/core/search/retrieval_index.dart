@@ -23,6 +23,15 @@ abstract interface class RetrievalIndex {
 
   Future<void> removeDocument(String docId);
 
+  /// The chunk texts of a document in order (empty when it is not indexed), to skip re-indexing unchanged text.
+  Future<List<String>> chunkTexts(String docId);
+
+  /// Updates the date, `updatedAt`, Workspace and owner of the chunks of [doc] without touching text or vectors.
+  Future<void> updateDocumentMeta(IndexDocument doc);
+
+  /// Removes the entries of every Workspace that is not in [keep] and returns how many chunks it removed.
+  Future<int> removeWorkspacesExcept(Set<String> keep);
+
   /// Removes the documents that match every given field (at least one is required). Used for a Membership that ends
   /// and for a collection that is rebuilt.
   Future<void> removeDocuments({String? workspaceId, String? ownerId, IndexKind? kind});
@@ -57,6 +66,9 @@ abstract interface class RetrievalIndex {
   Future<DateTime?> checkpoint(String key);
   Future<void> setCheckpoint(String key, DateTime value);
   Future<void> clearCheckpoints();
+
+  /// Removes every document and every checkpoint, so the next sync rebuilds the index from Firestore.
+  Future<void> clearAll();
 
   Future<void> close();
 

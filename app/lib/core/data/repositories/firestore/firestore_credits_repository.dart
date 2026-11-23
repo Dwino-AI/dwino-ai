@@ -25,8 +25,12 @@ class FirestoreCreditsRepository implements CreditsRepository {
   );
 
   @override
-  Future<DailyUsage?> usage(String workspaceId, {required int day, required String uid, bool fromServer = false}) async =>
-      (await _refs.usage(workspaceId).doc(DailyUsage.idFor(day, uid)).get(sourceOptions(fromServer))).data();
+  Future<DailyUsage?> usage(
+    String workspaceId, {
+    required int day,
+    required String uid,
+    bool fromServer = false,
+  }) async => (await _refs.usage(workspaceId).doc(DailyUsage.idFor(day, uid)).get(sourceOptions(fromServer))).data();
 
   @override
   Future<LimitsDocument?> limits({bool fromServer = false}) async =>

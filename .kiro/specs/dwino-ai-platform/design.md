@@ -786,7 +786,7 @@ One SQLite database per signed-in user holds the whole index (A9). Methods follo
 - **Results.** The top 10 results of the best available kind are shown with their match kind (semantic or keyword).
 - **Chunking.** `IndexChunker` takes only text fields (observation, summary, Companion result) and splits at paragraph then sentence boundaries into chunks of at most 800 characters. Turn_Video bytes never enter the index.
 - **Scope (Release 1).** The signed-in user own Session_Observations, Session_Summaries and Companion results, each entry carrying `workspaceId`, owner and kind. Teacher scope is added in Phase 2d.
-- **Incremental sync.** Per `(collection, workspaceId)` key:
+- **Incremental sync.** Per `(collection, workspaceId)` key (Release 1 has one key per collection, because the user's own documents are read across all Workspaces with the declared owner indexes; teacher scope adds the Workspace):
 
 ```
 loop:
@@ -798,8 +798,10 @@ loop:
 on failure: keep the checkpoint, serve the existing index, retry with backoff (1 s × 2^k, jittered, cap 5 min)
 ```
 
+  One batch write gives all its documents the same `updatedAt`, so a full page whose last timestamp also ends the page could hide later documents with that timestamp. The checkpoint of a full page therefore stops at the newest timestamp before the last one, and the next page reads that group again; re-indexing an unchanged document is a no-op (same chunks, no new embedding). A session whose `updatedAt` moved without a change of its observation is not embedded again.
+
   After the first sync, snapshot listeners attach with `updatedAt > checkpoint` and only while the app is in the foreground and connected. Cost is bounded because each listener returns only changed documents and these collections hold text, not binary.
-- **Deletes.** A deletion writes a tombstone (`users/{uid}/tombstones/{id}` with `collection`, `docId`, `updatedAt`, `purgeAt` and a Firestore TTL policy on `purgeAt`, 30 days). Sync reads tombstones after their own checkpoint and removes the entries. A Workspace Membership that disappears triggers removal of that Workspace entries.
+- **Deletes.** A deletion writes a tombstone (`users/{uid}/tombstones/{id}` with `collection`, `docId`, `updatedAt`, `purgeAt` and a Firestore TTL policy on `purgeAt`, 30 days). Sync reads tombstones after their own checkpoint and removes the entries. A Workspace Membership that disappears triggers removal of that Workspace entries. Tombstones live 30 days, so an index that had no complete pass for 28 days is cleared and rebuilt from Firestore.
 - **Version change.** A stored `schemaVersion` that differs from the build constant destroys and rebuilds the index from Firestore; a different `embeddingModelVersion` drops and refills only the vectors.
 - **Sign-out and deletion.** `destroy()` removes the index file, checkpoints and cached model references.
 

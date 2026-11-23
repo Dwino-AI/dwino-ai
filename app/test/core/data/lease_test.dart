@@ -12,7 +12,11 @@ void main() {
   // Feature: dwino-ai-platform, Property 61: Writer lease exclusivity
   property('Feature: dwino-ai-platform, Property 61: At most one device is the writer at any instant', () {
     forAll(
-      list(combine3(constantFrom(_Op.values), constantFrom(devices), integer(min: 1, max: 100)), minLength: 1, maxLength: 40),
+      list(
+        combine3(constantFrom(_Op.values), constantFrom(devices), integer(min: 1, max: 100)),
+        minLength: 1,
+        maxLength: 40,
+      ),
       (ops) {
         Lease? lease;
         var now = start;
@@ -44,7 +48,10 @@ void main() {
                   expect(holder.deviceId, isNot(device));
               }
           }
-          final writers = [for (final d in devices) if (LeaseLogic.canWriteEvents(lease, d, now)) d];
+          final writers = [
+            for (final d in devices)
+              if (LeaseLogic.canWriteEvents(lease, d, now)) d,
+          ];
           expect(writers.length, lessThanOrEqualTo(1));
           // A device that is not the holder, or whose lease expired, is rejected.
           if (lease == null || !lease.isLiveAt(now)) expect(writers, isEmpty);
@@ -69,8 +76,16 @@ void main() {
     final renewed = LeaseLogic.renew(current: first, deviceId: 'A', serverNow: start.add(const Duration(seconds: 30)));
     expect((renewed as LeaseGranted).lease.expiresAt, start.add(const Duration(seconds: 120)));
 
-    final taken = (LeaseLogic.acquire(current: renewed.lease, deviceId: 'B', serverNow: start.add(const Duration(seconds: 40)), takeOver: true) as LeaseGranted).lease;
-    expect(LeaseLogic.renew(current: taken, deviceId: 'A', serverNow: start.add(const Duration(seconds: 50))), isA<LeaseHeld>());
+    final taken = (LeaseLogic.acquire(
+      current: renewed.lease,
+      deviceId: 'B',
+      serverNow: start.add(const Duration(seconds: 40)),
+      takeOver: true,
+    ) as LeaseGranted).lease;
+    expect(
+      LeaseLogic.renew(current: taken, deviceId: 'A', serverNow: start.add(const Duration(seconds: 50))),
+      isA<LeaseHeld>(),
+    );
   });
 
   test('device without a lease or with an expired one cannot write events', () {

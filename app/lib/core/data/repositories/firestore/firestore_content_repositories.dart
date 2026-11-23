@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/companion_repository.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_cursor.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_tombstones.dart';
 import 'package:dwino_ai/core/data/repositories/memory_repository.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
 import 'package:dwino_ai/core/data/repositories/summary_repository.dart';
@@ -26,9 +26,6 @@ class FirestoreMemoryRepository implements MemoryRepository {
 }
 
 class FirestoreCompanionRepository implements CompanionRepository {
-  /// How long a deletion tombstone lives (the Firestore TTL policy removes it afterwards).
-  static const Duration tombstoneTtl = Duration(days: 30);
-
   final FirestoreRefs _refs;
   final DateTime Function() _now;
   FirestoreCompanionRepository(this._refs, {DateTime Function()? now}) : _now = now ?? DateTime.now;
@@ -48,27 +45,8 @@ class FirestoreCompanionRepository implements CompanionRepository {
   Future<void> delete(String uid, String resultId) {
     final batch = _refs.db.batch();
     batch.delete(_refs.companionResults(uid).doc(resultId));
-    batch.set(
-      _refs.tombstones(uid).doc(),
-      Tombstone(
-        id: '',
-        collection: 'companionResults',
-        docId: resultId,
-        purgeAt: _now().toUtc().add(tombstoneTtl),
-      ),
-    );
+    batch.set(_refs.tombstones(uid).doc(), newTombstone('companionResults', resultId, _now()));
     return batch.commit();
-  }
-
-  @override
-  Future<List<CompanionResult>> changedSince(String uid, DateTime since, {int limit = 100}) async {
-    final snapshot = await _refs
-        .companionResults(uid)
-        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
-        .orderBy('updatedAt')
-        .limit(limit)
-        .get();
-    return [for (final d in snapshot.docs) d.data()];
   }
 }
 

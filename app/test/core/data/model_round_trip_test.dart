@@ -40,18 +40,48 @@ void roundTrip<T>(
 
 void main() {
   roundTrip<UserProfile>('UserProfile', (g) => g.userProfile(), (v) => v.toJson(), UserProfile.fromJson, null);
-  roundTrip<ConsentRecord>('ConsentRecord', (g) => g.consentRecord(), (v) => v.toJson(), ConsentRecord.fromJson, (v) => v.id);
+  roundTrip<ConsentRecord>(
+    'ConsentRecord',
+    (g) => g.consentRecord(),
+    (v) => v.toJson(),
+    ConsentRecord.fromJson,
+    (v) => v.id,
+  );
   roundTrip<StudentMemory>('StudentMemory', (g) => g.studentMemory(), (v) => v.toJson(), StudentMemory.fromJson, null);
   roundTrip<Tombstone>('Tombstone', (g) => g.tombstone(), (v) => v.toJson(), Tombstone.fromJson, (v) => v.id);
   roundTrip<Workspace>('Workspace', (g) => g.workspace(), (v) => v.toJson(), Workspace.fromJson, (v) => v.id);
   roundTrip<Membership>('Membership', (g) => g.membership(), (v) => v.toJson(), Membership.fromJson, (v) => v.id);
   roundTrip<Balance>('Balance', (g) => g.balance(), (v) => v.toJson(), Balance.fromJson, null);
-  roundTrip<LimitsDocument>('LimitsDocument', (g) => g.limitsDocument(), (v) => v.toJson(), LimitsDocument.fromJson, null);
+  roundTrip<LimitsDocument>(
+    'LimitsDocument',
+    (g) => g.limitsDocument(),
+    (v) => v.toJson(),
+    LimitsDocument.fromJson,
+    null,
+  );
   roundTrip<LedgerEntry>('LedgerEntry', (g) => g.ledgerEntry(), (v) => v.toJson(), LedgerEntry.fromJson, (v) => v.id);
   roundTrip<DailyUsage>('DailyUsage', (g) => g.dailyUsage(), (v) => v.toJson(), DailyUsage.fromJson, (v) => v.id);
-  roundTrip<TutorSession>('TutorSession', (g) => g.tutorSession(), (v) => v.toJson(), TutorSession.fromJson, (v) => v.id);
-  roundTrip<CompanionResult>('CompanionResult', (g) => g.companionResult(), (v) => v.toJson(), CompanionResult.fromJson, (v) => v.id);
-  roundTrip<SessionSummary>('SessionSummary', (g) => g.sessionSummary(), (v) => v.toJson(), SessionSummary.fromJson, (v) => v.id);
+  roundTrip<TutorSession>(
+    'TutorSession',
+    (g) => g.tutorSession(),
+    (v) => v.toJson(),
+    TutorSession.fromJson,
+    (v) => v.id,
+  );
+  roundTrip<CompanionResult>(
+    'CompanionResult',
+    (g) => g.companionResult(),
+    (v) => v.toJson(),
+    CompanionResult.fromJson,
+    (v) => v.id,
+  );
+  roundTrip<SessionSummary>(
+    'SessionSummary',
+    (g) => g.sessionSummary(),
+    (v) => v.toJson(),
+    SessionSummary.fromJson,
+    (v) => v.id,
+  );
 
   // Feature: dwino-ai-platform, Property 26: Session event serialisation round trip
   property('Feature: dwino-ai-platform, Property 26: Every Session_Event kind serialises and parses back equal', () {
@@ -69,7 +99,12 @@ void main() {
 
   group('tolerance', () {
     test('unknown enum values parse to unknown and never throw', () {
-      final profile = UserProfile.fromJson({'uid': 'u', 'displayName': 'A', 'inferencePreference': 'quantum', 'schemaVersion': 1});
+      final profile = UserProfile.fromJson({
+        'uid': 'u',
+        'displayName': 'A',
+        'inferencePreference': 'quantum',
+        'schemaVersion': 1,
+      });
       expect(profile.inferencePreference, InferencePreference.unknown);
 
       final entry = LedgerEntry.fromJson({
@@ -84,7 +119,12 @@ void main() {
       expect(entry.type, LedgerEntryType.unknown);
       expect(entry.reason, LedgerReason.unknown);
 
-      final turn = EventPayload.fromJson({'kind': 'student_turn', 'durationMs': 5, 'tier': 'T9', 'transcriptStatus': 'weird'});
+      final turn = EventPayload.fromJson({
+        'kind': 'student_turn',
+        'durationMs': 5,
+        'tier': 'T9',
+        'transcriptStatus': 'weird',
+      });
       expect((turn as StudentTurnPayload).tier, EncoderTier.unknown);
       expect(turn.transcriptStatus, TranscriptStatus.unknown);
     });
@@ -137,7 +177,13 @@ void main() {
       final stored = session.toJson();
       expect(stored['createdAt'], isA<FieldValue>());
       expect(stored['updatedAt'], isA<FieldValue>());
-      final pending = TutorSession.fromJson({'id': 's', 'workspaceId': 'w', 'ownerId': 'u', 'title': 't', 'createdAt': null});
+      final pending = TutorSession.fromJson({
+        'id': 's',
+        'workspaceId': 'w',
+        'ownerId': 'u',
+        'title': 't',
+        'createdAt': null,
+      });
       expect(pending.createdAt, isNull);
     });
 

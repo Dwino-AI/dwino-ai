@@ -17,23 +17,6 @@
       ]
     },
     {
-      "name": "companionResults.changedSince",
-      "source": "core/data/repositories/firestore/firestore_content_repositories.dart",
-      "path": "users/u1/companionResults",
-      "scope": "COLLECTION",
-      "range": {
-        "field": "updatedAt",
-        "op": ">",
-        "value": 0
-      },
-      "orderBy": [
-        [
-          "updatedAt",
-          "asc"
-        ]
-      ]
-    },
-    {
       "name": "ledger.byActor",
       "source": "core/data/repositories/firestore/firestore_credits_repository.dart",
       "path": "workspaces/p-u1/ledger",
@@ -227,16 +210,91 @@
           "asc"
         ]
       ]
+    },
+    {
+      "name": "sessions.changedSince",
+      "source": "core/data/repositories/firestore/firestore_index_source_repository.dart",
+      "path": "sessions",
+      "scope": "COLLECTION",
+      "eq": {
+        "ownerId": "u1"
+      },
+      "range": {
+        "field": "updatedAt",
+        "op": ">",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "sessionSummaries.changedSince",
+      "source": "core/data/repositories/firestore/firestore_index_source_repository.dart",
+      "path": "sessionSummaries",
+      "scope": "COLLECTION",
+      "eq": {
+        "ownerId": "u1"
+      },
+      "range": {
+        "field": "updatedAt",
+        "op": ">",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "companionResults.changedSince",
+      "source": "core/data/repositories/firestore/firestore_index_source_repository.dart",
+      "path": "users/u1/companionResults",
+      "scope": "COLLECTION",
+      "range": {
+        "field": "updatedAt",
+        "op": ">",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
+    },
+    {
+      "name": "tombstones.changedSince",
+      "source": "core/data/repositories/firestore/firestore_index_source_repository.dart",
+      "path": "users/u1/tombstones",
+      "scope": "COLLECTION",
+      "range": {
+        "field": "updatedAt",
+        "op": ">",
+        "value": 0
+      },
+      "orderBy": [
+        [
+          "updatedAt",
+          "asc"
+        ]
+      ]
     }
   ],
   "sourceMarkers": {
     "core/data/repositories/firestore/firestore_session_repository.dart": 3,
     "core/data/repositories/firestore/firestore_credits_repository.dart": 2,
     "core/data/repositories/firestore/firestore_workspace_repository.dart": 2,
-    "core/data/repositories/firestore/firestore_content_repositories.dart": 4,
+    "core/data/repositories/firestore/firestore_content_repositories.dart": 2,
     "core/data/repositories/firestore/firestore_event_repository.dart": 7,
     "core/data/refs/firestore_refs.dart": 1,
     "core/services/firestore_account_deletion.dart": 4,
-    "core/services/firestore_data_export.dart": 9
+    "core/services/firestore_data_export.dart": 9,
+    "core/data/repositories/firestore/firestore_index_source_repository.dart": 10
   }
 }

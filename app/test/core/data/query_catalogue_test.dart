@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeps `tests/query-plan/queries.json` in step with the code: a new `where`, `orderBy` or `collectionGroup` call

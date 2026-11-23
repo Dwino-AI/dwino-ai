@@ -1,5 +1,6 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_startup.dart';
+import 'package:dwino_ai/core/search/index_sync_providers.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
@@ -30,6 +31,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(capabilityStartupProvider);
     // Reads the status of the on-device model after the probes (Requirement 31.8, 40.7).
     ref.watch(hybridStartupProvider);
+    // Keeps the search index current after the first frame, for a signed-in user in the foreground (Requirement 33).
+    ref.watch(indexSyncStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
     return MaterialApp.router(
@@ -39,10 +42,7 @@ class MainApp extends ConsumerWidget {
       darkTheme: darkTheme,
       locale: TranslationProvider.of(context).flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
-      localizationsDelegates: [
-        ...GlobalMaterialLocalizations.delegates,
-        FirebaseUILocalizations.delegate,
-      ],
+      localizationsDelegates: [...GlobalMaterialLocalizations.delegates, FirebaseUILocalizations.delegate],
       builder: (context, child) => Stack(
         children: [
           ?child,

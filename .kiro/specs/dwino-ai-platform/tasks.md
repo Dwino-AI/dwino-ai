@@ -594,7 +594,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Entries carry `workspaceId`, owner and kind so teacher scope can be added without a rebuild
     - _Requirements: 32, 33_
 
-  - [ ] 24.2 Implement `IndexSyncService`
+  - [x] 24.2 Implement `IndexSyncService`
     - Per-collection incremental sync with checkpoint after a full page of at most 100, backoff, foreground listeners after the checkpoint, tombstones, membership removal, version rebuild and destroy on sign-out and deletion
     - _Requirements: 33, 6_
 

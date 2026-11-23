@@ -31,6 +31,14 @@ class RetrievalService {
       await index.removeDocument(doc.docId);
       return;
     }
+    // An unchanged text keeps its chunks and vectors, so a session that was only renamed or whose `updatedAt` moved
+    // is never embedded again (Requirement 33.4).
+    final existing = await index.chunkTexts(doc.docId);
+    if (existing.length == chunks.length &&
+        [for (var i = 0; i < chunks.length; i++) existing[i] == chunks[i]].every((b) => b)) {
+      await index.updateDocumentMeta(doc);
+      return;
+    }
     final source = await _source();
     List<Float32List>? vectors;
     if (source != null) {

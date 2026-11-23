@@ -19,6 +19,8 @@ enum LogCode {
   configFetchFailed,
   unhandled,
   signOutStepFailed,
+  indexSyncFailed,
+  indexRefillFailed,
   creditSettlementDeferred,
   creditSettlementRejected,
   creditMarkerRecovered,
@@ -61,7 +63,13 @@ abstract final class AppLog {
     return buffer.toString();
   }
 
-  static void _log(Level level, LogCode code, {Object? error, StackTrace? stackTrace, Map<String, num> fields = const {}}) {
+  static void _log(
+    Level level,
+    LogCode code, {
+    Object? error,
+    StackTrace? stackTrace,
+    Map<String, num> fields = const {},
+  }) {
     _logger.log(level, format(code, error: error, fields: fields), null, stackTrace);
   }
 

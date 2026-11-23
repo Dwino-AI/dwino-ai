@@ -53,8 +53,9 @@ class FirestoreProfileRepository implements ProfileRepository {
       _refs.db.doc('users/$uid').update({'deletionPending': true, 'updatedAt': FieldValue.serverTimestamp()});
 
   @override
-  Future<List<ConsentRecord>> consents(String uid) async =>
-      [for (final d in (await _refs.consents(uid).get()).docs) d.data()];
+  Future<List<ConsentRecord>> consents(String uid) async => [
+    for (final d in (await _refs.consents(uid).get()).docs) d.data(),
+  ];
 
   @override
   Future<String> addConsent(String uid, ConsentRecord record) async => (await _refs.consents(uid).add(record)).id;

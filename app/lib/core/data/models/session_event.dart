@@ -49,7 +49,9 @@ sealed class EventPayload with _$EventPayload {
     @Default(true) bool hasSpeech,
     @Default(0) int boardRevision,
     String? transcript,
-    @JsonKey(unknownEnumValue: TranscriptStatus.unknown) @Default(TranscriptStatus.none) TranscriptStatus transcriptStatus,
+    @JsonKey(unknownEnumValue: TranscriptStatus.unknown)
+    @Default(TranscriptStatus.none)
+    TranscriptStatus transcriptStatus,
     @Default([]) List<UploadInfo> uploads,
     InterruptionContext? interruptionContext,
   }) = StudentTurnPayload;

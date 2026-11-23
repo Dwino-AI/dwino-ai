@@ -46,6 +46,13 @@ class SqliteRetrievalIndex implements RetrievalIndex {
     return SqliteRetrievalIndex._(db, path, reset);
   }
 
+  /// Removes the index [name] (its data and its file) without keeping it open. Used at sign-out, when the open index
+  /// is already closed.
+  static Future<void> destroyNamed(String name, {String? directory}) async {
+    final index = await open(name, directory: directory);
+    await index.destroy();
+  }
+
   /// An index on an already open database, for tests.
   static Future<SqliteRetrievalIndex> withDatabase(SqliteDatabase db) async =>
       SqliteRetrievalIndex._(db, '', await _prepare(db));
@@ -152,6 +159,38 @@ class SqliteRetrievalIndex implements RetrievalIndex {
 
   @override
   Future<void> removeDocument(String docId) => _db.execute('DELETE FROM chunks WHERE doc_id = ?', [docId]);
+
+  @override
+  Future<List<String>> chunkTexts(String docId) async {
+    final rows = await _db.getAll('SELECT text FROM chunks WHERE doc_id = ? ORDER BY chunk_index', [docId]);
+    return [for (final r in rows) r['text'] as String];
+  }
+
+  @override
+  Future<void> updateDocumentMeta(IndexDocument doc) => _db.execute(
+    'UPDATE chunks SET kind = ?, workspace_id = ?, owner_id = ?, date = ?, updated_at = ? WHERE doc_id = ?',
+    [
+      doc.kind.code,
+      doc.workspaceId,
+      doc.ownerId,
+      doc.date.microsecondsSinceEpoch,
+      doc.updatedAt.microsecondsSinceEpoch,
+      doc.docId,
+    ],
+  );
+
+  @override
+  Future<int> removeWorkspacesExcept(Set<String> keep) {
+    if (keep.isEmpty) throw ArgumentError('keep must not be empty');
+    return _db.writeTransaction((tx) async {
+      final marks = List.filled(keep.length, '?').join(', ');
+      final count =
+          (await tx.get('SELECT COUNT(*) AS n FROM chunks WHERE workspace_id NOT IN ($marks)', keep.toList()))['n']
+              as int;
+      if (count > 0) await tx.execute('DELETE FROM chunks WHERE workspace_id NOT IN ($marks)', keep.toList());
+      return count;
+    });
+  }
 
   @override
   Future<void> removeDocuments({String? workspaceId, String? ownerId, IndexKind? kind}) {
@@ -339,6 +378,12 @@ class SqliteRetrievalIndex implements RetrievalIndex {
 
   @override
   Future<void> clearCheckpoints() => _db.execute('DELETE FROM meta WHERE key LIKE ?', ['$_checkpointPrefix%']);
+
+  @override
+  Future<void> clearAll() => _db.writeTransaction((tx) async {
+    await tx.execute('DELETE FROM chunks');
+    await tx.execute('DELETE FROM meta WHERE key LIKE ?', ['$_checkpointPrefix%']);
+  });
 
   @override
   Future<void> close() async {

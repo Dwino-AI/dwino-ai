@@ -6,6 +6,7 @@ import 'package:dwino_ai/core/data/lease_logic.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_cursor.dart';
+import 'package:dwino_ai/core/data/repositories/firestore/firestore_tombstones.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
 import 'package:dwino_ai/core/data/repositories/session_repository.dart';
 import 'package:dwino_ai/core/utils/server_clock.dart';
@@ -78,13 +79,16 @@ class FirestoreSessionRepository implements SessionRepository {
       _raw(sessionId).update({'fallbacks.$role': modelId, 'updatedAt': FieldValue.serverTimestamp()});
 
   @override
-  Future<void> setThumbnail(String sessionId, List<int> pngBytes) => _raw(
-    sessionId,
-  ).update({'thumbnail': Blob(Uint8List.fromList(pngBytes)), 'updatedAt': FieldValue.serverTimestamp()});
+  Future<void> setThumbnail(String sessionId, List<int> pngBytes) =>
+      _raw(sessionId)
+          .update({'thumbnail': Blob(Uint8List.fromList(pngBytes)), 'updatedAt': FieldValue.serverTimestamp()});
 
   @override
   Future<void> delete(String sessionId, {void Function(int deletedEvents)? onProgress}) async {
     final events = _refs.db.collection('sessions/$sessionId/events');
+    // The owner is needed for the tombstone that tells the search index to forget the session. The session document
+    // still exists on a resumed deletion, because it is removed last.
+    final ownerId = (await _raw(sessionId).get()).data()?['ownerId'] as String?;
     var deleted = 0;
     while (true) {
       final snapshot = await events.limit(deleteBatchSize).get();
@@ -98,7 +102,9 @@ class FirestoreSessionRepository implements SessionRepository {
       onProgress?.call(deleted);
     }
     // The session goes last, so an interrupted deletion can resume while the session still exists.
-    await _raw(sessionId).delete();
+    final last = _refs.db.batch()..delete(_raw(sessionId));
+    if (ownerId != null) last.set(_refs.tombstones(ownerId).doc(), newTombstone('sessions', sessionId, _clock.now()));
+    await last.commit();
   }
 
   Lease? _leaseOf(Map<String, dynamic>? data) {
@@ -106,10 +112,7 @@ class FirestoreSessionRepository implements SessionRepository {
     return raw is Map<String, dynamic> ? Lease.fromJson(raw) : null;
   }
 
-  Future<Lease> _writeLease(
-    String sessionId,
-    LeaseOutcome Function(Lease? current, DateTime serverNow) decide,
-  ) {
+  Future<Lease> _writeLease(String sessionId, LeaseOutcome Function(Lease? current, DateTime serverNow) decide) {
     return _refs.db.runTransaction((tx) async {
       final snapshot = await tx.get(_raw(sessionId));
       final outcome = decide(_leaseOf(snapshot.data()), _clock.now());
@@ -137,10 +140,8 @@ class FirestoreSessionRepository implements SessionRepository {
   );
 
   @override
-  Future<Lease> renewLease(String sessionId, String deviceId) => _writeLease(
-    sessionId,
-    (current, now) => LeaseLogic.renew(current: current, deviceId: deviceId, serverNow: now),
-  );
+  Future<Lease> renewLease(String sessionId, String deviceId) =>
+      _writeLease(sessionId, (current, now) => LeaseLogic.renew(current: current, deviceId: deviceId, serverNow: now));
 
   @override
   Future<void> releaseLease(String sessionId, String deviceId) async {
