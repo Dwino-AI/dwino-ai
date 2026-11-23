@@ -1234,6 +1234,10 @@ class Translations$settings$en {
 
   /// en: 'Use search by meaning'
   String get searchToggle => 'Use search by meaning';
+
+  /// en: 'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.'
+  String get onDeviceAppleIntelligence =>
+      'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.';
 }
 
 // Path: core.widgets
@@ -1849,6 +1853,8 @@ extension on Translations {
         required Object size,
       }) => 'Find past sessions by what they mean, not only by their words. Needs a ${size} download.',
       'settings.searchToggle' => 'Use search by meaning',
+      'settings.onDeviceAppleIntelligence' =>
+        'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.',
       _ => null,
     };
   }

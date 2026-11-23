@@ -49,6 +49,9 @@ dependencies:
   mediapipe_audio: ^0.4.0
   mediapipe_retrieval: ^0.4.0
   flutter_onnxruntime: ^1.9.0
+  # The iOS and macOS side of the Hybrid_Bridge (Firebase AI Logic hybrid API).
+  firebase_ai_hybrid_apple:
+    path: packages/firebase_ai_hybrid_apple
   path_provider: ^2.1.6
   shared_preferences: ^2.5.6
   riverpod_annotation: ^4.0.8

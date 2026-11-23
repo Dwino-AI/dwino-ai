@@ -2,6 +2,7 @@
 // downloaded here from an explicit action, so a feature never waits for it on its first call.
 import 'dart:async';
 
+import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
@@ -83,6 +84,8 @@ class OnDeviceModelCard extends ConsumerWidget {
       HybridDownloadable() => (t.onDeviceDownloadable, SecondaryButton(label: t.onDevicePrepare, onPressed: prepare)),
       HybridDownloading(:final progress) => (t.onDeviceDownloading, ProgressRing(value: progress)),
       HybridReady() => (t.onDeviceReady, const Icon(Icons.check_circle_outline)),
+      // Only the user can turn it on; the OS then downloads the model.
+      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) => (t.onDeviceAppleIntelligence, null),
       HybridFailed() => (t.onDeviceFailed, SecondaryButton(label: context.tr.common.retry, onPressed: prepare)),
     };
     return SectionCard(

@@ -414,6 +414,7 @@
     "localVoiceDownload": "Download the voice",
     "searchTitle": "Search by meaning",
     "searchDescription": "Find past sessions by what they mean, not only by their words. Needs a {size} download.",
-    "searchToggle": "Use search by meaning"
+    "searchToggle": "Use search by meaning",
+    "onDeviceAppleIntelligence": "Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used."
   }
 }

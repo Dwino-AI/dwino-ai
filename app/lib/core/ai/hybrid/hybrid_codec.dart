@@ -11,9 +11,17 @@ const String kHybridTimeout = 'timeout';
 const String kHybridNotReady = 'not_ready';
 const String kHybridUnsupportedInput = 'unsupported_input';
 
+/// Apple Intelligence is off: the OS downloads the model once the user turns it on in Settings.
+const String kHybridAppleIntelligenceOff = 'apple_intelligence_not_enabled';
+
+/// The `modelVersion` that the Apple SDK reports for an answer of the system model.
+const String kAppleSystemModelName = 'apple-foundation-models-system-language-model';
+
 abstract final class HybridCodec {
   /// The SDK status of the on-device model: `{status: AVAILABLE|DOWNLOADABLE|DOWNLOADING|UNAVAILABLE}` from Android,
-  /// `{status: available|downloadable|downloading|unavailable}` from Chrome. Anything else is a `bad_message` failure.
+  /// `{status: available|downloadable|downloading|unavailable}` from Chrome, and the Apple availability
+  /// (`available`, `deviceNotEligible`, `appleIntelligenceNotEnabled`, `modelNotReady`, `unknown`). Anything else is a
+  /// `bad_message` failure.
   static HybridStatus status(Object? message) {
     if (message is! Map) return const HybridFailed(HybridFailure(kHybridBadMessage));
     final value = message['status'];
@@ -22,7 +30,10 @@ abstract final class HybridCodec {
       'available' => const HybridReady(),
       'downloadable' => const HybridDownloadable(),
       'downloading' => const HybridDownloading(),
-      'unavailable' => const HybridUnsupported(),
+      'unavailable' || 'devicenoteligible' || 'unknown' => const HybridUnsupported(),
+      // The OS is still downloading the model; it cannot be started or followed from the app.
+      'modelnotready' => const HybridDownloading(),
+      'appleintelligencenotenabled' => const HybridFailed(HybridFailure(kHybridAppleIntelligenceOff, retryable: true)),
       _ => const HybridFailed(HybridFailure(kHybridBadMessage)),
     };
   }
@@ -49,13 +60,14 @@ abstract final class HybridCodec {
     return null;
   }
 
-  /// A complete answer: `{text, inferenceSource, usage?}`. Throws [HybridException] for `{error}` or an unknown shape.
+  /// A complete answer: `{text, inferenceSource, usage?}` (Android, web) or `{text, modelVersion, usage?}` (Apple, where
+  /// the model name tells which model answered). Throws [HybridException] for `{error}` or an unknown shape.
   static HybridResponse response(Object? message) {
     if (message is Map) {
       final error = message['error'];
       if (error is String) throw HybridException(HybridFailure(error, retryable: message['retryable'] == true));
       final text = message['text'];
-      final source = _source(message['inferenceSource']);
+      final source = _sourceOf(message);
       if (text is String && source != null) {
         return HybridResponse(
           text: text,
@@ -67,13 +79,14 @@ abstract final class HybridCodec {
     throw const HybridException(HybridFailure(kHybridBadMessage));
   }
 
-  /// One stream event: `{text}` (a new piece), `{done: true, inferenceSource, usage?}` or `{error}`.
+  /// One stream event: `{text}` (a new piece, Android and web), `{snapshot}` (the whole text so far, Apple),
+  /// `{done: true, inferenceSource | modelVersion, usage?}` or `{error}`.
   static HybridChunk chunk(Object? message, String soFar) {
     if (message is Map) {
       final error = message['error'];
       if (error is String) throw HybridException(HybridFailure(error, retryable: message['retryable'] == true));
       if (message['done'] == true) {
-        final source = _source(message['inferenceSource']);
+        final source = _sourceOf(message);
         if (source == null) throw const HybridException(HybridFailure(kHybridBadMessage));
         return HybridChunk(
           soFar,
@@ -86,8 +99,18 @@ abstract final class HybridCodec {
       }
       final text = message['text'];
       if (text is String) return HybridChunk(soFar + text);
+      final snapshot = message['snapshot'];
+      if (snapshot is String) return HybridChunk(snapshot);
     }
     throw const HybridException(HybridFailure(kHybridBadMessage));
+  }
+
+  static InferenceSource? _sourceOf(Map<Object?, Object?> m) {
+    final source = _source(m['inferenceSource']);
+    if (source != null) return source;
+    final model = m['modelVersion'];
+    if (model is! String || model.isEmpty) return null;
+    return model == kAppleSystemModelName ? InferenceSource.onDevice : InferenceSource.inCloud;
   }
 
   /// `ON_DEVICE` / `IN_CLOUD` (Android), `on_device` / `in_cloud` (web).

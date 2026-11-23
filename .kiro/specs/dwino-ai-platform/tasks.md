@@ -558,7 +558,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [x] 22. Checkpoint - Tutor loop
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 23. Hybrid inference and settings
+- [x] 23. Hybrid inference and settings
   - [x] 23.1 Define the typed `HybridBridge` interface
     - Status, capabilities (image support, input limit), prepare, generate and stream with a mode and a cloud model name and cancel, results with the inference source and usage metadata, validated `fromMap` parsing, a stub returning `unsupported`, conditional imports, and the conformance test suite
     - _Requirements: 31, 41_
@@ -567,8 +567,9 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - Thin Kotlin handler exposing the Firebase AI Logic Android hybrid API with the mode and cloud model chosen in Dart (ML Kit Prompt API, supported devices, text and one image), status and download callbacks, off the main thread, no prompt logging
     - _Requirements: 31_
 
-  - [ ] 23.3 Implement the iOS and macOS platform channel
-    - Swift handler shared by iOS and macOS wrapping the Apple SDK with the system language model, text only, one session per call, availability reporting and a prompt to enable Apple Intelligence
+  - [x] 23.3 Implement the iOS and macOS platform channel
+    - Thin Swift handler in the local `firebase_ai_hybrid_apple` plugin (shared iOS and macOS source) exposing the Firebase AI Logic Apple hybrid API over the same channels as Android; all logic in Dart
+    - Text only, one session per call, availability reporting and a prompt to enable Apple Intelligence
     - _Requirements: 31_
 
   - [x] 23.4 Implement the web bridge

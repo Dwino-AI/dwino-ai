@@ -32,6 +32,39 @@ void main() {
       }
     });
 
+    test('the Apple availability maps to the same statuses', () {
+      expect(HybridCodec.status({'status': 'available'}), const HybridReady());
+      expect(HybridCodec.status({'status': 'deviceNotEligible'}), const HybridUnsupported());
+      expect(HybridCodec.status({'status': 'unknown'}), const HybridUnsupported());
+      expect(HybridCodec.status({'status': 'modelNotReady'}), const HybridDownloading());
+      expect(
+        HybridCodec.status({'status': 'appleIntelligenceNotEnabled'}),
+        const HybridFailed(HybridFailure(kHybridAppleIntelligenceOff, retryable: true)),
+      );
+    });
+
+    test('an Apple answer tells its source by the model name', () {
+      final device = HybridCodec.response({'text': 'a', 'modelVersion': kAppleSystemModelName});
+      expect(device.source, InferenceSource.onDevice);
+      final cloud = HybridCodec.response({
+        'text': 'a',
+        'modelVersion': 'gemini-x',
+        'usage': {'promptTokenCount': 4, 'candidatesTokenCount': 2},
+      });
+      expect(cloud.source, InferenceSource.inCloud);
+      expect(cloud.usage!.prompt, {Modality.text: 4});
+      expect(() => HybridCodec.response({'text': 'a', 'modelVersion': ''}), throwsA(isA<HybridException>()));
+    });
+
+    test('Apple stream snapshots replace the text, and done reads the model name', () {
+      final a = HybridCodec.chunk({'snapshot': 'Hel'}, '');
+      final b = HybridCodec.chunk({'snapshot': 'Hello'}, a.text);
+      expect(b.text, 'Hello');
+      final done = HybridCodec.chunk({'done': true, 'modelVersion': kAppleSystemModelName}, b.text);
+      expect(done.done!.source, InferenceSource.onDevice);
+      expect(done.done!.text, 'Hello');
+    });
+
     test('download events map to progress, ready and failed', () {
       expect(HybridCodec.downloadEvent({'event': 'started'}), const HybridDownloading(0));
       expect(

@@ -1,14 +1,17 @@
 // The Hybrid_Bridge of the native platforms: a method channel and two event channels to a thin native handler that
-// only exposes the Firebase AI Logic hybrid calls (design "Hybrid bridge", A5). Every decision is made here.
+// only exposes the Firebase AI Logic hybrid calls (design "Hybrid bridge", A5). Android: the Kotlin handler in the
+// app; iOS and macOS: the `firebase_ai_hybrid_apple` plugin. Both pass the SDK values through and [HybridCodec]
+// reads either form. Every decision is made here.
 //
 // Native protocol:
 // - method `checkStatus` -> `{status}` (the SDK status name)
 // - method `warmUp` -> null
 // - method `generate` {id, prompt, mode, cloudModel?, maxOutputTokens?, timeoutMs, imageBytes?, imageMime?}
-//   -> `{text, inferenceSource, usage?}` or `{error, retryable?}`
+//   -> `{text, inferenceSource | modelVersion, usage?}` or `{error, retryable?}`
 // - method `cancel` {id}
 // - event channel `download`: raw download events, see [HybridCodec.downloadEvent]
-// - event channel `stream` (arguments as `generate`): `{text}` pieces, then `{done, inferenceSource, usage?}`
+// - event channel `stream` (arguments as `generate`): `{text}` pieces or `{snapshot}` texts so far, then
+//   `{done, inferenceSource | modelVersion, usage?}`
 import 'dart:async';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
@@ -21,6 +24,9 @@ const String kHybridStreamChannel = 'dev.berete.dwinoai/hybrid/stream';
 
 /// What the Android on-device model (ML Kit Prompt API) takes. Verify the token limit on a device (Open Item 2).
 const HybridCapabilities kAndroidHybridCapabilities = HybridCapabilities(supportsImage: true, maxInputTokens: 4000);
+
+/// What Apple's system model takes through the SDK: text only, about 4 096 tokens.
+const HybridCapabilities kAppleHybridCapabilities = HybridCapabilities(supportsImage: false, maxInputTokens: 4096);
 
 class ChannelHybridBridge implements HybridBridge {
   final MethodChannel _method;

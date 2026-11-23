@@ -1,0 +1,22 @@
+name: firebase_ai_hybrid_apple
+description: The iOS and macOS side of the Dwino AI Hybrid_Bridge. It only exposes the Firebase AI Logic hybrid calls over platform channels; every decision is made in Dart (app/lib/core/ai/hybrid).
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: FirebaseAiHybridApplePlugin
+        sharedDarwinSource: true
+      macos:
+        pluginClass: FirebaseAiHybridApplePlugin
+        sharedDarwinSource: true

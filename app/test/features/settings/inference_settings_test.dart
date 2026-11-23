@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
@@ -78,6 +79,15 @@ void main() {
     await tester.tap(find.text('Download'));
     await tester.pump();
     expect(bridge.prepareCalls, 1);
+  });
+
+  testWidgets('Apple Intelligence off asks the user to turn it on, with no download', (tester) async {
+    final bridge = FakeHybridBridge(
+      status: const HybridFailed(HybridFailure(kHybridAppleIntelligenceOff, retryable: true)),
+    );
+    await pump(tester, pref: InferencePreference.onDeviceWithCloudFallback, bridge: bridge);
+    expect(find.textContaining('Turn on Apple Intelligence'), findsOneWidget);
+    expect(find.text('Download'), findsNothing);
   });
 
   testWidgets('a ready model says so; a platform without the SDK says the cloud is used', (tester) async {
