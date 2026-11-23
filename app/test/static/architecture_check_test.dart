@@ -30,6 +30,21 @@ void main() {
     expect(offenders, isEmpty);
   });
 
+  test('no shift by 31 or more in lib: on the web it does not give the Dart result', () {
+    final offenders = <String>[];
+    final shift = RegExp(r'<<\s*(\d+)');
+    for (final f in dartFiles('lib')) {
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].trimLeft().startsWith('//')) continue;
+        for (final m in shift.allMatches(lines[i])) {
+          if (int.parse(m.group(1)!) >= 31) offenders.add('${rel(f)}:${i + 1}');
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: 'Write the number out, or multiply');
+  });
+
   group('package boundaries', () {
     const firestoreAllowed = [
       'bootstrap/bootstrap.dart',

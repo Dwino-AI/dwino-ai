@@ -1,6 +1,14 @@
 import 'dart:convert';
 
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
+
+/// Upper bound of every credit amount in Remote_Config: 2^50. Written as a number, not as `1 << 50`: on the web a
+/// shift by 32 or more does not give the Dart result, and this bound would be 0 there.
+const int kMaxMicroCredits = 1125899906842624;
+
+/// Upper bound of a model file size: 2^40 bytes (same reason).
+const int kMaxFileBytes = 1099511627776;
 
 /// Highest section version (`v`) this build understands.
 const int kSupportedConfigVersion = 1;
@@ -146,7 +154,10 @@ PricingConfig parsePricing(Map<String, Object?> json) {
       final r = ratesObj.object(kind.name);
       final unit = PriceUnit.fromWire(r.string('unit', maxLength: 40));
       if (unit == null) throw ConfigException('models.$modelId.rates.${kind.name}.unit', 'unknown unit');
-      rates[kind] = Rate(unit: unit, microCredits: r.integer('microCredits', min: 0, max: 1 << 50));
+      rates[kind] = Rate(
+        unit: unit,
+        microCredits: r.integer('microCredits', min: 0, max: kMaxMicroCredits),
+      );
     }
     prices[modelId] = ModelPrice(
       priceVersion: o.string('priceVersion', maxLength: 64),
@@ -168,11 +179,11 @@ PricingConfig parsePricing(Map<String, Object?> json) {
 
 CreditsConfig parseCredits(Map<String, Object?> json) {
   final o = _Obj.of(json, '');
-  final maxReservation = o.integer('maxReservationMicro', min: 1, max: 1 << 50);
-  final confirm = o.integer('confirmCostThresholdMicro', min: 0, max: 1 << 50);
+  final maxReservation = o.integer('maxReservationMicro', min: 1, max: kMaxMicroCredits);
+  final confirm = o.integer('confirmCostThresholdMicro', min: 0, max: kMaxMicroCredits);
   if (confirm > maxReservation) throw const ConfigException('confirmCostThresholdMicro', 'above maxReservationMicro');
   return CreditsConfig(
-    lowBalanceMicro: o.integer('lowBalanceMicro', min: 0, max: 1 << 50),
+    lowBalanceMicro: o.integer('lowBalanceMicro', min: 0, max: kMaxMicroCredits),
     reservationTtlSeconds: o.integer('reservationTtlSeconds', min: 30, max: 86400),
     reservationMarginPct: o.integer('reservationMarginPct', min: 0, max: 500),
     maxReservationMicro: maxReservation,
@@ -191,7 +202,7 @@ LimitsConfig parseLimits(Map<String, Object?> json) {
     dailyRequestsPerUser: o.integer('dailyRequestsPerUser', min: 1, max: 1000000),
     dailyRequestsPerWorkspace: o.integer('dailyRequestsPerWorkspace', min: 1, max: 10000000),
     reservationsPerMinute: o.integer('reservationsPerMinute', min: 1, max: 10000),
-    uploadMaxBytes: o.integer('uploadMaxBytes', min: 1, max: 1 << 31),
+    uploadMaxBytes: o.integer('uploadMaxBytes', min: 1, max: 2147483648),
     turnVideoMaxBytes: o.integer('turnVideoMaxBytes', min: 1024, max: 900 * 1024),
     turnMaxSeconds: o.integer('turnMaxSeconds', min: 5, max: 600),
     companionResultMaxBytes: o.integer('companionResultMaxBytes', min: 1024, max: 900 * 1024),
@@ -276,7 +287,7 @@ AppSection parseApp(Map<String, Object?> json) {
         id: id,
         url: url,
         sha256: f.string('sha256', maxLength: 64, pattern: _sha256),
-        sizeBytes: f.integer('sizeBytes', min: 1, max: 1 << 40),
+        sizeBytes: f.integer('sizeBytes', min: 1, max: kMaxFileBytes),
         required: f.boolean('required'),
       ),
     );
@@ -353,10 +364,13 @@ SectionOutcome<T> parseSection<T>(String? raw, T Function(Map<String, Object?> j
     if (v > kSupportedConfigVersion) return SectionTooNew(v);
     return SectionValid(parse(json));
   } on ConfigException catch (e) {
+    AppLog.error(.configInvalid, error: e);
     return SectionInvalid(e.toString());
-  } on FormatException {
+  } on FormatException catch (e) {
+    AppLog.error(.configInvalid, error: e);
     return const SectionInvalid('not valid JSON');
-  } catch (_) {
+  } catch (e) {
+    AppLog.error(.configInvalid, error: e);
     // A validator must never crash the app on malformed input.
     return const SectionInvalid('unexpected error');
   }
