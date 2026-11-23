@@ -268,6 +268,13 @@
         "sha256": "b33a9a0d65acec36762db38a2bff6d899f4aab34b196bb56d89fab5665eabebe",
         "sizeBytes": 87205888,
         "required": false
+      },
+      {
+        "id": "embeddinggemma-2-text-vision-440m.litertlm",
+        "url": "https://huggingface.co/litert-community/embeddinggemma-2-text-vision-440m-litert-lm/resolve/e301f74d5551b0c2641bd5cb4652a76239d5c5f8/embeddinggemma-2-text-vision-440m.litertlm",
+        "sha256": "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0",
+        "sizeBytes": 387710976,
+        "required": false
       }
     ]
   },

@@ -589,7 +589,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 31, 42**
 
 - [ ] 24. Semantic search over the user own data
-  - [ ] 24.1 Implement the `RetrievalIndex` implementations and chunker
+  - [x] 24.1 Implement the `RetrievalIndex` implementations and chunker
     - One persistent SQLite Retrieval_Index (`sqlite3`: FFI on native, WebAssembly with OPFS or IndexedDB on web) with chunk, FTS5, vector and meta tables; keyword search with FTS5 `bm25()` and SQL filters; semantic search with `mediapipe_retrieval` `UniversalEmbedder.embedText` and cosine ranking in Dart where probes, the embedder Self_Test and the downloaded model allow; `IndexChunker` (text only, at most 800 characters); the embedding model as an optional Model_Pack entry and the embedder Self_Test
     - Entries carry `workspaceId`, owner and kind so teacher scope can be added without a rebuild
     - _Requirements: 32, 33_

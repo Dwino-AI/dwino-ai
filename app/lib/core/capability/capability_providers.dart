@@ -8,6 +8,7 @@ import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+import 'package:dwino_ai/core/search/embedder_providers.dart';
 import 'package:dwino_ai/features/tutor/capture/capture_providers.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
 import 'package:dwino_ai/features/tutor/voice/voice_models.dart';
@@ -37,6 +38,7 @@ List<SelfTestCase> selfTestCases(Ref ref) => [
   ...ref.watch(captureSelfTestsProvider),
   ...ref.watch(speechSelfTestsProvider),
   ...ref.watch(hybridSelfTestsProvider),
+  ...ref.watch(searchSelfTestsProvider),
 ];
 
 class _PrefsSelfTestStore implements SelfTestStore {

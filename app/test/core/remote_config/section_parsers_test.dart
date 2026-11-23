@@ -34,7 +34,8 @@ const _semantic = {
 };
 
 void main() {
-  final vectors = (jsonDecode(File('../shared/remote-config/vectors.json').readAsStringSync()) as List).cast<Map<String, Object?>>();
+  final vectors = (jsonDecode(File('../shared/remote-config/vectors.json').readAsStringSync()) as List)
+      .cast<Map<String, Object?>>();
   final schemaJson = jsonDecode(File('../shared/remote-config/schema.json').readAsStringSync()) as Map<String, Object?>;
 
   group('bundled defaults', () {
@@ -72,11 +73,19 @@ void main() {
       expect(defaultConfigMap['cfg_credits'] as Map, isNot(contains('initialGrantMicro')));
     });
 
-    test('the model pack lists the pinned initial files and the optional Local_TTS voice pack', () {
+    test('the model pack lists the pinned initial files and the optional Local_TTS voice pack and embedding model', () {
       final pack = DefaultConfig.parse(defaultConfigJson).app.modelPack;
-      expect(pack.map((f) => f.id), ['silero_vad.onnx', 'smart-turn-v3.2-int8.onnx', 'phonon_int8.litertlm']);
-      expect(pack.where((f) => f.required).every((f) => f.url.contains('55bb908b84109ce15b181c11c43cbf59298a779d')), isTrue);
-      expect(pack.last.required, isFalse);
+      expect(pack.map((f) => f.id), [
+        'silero_vad.onnx',
+        'smart-turn-v3.2-int8.onnx',
+        'phonon_int8.litertlm',
+        'embeddinggemma-2-text-vision-440m.litertlm',
+      ]);
+      expect(
+        pack.where((f) => f.required).every((f) => f.url.contains('55bb908b84109ce15b181c11c43cbf59298a779d')),
+        isTrue,
+      );
+      expect(pack.skip(2).every((f) => !f.required), isTrue);
     });
   });
 
@@ -139,7 +148,10 @@ void main() {
     });
 
     test('a missing flag takes the default and an unknown flag is ignored', () {
-      final json = {'v': 1, 'flags': {'tutor': false, 'futureFlag': true}};
+      final json = {
+        'v': 1,
+        'flags': {'tutor': false, 'futureFlag': true},
+      };
       final flags = parseFlags(json, defaults: {Flag.quiz: true});
       expect(flags.isOn(Flag.tutor), isFalse);
       expect(flags.isOn(Flag.quiz), isTrue);

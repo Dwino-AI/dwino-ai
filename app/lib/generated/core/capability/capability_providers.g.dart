@@ -118,7 +118,7 @@ final class SelfTestCasesProvider
   }
 }
 
-String _$selfTestCasesHash() => r'6b61c881362aad8230dabbdc144e465b6aacbc93';
+String _$selfTestCasesHash() => r'f733d9d36ca1f9b6207bb8c045a22afd12d94668';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
 /// never blocks a screen.
