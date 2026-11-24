@@ -35,7 +35,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
   - Run on UNFIXED code. **EXPECTED OUTCOME**: tests PASS (this confirms the baseline to preserve)
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12, 3.13_
 
-- [ ] 3. Fix for onboarding age and on-device model defects
+- [x] 3. Fix for onboarding age and on-device model defects
 
   - [x] 3.1 Age: pure function, clock, profile model, repository and onboarding UI
     - Add `app/lib/core/age/age.dart` (`youngestAge`, `isValidBirth`, `ageBand`) and `age_providers.dart` (`ageClockProvider`); re-export `AgeBand` and `minorBlocked` from `onboarding_logic.dart`; move `selectableBirthYears` to start at `currentYear - minimumAge + 1`
@@ -68,7 +68,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clauses 3.4, 3.5_
     - _Requirements: 2.5, 2.6, 3.4, 3.5_
 
-  - [-] 3.4 Model feature status, resolver, capability controller and retry busy state
+  - [x] 3.4 Model feature status, resolver, capability controller and retry busy state
     - Add `core/capability/model_feature_status.dart` (`ModelFeatureStage`, `SupportVerdict`, `InstallVerdict`, `CheckVerdict`, `decideModelFeatureStatus`) and the reason codes
     - `decideSemanticStatus` uses the fixed order (WebKit, flag or listing, support, install, opt-in, check); add `SemanticStatus.checking` and `couldNotVerify`; `model_settings.dart` shows the toggle and card for every status except `nativeAppRecommended` and `unavailable`
     - `capability_providers.dart`: `SelfTestCase.needsModel` and `reset()`; skip Self_Tests while the model is not installed and do not mark the feature conclusive; per-file listener (`ready` runs `ensure`, `missing` invalidates the cache, drops the outcome and calls `reset()`); `CapabilityState.checking` and `reports` (`CheckReport`); `retry` waits, drops caches and open failures, resets, runs `ensure`, writes the report
@@ -80,7 +80,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clauses 3.6, 3.8, 3.9_
     - _Requirements: 2.7, 2.8, 2.11, 2.12, 2.13, 3.6, 3.8, 3.9_
 
-  - [ ] 3.5 WebGPU adapter detection with `adapter.info`
+  - [x] 3.5 WebGPU adapter detection with `adapter.info`
     - `platform_specific_probes_web.dart` `_webGpuAdapter` reads `adapter.info`: unavailable when `info.isFallbackAdapter` or the deprecated `adapter.isFallbackAdapter` is true, or when `vendor`, `architecture` or `description` match `/fallback|swiftshader|llvmpipe|software|lavapipe/i`; empty strings never match
     - Tests: reference machine (`apple`, `metal-3`, empty device and description, not fallback) is available; SwiftShader (`google`, `swiftshader`), `llvmpipe` and fallback flag are unavailable
     - _Bug_Condition: isModelFeatureBug(input) from design (support verdict)_
@@ -88,7 +88,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clause 3.6_
     - _Requirements: 2.7, 3.6_
 
-  - [ ] 3.6 Model store API change: `openUrl`/`revoke`, remove `readFile`, add `sha256OfPart`
+  - [x] 3.6 Model store API change: `openUrl`/`revoke`, remove `readFile`, add `sha256OfPart`
     - Add `core/models/model_handle.dart` (`ModelHandle`, `openModel(store, id)`: `pathOf` first, then `openUrl`, else `SelfTestFailure('open_failed')`)
     - `ModelFileStore`: add `openUrl(id)` (null on native), add `sha256OfPart(id, {onProgress, cancel})`, remove `readFile` (kept on `MemoryModelFileStore` as a test helper); document that `commit` moves where the platform can
     - `OpfsModelFileStore.openUrl` (`getFile()` then `URL.createObjectURL`, `release` revokes), `CacheStorageModelFileStore.openUrl` (`Blob` from the entries), `FallbackModelFileStore` delegates to the store that holds the file, `delete` revokes outstanding handles of the id first
@@ -99,7 +99,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clauses 3.7, 3.11_
     - _Requirements: 2.10, 2.16, 3.7, 3.11_
 
-  - [ ] 3.7 Verification: hash worker, isolate, determinate progress, move on commit and step timings
+  - [x] 3.7 Verification: hash worker, isolate, determinate progress, move on commit and step timings
     - Add `app/web/hash_worker.js` (streaming SHA-256 over a `Blob`, progress at most every 100 ms, posts `hex`, `readMs`, `hashMs`, errors); start it from the `<base href>`; terminate it on cancel and after each hash; no main-thread fallback (a missing worker returns `DownloadFailed('verify_unavailable')` with a retry)
     - Web stores implement `sha256OfPart` through the worker; `IoModelFileStore.sha256OfPart` runs an isolate (`Isolate.spawn`, 1 MiB reads, throttled progress); `MemoryModelFileStore` keeps the `package:crypto` loop
     - `ModelDownloader` passes `onVerifyProgress`; `ModelProvisioner` publishes `FileState(verifying, received, total)`; the download card shows a determinate bar
@@ -112,7 +112,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clause 3.7_
     - _Requirements: 2.9, 2.10, 3.7_
 
-  - [ ] 3.8 Remove the package download path and clear the old package cache
+  - [x] 3.8 Remove the package download path and clear the old package cache
     - All three web loaders (Phonon `modelPath`, embedder `modelPath`, ONNX `createSession`) receive the `blob:` URL of the stored file; there is no `modelBytes` path and no write into the package cache. The user tests the real files and reports issues
     - Remove the `openPhonon` pinned-model branch, `phononInstalled()` and every `ModelStore.allowDownloads = true`
     - One-time `ModelStore().clear()` on web in the lazy model setup (not on the start-up critical path), gated by the device flag `legacyPackageModelCacheCleared`, set after success and run again only if the call threw
@@ -122,7 +122,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clauses 3.7, 3.11_
     - _Requirements: 2.11, 2.16, 3.7, 3.11_
 
-  - [ ] 3.9 Embedder delegate, Local_TTS opener and ONNX loader
+  - [x] 3.9 Embedder delegate, Local_TTS opener and ONNX loader
     - `MediapipeTextEmbedder.open({modelPath, delegate})`: the opener passes `queryUniversalEmbedderCapabilities().supportedDelegates.first`; an empty set throws `SelfTestFailure('delegate_unavailable')`; remove `modelBytes`; release the handle in `finally` after `UniversalEmbedder.create`
     - `localTtsOpener`: `openModel` then `openPhonon(modelPath: handle.location)`, release in `finally`; a package error becomes `SelfTestFailure('open_failed')` with the exception type logged
     - `onnx_loader.dart`: `openModel`, `createSession(handle.location)`, release in `finally`
@@ -132,7 +132,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clauses 3.8, 3.11_
     - _Requirements: 2.11, 2.13, 2.16, 3.8, 3.11_
 
-  - [ ] 3.10 On-device language model: status, refresh and settings
+  - [x] 3.10 On-device language model: status, refresh and settings
     - Add `HybridUnknown` (initial state of the web and channel bridges); `HybridUnsupported(reason)` with `no_prompt_api`, `device_not_eligible`, `no_sdk`, `unknown`; update every `switch` over `HybridStatus` (`OnDeviceModelCard`, `inference_router.dart` treats unknown as not ready, `_withHybrid`, `capabilities` returns none)
     - Web bridge `_readStatus` mapping (`LanguageModel` missing, `unavailable`, `downloadable`, `downloading`, `available`, exception); `HybridCodec.status` maps the same strings
     - Open point 1: check the options that the Firebase JS SDK passes to `LanguageModel.create` and pass the same to `availability()`
@@ -143,7 +143,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clause 3.10_
     - _Requirements: 2.14, 2.15, 3.10_
 
-  - [ ] 3.11 Notices, retry UI, slang keys and translation parity
+  - [x] 3.11 Notices, retry UI, slang keys and translation parity
     - `FeatureUnavailableNotice` takes the resolution (state and reason); `StatusBanner.actionBusy` disables the action with a progress indicator; a `Toast` shows `capability.retryResult` or `capability.retryNowReady`; `_LocalVoiceFile` and the search card call `ensure` when the file is already installed and render from `ModelFeatureStatus`
     - Add slang keys to `app/lib/i18n/en.i18n.json` and to every other language file in the same change: `onboarding.birthMonth`, `onboarding.birthDateHelp` (remove `birthYearHelp` and its uses), `capability.localTtsCouldNotVerify`, `capability.localTtsChecking`, `capability.couldNotVerify`, `capability.retryResult`, `capability.retryNowReady`, `capability.reason.*`, `search.reason.*`, `search.checking`, `search.couldNotVerify`, `settings.onDeviceModelDescription`, `settings.onDeviceReason.noPromptApi`, `.deviceNotEligible`, `.noSdk`, and the checking text for the on-device model
     - Run `dart run tool/check_translations.dart`; keep the `string_literal` and `removed_capability_entries` static tests green; no color or size literals
@@ -153,7 +153,7 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clause 3.9_
     - _Requirements: 2.3, 2.12, 2.13, 3.9_
 
-  - [ ] 3.12 Main design text and display name limit
+  - [x] 3.12 Main design text and display name limit
     - Update `.kiro/specs/dwino-ai-platform/design.md` as listed in this design's "Main design edits": profile model and onboarding screen, field table and rules sketch (`birthMonth`, display name 1 to 80 in both sketches), minors and consent paragraph, Model_Pack and Verify text, capability section, Settings, Inference, web update check, Property 30
     - Test: static check that `firestore.rules`, the Dart constant and the design state the same display name maximum (Property 15)
     - _Bug_Condition: isNameLimitDoc(input) from design_
@@ -161,24 +161,24 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - _Preservation: clause 3.13_
     - _Requirements: 2.17, 3.13_
 
-  - [ ] 3.13 Regenerate code
+  - [x] 3.13 Regenerate code
     - Run `dart run build_runner build --delete-conflicting-outputs` from `app/` (models, providers, slang, env); commit `app/lib/generated/` and check `git diff --exit-code -- lib/generated` is clean after a second run
     - Confirm `app/assets/config/config_default.json` is unchanged by this work
     - _Requirements: 2.3, 3.12_
 
-  - [ ] 3.14 Verify bug condition exploration tests now pass
+  - [x] 3.14 Verify bug condition exploration tests now pass
     - **Property 1: Expected Behavior** - Age, update check, model feature status, verification and copies
     - **IMPORTANT**: Re-run the SAME tests from task 1 - do NOT write new tests
     - **EXPECTED OUTCOME**: Tests PASS (confirms the bugs are fixed)
     - _Requirements: 2.1 to 2.17_
 
-  - [ ] 3.15 Verify preservation tests still pass
+  - [x] 3.15 Verify preservation tests still pass
     - **Property 2: Preservation** - Behavior outside the bug conditions
     - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
     - **EXPECTED OUTCOME**: Tests PASS (no regressions)
     - _Requirements: 3.1 to 3.13_
 
-  - [ ] 3.16 End-to-end verification
+  - [x] 3.16 End-to-end verification
     - Chrome 157, `flutter run -d chrome` and a release build, on the reference machine: onboarding with month and year; semantic search shows the download card with size, downloads, shows verifying with progress on a responsive page, then ready; the voice downloads, shows "Checking the voice", then no fallback message; Settings, Inference shows checking, then a download card or ready; no reload banner on a deep route under `flutter run`
     - DevTools: one OPFS copy per file, no heap growth by the file size when the embedding model loads, no `mediapipe-models-v1` cache
     - Update check on `flutter build web` served with a Hosting-like rewrite: banner only after `build_number` changes
@@ -186,5 +186,5 @@ Run Flutter commands from `app/`. Run the exploration and preservation tests on 
     - Run in the order of `.github/workflows/ci.yml`: codegen, `git diff --exit-code -- lib/generated`, `dart run tool/check_translations.dart`, `flutter analyze`, `flutter test`, rules tests, query-plan tests
     - _Requirements: 2.1 to 2.17, 3.1 to 3.13_
 
-- [ ] 4. Checkpoint - Ensure all tests pass
+- [x] 4. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.

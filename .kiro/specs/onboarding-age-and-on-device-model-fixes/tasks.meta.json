@@ -101,6 +101,11 @@
         "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795543338731
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546063926
       }
     ],
     "3.5 WebGPU adapter detection with `adapter.info`": [
@@ -108,6 +113,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978032
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546077572
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546203931
       }
     ],
     "3.6 Model store API change: `openUrl`/`revoke`, remove `readFile`, add `sha256OfPart`": [
@@ -115,6 +130,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978122
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546213459
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546491158
       }
     ],
     "3.7 Verification: hash worker, isolate, determinate progress, move on commit and step timings": [
@@ -122,6 +147,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978198
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795546503520
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549188429
       }
     ],
     "3.8 Remove the package download path and clear the old package cache": [
@@ -129,6 +164,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978322
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549252416
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549450650
       }
     ],
     "3.9 Embedder delegate, Local_TTS opener and ONNX loader": [
@@ -136,6 +181,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978401
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549463017
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549904891
       }
     ],
     "3.10 On-device language model: status, refresh and settings": [
@@ -143,6 +198,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978474
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795549915416
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795552068044
       }
     ],
     "3.11 Notices, retry UI, slang keys and translation parity": [
@@ -150,6 +215,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978559
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795552078060
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795553889711
       }
     ],
     "3.12 Main design text and display name limit": [
@@ -157,6 +232,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978648
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795553918772
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795554345286
       }
     ],
     "3.13 Regenerate code": [
@@ -164,6 +249,16 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978713
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795554346141
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795555956828
       }
     ],
     "3.14 Verify bug condition exploration tests now pass": [
@@ -171,6 +266,11 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978777
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795556007871
       }
     ],
     "3.15 Verify preservation tests still pass": [
@@ -178,6 +278,11 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978886
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795556015810
       }
     ],
     "3.16 End-to-end verification": [
@@ -185,6 +290,11 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536978960
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795556024943
       }
     ],
     "4. Checkpoint - Ensure all tests pass": [
@@ -192,6 +302,18 @@
         "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
         "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
         "timestamp": 1795536979030
+      },
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795556036021
+      }
+    ],
+    "3. Fix for onboarding age and on-device model defects": [
+      {
+        "executionId": "4f65393c-5a51-4d41-a158-3209ce7e9f41",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795556025036
       }
     ]
   }
