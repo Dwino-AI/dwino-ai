@@ -175,8 +175,8 @@ class ModelProvisioner {
         }
         _set(spec.id, FileState(FileStatus.downloading, received: p.received, total: p.total, bytesPerSecond: speed));
       },
-      onVerifying: () =>
-          _set(spec.id, FileState(FileStatus.verifying, received: spec.sizeBytes, total: spec.sizeBytes)),
+      onVerifying: () => _set(spec.id, FileState(FileStatus.verifying, received: 0, total: spec.sizeBytes)),
+      onVerifyProgress: (v) => _set(spec.id, FileState(FileStatus.verifying, received: v, total: spec.sizeBytes)),
     );
     switch (outcome) {
       case DownloadReady():

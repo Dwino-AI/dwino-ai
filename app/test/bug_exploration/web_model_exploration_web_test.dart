@@ -14,6 +14,7 @@ import 'package:dwino_ai/core/ai/hybrid/web_hybrid_bridge.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
+import 'package:dwino_ai/core/models/store/model_store_web.dart';
 import 'package:dwino_ai/core/search/mediapipe_text_embedder.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,7 +67,9 @@ void main() {
       source[i] = random.nextInt(256);
     }
     final digest = sha256.convert(source).toString();
-    final store = MemoryModelFileStore();
+    // The browser's own store (OPFS, then Cache Storage), so the check covers the real verification path.
+    final store = FallbackModelFileStore(OpfsModelFileStore(), CacheStorageModelFileStore());
+    await store.delete('big.bin');
     final downloader = ModelDownloader(
       store: store,
       fetcher: FakeFetcher(source, chunkSize: 1024 * 1024),
@@ -97,7 +100,7 @@ void main() {
     final blocked = DateTime.now().difference(last);
     if (blocked > longest) longest = blocked;
     ticker.cancel();
-    expect(outcome, isA<DownloadReady>());
+    expect(outcome, isA<DownloadReady>(), reason: outcome is DownloadFailed ? outcome.code : null);
     expect(longest.inMilliseconds, lessThan(250), reason: 'main thread was blocked for $longest while verifying');
   });
 }

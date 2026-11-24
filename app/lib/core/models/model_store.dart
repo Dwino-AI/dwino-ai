@@ -233,6 +233,14 @@ class _MemorySink implements PartSink {
   Future<void> close() async {}
 }
 
+/// The hash worker is missing or failed; the download card shows a retry.
+class VerifyUnavailable implements Exception {
+  final String? detail;
+  const VerifyUnavailable([this.detail]);
+  @override
+  String toString() => 'VerifyUnavailable($detail)';
+}
+
 /// SHA-256 over [chunks] without holding the whole file. Throws [StateError] when [cancel] is cancelled.
 Future<String> sha256OfChunks(
   Stream<List<int>> chunks, {

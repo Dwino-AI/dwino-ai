@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
 import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
+import 'package:dwino_ai/core/models/store/web_hash.dart';
 import 'package:web/web.dart' as web;
 
 /// Origin Private File System, with Cache Storage when an OPFS call throws. Chosen by catching the failure at the
@@ -87,7 +88,15 @@ class OpfsModelFileStore implements ModelFileStore {
   Future<void> commit(String id) async {
     final part = await _file('$id.part');
     if (part == null) return;
-    // OPFS has no portable rename: copy the part into the final file, then delete the part.
+    // Move the part file where the browser has `FileSystemFileHandle.move`; copy only when it is missing or throws.
+    final source = await _handle('$id.part');
+    if (source != null && (source as JSObject).has('move')) {
+      try {
+        await _remove(id);
+        await source.callMethodVarArgs<JSPromise>('move'.toJS, [id.toJS]).toDart;
+        return;
+      } catch (_) {}
+    }
     final target = (await _handle(id, create: true))!;
     final writable = await target.createWritable().toDart;
     await writable.write(part as JSAny).toDart;
@@ -162,7 +171,7 @@ class OpfsModelFileStore implements ModelFileStore {
 
   @override
   Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
-      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
+      sha256InWorker({'kind': 'opfs', 'name': '$id.part'}, onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => null;
@@ -310,7 +319,11 @@ class CacheStorageModelFileStore implements ModelFileStore {
 
   @override
   Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
-      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
+      sha256InWorker(
+        {'kind': 'cache', 'cacheName': _cacheName, 'prefix': _partPrefix(id)},
+        onProgress: onProgress,
+        cancel: cancel,
+      );
 
   @override
   Future<String?> pathOf(String id) async => null;

@@ -1,0 +1,1 @@
+../../web/hash_worker.js

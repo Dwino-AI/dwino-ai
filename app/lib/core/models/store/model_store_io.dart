@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
+import 'package:crypto/crypto.dart';
 import 'package:disk_space_plus/disk_space_plus.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
 import 'package:dwino_ai/core/models/model_handle.dart';
@@ -109,10 +112,81 @@ class IoModelFileStore implements ModelFileStore {
 
   @override
   Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
-      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
+      sha256OfFileInIsolate(_part(id).path, onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => _final(id).path;
+}
+
+/// SHA-256 of the file at [path], hashed in a separate isolate with 1 MiB reads. Progress is sent at most every
+/// 100 ms. Throws [StateError] when [cancel] is cancelled; the isolate is killed.
+Future<String> sha256OfFileInIsolate(
+  String path, {
+  void Function(int verified)? onProgress,
+  CancelToken? cancel,
+}) async {
+  final port = ReceivePort();
+  final isolate = await Isolate.spawn(_hashEntry, [port.sendPort, path]);
+  final poll = Timer.periodic(const Duration(milliseconds: 100), (_) {
+    if (cancel?.isCancelled ?? false) port.sendPort.send(const ['cancelled']);
+  });
+  try {
+    await for (final message in port) {
+      final m = message as List;
+      switch (m[0]) {
+        case 'progress':
+          onProgress?.call(m[1] as int);
+        case 'done':
+          return m[1] as String;
+        case 'cancelled':
+          throw StateError('cancelled');
+        default:
+          throw FileSystemException('${m[1]}', path);
+      }
+    }
+    throw StateError('hash isolate ended');
+  } finally {
+    poll.cancel();
+    isolate.kill(priority: Isolate.immediate);
+    port.close();
+  }
+}
+
+void _hashEntry(List<Object> args) {
+  final out = args[0] as SendPort;
+  RandomAccessFile? file;
+  try {
+    file = File(args[1] as String).openSync();
+    final sink = _DigestSink();
+    final input = sha256.startChunkedConversion(sink);
+    final clock = Stopwatch()..start();
+    var verified = 0, lastReport = -100;
+    for (;;) {
+      final chunk = file.readSync(1024 * 1024);
+      if (chunk.isEmpty) break;
+      input.add(chunk);
+      verified += chunk.length;
+      if (clock.elapsedMilliseconds - lastReport >= 100) {
+        lastReport = clock.elapsedMilliseconds;
+        out.send(['progress', verified]);
+      }
+    }
+    input.close();
+    out.send(['progress', verified]);
+    out.send(['done', sink.value.toString()]);
+  } catch (e) {
+    out.send(['error', e.toString()]);
+  } finally {
+    file?.closeSync();
+  }
+}
+
+class _DigestSink implements Sink<Digest> {
+  Digest? value;
+  @override
+  void add(Digest data) => value = data;
+  @override
+  void close() {}
 }
 
 class _IoSink implements PartSink {

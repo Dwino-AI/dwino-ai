@@ -89,6 +89,7 @@ class ModelDownloader {
     CancelToken? cancel,
     void Function(DownloadProgress progress)? onProgress,
     void Function()? onVerifying,
+    void Function(int verified)? onVerifyProgress,
   }) async {
     var stored = await store.partialLength(spec.id);
     if (stored > spec.sizeBytes) {
@@ -107,7 +108,12 @@ class ModelDownloader {
       return DownloadFailed(length > spec.sizeBytes ? 'size' : 'incomplete');
     }
     onVerifying?.call();
-    final digest = await store.sha256OfPart(spec.id, cancel: cancel);
+    final String digest;
+    try {
+      digest = await store.sha256OfPart(spec.id, cancel: cancel, onProgress: onVerifyProgress);
+    } on VerifyUnavailable {
+      return const DownloadFailed('verify_unavailable');
+    }
     if (digest != spec.sha256.toLowerCase()) {
       await store.deletePart(spec.id);
       return const DownloadCorrupt();

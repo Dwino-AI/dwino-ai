@@ -117,7 +117,9 @@ class ProgressRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox.expand(child: CircularProgressIndicator(value: value, strokeWidth: size > 32 ? 4 : 3)),
+          SizedBox.expand(
+            child: CircularProgressIndicator(value: value, strokeWidth: size > 32 ? 4 : 3),
+          ),
           if (centerLabel != null)
             Text(centerLabel!, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: size * 0.24)),
         ],
@@ -167,7 +169,6 @@ class DownloadCard extends StatelessWidget {
             switch (status) {
               DownloadStatus.ready => Icon(Icons.check_circle, color: c.successText, size: 40),
               DownloadStatus.failed => Icon(Icons.error_outline, color: c.dangerText, size: 40),
-              DownloadStatus.verifying => const ProgressRing(),
               _ => ProgressRing(value: progress, centerLabel: percent),
             },
             const SizedBox(width: DwinoSpacing.lg),
@@ -178,15 +179,12 @@ class DownloadCard extends StatelessWidget {
                 children: [
                   Text(name, style: theme.textTheme.titleSmall),
                   const SizedBox(height: DwinoSpacing.xs),
-                  Text(
-                    switch (status) {
-                      DownloadStatus.ready => t.downloadReady,
-                      DownloadStatus.failed => t.downloadFailed,
-                      DownloadStatus.verifying => t.downloadVerifying,
-                      _ => details,
-                    },
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(switch (status) {
+                    DownloadStatus.ready => t.downloadReady,
+                    DownloadStatus.failed => t.downloadFailed,
+                    DownloadStatus.verifying => t.downloadVerifying,
+                    _ => details,
+                  }, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
