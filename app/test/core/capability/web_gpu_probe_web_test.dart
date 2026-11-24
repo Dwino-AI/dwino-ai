@@ -55,6 +55,23 @@ void main() {
     expect(await _webGpu(), isA<ProbeAvailable>());
   });
 
+  test('the reference adapter info is available', () async {
+    _setGpu(
+      "return Promise.resolve({ info: { vendor: 'apple', architecture: 'metal-3', device: '', description: '' } });",
+    );
+    expect(await _webGpu(), isA<ProbeAvailable>());
+  });
+
+  test('a SwiftShader adapter info is unavailable', () async {
+    _setGpu("return Promise.resolve({ info: { vendor: 'google', architecture: 'swiftshader' } });");
+    expect(await _webGpu(), isA<ProbeUnavailable>());
+  });
+
+  test('info.isFallbackAdapter is unavailable', () async {
+    _setGpu("return Promise.resolve({ info: { vendor: 'apple', isFallbackAdapter: true } });");
+    expect(await _webGpu(), isA<ProbeUnavailable>());
+  });
+
   // Real time: the probe timeout is 10 s.
   test('a call that never completes is inconclusive after the timeout, never unavailable', () async {
     _setGpu('return new Promise(function () {});');

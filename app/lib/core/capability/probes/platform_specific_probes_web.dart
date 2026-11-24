@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:dwino_ai/core/capability/capability_types.dart';
+import 'package:dwino_ai/core/capability/probes/web_gpu_adapter_info.dart';
 
 /// Web Capability_Probes. Only three exist: the WebGPU hardware adapter, WebCodecs H.264 and Opus encoding, and
 /// (in `platform_probes.dart`) hybrid availability. They run when a feature is about to be used, never at start-up.
@@ -58,8 +59,21 @@ Future<ProbeResult> _webGpuAdapter() async {
   if (gpu == null) return const ProbeResult.unavailable('noHardwareAdapter');
   final adapter = await (gpu.callMethod<JSPromise<JSAny?>>('requestAdapter'.toJS)).toDart;
   if (adapter == null || !adapter.isA<JSObject>()) return const ProbeResult.unavailable('noHardwareAdapter');
-  if (_bool(adapter as JSObject, 'isFallbackAdapter')) return const ProbeResult.unavailable('noHardwareAdapter');
-  return ProbeResult.available;
+  final object = adapter as JSObject;
+  final info = _object(object, 'info');
+  String text(String name) {
+    final value = info?.getProperty<JSAny?>(name.toJS);
+    return value.isA<JSString>() ? (value as JSString).toDart : '';
+  }
+
+  final hardware = isHardwareWebGpuAdapter(
+    infoIsFallback: info != null && _bool(info, 'isFallbackAdapter'),
+    adapterIsFallback: _bool(object, 'isFallbackAdapter'),
+    vendor: text('vendor'),
+    architecture: text('architecture'),
+    description: text('description'),
+  );
+  return hardware ? ProbeResult.available : const ProbeResult.unavailable('noHardwareAdapter');
 }
 
 Future<ProbeResult> _encoderSupported(String type, Map<String, Object> config) async {
