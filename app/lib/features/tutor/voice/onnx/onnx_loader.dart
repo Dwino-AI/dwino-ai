@@ -1,5 +1,5 @@
 import 'package:dwino_ai/core/models/model_store.dart';
-import 'package:dwino_ai/features/tutor/voice/onnx/model_source.dart';
+import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 
 class OnnxModelException implements Exception {
@@ -13,15 +13,13 @@ class OnnxModelException implements Exception {
 /// Opens a stored Model_Pack file as an ONNX session.
 Future<OrtSession> openOnnxSession(ModelFileStore store, String fileId) async {
   if (!await store.hasFile(fileId)) throw const OnnxModelException('missing');
-  final path = await store.pathOf(fileId);
   try {
-    if (path != null) return await OnnxRuntime().createSession(path);
-    final location = await modelLocationFromBytes(await store.readFile(fileId));
+    final handle = await openModel(store, fileId);
     try {
-      return await OnnxRuntime().createSession(location);
+      return await OnnxRuntime().createSession(handle.location);
     } finally {
-      // onnxruntime-web has fetched the model by the time the session exists.
-      releaseModelLocation(location);
+      // The session exists, so the model has been fetched.
+      await handle.release();
     }
   } on OnnxModelException {
     rethrow;

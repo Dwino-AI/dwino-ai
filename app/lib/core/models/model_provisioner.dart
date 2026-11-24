@@ -66,8 +66,13 @@ class ModelProvisioner {
   final void Function(AnalyticsEvent event)? onEvent;
   final DateTime Function() now;
 
-  ModelProvisioner({required this.store, required this.fetcher, required this.space, this.onEvent, DateTime Function()? now})
-    : now = now ?? DateTime.now;
+  ModelProvisioner({
+    required this.store,
+    required this.fetcher,
+    required this.space,
+    this.onEvent,
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now;
 
   final Map<String, FileState> _states = {};
   final StreamController<Map<String, FileState>> _changes = StreamController.broadcast();
@@ -168,12 +173,10 @@ class ModelProvisioner {
           lastBytes = p.received;
           lastTime = t;
         }
-        _set(
-          spec.id,
-          FileState(FileStatus.downloading, received: p.received, total: p.total, bytesPerSecond: speed),
-        );
+        _set(spec.id, FileState(FileStatus.downloading, received: p.received, total: p.total, bytesPerSecond: speed));
       },
-      onVerifying: () => _set(spec.id, FileState(FileStatus.verifying, received: spec.sizeBytes, total: spec.sizeBytes)),
+      onVerifying: () =>
+          _set(spec.id, FileState(FileStatus.verifying, received: spec.sizeBytes, total: spec.sizeBytes)),
     );
     switch (outcome) {
       case DownloadReady():
@@ -183,7 +186,9 @@ class ModelProvisioner {
         _set(spec.id, FileState(FileStatus.missing, total: spec.sizeBytes));
       case DownloadCorrupt():
         _set(spec.id, FileState(FileStatus.corrupt, total: spec.sizeBytes, errorCode: 'checksum'));
-        onEvent?.call(DownloadEvent(DownloadPhase.failed, file: spec.id, sizeBytes: spec.sizeBytes, errorCode: 'checksum'));
+        onEvent?.call(
+          DownloadEvent(DownloadPhase.failed, file: spec.id, sizeBytes: spec.sizeBytes, errorCode: 'checksum'),
+        );
       case DownloadFailed(:final code):
         _set(spec.id, FileState(FileStatus.failed, total: spec.sizeBytes, errorCode: code));
         onEvent?.call(DownloadEvent(DownloadPhase.failed, file: spec.id, sizeBytes: spec.sizeBytes, errorCode: code));

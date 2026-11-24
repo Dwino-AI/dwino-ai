@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:disk_space_plus/disk_space_plus.dart';
+import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
+import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -104,7 +105,11 @@ class IoModelFileStore implements ModelFileStore {
   Future<bool> hasFile(String id) => _final(id).exists();
 
   @override
-  Future<Uint8List> readFile(String id) => _final(id).readAsBytes();
+  Future<ModelHandle?> openUrl(String id) async => null;
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
+      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => _final(id).path;

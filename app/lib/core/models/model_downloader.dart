@@ -1,7 +1,6 @@
 // Resumable, verified download of one Model_Pack file (Requirement 30.4 to 30.6, Property 38). Pure Dart.
 import 'dart:async';
 
-import 'package:crypto/crypto.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
 
 /// Server answer to a GET, possibly with a Range header.
@@ -70,14 +69,6 @@ final class DownloadFailed extends DownloadOutcome {
   const DownloadFailed(this.code);
 }
 
-class _DigestSink implements Sink<Digest> {
-  Digest? value;
-  @override
-  void add(Digest data) => value = data;
-  @override
-  void close() {}
-}
-
 class ModelDownloader {
   final ModelFileStore store;
   final RangeFetcher fetcher;
@@ -116,7 +107,7 @@ class ModelDownloader {
       return DownloadFailed(length > spec.sizeBytes ? 'size' : 'incomplete');
     }
     onVerifying?.call();
-    final digest = await _checksum(spec.id);
+    final digest = await store.sha256OfPart(spec.id, cancel: cancel);
     if (digest != spec.sha256.toLowerCase()) {
       await store.deletePart(spec.id);
       return const DownloadCorrupt();
@@ -184,16 +175,5 @@ class ModelDownloader {
       return null;
     }
     return const DownloadFailed('http_416');
-  }
-
-  /// SHA-256 over the stored part in a streaming loop, never holding the whole file.
-  Future<String> _checksum(String id) async {
-    final out = _DigestSink();
-    final input = sha256.startChunkedConversion(out);
-    await for (final chunk in store.readPart(id)) {
-      input.add(chunk);
-    }
-    input.close();
-    return out.value.toString();
   }
 }

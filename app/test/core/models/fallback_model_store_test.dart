@@ -4,6 +4,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
 import 'package:dwino_ai/core/models/model_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,6 +67,12 @@ class _FakeStore extends MemoryModelFileStore {
     _check();
     return super.readFile(id);
   }
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) async {
+    _check();
+    return super.sha256OfPart(id, onProgress: onProgress, cancel: cancel);
+  }
 }
 
 Future<void> _write(ModelFileStore store, String id, List<int> bytes) async {
@@ -92,7 +99,7 @@ void main() {
     await _write(store, 'a', [1, 2, 3]);
     expect(await opfs.hasFile('a'), isTrue);
     expect(await cache.hasFile('a'), isFalse);
-    expect(await store.readFile('a'), [1, 2, 3]);
+    expect(await opfs.readFile('a'), [1, 2, 3]);
     expect(await store.readManifest(), {'a': 'sha-a'});
   });
 
@@ -101,7 +108,7 @@ void main() {
     await _write(store, 'a', [1, 2, 3, 4]);
     expect(await cache.hasFile('a'), isTrue);
     expect(await store.hasFile('a'), isTrue);
-    expect(await store.readFile('a'), [1, 2, 3, 4]);
+    expect(await cache.readFile('a'), [1, 2, 3, 4]);
     expect(await store.readManifest(), {'a': 'sha-a'});
   });
 
@@ -110,15 +117,15 @@ void main() {
     await _write(store, 'a', [9, 9]);
     opfs.broken = false;
     expect(await store.hasFile('a'), isTrue);
-    expect(await store.readFile('a'), [9, 9]);
+    expect(await cache.readFile('a'), [9, 9]);
     expect(await store.readManifest(), {'a': 'sha-a'});
   });
 
   test('reads check OPFS first, then Cache Storage', () async {
     await _write(opfs, 'a', [1]);
     await _write(cache, 'b', [2]);
-    expect(await store.readFile('a'), [1]);
-    expect(await store.readFile('b'), [2]);
+    expect(await store.hasFile('a'), isTrue);
+    expect(await store.hasFile('b'), isTrue);
     expect(await store.readManifest(), {'a': 'sha-a', 'b': 'sha-b'});
   });
 
@@ -167,14 +174,13 @@ void main() {
     opfs.broken = true;
     cache.broken = true;
     await expectLater(store.openPart('a', append: false), throwsStateError);
-    await expectLater(store.readFile('a'), throwsStateError);
+    await expectLater(store.sha256OfPart('a'), throwsStateError);
     await expectLater(store.hasFile('a'), throwsStateError);
     await expectLater(store.partialLength('a'), throwsStateError);
   });
 
   test('a missing file is a missing file, not a memory store', () async {
     expect(await store.hasFile('nope'), isFalse);
-    await expectLater(store.readFile('nope'), throwsStateError);
     expect(store.primary, isA<_FakeStore>());
   });
 

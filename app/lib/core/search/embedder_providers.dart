@@ -1,9 +1,9 @@
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
+import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/search/embedder_self_test.dart';
 import 'package:dwino_ai/core/search/mediapipe_text_embedder.dart';
 import 'package:dwino_ai/core/search/text_embedder.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/search/embedder_providers.g.dart';
 
@@ -14,9 +14,12 @@ EmbedderHolder textEmbedderHolder(Ref ref) {
   final holder = EmbedderHolder(() async {
     final store = await ref.read(modelFileStoreProvider.future);
     if (!await store.hasFile(kEmbeddingModelFileId)) throw StateError('embedding_model_not_installed');
-    final path = kIsWeb ? null : await store.pathOf(kEmbeddingModelFileId);
-    if (path != null) return MediapipeTextEmbedder.open(modelPath: path);
-    return MediapipeTextEmbedder.open(modelBytes: await store.readFile(kEmbeddingModelFileId));
+    final handle = await openModel(store, kEmbeddingModelFileId);
+    try {
+      return await MediapipeTextEmbedder.open(modelPath: handle.location);
+    } finally {
+      await handle.release();
+    }
   });
   ref.onDispose(holder.reset);
   return holder;

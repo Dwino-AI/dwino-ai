@@ -4,6 +4,8 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
+import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
 import 'package:web/web.dart' as web;
 
@@ -104,6 +106,7 @@ class OpfsModelFileStore implements ModelFileStore {
 
   @override
   Future<void> delete(String id) async {
+    await _revoke(id);
     await _remove('$id.part');
     await _remove(id);
     final manifest = await readManifest()
@@ -141,11 +144,25 @@ class OpfsModelFileStore implements ModelFileStore {
   Future<bool> hasFile(String id) async => await _handle(id) != null;
 
   @override
-  Future<Uint8List> readFile(String id) async {
+  Future<ModelHandle?> openUrl(String id) async {
     final file = await _file(id);
-    if (file == null) throw StateError('missing');
-    return (await file.arrayBuffer().toDart).toDart.asUint8List();
+    if (file == null) return null;
+    final handle = _BlobUrlHandle(web.URL.createObjectURL(file), _handles[id] ??= {}, () => _handles.remove(id));
+    _handles[id]!.add(handle);
+    return handle;
   }
+
+  final Map<String, Set<_BlobUrlHandle>> _handles = {};
+
+  Future<void> _revoke(String id) async {
+    for (final h in (_handles[id] ?? {}).toList()) {
+      await h.release();
+    }
+  }
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
+      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => null;
@@ -243,6 +260,9 @@ class CacheStorageModelFileStore implements ModelFileStore {
 
   @override
   Future<void> delete(String id) async {
+    for (final h in (_handles[id] ?? {}).toList()) {
+      await h.release();
+    }
     await deletePart(id);
     final cache = await _cache();
     await cache.delete(_fileKey(id).toJS).toDart;
@@ -277,11 +297,20 @@ class CacheStorageModelFileStore implements ModelFileStore {
   Future<bool> hasFile(String id) async => await _match(await _cache(), _fileKey(id)) != null;
 
   @override
-  Future<Uint8List> readFile(String id) async {
+  Future<ModelHandle?> openUrl(String id) async {
     final response = await _match(await _cache(), _fileKey(id));
-    if (response == null) throw StateError('missing');
-    return (await response.arrayBuffer().toDart).toDart.asUint8List();
+    if (response == null) return null;
+    final blob = await response.blob().toDart;
+    final handle = _BlobUrlHandle(web.URL.createObjectURL(blob), _handles[id] ??= {}, () => _handles.remove(id));
+    _handles[id]!.add(handle);
+    return handle;
   }
+
+  final Map<String, Set<_BlobUrlHandle>> _handles = {};
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
+      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => null;
@@ -310,4 +339,24 @@ class _CacheSink implements PartSink {
 
   @override
   Future<void> close() => _flush();
+}
+
+/// A `blob:` URL that [release] revokes. Removes itself from its store's set of outstanding handles.
+class _BlobUrlHandle implements ModelHandle {
+  _BlobUrlHandle(this.location, this._owner, this._onEmpty);
+
+  @override
+  final String location;
+  final Set<_BlobUrlHandle> _owner;
+  final void Function() _onEmpty;
+  bool _released = false;
+
+  @override
+  Future<void> release() async {
+    if (_released) return;
+    _released = true;
+    web.URL.revokeObjectURL(location);
+    _owner.remove(this);
+    if (_owner.isEmpty) _onEmpty();
+  }
 }

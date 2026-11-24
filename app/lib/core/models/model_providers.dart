@@ -26,8 +26,7 @@ Future<bool> modelStorePersistent(Ref ref) async => (await ref.watch(modelFileSt
 
 /// The files of the Model_Pack that Remote_Config lists now, with build-time URL overrides applied.
 @riverpod
-List<ModelSpec> modelPackSpecs(Ref ref) =>
-    modelSpecs(ref.watch(appSectionProvider.select((a) => a.modelPack)));
+List<ModelSpec> modelPackSpecs(Ref ref) => modelSpecs(ref.watch(appSectionProvider.select((a) => a.modelPack)));
 
 @Riverpod(keepAlive: true)
 Future<ModelProvisioner> modelProvisioner(Ref ref) async {

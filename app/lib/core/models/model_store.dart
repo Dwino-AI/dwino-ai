@@ -1,6 +1,10 @@
 // Storage of the Model_Pack files (Requirement 30.8, design "Model provisioning"). Pure Dart interfaces.
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+import 'package:dwino_ai/core/models/model_downloader.dart' show CancelToken;
+import 'package:dwino_ai/core/models/model_handle.dart';
+
 /// Append-only writer of a partial file.
 abstract interface class PartSink {
   /// Completes when the chunk is accepted; the downloader waits for it, which applies back-pressure.
@@ -27,7 +31,11 @@ abstract interface class ModelFileStore {
   /// The `.part` content in chunks, for the streaming checksum.
   Stream<List<int>> readPart(String id);
 
-  /// Replaces the final file with the `.part` file.
+  /// SHA-256 (lowercase hex) of the `.part` file. [onProgress] gets the bytes verified so far. The store hashes
+  /// because only it holds the platform file.
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel});
+
+  /// Replaces the final file with the `.part` file. Moves, never copies, where the platform can.
   Future<void> commit(String id);
 
   Future<void> deletePart(String id);
@@ -43,8 +51,9 @@ abstract interface class ModelFileStore {
 
   Future<bool> hasFile(String id);
 
-  /// The whole final file, for loading it into a session.
-  Future<Uint8List> readFile(String id);
+  /// A revocable `blob:` URL for the final file (web); null where the platform has a path. `delete` revokes the
+  /// outstanding handles of the id first.
+  Future<ModelHandle?> openUrl(String id);
 
   /// A file system path for native sessions; null where there is none (web).
   Future<String?> pathOf(String id);
@@ -108,8 +117,15 @@ class MemoryModelFileStore implements ModelFileStore {
   @override
   Future<bool> hasFile(String id) async => _files.containsKey(id);
 
-  @override
+  /// Test helper: the whole final file.
   Future<Uint8List> readFile(String id) async => _files[id] ?? (throw StateError('missing'));
+
+  @override
+  Future<ModelHandle?> openUrl(String id) async => null;
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) =>
+      sha256OfChunks(readPart(id), onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => null;
@@ -195,8 +211,14 @@ class FallbackModelFileStore implements ModelFileStore {
       (await _tryRead(() => primary.hasFile(id)) ?? false) || await secondary.hasFile(id);
 
   @override
-  Future<Uint8List> readFile(String id) async =>
-      (await _tryRead(() => primary.hasFile(id)) ?? false) ? primary.readFile(id) : secondary.readFile(id);
+  Future<ModelHandle?> openUrl(String id) async =>
+      (await _tryRead(() => primary.hasFile(id)) ?? false) ? primary.openUrl(id) : secondary.openUrl(id);
+
+  @override
+  Future<String> sha256OfPart(String id, {void Function(int verified)? onProgress, CancelToken? cancel}) async =>
+      await _partInPrimary(id)
+      ? primary.sha256OfPart(id, onProgress: onProgress, cancel: cancel)
+      : secondary.sha256OfPart(id, onProgress: onProgress, cancel: cancel);
 
   @override
   Future<String?> pathOf(String id) async => null;
@@ -209,4 +231,31 @@ class _MemorySink implements PartSink {
   Future<void> add(List<int> bytes) async => _builder.add(bytes);
   @override
   Future<void> close() async {}
+}
+
+/// SHA-256 over [chunks] without holding the whole file. Throws [StateError] when [cancel] is cancelled.
+Future<String> sha256OfChunks(
+  Stream<List<int>> chunks, {
+  void Function(int verified)? onProgress,
+  CancelToken? cancel,
+}) async {
+  final out = _DigestSink();
+  final input = sha256.startChunkedConversion(out);
+  var verified = 0;
+  await for (final chunk in chunks) {
+    if (cancel?.isCancelled ?? false) throw StateError('cancelled');
+    input.add(chunk);
+    verified += chunk.length;
+    onProgress?.call(verified);
+  }
+  input.close();
+  return out.value.toString();
+}
+
+class _DigestSink implements Sink<Digest> {
+  Digest? value;
+  @override
+  void add(Digest data) => value = data;
+  @override
+  void close() {}
 }
