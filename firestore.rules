@@ -32,13 +32,15 @@ service cloud.firestore {
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function profileKeys() {
-      return ['uid', 'displayName', 'avatar', 'birthYear', 'locale', 'inferencePreference', 'onboardingComplete',
+      return ['uid', 'displayName', 'avatar', 'birthYear', 'birthMonth', 'locale', 'inferencePreference', 'onboardingComplete',
         'lastActiveWorkspaceId', 'schemaVersion', 'createdAt', 'updatedAt'];
     }
     // Types of the profile fields a client writes (Property 31).
     function profileTypesOk(d) {
       return d.uid is string && d.displayName is string &&
         (!('birthYear' in d) || d.birthYear is int) &&
+        (!('birthMonth' in d) || (d.birthMonth is int && d.birthMonth >= 1 && d.birthMonth <= 12 && 'birthYear' in d)) &&
+        (d.get('onboardingComplete', false) != true || ('birthYear' in d && 'birthMonth' in d)) &&
         (!('locale' in d) || (d.locale is string && d.locale.size() <= 35)) &&
         (!('inferencePreference' in d) || d.inferencePreference in ['cloud_only', 'on_device_with_cloud_fallback']) &&
         (!('onboardingComplete' in d) || d.onboardingComplete is bool) &&
@@ -73,6 +75,7 @@ service cloud.firestore {
         !changed().hasAny(['uid', 'createdAt']) &&
         (!changed().hasAny(['deletionPending']) || (request.resource.data.deletionPending == true && resource.data.get('deletionPending', false) == false)) &&
         (resource.data.get('birthYear', null) == null || !changed().hasAny(['birthYear'])) &&
+        (resource.data.get('birthMonth', null) == null || !changed().hasAny(['birthMonth'])) &&
         request.resource.data.displayName.size() >= 1 && request.resource.data.displayName.size() <= 80 &&
         (!('avatar' in request.resource.data) || request.resource.data.avatar.size() <= 30720);
       allow delete: if isUser(uid) && resource.data.get('deletionPending', false) == true;

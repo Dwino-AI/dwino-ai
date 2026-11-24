@@ -57,6 +57,7 @@ export function profile(uid: string, extra: Record<string, unknown> = {}) {
     uid,
     displayName: 'Ada',
     birthYear: 2000,
+    birthMonth: 6,
     inferencePreference: 'cloud_only',
     onboardingComplete: true,
     schemaVersion: 1,

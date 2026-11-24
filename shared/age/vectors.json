@@ -1,0 +1,445 @@
+{
+ "description": "Shared vectors for the month-aware age rules. youngestAge assumes the birthday is the last day of the birth month; the day of now never matters. validBirth uses maxAge 120.",
+ "youngestAge": [
+  {
+   "birthYear": 2013,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": 12
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": 12
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 1,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 31,
+   "expected": 12
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 12,
+   "nowYear": 2027,
+   "nowMonth": 1,
+   "nowDay": 1,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 1,
+   "nowYear": 2027,
+   "nowMonth": 1,
+   "nowDay": 31,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 1,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 31,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 6,
+   "nowYear": 2026,
+   "nowMonth": 6,
+   "nowDay": 1,
+   "expected": 12
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 6,
+   "nowYear": 2026,
+   "nowMonth": 6,
+   "nowDay": 30,
+   "expected": 12
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 5,
+   "nowYear": 2026,
+   "nowMonth": 6,
+   "nowDay": 1,
+   "expected": 13
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 7,
+   "nowYear": 2026,
+   "nowMonth": 6,
+   "nowDay": 30,
+   "expected": 12
+  },
+  {
+   "birthYear": 2000,
+   "birthMonth": 2,
+   "nowYear": 2024,
+   "nowMonth": 2,
+   "nowDay": 29,
+   "expected": 23
+  },
+  {
+   "birthYear": 2000,
+   "birthMonth": 2,
+   "nowYear": 2024,
+   "nowMonth": 3,
+   "nowDay": 1,
+   "expected": 24
+  },
+  {
+   "birthYear": 2004,
+   "birthMonth": 2,
+   "nowYear": 2028,
+   "nowMonth": 2,
+   "nowDay": 29,
+   "expected": 23
+  },
+  {
+   "birthYear": 2004,
+   "birthMonth": 2,
+   "nowYear": 2028,
+   "nowMonth": 3,
+   "nowDay": 1,
+   "expected": 24
+  },
+  {
+   "birthYear": 2026,
+   "birthMonth": 1,
+   "nowYear": 2026,
+   "nowMonth": 1,
+   "nowDay": 10,
+   "expected": -1
+  },
+  {
+   "birthYear": 2025,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 1,
+   "nowDay": 1,
+   "expected": 0
+  },
+  {
+   "birthYear": 2025,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 1,
+   "expected": 0
+  },
+  {
+   "birthYear": 2025,
+   "birthMonth": 12,
+   "nowYear": 2027,
+   "nowMonth": 1,
+   "nowDay": 1,
+   "expected": 1
+  },
+  {
+   "birthYear": 1990,
+   "birthMonth": 3,
+   "nowYear": 2026,
+   "nowMonth": 3,
+   "nowDay": 1,
+   "expected": 35
+  },
+  {
+   "birthYear": 1990,
+   "birthMonth": 3,
+   "nowYear": 2026,
+   "nowMonth": 4,
+   "nowDay": 1,
+   "expected": 36
+  }
+ ],
+ "ageBand": [
+  {
+   "birthYear": 2013,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "minor"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "belowMinimum"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "minor"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 31,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "belowMinimum"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 12,
+   "nowYear": 2027,
+   "nowMonth": 1,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "minor"
+  },
+  {
+   "birthYear": 2010,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "minor"
+  },
+  {
+   "birthYear": 2010,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2010,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2010,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 12,
+   "nowDay": 31,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "minor"
+  },
+  {
+   "birthYear": 1990,
+   "birthMonth": 1,
+   "nowYear": 2026,
+   "nowMonth": 6,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2000,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2000,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 1,
+   "minimumAge": 13,
+   "consentAge": 16,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 13,
+   "expected": "adult"
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "minimumAge": 13,
+   "consentAge": 13,
+   "expected": "belowMinimum"
+  }
+ ],
+ "validBirth": [
+  {
+   "birthYear": 2013,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": true
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 0,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": 13,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2013,
+   "birthMonth": -1,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2026,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": true
+  },
+  {
+   "birthYear": 2026,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2026,
+   "birthMonth": 10,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": true
+  },
+  {
+   "birthYear": 2027,
+   "birthMonth": 1,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2027,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 1906,
+   "birthMonth": 11,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": true
+  },
+  {
+   "birthYear": 1906,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": true
+  },
+  {
+   "birthYear": 1905,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 1900,
+   "birthMonth": 1,
+   "nowYear": 2026,
+   "nowMonth": 11,
+   "nowDay": 15,
+   "expected": false
+  },
+  {
+   "birthYear": 2025,
+   "birthMonth": 12,
+   "nowYear": 2026,
+   "nowMonth": 1,
+   "nowDay": 1,
+   "expected": true
+  },
+  {
+   "birthYear": 2026,
+   "birthMonth": 2,
+   "nowYear": 2026,
+   "nowMonth": 1,
+   "nowDay": 31,
+   "expected": false
+  }
+ ]
+}

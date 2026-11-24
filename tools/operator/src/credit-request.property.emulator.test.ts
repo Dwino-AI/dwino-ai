@@ -29,7 +29,7 @@ const client = (): Firestore =>
 
 async function reset() {
   await env.clearFirestore();
-  await admin.doc(`users/${UID}`).set({ uid: UID, displayName: 'Ada', birthYear: 2000, onboardingComplete: true, schemaVersion: 1, createdAt: new Date() });
+  await admin.doc(`users/${UID}`).set({ uid: UID, displayName: 'Ada', birthYear: 2000, birthMonth: 1, onboardingComplete: true, schemaVersion: 1, createdAt: new Date() });
   await admin.doc('config/credits').set({ maxEntryMicro: 2_000_000, dailyRequests: 5, dailySpendMicro: 5_000_000 });
   await admin.doc(`workspaces/${WS}`).set({ type: 'personal', ownerId: UID, name: 'Ada', status: 'active', shardCount: 1, schemaVersion: 1 });
   await admin.doc(`workspaces/${WS}/members/${UID}`).set({ workspaceId: WS, userId: UID, role: 'owner', status: 'active' });
