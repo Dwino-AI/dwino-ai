@@ -298,4 +298,4 @@ final class SemanticSearchStatusProvider
 }
 
 String _$semanticSearchStatusHash() =>
-    r'48c779d1860a8556c40bab2ffd2e4e3b9527484b';
+    r'e6ad74fc96167bfa24399f4fcb408b19812e6059';

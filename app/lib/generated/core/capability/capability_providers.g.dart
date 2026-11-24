@@ -120,6 +120,96 @@ final class SelfTestCasesProvider
 
 String _$selfTestCasesHash() => r'f733d9d36ca1f9b6207bb8c045a22afd12d94668';
 
+/// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+/// bridge is ready. A feature without a model is always installed.
+
+@ProviderFor(modelInstalled)
+final modelInstalledProvider = ModelInstalledFamily._();
+
+/// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+/// bridge is ready. A feature without a model is always installed.
+
+final class ModelInstalledProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+  /// bridge is ready. A feature without a model is always installed.
+  ModelInstalledProvider._({
+    required ModelInstalledFamily super.from,
+    required Feature super.argument,
+  }) : super(
+         retry: null,
+         name: r'modelInstalledProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$modelInstalledHash();
+
+  @override
+  String toString() {
+    return r'modelInstalledProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    final argument = this.argument as Feature;
+    return modelInstalled(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ModelInstalledProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$modelInstalledHash() => r'5c48df7972b926507a474ed68dfb1c195b556a0c';
+
+/// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+/// bridge is ready. A feature without a model is always installed.
+
+final class ModelInstalledFamily extends $Family
+    with $FunctionalFamilyOverride<bool, Feature> {
+  ModelInstalledFamily._()
+    : super(
+        retry: null,
+        name: r'modelInstalledProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+  /// bridge is ready. A feature without a model is always installed.
+
+  ModelInstalledProvider call(Feature feature) =>
+      ModelInstalledProvider._(argument: feature, from: this);
+
+  @override
+  String toString() => r'modelInstalledProvider';
+}
+
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
 /// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
 
@@ -160,7 +250,7 @@ final class CapabilityControllerProvider
 }
 
 String _$capabilityControllerHash() =>
-    r'1257765502803ed3d26985d47e7b263aa7ffa630';
+    r'c17542efae843cd33b9a58021c655417e0406aac';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
 /// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.

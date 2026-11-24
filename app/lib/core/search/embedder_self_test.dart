@@ -12,10 +12,19 @@ const List<String> kEmbedderTestStrings = [
   'The quadratic formula solves second degree equations.',
 ];
 
-class EmbedderSelfTest implements SelfTestCase {
-  /// Throws when the embedding model is not installed, which leaves the feature unverified (and uncached).
+class EmbedderSelfTest extends SelfTestCase {
+  /// Opens the embedder. The controller runs this test only with the model installed.
   final Future<TextEmbedder> Function() open;
-  EmbedderSelfTest({required this.open});
+
+  /// Clears the cached embedder and its open failure.
+  final Future<void> Function()? onReset;
+  EmbedderSelfTest({required this.open, this.onReset});
+
+  @override
+  bool get needsModel => true;
+
+  @override
+  Future<void> reset() async => onReset?.call();
 
   @override
   Feature get feature => Feature.retrieval;

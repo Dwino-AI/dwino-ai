@@ -8,6 +8,7 @@ import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_judges.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
+import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart' show Flag;
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -22,11 +23,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _web = PlatformFacts(isWeb: true, os: 'web', arch: 'unknown');
 
-class _MissingModelCase implements SelfTestCase {
+class _MissingModelCase extends SelfTestCase {
   int runs = 0;
   Completer<void>? gate;
   @override
   Feature get feature => Feature.retrieval;
+  @override
+  bool get needsModel => true;
+
   @override
   Future<Verdict> run() async {
     runs++;
@@ -35,7 +39,13 @@ class _MissingModelCase implements SelfTestCase {
   }
 }
 
-Future<(ProviderContainer, _MissingModelCase)> _setup() async {
+/// The Model_Pack state without a store: tests set the state of the embedding file directly.
+class _FakePack extends ModelPackState {
+  @override
+  Map<String, FileState> build() => const {};
+}
+
+Future<(ProviderContainer, _MissingModelCase)> _setup({bool installed = false}) async {
   SharedPreferences.setMockInitialValues({});
   final testCase = _MissingModelCase();
   final container = ProviderContainer(
@@ -50,10 +60,14 @@ Future<(ProviderContainer, _MissingModelCase)> _setup() async {
       ),
       selfTestCasesProvider.overrideWithValue([testCase]),
       modelPackReadyProvider.overrideWithValue(false),
+      modelPackStateProvider.overrideWith(_FakePack.new),
       flagEnabledProvider(Flag.selfTestRefresh).overrideWithValue(false),
     ],
   );
   addTearDown(container.dispose);
+  if (installed) {
+    container.read(modelPackStateProvider.notifier).state = {kEmbeddingModelFileId: const FileState(FileStatus.ready)};
+  }
   return (container, testCase);
 }
 
@@ -114,17 +128,17 @@ void main() {
 
   group('E: retry', () {
     test('retry shows a checking state while it runs and a report afterwards', () async {
-      final (container, testCase) = await _setup();
+      final (container, testCase) = await _setup(installed: true);
       testCase.gate = Completer<void>();
       final c = container.read(capabilityControllerProvider.notifier);
       final running = c.retry(Feature.retrieval);
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      final during = container.read(capabilityControllerProvider);
-      // The fixed state exposes `checking` (a set of features) and `reports`; the unfixed one has neither.
-      expect(() => (during as dynamic).checking, returnsNormally, reason: 'no busy state exists');
+      expect(container.read(capabilityControllerProvider).checking, contains(Feature.retrieval));
       testCase.gate!.complete();
       await running;
-      expect(() => (container.read(capabilityControllerProvider) as dynamic).reports, returnsNormally);
+      final after = container.read(capabilityControllerProvider);
+      expect(after.checking, isNot(contains(Feature.retrieval)));
+      expect(after.reports[Feature.retrieval]?.reasonCode, 'error');
     });
   });
 

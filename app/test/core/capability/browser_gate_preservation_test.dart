@@ -102,8 +102,7 @@ Future<void> _ignoringFlutterErrors(Future<void> Function() body) async {
 void main() {
   setUpAll(() => GoRouter.optionURLReflectsImperativeAPIs = true);
   final t = AppLocale.en.buildSync();
-  String location(ProviderContainer c) =>
-      c.read(appRouterProvider).routeInformationProvider.value.uri.path;
+  String location(ProviderContainer c) => c.read(appRouterProvider).routeInformationProvider.value.uri.path;
 
   for (final ua in [_chrome157, _chrome113]) {
     testWidgets('known browser at or above the minimum with every probe passing shows the normal app: $ua', (
@@ -121,15 +120,16 @@ void main() {
   }
 
   for (final pass in [true, false]) {
-    testWidgets('native build with every probe ${pass ? 'passing' : 'failing'} never shows the unsupported-browser screen', (
-      tester,
-    ) async {
-      late ProviderContainer c;
-      await _ignoringFlutterErrors(() async {
-        c = await _pumpApp(tester, probes: _probes(web: false, pass: pass));
-      });
-      expect(find.text(t.system.unsupportedBrowserTitle), findsNothing);
-      expect(location(c), '/sign-in');
-    });
+    testWidgets(
+      'native build with every probe ${pass ? 'passing' : 'failing'} never shows the unsupported-browser screen',
+      (tester) async {
+        late ProviderContainer c;
+        await _ignoringFlutterErrors(() async {
+          c = await _pumpApp(tester, probes: _probes(web: false, pass: pass));
+        });
+        expect(find.text(t.system.unsupportedBrowserTitle), findsNothing);
+        expect(location(c), '/sign-in');
+      },
+    );
   }
 }

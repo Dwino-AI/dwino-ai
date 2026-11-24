@@ -31,10 +31,9 @@ String? embeddingVersion(Ref ref) {
   return null;
 }
 
-/// The embedder Self_Test. Without the model the case throws, which leaves semantic search unverified and uncached;
-/// it runs again once the model is installed.
+/// The embedder Self_Test. It needs the model: the controller skips it until the model is installed.
 @Riverpod(keepAlive: true)
 List<SelfTestCase> searchSelfTests(Ref ref) {
   final holder = ref.watch(textEmbedderHolderProvider);
-  return [EmbedderSelfTest(open: holder.get)];
+  return [EmbedderSelfTest(open: holder.get, onReset: holder.reset)];
 }

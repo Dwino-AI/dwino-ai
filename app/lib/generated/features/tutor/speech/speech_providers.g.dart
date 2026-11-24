@@ -65,14 +65,12 @@ final class LocalTtsOpenerProvider
 
 String _$localTtsOpenerHash() => r'bdf3495a17d62ac7b1d75a679a29ae191d7a42e2';
 
-/// The Local_TTS Self_Test. Without the voice pack the case throws, which leaves Local_TTS unverified and uncached;
-/// it runs again once the pack is installed.
+/// The Local_TTS Self_Test. It needs the voice pack: the controller skips it until the pack is installed.
 
 @ProviderFor(speechSelfTests)
 final speechSelfTestsProvider = SpeechSelfTestsProvider._();
 
-/// The Local_TTS Self_Test. Without the voice pack the case throws, which leaves Local_TTS unverified and uncached;
-/// it runs again once the pack is installed.
+/// The Local_TTS Self_Test. It needs the voice pack: the controller skips it until the pack is installed.
 
 final class SpeechSelfTestsProvider
     extends
@@ -82,8 +80,7 @@ final class SpeechSelfTestsProvider
           List<SelfTestCase>
         >
     with $Provider<List<SelfTestCase>> {
-  /// The Local_TTS Self_Test. Without the voice pack the case throws, which leaves Local_TTS unverified and uncached;
-  /// it runs again once the pack is installed.
+  /// The Local_TTS Self_Test. It needs the voice pack: the controller skips it until the pack is installed.
   SpeechSelfTestsProvider._()
     : super(
         from: null,
@@ -118,4 +115,4 @@ final class SpeechSelfTestsProvider
   }
 }
 
-String _$speechSelfTestsHash() => r'a3132f7e9ecf0000e24f116f1177657d2defdb28';
+String _$speechSelfTestsHash() => r'234c9a82340d2006ff1bd17e36503ebbf2090106';

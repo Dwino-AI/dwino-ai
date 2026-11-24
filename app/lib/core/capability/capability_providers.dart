@@ -7,9 +7,11 @@ import 'package:dwino_ai/core/capability/capability_resolver.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
+import 'package:dwino_ai/core/models/model_provisioner.dart' show FileStatus;
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/search/embedder_providers.dart';
+import 'package:dwino_ai/core/search/text_embedder.dart' show kEmbeddingModelFileId;
 import 'package:dwino_ai/features/tutor/capture/capture_providers.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
 import 'package:dwino_ai/features/tutor/voice/voice_models.dart';
@@ -42,6 +44,23 @@ List<SelfTestCase> selfTestCases(Ref ref) => [
   ...ref.watch(searchSelfTestsProvider),
 ];
 
+/// The model file of each feature that needs one and has a file in the Model_Pack. The hybrid model lives in the
+/// browser or the OS, so its status comes from the bridge.
+const Map<Feature, String> _featureModelFiles = {
+  Feature.retrieval: kEmbeddingModelFileId,
+  Feature.localTts: kPhononFileId,
+};
+
+/// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
+/// bridge is ready. A feature without a model is always installed.
+@riverpod
+bool modelInstalled(Ref ref, Feature feature) {
+  if (feature == Feature.hybrid) return ref.read(hybridBridgeProvider).status is HybridReady;
+  final id = _featureModelFiles[feature];
+  if (id == null) return true;
+  return ref.watch(modelPackStateProvider.select((s) => s[id]?.status)) == FileStatus.ready;
+}
+
 class _PrefsSelfTestStore implements SelfTestStore {
   static const key = 'capability.self_tests.v1';
   final SharedPreferences _prefs;
@@ -58,6 +77,7 @@ class _PrefsSelfTestStore implements SelfTestStore {
 class CapabilityController extends _$CapabilityController {
   final RuntimeDemotion _demotion = RuntimeDemotion();
   final Map<Feature, Future<void>> _inflight = {};
+  final Set<Feature> _retrying = {};
 
   /// Features with a conclusive probe verdict this run. An inconclusive verdict is never cached.
   final Set<Feature> _conclusive = {};
@@ -82,15 +102,63 @@ class CapabilityController extends _$CapabilityController {
   }
 
   /// Drops the cached result of [feature] and runs its probes and Self_Test again (the Retry action).
+  /// The feature shows as `checking` until the run ends, and a [CheckReport] is published afterwards.
   Future<void> retry(Feature feature) async {
     await _inflight[feature];
+    _retrying.add(feature);
+    _setChecking(feature, true);
+    try {
+      _conclusive.remove(feature);
+      await _forget(feature);
+      await ensure(feature);
+    } finally {
+      _retrying.remove(feature);
+      state = state.copyWith(
+        checking: {...state.checking}..remove(feature),
+        reports: {...state.reports, feature: CheckReport(DateTime.now().toUtc(), _reasonOf(feature))},
+      );
+    }
+  }
+
+  /// Drops the cached verdict, the outcome and every open failure or handle of [feature].
+  Future<void> _forget(Feature feature) async {
     _conclusive.remove(feature);
     await _cache?.invalidate(feature);
     state = state.copyWith(outcomes: {...state.outcomes}..remove(feature));
-    await ensure(feature);
+    for (final c in ref.read(selfTestCasesProvider)) {
+      if (c.feature != feature) continue;
+      try {
+        await c.reset();
+      } catch (_) {}
+    }
+  }
+
+  /// The reason code the user sees after a Retry, empty when the feature is fine.
+  String _reasonOf(Feature feature) {
+    final outcome = state.outcomes[feature];
+    if (outcome != null && outcome.result != SelfTestResult.passed) {
+      return outcome.code.isEmpty ? outcome.result.name : outcome.code;
+    }
+    return state.resolution(feature).state == FeatureState.unavailable ? 'unavailable' : '';
+  }
+
+  void _setChecking(Feature feature, bool on) {
+    final next = {...state.checking};
+    on ? next.add(feature) : next.remove(feature);
+    state = state.copyWith(checking: next);
   }
 
   Future<void> _ensure(Feature feature) async {
+    _setChecking(feature, true);
+    try {
+      await _ensureInner(feature);
+    } finally {
+      // A Retry keeps the feature busy until its own run ends.
+      if (!_retrying.contains(feature)) _setChecking(feature, false);
+    }
+  }
+
+  Future<void> _ensureInner(Feature feature) async {
     _listenForModelPack();
     var fresh = await _run(feature);
     if (feature == Feature.hybrid) fresh = await _withHybrid(fresh);
@@ -98,7 +166,9 @@ class CapabilityController extends _$CapabilityController {
     final matrix = SupportMatrix.evaluate(merged);
     state = state.copyWith(probes: merged, matrix: matrix, probed: {...state.probed, feature});
     final verdict = matrix.states[feature]!;
-    if (verdict != FeatureState.inconclusive) _conclusive.add(feature);
+    // A feature whose Self_Test waits for its model is not concluded: the next `ensure` runs again.
+    final waitingForModel = _casesOf([feature]).any((c) => c.needsModel && !_installed(c.feature));
+    if (verdict != FeatureState.inconclusive && !waitingForModel) _conclusive.add(feature);
     _log(
       CapabilityProbe(
         feature: feature.code,
@@ -181,15 +251,24 @@ class CapabilityController extends _$CapabilityController {
   }
 
   Future<void> _runSelfTests(Iterable<Feature> features) async {
-    final wanted = features.toSet();
     final cases = [
-      for (final c in ref.read(selfTestCasesProvider))
-        if (wanted.contains(c.feature) && state.matrix?.states[c.feature] != FeatureState.unavailable) c,
+      for (final c in _casesOf(features))
+        if (state.matrix?.states[c.feature] != FeatureState.unavailable && _runnable(c)) c,
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
     await SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome);
   }
+
+  Iterable<SelfTestCase> _casesOf(Iterable<Feature> features) {
+    final wanted = features.toSet();
+    return ref.read(selfTestCasesProvider).where((c) => wanted.contains(c.feature));
+  }
+
+  bool _installed(Feature feature) => ref.read(modelInstalledProvider(feature));
+
+  /// A test that needs its model runs only with the model installed.
+  bool _runnable(SelfTestCase c) => !c.needsModel || _installed(c.feature);
 
   void _onOutcome(Feature feature, SelfTestOutcome outcome) {
     state = state.copyWith(outcomes: {...state.outcomes, feature: outcome});
@@ -203,6 +282,21 @@ class CapabilityController extends _$CapabilityController {
     ref.listen(modelPackReadyProvider, (_, ready) {
       if (ready) unawaited(retestUnverified());
     });
+    // Only for features whose Self_Test needs a model file, so the store is not opened for anything else.
+    final needing = {
+      for (final c in ref.read(selfTestCasesProvider))
+        if (c.needsModel) c.feature,
+    };
+    _featureModelFiles.forEach((feature, id) {
+      if (!needing.contains(feature)) return;
+      ref.listen(modelPackStateProvider.select((s) => s[id]?.status), (previous, status) {
+        if (status == FileStatus.ready && previous != FileStatus.ready) {
+          if (state.probed.contains(feature)) unawaited(ensure(feature));
+        } else if (status == FileStatus.missing && previous == FileStatus.ready) {
+          unawaited(_forget(feature));
+        }
+      });
+    });
   }
 
   /// Runs the Self_Tests that have no verdict yet, for features already probed. Called when a model becomes ready,
@@ -214,6 +308,7 @@ class CapabilityController extends _$CapabilityController {
       for (final c in ref.read(selfTestCasesProvider))
         if (state.probed.contains(c.feature) &&
             matrix.states[c.feature] != FeatureState.unavailable &&
+            _runnable(c) &&
             !(state.outcomes[c.feature]?.result == SelfTestResult.passed ||
                 state.outcomes[c.feature]?.result == SelfTestResult.failed))
           c,

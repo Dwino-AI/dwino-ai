@@ -19,7 +19,11 @@ double _cos(List<double> a, List<double> b) => _dot(a, b) / math.sqrt(_dot(a, a)
 
 void main() {
   // Small integer components keep every comparison exact.
-  final vector = list(integer(min: -3, max: 3), minLength: 4, maxLength: 4).map((l) => [for (final x in l) x.toDouble()]);
+  final vector = list(
+    integer(min: -3, max: 3),
+    minLength: 4,
+    maxLength: 4,
+  ).map((l) => [for (final x in l) x.toDouble()]);
 
   // Feature: dwino-ai-platform, Property 58: Capability self-test rejects degenerate output
   property('Feature: dwino-ai-platform, Property 58: embeddings accepted only when useful', () {
@@ -79,11 +83,9 @@ void main() {
     forAll(combine2(constantFrom(Feature.values), outcomes), (v) {
       final (feature, result) = v;
       final matrix = MatrixResult(states: {for (final f in Feature.values) f: FeatureState.unverified});
-      final resolved = CapabilityResolver.resolve(
-        matrix,
-        {feature: SelfTestOutcome(result, DateTime.utc(2026))},
-        const {},
-      )[feature]!;
+      final resolved = CapabilityResolver.resolve(matrix, {
+        feature: SelfTestOutcome(result, DateTime.utc(2026)),
+      }, const {})[feature]!;
       if (result == SelfTestResult.passed) {
         expect(resolved.usable, isTrue);
         expect(resolved.fallback, isNull);

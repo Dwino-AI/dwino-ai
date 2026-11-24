@@ -176,7 +176,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (_loading && results == null) return const SkeletonList(itemCount: 3);
     if (results == null) return EmptyState(icon: Symbols.search, message: t.search.prompt);
     if (results.hits.isEmpty) {
-      return EmptyState(icon: Symbols.search_off, message: t.search.noResults(query: _searched));
+      return EmptyState(
+        icon: Symbols.search_off,
+        message: t.search.noResults(query: _searched),
+      );
     }
     final label = results.match == MatchKind.semantic ? t.search.matchSemantic : t.search.matchKeyword;
     return Column(
@@ -237,7 +240,11 @@ class _SemanticOffer extends ConsumerWidget {
             onAction: () => unawaited(ref.read(devicePreferencesControllerProvider.notifier).setSemanticSearch(true)),
           ),
         );
-      case SemanticStatus.verifying || SemanticStatus.ready || SemanticStatus.unavailable:
+      case SemanticStatus.verifying ||
+          SemanticStatus.ready ||
+          SemanticStatus.unavailable ||
+          SemanticStatus.checking ||
+          SemanticStatus.couldNotVerify:
       case SemanticStatus.nativeAppRecommended:
         return const SizedBox.shrink();
     }

@@ -17,13 +17,16 @@ const Map<String, Object?> kHybridTestSchema = {
   'required': ['ok'],
 };
 
-class HybridSelfTest implements SelfTestCase {
+class HybridSelfTest extends SelfTestCase {
   final HybridBridge bridge;
   final Duration timeout;
   HybridSelfTest(this.bridge, {this.timeout = const Duration(seconds: 10)});
 
   @override
   Feature get feature => Feature.hybrid;
+
+  @override
+  bool get needsModel => true;
 
   @override
   Future<Verdict> run() async {

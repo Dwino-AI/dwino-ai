@@ -39,7 +39,10 @@ Verdict _unusedVerdict() => const Verdict.pass();
 /// A subset of [items] (order kept).
 Arbitrary<Set<String>> subsetOf(List<String> items) =>
     list(boolean(), minLength: items.length, maxLength: items.length).map(
-      (bits) => {for (var i = 0; i < items.length; i++) if (bits[i]) items[i]},
+      (bits) => {
+        for (var i = 0; i < items.length; i++)
+          if (bits[i]) items[i],
+      },
     );
 
 void main() {
@@ -89,15 +92,11 @@ void main() {
         (v) {
           final (failing, result, demoted) = v;
           final results = {for (final p in _kept) p: true, failing: false};
-          final m = SupportMatrix.evaluate(
-            ProbeSnapshot(platform: _native[0], results: results),
-          );
+          final m = SupportMatrix.evaluate(ProbeSnapshot(platform: _native[0], results: results));
           final broken = failing == Probe.hybrid ? Feature.hybrid : Feature.localTts;
-          final resolved = CapabilityResolver.resolve(
-            m,
-            {for (final f in Feature.values) f: SelfTestOutcome(result, DateTime.utc(2026))},
-            demoted ? {for (final f in Feature.values) f} : const {},
-          );
+          final resolved = CapabilityResolver.resolve(m, {
+            for (final f in Feature.values) f: SelfTestOutcome(result, DateTime.utc(2026)),
+          }, demoted ? {for (final f in Feature.values) f} : const {});
           expect(resolved[broken]!.state, FeatureState.unavailable);
           expect(resolved[broken]!.fallback, broken.fallback);
           for (final f in Feature.values.where((f) => f != broken)) {
@@ -105,8 +104,9 @@ void main() {
                 ? FeatureState.demoted
                 : switch (result) {
                     SelfTestResult.passed => FeatureState.available,
-                    SelfTestResult.failed || SelfTestResult.error => FeatureState.unavailable,
-                    SelfTestResult.timedOut || SelfTestResult.skipped => FeatureState.unverified,
+                    SelfTestResult.failed => FeatureState.unavailable,
+                    SelfTestResult.error || SelfTestResult.timedOut => FeatureState.inconclusive,
+                    SelfTestResult.skipped => FeatureState.unverified,
                   };
             expect(resolved[f]!.state, expected, reason: '$f');
           }
@@ -198,7 +198,9 @@ void main() {
           expect(outcome, isA<SectionValid<BrowserSupportConfig>>(), reason: v['name'] as String);
           final input = v['input']! as Map<String, Object?>;
           final cfg = (outcome as SectionValid<BrowserSupportConfig>).value;
-          expect(cfg.minVersions, {for (final b in ['chrome', 'edge', 'firefox', 'safari']) b: input[b]});
+          expect(cfg.minVersions, {
+            for (final b in ['chrome', 'edge', 'firefox', 'safari']) b: input[b],
+          });
         } else {
           expect(outcome, isNot(isA<SectionValid<BrowserSupportConfig>>()), reason: v['name'] as String);
         }
@@ -210,7 +212,9 @@ void main() {
       forAll(list(version, minLength: 4, maxLength: 4), (versions) {
         final names = ['chrome', 'edge', 'firefox', 'safari'];
         final cfg = BrowserSupportConfig(minVersions: {for (var i = 0; i < 4; i++) names[i]: versions[i]});
-        expect(SupportMatrix.minimumVersions(cfg), [for (var i = 0; i < 4; i++) (browser: names[i], version: versions[i])]);
+        expect(SupportMatrix.minimumVersions(cfg), [
+          for (var i = 0; i < 4; i++) (browser: names[i], version: versions[i]),
+        ]);
       });
     });
   });
@@ -227,7 +231,7 @@ void main() {
   });
 }
 
-class _CountingCase implements SelfTestCase {
+class _CountingCase extends SelfTestCase {
   @override
   final Feature feature;
   final Verdict Function() body;

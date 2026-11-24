@@ -26,8 +26,7 @@ Future<TextToSpeech> Function() localTtsOpener(Ref ref) => () async {
   throw StateError('local_tts_not_installed');
 };
 
-/// The Local_TTS Self_Test. Without the voice pack the case throws, which leaves Local_TTS unverified and uncached;
-/// it runs again once the pack is installed.
+/// The Local_TTS Self_Test. It needs the voice pack: the controller skips it until the pack is installed.
 @Riverpod(keepAlive: true)
 List<SelfTestCase> speechSelfTests(Ref ref) {
   final open = ref.watch(localTtsOpenerProvider);
@@ -37,6 +36,7 @@ List<SelfTestCase> speechSelfTests(Ref ref) {
   return [
     LocalTtsSelfTest(
       synthesize: voice.samplesOf,
+      onReset: voice.reset,
       rmsFloor: thresholds.silenceRmsFloor,
       minRatio: thresholds.durationRatioMin,
       maxRatio: thresholds.durationRatioMax,

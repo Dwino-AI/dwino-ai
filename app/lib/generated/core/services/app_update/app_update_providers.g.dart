@@ -50,7 +50,7 @@ final class AppUpdateProvider
   }
 }
 
-String _$appUpdateHash() => r'03030a7b472477944d8abecfbce6ff619bf23972';
+String _$appUpdateHash() => r'5482d5d1444842a993389c9508793cf2c860a79f';
 
 /// The update notice to show, if any. The recommended-version check runs at start and on each return to the
 /// foreground; on the web the deployed build is read at the same moments (Requirement 16.7, 16.9). Starts after the

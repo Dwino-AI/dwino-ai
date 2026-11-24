@@ -6,9 +6,26 @@ import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_judges.dart';
 
 /// One feature's test on bundled fixed input. [run] returns a verdict, or throws when the feature cannot run.
-abstract interface class SelfTestCase {
+abstract class SelfTestCase {
+  const SelfTestCase();
   Feature get feature;
   Future<Verdict> run();
+
+  /// Whether the test needs the feature's model on the device. Such a test is skipped (not run, not recorded) until
+  /// the model is installed.
+  bool get needsModel => false;
+
+  /// Forgets cached open failures and handles, so the next [run] starts from scratch (the Retry action, a removed
+  /// model).
+  Future<void> reset() async {}
+}
+
+/// Thrown by a [SelfTestCase] when the feature cannot run; [code] is analytics-safe (never content).
+class SelfTestFailure implements Exception {
+  final String code;
+  const SelfTestFailure(this.code);
+  @override
+  String toString() => 'SelfTestFailure($code)';
 }
 
 /// Where cached results live (shared preferences in the app, a map in tests).
@@ -122,13 +139,11 @@ class SelfTestRunner {
   Future<SelfTestOutcome> _runOne(SelfTestCase testCase) async {
     try {
       final verdict = await testCase.run().timeout(timeout);
-      return SelfTestOutcome(
-        verdict.passed ? SelfTestResult.passed : SelfTestResult.failed,
-        now(),
-        code: verdict.code,
-      );
+      return SelfTestOutcome(verdict.passed ? SelfTestResult.passed : SelfTestResult.failed, now(), code: verdict.code);
     } on TimeoutException {
       return SelfTestOutcome(SelfTestResult.timedOut, now(), code: 'timeout');
+    } on SelfTestFailure catch (e) {
+      return SelfTestOutcome(SelfTestResult.error, now(), code: e.code);
     } catch (_) {
       return SelfTestOutcome(SelfTestResult.error, now(), code: 'error');
     }

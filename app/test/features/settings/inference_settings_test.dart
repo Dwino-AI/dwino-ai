@@ -24,6 +24,7 @@ class _Profiles implements ProfileRepository {
     String? displayName,
     Uint8List? avatar,
     int? birthYear,
+    int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
     bool? onboardingComplete,

@@ -2,6 +2,13 @@ import 'package:dwino_ai/core/capability/capability_resolver.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
 
+/// The visible result of a Retry: when it ended and the reason code (empty when the feature is fine).
+class CheckReport {
+  final DateTime at;
+  final String reasonCode;
+  const CheckReport(this.at, this.reasonCode);
+}
+
 /// Immutable snapshot of what the device can do.
 class CapabilityState {
   final ProbeSnapshot? probes;
@@ -14,6 +21,12 @@ class CapabilityState {
   /// before the feature is about to be used.
   final Set<Feature> probed;
 
+  /// Features whose check (probes, Self_Test, Retry) is running.
+  final Set<Feature> checking;
+
+  /// The last Retry result per feature.
+  final Map<Feature, CheckReport> reports;
+
   const CapabilityState({
     this.probes,
     this.matrix,
@@ -21,6 +34,8 @@ class CapabilityState {
     this.demoted = const {},
     this.announced = const {},
     this.probed = const {},
+    this.checking = const {},
+    this.reports = const {},
   });
 
   /// One resolution per feature. A feature that has not been probed yet is `unverified` (or `demoted`).
@@ -49,6 +64,8 @@ class CapabilityState {
     Set<Feature>? demoted,
     Set<Feature>? announced,
     Set<Feature>? probed,
+    Set<Feature>? checking,
+    Map<Feature, CheckReport>? reports,
   }) => CapabilityState(
     probes: probes ?? this.probes,
     matrix: matrix ?? this.matrix,
@@ -56,5 +73,7 @@ class CapabilityState {
     demoted: demoted ?? this.demoted,
     announced: announced ?? this.announced,
     probed: probed ?? this.probed,
+    checking: checking ?? this.checking,
+    reports: reports ?? this.reports,
   );
 }

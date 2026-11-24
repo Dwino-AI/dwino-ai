@@ -12,12 +12,27 @@ const String kLocalTtsTestPhrase = 'Hello, this is a short test of the voice.';
 /// What the phrase takes to say at a natural pace, in seconds (the judge accepts 0.5 to 2 times this).
 const double kLocalTtsTestSeconds = 2.8;
 
-class LocalTtsSelfTest implements SelfTestCase {
+class LocalTtsSelfTest extends SelfTestCase {
   final Future<({Float32List samples, int sampleRate})> Function(String text) synthesize;
   final double rmsFloor;
   final double minRatio;
   final double maxRatio;
-  LocalTtsSelfTest({required this.synthesize, required this.rmsFloor, required this.minRatio, required this.maxRatio});
+
+  /// Clears the cached voice and its open failure.
+  final Future<void> Function()? onReset;
+  LocalTtsSelfTest({
+    required this.synthesize,
+    required this.rmsFloor,
+    required this.minRatio,
+    required this.maxRatio,
+    this.onReset,
+  });
+
+  @override
+  bool get needsModel => true;
+
+  @override
+  Future<void> reset() async => onReset?.call();
 
   @override
   Feature get feature => Feature.localTts;

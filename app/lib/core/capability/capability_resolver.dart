@@ -5,7 +5,10 @@ import 'package:dwino_ai/core/capability/support_matrix.dart';
 class FeatureResolution {
   final Feature feature;
   final FeatureState state;
-  const FeatureResolution(this.feature, this.state);
+
+  /// The code of the self-test outcome behind an `inconclusive` state (an error or a timeout), else null.
+  final String? reason;
+  const FeatureResolution(this.feature, this.state, {this.reason});
 
   /// The feature itself may be used only when it is verified.
   bool get usable => state == FeatureState.available;
@@ -23,7 +26,19 @@ abstract final class CapabilityResolver {
   ) {
     return {
       for (final feature in Feature.values)
-        feature: FeatureResolution(feature, _state(feature, matrix, outcomes[feature], demoted.contains(feature))),
+        feature: FeatureResolution(
+          feature,
+          _state(feature, matrix, outcomes[feature], demoted.contains(feature)),
+          reason: _reason(feature, matrix, outcomes[feature], demoted.contains(feature)),
+        ),
+    };
+  }
+
+  static String? _reason(Feature feature, MatrixResult matrix, SelfTestOutcome? outcome, bool demoted) {
+    if (outcome == null || demoted || matrix.states[feature] == FeatureState.unavailable) return null;
+    return switch (outcome.result) {
+      SelfTestResult.error || SelfTestResult.timedOut => outcome.code.isEmpty ? outcome.result.name : outcome.code,
+      _ => null,
     };
   }
 
@@ -37,9 +52,11 @@ abstract final class CapabilityResolver {
     if (outcome == null) return unproven;
     return switch (outcome.result) {
       SelfTestResult.passed => FeatureState.available,
-      SelfTestResult.failed || SelfTestResult.error => FeatureState.unavailable,
-      // A timeout or a skipped test proves nothing: stay unverified and use the fallback.
-      SelfTestResult.timedOut || SelfTestResult.skipped => unproven,
+      SelfTestResult.failed => FeatureState.unavailable,
+      // An error or a timeout is "could not verify", not a failure: the fallback is used, nothing is announced.
+      SelfTestResult.error || SelfTestResult.timedOut => FeatureState.inconclusive,
+      // A skipped test proves nothing.
+      SelfTestResult.skipped => unproven,
     };
   }
 

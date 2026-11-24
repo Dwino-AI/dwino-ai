@@ -104,14 +104,12 @@ final class EmbeddingVersionProvider
 
 String _$embeddingVersionHash() => r'dcef620e39846ecf42da876f4d1007947e53562e';
 
-/// The embedder Self_Test. Without the model the case throws, which leaves semantic search unverified and uncached;
-/// it runs again once the model is installed.
+/// The embedder Self_Test. It needs the model: the controller skips it until the model is installed.
 
 @ProviderFor(searchSelfTests)
 final searchSelfTestsProvider = SearchSelfTestsProvider._();
 
-/// The embedder Self_Test. Without the model the case throws, which leaves semantic search unverified and uncached;
-/// it runs again once the model is installed.
+/// The embedder Self_Test. It needs the model: the controller skips it until the model is installed.
 
 final class SearchSelfTestsProvider
     extends
@@ -121,8 +119,7 @@ final class SearchSelfTestsProvider
           List<SelfTestCase>
         >
     with $Provider<List<SelfTestCase>> {
-  /// The embedder Self_Test. Without the model the case throws, which leaves semantic search unverified and uncached;
-  /// it runs again once the model is installed.
+  /// The embedder Self_Test. It needs the model: the controller skips it until the model is installed.
   SearchSelfTestsProvider._()
     : super(
         from: null,
@@ -157,4 +154,4 @@ final class SearchSelfTestsProvider
   }
 }
 
-String _$searchSelfTestsHash() => r'1905a7a14cf6051f22b32d813910bb55f0bccc87';
+String _$searchSelfTestsHash() => r'4c04220f689c3b5c6fdaa01f49d2ef677ad37fa8';

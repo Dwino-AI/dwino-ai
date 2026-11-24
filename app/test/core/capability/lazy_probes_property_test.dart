@@ -49,7 +49,7 @@ class _Runner {
   }
 }
 
-class _CountingSelfTest implements SelfTestCase {
+class _CountingSelfTest extends SelfTestCase {
   _CountingSelfTest(this.feature);
   @override
   final Feature feature;

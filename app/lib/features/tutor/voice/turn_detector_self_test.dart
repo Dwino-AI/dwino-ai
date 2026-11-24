@@ -7,7 +7,7 @@ import 'package:dwino_ai/features/tutor/voice/smart_turn.dart';
 
 /// Self_Test of the Turn_Detector: output on a bundled sample must be finite and in [0, 1] (Requirement 32.8).
 /// On failure the app ends turns on a silence timeout instead (Requirement 32.10).
-class TurnDetectorSelfTest implements SelfTestCase {
+class TurnDetectorSelfTest extends SelfTestCase {
   final Future<TurnDetector> Function() openModel;
   final Future<void> Function() closeModel;
   final Future<Float32List> Function() sample;

@@ -38,7 +38,7 @@ class _CountingProbes {
 }
 
 /// Counts Self_Test runs. One case per self-tested feature, so any Self_Test the app starts is counted.
-class _CountingSelfTest implements SelfTestCase {
+class _CountingSelfTest extends SelfTestCase {
   @override
   final Feature feature;
   final void Function() onRun;

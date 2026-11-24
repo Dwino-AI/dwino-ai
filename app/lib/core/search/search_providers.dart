@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_state.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
+import 'package:dwino_ai/core/capability/model_feature_status.dart';
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
@@ -106,15 +107,23 @@ SemanticStatus semanticSearchStatus(Ref ref) {
   // Asking for the status runs the retrieval probes once, silently (no warning).
   ref.watch(semanticSearchProbeProvider);
   final capability = ref.watch(capabilityControllerProvider);
+  final resolution = capability.resolution(Feature.retrieval);
   // Until the probes have answered, nothing is offered: the download must not be offered where it cannot be used.
-  if (!capability.probed.contains(Feature.retrieval)) return SemanticStatus.unavailable;
+  // A probe that failed (the feature is unavailable without a Self_Test outcome) is "not supported".
+  final probed = capability.probed.contains(Feature.retrieval);
+  final SupportVerdict support = !probed
+      ? SupportVerdict.pending
+      : resolution.state == FeatureState.unavailable && capability.outcomes[Feature.retrieval] == null
+      ? const SupportVerdict.unsupported(ModelFeatureReason.noHardwareWebGpu)
+      : SupportVerdict.supported;
   final fileState = ref.watch(modelPackStateProvider.select((s) => s[kEmbeddingModelFileId]?.status));
   return decideSemanticStatus(
     SemanticStatusInputs(
       webKit: capability.probes?.platform.webKit ?? false,
       flagOn: ref.watch(flagEnabledProvider(Flag.semanticSearch)),
       modelListed: ref.watch(embeddingVersionProvider) != null,
-      featureState: capability.resolution(Feature.retrieval).state,
+      support: support,
+      featureState: resolution.state,
       modelInstalled: fileState == FileStatus.ready,
       modelDownloading: fileState == FileStatus.downloading || fileState == FileStatus.verifying,
       optedIn: ref.watch(devicePreferencesControllerProvider.select((p) => p.semanticSearch)),

@@ -27,7 +27,7 @@ Float32List quietNoise(int length, {int seed = 7}) {
 
 /// Self_Test of the VAD (Requirement 32.8): a bundled speech clip against a silence clip. Passes when the model
 /// separates them by the configured margin.
-class VadSelfTest implements SelfTestCase {
+class VadSelfTest extends SelfTestCase {
   final Future<VadModel> Function() openModel;
   final Future<void> Function() closeModel;
   final Future<Float32List> Function() speechClip;

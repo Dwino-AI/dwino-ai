@@ -40,7 +40,31 @@ class PhononSpeech implements SpeechSynthesizer {
 
   PhononSpeech({required Future<TextToSpeech> Function() open, required this.voiceId, this.locale}) : _open = open;
 
-  Future<TextToSpeech> get _tts => _task ??= _open();
+  /// A failed open is not kept: the next call opens again (a retry must not see the old error).
+  Future<TextToSpeech> get _tts {
+    final existing = _task;
+    if (existing != null) return existing;
+    final opening = _open();
+    _task = opening;
+    opening.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_task, opening)) _task = null;
+      },
+    );
+    return opening;
+  }
+
+  /// Drops the open voice and any failed open, so the next call opens again.
+  Future<void> reset() async {
+    final task = _task;
+    _task = null;
+    if (task != null) {
+      try {
+        await (await task).dispose();
+      } catch (_) {}
+    }
+  }
 
   @override
   Future<SynthesizedChunk> synthesize(String chunk) async {

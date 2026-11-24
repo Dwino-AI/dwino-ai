@@ -52,7 +52,10 @@ void main() {
     expect(runner.calls, 1);
     await c.ensure(Feature.videoEncoder);
     expect(runner.calls, 1);
-    expect(container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state, FeatureState.unverified);
+    expect(
+      container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state,
+      FeatureState.unverified,
+    );
   });
 
   test('an unfinished probe is inconclusive, is not cached and is not a failure', () async {
@@ -60,11 +63,17 @@ void main() {
     runner.unfinished = {Probe.webCodecsAudioOpus};
     final c = container.read(capabilityControllerProvider.notifier);
     await c.ensure(Feature.videoEncoder);
-    expect(container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state, FeatureState.inconclusive);
+    expect(
+      container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state,
+      FeatureState.inconclusive,
+    );
     runner.unfinished = {};
     await c.ensure(Feature.videoEncoder);
     expect(runner.calls, 2);
-    expect(container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state, FeatureState.unverified);
+    expect(
+      container.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state,
+      FeatureState.unverified,
+    );
   });
 
   test('a missing probe makes only its feature unavailable, and retry replaces the cached result', () async {
@@ -94,7 +103,10 @@ void main() {
     );
     addTearDown(failing.dispose);
     await failing.read(capabilityControllerProvider.notifier).ensure(Feature.videoEncoder);
-    expect(failing.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state, FeatureState.inconclusive);
+    expect(
+      failing.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state,
+      FeatureState.inconclusive,
+    );
     container.dispose();
   });
 }

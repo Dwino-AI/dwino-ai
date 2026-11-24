@@ -7,7 +7,7 @@ import 'package:dwino_ai/core/capability/self_test_judges.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/features/tutor/capture/encoder/turn_video_encoder.dart';
 
-class EncoderSelfTest implements SelfTestCase {
+class EncoderSelfTest extends SelfTestCase {
   final TurnVideoEncoder Function() create;
   EncoderSelfTest(this.create);
 
