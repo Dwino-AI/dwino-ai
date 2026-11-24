@@ -747,6 +747,9 @@ Follow-up work for the bugfix spec `.kiro/specs/startup-loading-and-browser-capa
     - _Requirements: 34_
 - [ ] 42. Checkpoint - Rework complete
   - Ensure all tests pass, ask the user if questions arise.
+## Release 1, Step 1 rework 2: birth month and on-device model fixes
+Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-model-fixes/` (its `tasks.md` holds the steps, the exploration and preservation tests and the checkpoint). It does not reopen finished tasks. Where the finished tasks 6.x (onboarding and age), 9.1 (profile rules), 14.x (capability), 15.1 (model store and download), 16.x (voice models), 23.x (hybrid settings) and 24.x (semantic search) contradict Requirements 4, 5, 16, 30, 32 and 44 as updated or the updated design, the new behavior there wins.
+
 ## Release 1, Step 2: Companion tools (Student perspective only)
 
 - [ ] 27. Companion tools

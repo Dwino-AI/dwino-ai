@@ -1,0 +1,198 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977456
+      },
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536989006
+      },
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795537676955
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977607
+      },
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795537692161
+      },
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795537953520
+      }
+    ],
+    "3.1 Age: pure function, clock, profile model, repository and onboarding UI": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977690
+      },
+      {
+        "executionId": "7406dc54-1268-451f-93ec-4a18fa1ef383",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795541438832
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795542176403
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795542456137
+      }
+    ],
+    "3.2 Age: Firestore rules, rules tests, shared vectors and TypeScript module": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977763
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795542464841
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795542847363
+      }
+    ],
+    "3.3 Update check: base-href URL and build identity": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977880
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795542858734
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795543302403
+      }
+    ],
+    "3.4 Model feature status, resolver, capability controller and retry busy state": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536977956
+      },
+      {
+        "executionId": "5db30ef4-993b-4fa9-b5cf-508cb882c208",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795543338731
+      }
+    ],
+    "3.5 WebGPU adapter detection with `adapter.info`": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978032
+      }
+    ],
+    "3.6 Model store API change: `openUrl`/`revoke`, remove `readFile`, add `sha256OfPart`": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978122
+      }
+    ],
+    "3.7 Verification: hash worker, isolate, determinate progress, move on commit and step timings": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978198
+      }
+    ],
+    "3.8 Remove the package download path and clear the old package cache": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978322
+      }
+    ],
+    "3.9 Embedder delegate, Local_TTS opener and ONNX loader": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978401
+      }
+    ],
+    "3.10 On-device language model: status, refresh and settings": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978474
+      }
+    ],
+    "3.11 Notices, retry UI, slang keys and translation parity": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978559
+      }
+    ],
+    "3.12 Main design text and display name limit": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978648
+      }
+    ],
+    "3.13 Regenerate code": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978713
+      }
+    ],
+    "3.14 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978777
+      }
+    ],
+    "3.15 Verify preservation tests still pass": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978886
+      }
+    ],
+    "3.16 End-to-end verification": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536978960
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "f1df169d-6a2e-474d-9b13-daa30ec49d05",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795536979030
+      }
+    ]
+  }
+}
