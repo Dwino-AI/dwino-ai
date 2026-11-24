@@ -213,7 +213,7 @@
       "game": true,
       "cloudTts": true,
       "localTts": true,
-      "hybridInference": false,
+      "hybridInference": true,
       "semanticSearch": true,
       "creditTopUp": false,
       "serverCredits": false,
@@ -229,20 +229,20 @@
     "v": 1,
     "versions": {
       "android": {
-        "minVersion": "0.0.0",
-        "recommendedVersion": "0.0.0"
+        "minVersion": "0.1.0",
+        "recommendedVersion": "0.1.0"
       },
       "ios": {
-        "minVersion": "0.0.0",
-        "recommendedVersion": "0.0.0"
+        "minVersion": "0.1.0",
+        "recommendedVersion": "0.1.0"
       },
       "macos": {
-        "minVersion": "0.0.0",
-        "recommendedVersion": "0.0.0"
+        "minVersion": "0.1.0",
+        "recommendedVersion": "0.1.0"
       },
       "web": {
-        "minVersion": "0.0.0",
-        "recommendedVersion": "0.0.0"
+        "minVersion": "0.1.0",
+        "recommendedVersion": "0.1.0"
       }
     },
     "minSchemaVersion": 1,
@@ -281,7 +281,7 @@
   "cfg_consent": {
     "v": 1,
     "minimumAge": 13,
-    "consentAge": 16,
+    "consentAge": 13,
     "termsVersion": "2026-01",
     "privacyVersion": "2026-01"
   },

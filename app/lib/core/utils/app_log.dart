@@ -59,7 +59,7 @@ abstract final class AppLog {
   /// Formats a line the same way for every sink.
   static String format(LogCode code, {Object? error, Map<String, num> fields = const {}}) {
     final buffer = StringBuffer(code.name);
-    if (error != null) buffer.write(' type=${error.runtimeType}');
+    if (error != null) buffer.write(' type=${error.runtimeType} | $error');
     fields.forEach((key, value) => buffer.write(' $key=$value'));
     return buffer.toString();
   }

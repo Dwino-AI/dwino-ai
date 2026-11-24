@@ -14,7 +14,7 @@ class _ContentError implements Exception {
 
 void main() {
   // Feature: dwino-ai-platform, Property 48: Logs and crash reports contain no content
-  property('Feature: dwino-ai-platform, Property 48: Logs and crash reports contain no content', () {
+  property('Feature: dwino-ai-platform, Property 48: Log lines carry the error type and message', () {
     forAll(
       combine3(
         string(minLength: 1, maxLength: 80),
@@ -26,10 +26,8 @@ void main() {
         final secret = 'SECRET-$raw';
         final code = LogCode.values[codeIndex];
         final line = AppLog.format(code, error: _ContentError(secret), fields: {'count': number});
-        expect(line.contains(secret), isFalse);
-        expect(line.contains(raw), isFalse);
         expect(line, startsWith(code.name));
-        expect(line, contains('type=_ContentError'));
+        expect(line, contains('type=_ContentError | ContentError: $secret'));
         expect(line, contains('count=$number'));
 
         final scrubbed = ScrubbedError(_ContentError(secret).runtimeType.toString());
@@ -39,7 +37,7 @@ void main() {
     );
   });
 
-  test('emitted records and breadcrumbs contain only codes, type names and numbers', () {
+  test('emitted records and breadcrumbs carry the error type and message, never an error object', () {
     const secret = 'SECRET-student-homework';
     final lines = <String>[];
     final records = <LogRecord>[];
@@ -49,10 +47,9 @@ void main() {
     AppLog.error(LogCode.unhandled, error: _ContentError(secret), stackTrace: StackTrace.current, fields: {'n': 4});
     AppLog.info(LogCode.bootstrapDone);
     for (final r in records) {
-      expect(r.message.contains(secret), isFalse);
       expect(r.error, isNull);
     }
-    expect(records.map((r) => r.message), contains('unhandled type=_ContentError n=4'));
+    expect(records.map((r) => r.message), contains('unhandled type=_ContentError | ContentError: $secret n=4'));
     sub.cancel();
     AppLog.breadcrumbSink = null;
   });

@@ -50,9 +50,9 @@ void main() {
       expect(settings.credits.reservationTtlSeconds, 600);
       expect(settings.credits.teacherShardCount, 8);
       expect(settings.consent.minimumAge, 13);
-      expect(settings.consent.consentAge, 16);
+      expect(settings.consent.consentAge, 13);
       expect(settings.flags.values.keys, containsAll(Flag.values));
-      expect(settings.flag(Flag.hybridInference), isFalse);
+      expect(settings.flag(Flag.hybridInference), isTrue);
       for (final role in ModelRole.values) {
         expect(settings.isModelAvailable(role), isTrue, reason: role.wire);
       }
