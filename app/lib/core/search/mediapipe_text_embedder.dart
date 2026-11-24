@@ -9,12 +9,9 @@ class MediapipeTextEmbedder implements TextEmbedder {
   final UniversalEmbedder _embedder;
   MediapipeTextEmbedder._(this._embedder);
 
-  /// Opens the model at [modelPath] (native) or from [modelBytes] (web, where the store has no path).
-  static Future<MediapipeTextEmbedder> open({String? modelPath, Uint8List? modelBytes}) async {
-    if (modelPath == null && modelBytes == null) throw ArgumentError('a model path or bytes are required');
-    final embedder = await UniversalEmbedder.create(
-      UniversalEmbedderOptions(modelPath: modelPath, modelBytes: modelBytes),
-    );
+  /// Opens the model at [modelPath] (a file path, or a `blob:` URL on web) with [delegate].
+  static Future<MediapipeTextEmbedder> open({required String modelPath, required Delegate delegate}) async {
+    final embedder = await UniversalEmbedder.create(UniversalEmbedderOptions(modelPath: modelPath, delegate: delegate));
     return MediapipeTextEmbedder._(embedder);
   }
 

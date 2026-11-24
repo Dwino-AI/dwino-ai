@@ -4,6 +4,7 @@ import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/search/embedder_self_test.dart';
 import 'package:dwino_ai/core/search/mediapipe_text_embedder.dart';
 import 'package:dwino_ai/core/search/text_embedder.dart';
+import 'package:mediapipe_retrieval/mediapipe_retrieval.dart' show queryUniversalEmbedderCapabilities;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/search/embedder_providers.g.dart';
 
@@ -14,9 +15,11 @@ EmbedderHolder textEmbedderHolder(Ref ref) {
   final holder = EmbedderHolder(() async {
     final store = await ref.read(modelFileStoreProvider.future);
     if (!await store.hasFile(kEmbeddingModelFileId)) throw StateError('embedding_model_not_installed');
+    final delegates = (await queryUniversalEmbedderCapabilities()).supportedDelegates;
+    if (delegates.isEmpty) throw const SelfTestFailure('delegate_unavailable');
     final handle = await openModel(store, kEmbeddingModelFileId);
     try {
-      return await MediapipeTextEmbedder.open(modelPath: handle.location);
+      return await MediapipeTextEmbedder.open(modelPath: handle.location, delegate: delegates.first);
     } finally {
       await handle.release();
     }

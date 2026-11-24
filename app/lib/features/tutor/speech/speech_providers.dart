@@ -1,6 +1,8 @@
+import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:dwino_ai/core/models/model_handle.dart';
 import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -28,8 +30,17 @@ Future<TextToSpeech> Function() localTtsOpener(Ref ref) => () async {
   }
   final store = await ref.read(modelFileStoreProvider.future);
   if (await store.hasFile(kPhononFileId)) {
-    final path = await store.pathOf(kPhononFileId);
-    if (path != null) return openPhonon(modelPath: path);
+    final handle = await openModel(store, kPhononFileId);
+    try {
+      return await openPhonon(modelPath: handle.location);
+    } on SelfTestFailure {
+      rethrow;
+    } catch (e) {
+      AppLog.error(LogCode.localTtsOpenFailed, error: e.runtimeType);
+      throw const SelfTestFailure('open_failed');
+    } finally {
+      await handle.release();
+    }
   }
   throw StateError('local_tts_not_installed');
 };

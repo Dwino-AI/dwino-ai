@@ -2,7 +2,6 @@
 import 'dart:convert';
 
 import 'package:dwino_ai/core/remote_config/section_parsers.dart' show compareVersions;
-import 'package:flutter/foundation.dart' show immutable;
 
 /// A dismissible banner at most once per day when the installed version is below the recommended one.
 bool shouldShowRecommendedUpdate({
@@ -17,7 +16,6 @@ bool shouldShowRecommendedUpdate({
 }
 
 /// The version and build number of a deployed web build, as written to `version.json` by `flutter build web`.
-@immutable
 class BuildIdentity {
   const BuildIdentity(this.version, this.buildNumber);
 
