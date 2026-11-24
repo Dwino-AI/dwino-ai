@@ -37,7 +37,7 @@ class ChannelHybridBridge implements HybridBridge {
   /// Time added to a request's own timeout before Dart gives up on a native side that never answered.
   final Duration grace;
   final StreamController<HybridStatus> _statuses = StreamController<HybridStatus>.broadcast();
-  HybridStatus _status = const HybridUnsupported();
+  HybridStatus _status = const HybridUnknown();
   Future<HybridStatus>? _preparing;
   int _next = 0;
   bool _disposed = false;
@@ -63,7 +63,8 @@ class ChannelHybridBridge implements HybridBridge {
   Stream<HybridStatus> get statuses => _statuses.stream;
 
   @override
-  HybridCapabilities get capabilities => _status is HybridUnsupported ? HybridCapabilities.none : _platformCapabilities;
+  HybridCapabilities get capabilities =>
+      _status is HybridUnsupported || _status is HybridUnknown ? HybridCapabilities.none : _platformCapabilities;
 
   void _set(HybridStatus next) {
     if (_disposed || next == _status) return;
@@ -89,7 +90,7 @@ class ChannelHybridBridge implements HybridBridge {
     try {
       _set(HybridCodec.status(await _method.invokeMethod<Object?>('checkStatus')));
     } on MissingPluginException {
-      _set(const HybridUnsupported());
+      _set(const HybridUnsupported(kHybridNoSdk));
     } on PlatformException catch (e) {
       _set(HybridFailed(_failureOf(e)));
     }

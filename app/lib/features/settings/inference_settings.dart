@@ -23,10 +23,26 @@ import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class InferenceSettings extends ConsumerWidget {
+class InferenceSettings extends ConsumerStatefulWidget {
   const InferenceSettings({super.key});
 
-  Future<void> _choose(BuildContext context, WidgetRef ref, InferencePreference value) async {
+  @override
+  ConsumerState<InferenceSettings> createState() => _InferenceSettingsState();
+}
+
+class _InferenceSettingsState extends ConsumerState<InferenceSettings> {
+  @override
+  void initState() {
+    super.initState();
+    // Read the status of the on-device model once the section is open, never at start-up.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(inferencePreferenceProvider) == InferencePreference.onDeviceWithCloudFallback) _ensure();
+    });
+  }
+
+  void _ensure() => unawaited(ref.read(capabilityControllerProvider.notifier).ensure(Feature.hybrid));
+
+  Future<void> _choose(BuildContext context, InferencePreference value) async {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     try {
@@ -37,9 +53,12 @@ class InferenceSettings extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = context.tr;
     final pref = ref.watch(inferencePreferenceProvider);
+    ref.listen(inferencePreferenceProvider, (previous, next) {
+      if (next == InferencePreference.onDeviceWithCloudFallback && previous != next) _ensure();
+    });
     final bridge = ref.watch(hybridBridgeProvider);
     final hybrid = ref.watch(capabilityControllerProvider.select((s) => s.resolution(Feature.hybrid).state));
     return Column(
@@ -52,7 +71,7 @@ class InferenceSettings extends ConsumerWidget {
           title: t.onboarding.cloudOnlyTitle,
           description: t.onboarding.cloudOnlyDescription,
           selected: pref == InferencePreference.cloudOnly,
-          onTap: () => _choose(context, ref, InferencePreference.cloudOnly),
+          onTap: () => _choose(context, InferencePreference.cloudOnly),
         ),
         const SizedBox(height: DwinoSpacing.md),
         OptionCard(
@@ -60,7 +79,7 @@ class InferenceSettings extends ConsumerWidget {
           title: t.onboarding.onDeviceTitle,
           description: t.onboarding.onDeviceDescription,
           selected: pref == InferencePreference.onDeviceWithCloudFallback,
-          onTap: () => _choose(context, ref, InferencePreference.onDeviceWithCloudFallback),
+          onTap: () => _choose(context, InferencePreference.onDeviceWithCloudFallback),
         ),
         if (pref == InferencePreference.onDeviceWithCloudFallback) ...[
           const SizedBox(height: DwinoSpacing.xl),
@@ -88,7 +107,16 @@ class OnDeviceModelCard extends ConsumerWidget {
     // The tap itself starts the work: on the web the model can only be initialised inside a user gesture.
     void prepare() => unawaited(bridge.prepare());
     final (String message, Widget? trailing) = switch (status) {
-      HybridUnsupported() => (t.onDeviceUnsupported, null),
+      HybridUnknown() => (t.onDeviceChecking, const ProgressRing()),
+      HybridUnsupported(:final reason) => (
+        switch (reason) {
+          kHybridNoPromptApi => t.onDeviceNoPromptApi,
+          kHybridDeviceNotEligible => t.onDeviceNotEligible,
+          kHybridNoSdk => t.onDeviceNoSdk,
+          _ => t.onDeviceUnsupported,
+        },
+        null,
+      ),
       HybridDownloadable() => (t.onDeviceDownloadable, SecondaryButton(label: t.onDevicePrepare, onPressed: prepare)),
       HybridDownloading(:final progress) => (t.onDeviceDownloading, ProgressRing(value: progress)),
       HybridReady() => (t.onDeviceReady, const Icon(Icons.check_circle_outline)),
@@ -108,6 +136,8 @@ class OnDeviceModelCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(t.onDeviceModelTitle, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: DwinoSpacing.xs),
+                    Text(t.onDeviceModelDescription, style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: DwinoSpacing.xs),
                     Text(message, style: Theme.of(context).textTheme.bodyMedium),
                   ],

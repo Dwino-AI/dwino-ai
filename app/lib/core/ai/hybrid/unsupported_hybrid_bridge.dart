@@ -9,7 +9,7 @@ class UnsupportedHybridBridge implements HybridBridge {
   bool get available => false;
 
   @override
-  HybridStatus get status => const HybridUnsupported();
+  HybridStatus get status => const HybridUnsupported(kHybridNoSdk);
 
   @override
   Stream<HybridStatus> get statuses => const Stream.empty();
@@ -18,10 +18,10 @@ class UnsupportedHybridBridge implements HybridBridge {
   HybridCapabilities get capabilities => HybridCapabilities.none;
 
   @override
-  Future<HybridStatus> refresh() async => const HybridUnsupported();
+  Future<HybridStatus> refresh() async => const HybridUnsupported(kHybridNoSdk);
 
   @override
-  Future<HybridStatus> prepare() async => const HybridUnsupported();
+  Future<HybridStatus> prepare() async => const HybridUnsupported(kHybridNoSdk);
 
   @override
   Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel}) =>

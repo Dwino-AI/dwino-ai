@@ -1250,11 +1250,27 @@ class Translations$settings$en {
   /// en: 'Your choice couldn't be saved. Please try again.'
   String get inferenceSaveFailed => 'Your choice couldn\'t be saved. Please try again.';
 
-  /// en: 'On-device model'
-  String get onDeviceModelTitle => 'On-device model';
+  /// en: 'On-device language model'
+  String get onDeviceModelTitle => 'On-device language model';
+
+  /// en: 'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.'
+  String get onDeviceModelDescription =>
+      'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.';
+
+  /// en: 'Checking the on-device language model…'
+  String get onDeviceChecking => 'Checking the on-device language model…';
 
   /// en: 'This device or browser has no on-device model, so the cloud is used.'
   String get onDeviceUnsupported => 'This device or browser has no on-device model, so the cloud is used.';
+
+  /// en: 'This browser doesn't offer an on-device language model, so the cloud is used.'
+  String get onDeviceNoPromptApi => 'This browser doesn\'t offer an on-device language model, so the cloud is used.';
+
+  /// en: 'This device can't run the on-device language model, so the cloud is used.'
+  String get onDeviceNotEligible => 'This device can\'t run the on-device language model, so the cloud is used.';
+
+  /// en: 'This app build has no on-device language model for this platform, so the cloud is used.'
+  String get onDeviceNoSdk => 'This app build has no on-device language model for this platform, so the cloud is used.';
 
   /// en: 'The on-device model isn't on this device yet. Download it so the first request doesn't wait.'
   String get onDeviceDownloadable =>
@@ -1995,8 +2011,15 @@ extension on Translations {
       'memory.updated' => ({required Object date}) => 'Last updated ${date}',
       'settings.inferenceIntro' => 'The tutor always runs in the cloud. This choice is for study tools and summaries.',
       'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
-      'settings.onDeviceModelTitle' => 'On-device model',
+      'settings.onDeviceModelTitle' => 'On-device language model',
+      'settings.onDeviceModelDescription' => 'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.',
+      'settings.onDeviceChecking' => 'Checking the on-device language model…',
       'settings.onDeviceUnsupported' => 'This device or browser has no on-device model, so the cloud is used.',
+      'settings.onDeviceNoPromptApi' =>
+        'This browser doesn\'t offer an on-device language model, so the cloud is used.',
+      'settings.onDeviceNotEligible' => 'This device can\'t run the on-device language model, so the cloud is used.',
+      'settings.onDeviceNoSdk' =>
+        'This app build has no on-device language model for this platform, so the cloud is used.',
       'settings.onDeviceDownloadable' =>
         'The on-device model isn\'t on this device yet. Download it so the first request doesn\'t wait.',
       'settings.onDeviceDownloading' => 'Downloading the on-device model…',

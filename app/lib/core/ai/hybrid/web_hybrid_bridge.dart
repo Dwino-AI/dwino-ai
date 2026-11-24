@@ -21,7 +21,7 @@ class WebHybridBridge implements HybridBridge {
   /// The Firebase JS SDK version FlutterFire loaded. The AI module must be the same version to share its app.
   final String Function() _sdkVersion;
   final StreamController<HybridStatus> _statuses = StreamController<HybridStatus>.broadcast();
-  HybridStatus _status = const HybridUnsupported();
+  HybridStatus _status = const HybridUnknown();
   Future<HybridStatus>? _preparing;
   bool _disposed = false;
 
@@ -38,7 +38,7 @@ class WebHybridBridge implements HybridBridge {
 
   @override
   HybridCapabilities get capabilities =>
-      _status is HybridUnsupported ? HybridCapabilities.none : kWebHybridCapabilities;
+      _status is HybridUnsupported || _status is HybridUnknown ? HybridCapabilities.none : kWebHybridCapabilities;
 
   void _set(HybridStatus next) {
     if (_disposed || next == _status) return;
@@ -61,11 +61,26 @@ class WebHybridBridge implements HybridBridge {
   Future<HybridStatus> _readStatus() async {
     final lm = _languageModel;
     if (lm == null) {
-      _set(const HybridUnsupported());
+      _set(const HybridUnsupported(kHybridNoPromptApi));
       return _status;
     }
     try {
-      final value = (await (lm.callMethod('availability'.toJS) as JSPromise<JSString>).toDart).toDart;
+      // The same options the Firebase JS SDK passes to `LanguageModel.create` (text input and output in English).
+      final options = <String, Object?>{
+        'expectedInputs': [
+          {
+            'type': 'text',
+            'languages': ['en'],
+          },
+        ],
+        'expectedOutputs': [
+          {
+            'type': 'text',
+            'languages': ['en'],
+          },
+        ],
+      }.jsify();
+      final value = (await (lm.callMethod('availability'.toJS, options) as JSPromise<JSString>).toDart).toDart;
       _set(HybridCodec.status({'status': value}));
     } on Object {
       _set(const HybridFailed(HybridFailure('availability_failed', retryable: true)));

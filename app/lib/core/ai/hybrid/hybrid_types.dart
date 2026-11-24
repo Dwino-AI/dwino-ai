@@ -26,13 +26,30 @@ sealed class HybridStatus {
   const HybridStatus();
 }
 
-/// This device or browser has no on-device model. Hybrid calls are answered by the cloud.
+/// Why there is no on-device model.
+const String kHybridNoPromptApi = 'no_prompt_api';
+const String kHybridDeviceNotEligible = 'device_not_eligible';
+const String kHybridNoSdk = 'no_sdk';
+const String kHybridReasonUnknown = 'unknown';
+
+/// The status has not been read yet (initial state of the web and channel bridges). Never counts as ready.
+final class HybridUnknown extends HybridStatus {
+  const HybridUnknown();
+  @override
+  bool operator ==(Object other) => other is HybridUnknown;
+  @override
+  int get hashCode => 6;
+}
+
+/// This device or browser has no on-device model. Hybrid calls are answered by the cloud. [reason] is one of
+/// `no_prompt_api`, `device_not_eligible`, `no_sdk`, `unknown`.
 final class HybridUnsupported extends HybridStatus {
-  const HybridUnsupported();
+  final String reason;
+  const HybridUnsupported([this.reason = kHybridReasonUnknown]);
   @override
-  bool operator ==(Object other) => other is HybridUnsupported;
+  bool operator ==(Object other) => other is HybridUnsupported && other.reason == reason;
   @override
-  int get hashCode => 1;
+  int get hashCode => Object.hash(1, reason);
 }
 
 /// The model can be downloaded or initialised once the user asks (or taps, on the web).
@@ -196,7 +213,7 @@ abstract interface class HybridBridge {
   /// False where the platform has no hybrid SDK: calls then use the cloud client (Requirement 31.9).
   bool get available;
 
-  /// The status of the on-device model. [HybridUnsupported] until the first [refresh].
+  /// The status of the on-device model. [HybridUnknown] until the first [refresh] (web and channel bridges).
   HybridStatus get status;
 
   /// Emits every status change.

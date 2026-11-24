@@ -19,7 +19,7 @@ void main() {
       expect(HybridCodec.status({'status': 'AVAILABLE'}), const HybridReady());
       expect(HybridCodec.status({'status': 'downloadable'}), const HybridDownloadable());
       expect(HybridCodec.status({'status': 'DOWNLOADING'}), const HybridDownloading());
-      expect(HybridCodec.status({'status': 'unavailable'}), const HybridUnsupported());
+      expect(HybridCodec.status({'status': 'unavailable'}), const HybridUnsupported(kHybridDeviceNotEligible));
       for (final bad in [
         null,
         3,
@@ -34,7 +34,7 @@ void main() {
 
     test('the Apple availability maps to the same statuses', () {
       expect(HybridCodec.status({'status': 'available'}), const HybridReady());
-      expect(HybridCodec.status({'status': 'deviceNotEligible'}), const HybridUnsupported());
+      expect(HybridCodec.status({'status': 'deviceNotEligible'}), const HybridUnsupported(kHybridDeviceNotEligible));
       expect(HybridCodec.status({'status': 'unknown'}), const HybridUnsupported());
       expect(HybridCodec.status({'status': 'modelNotReady'}), const HybridDownloading());
       expect(

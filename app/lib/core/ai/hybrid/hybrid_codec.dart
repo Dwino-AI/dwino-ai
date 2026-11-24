@@ -30,7 +30,8 @@ abstract final class HybridCodec {
       'available' => const HybridReady(),
       'downloadable' => const HybridDownloadable(),
       'downloading' => const HybridDownloading(),
-      'unavailable' || 'devicenoteligible' || 'unknown' => const HybridUnsupported(),
+      'unavailable' || 'devicenoteligible' => const HybridUnsupported(kHybridDeviceNotEligible),
+      'unknown' => const HybridUnsupported(),
       // The OS is still downloading the model; it cannot be started or followed from the app.
       'modelnotready' => const HybridDownloading(),
       'appleintelligencenotenabled' => const HybridFailed(HybridFailure(kHybridAppleIntelligenceOff, retryable: true)),

@@ -19,6 +19,7 @@ import 'package:dwino_ai/core/search/mediapipe_text_embedder.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mediapipe_retrieval/mediapipe_retrieval.dart' show queryUniversalEmbedderCapabilities;
 
 import '../core/models/fake_fetcher.dart';
 
@@ -26,7 +27,8 @@ void main() {
   test('C (delegate): the embedder opens with a delegate the browser supports, not the CPU default', () async {
     Object? error;
     try {
-      await MediapipeTextEmbedder.open(modelPath: 'blob:http://localhost/does-not-exist');
+      final delegates = (await queryUniversalEmbedderCapabilities()).supportedDelegates;
+      await MediapipeTextEmbedder.open(modelPath: 'blob:http://localhost/does-not-exist', delegate: delegates.first);
     } catch (e) {
       error = e;
     }

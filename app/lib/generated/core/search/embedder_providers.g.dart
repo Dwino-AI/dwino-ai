@@ -56,7 +56,7 @@ final class TextEmbedderHolderProvider
 }
 
 String _$textEmbedderHolderHash() =>
-    r'33e8fe1f02be7bfacdef50dc2600c15eda982d37';
+    r'07c6148c6f9f6c8961abda2e0299a787e437cbce';
 
 /// The version of the vectors the installed manifest entry makes, or null when Remote_Config lists no embedding model.
 
