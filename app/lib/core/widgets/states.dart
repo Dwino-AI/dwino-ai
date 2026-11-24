@@ -87,6 +87,9 @@ class StatusBanner extends StatelessWidget {
   final VoidCallback? onAction;
   final VoidCallback? onDismiss;
 
+  /// Disables the action and shows a progress indicator in its place while the work behind it runs.
+  final bool actionBusy;
+
   const StatusBanner({
     super.key,
     required this.message,
@@ -94,6 +97,7 @@ class StatusBanner extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.onDismiss,
+    this.actionBusy = false,
   });
 
   IconData get _icon => switch (kind) {
@@ -127,7 +131,14 @@ class StatusBanner extends StatelessWidget {
             Icon(_icon, color: text, size: 22),
             const SizedBox(width: DwinoSpacing.md),
             Expanded(child: Text(message, style: Theme.of(context).textTheme.bodyMedium)),
-            if (actionLabel != null && onAction != null) TextAction(label: actionLabel!, onPressed: onAction),
+            if (actionLabel != null && onAction != null)
+              if (actionBusy)
+                Semantics(
+                  label: actionLabel,
+                  child: const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              else
+                TextAction(label: actionLabel!, onPressed: onAction),
             if (onDismiss != null)
               IconAction(icon: Icons.close, tooltip: context.tr.common.dismiss, onPressed: onDismiss),
           ],

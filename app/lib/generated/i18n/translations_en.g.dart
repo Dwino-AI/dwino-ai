@@ -898,6 +898,24 @@ class Translations$capability$en {
   /// en: 'Try again'
   String get retry => 'Try again';
 
+  /// en: 'We couldn't check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn't.'
+  String get localTtsCouldNotVerify =>
+      'We couldn\'t check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn\'t.';
+
+  /// en: 'Checking that on-device voice works on this device…'
+  String get localTtsChecking => 'Checking that on-device voice works on this device…';
+
+  /// en: 'We couldn't finish the check. Try again.'
+  String get couldNotVerify => 'We couldn\'t finish the check. Try again.';
+
+  /// en: 'Check finished: {reason}'
+  String retryResult({required Object reason}) => 'Check finished: ${reason}';
+
+  /// en: 'Check finished. This now works.'
+  String get retryNowReady => 'Check finished. This now works.';
+
+  late final Translations$capability$reason$en reason = Translations$capability$reason$en.internal(_root);
+
   /// en: 'Tutor sessions aren't available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.'
   String get tutorUnavailableIos =>
       'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.';
@@ -1380,6 +1398,14 @@ class Translations$search$en {
   /// en: 'Turn on'
   String get turnOn => 'Turn on';
 
+  /// en: 'Checking whether this device can search by meaning…'
+  String get checking => 'Checking whether this device can search by meaning…';
+
+  /// en: 'We couldn't check that search by meaning works here. Search by words keeps working.'
+  String get couldNotVerify => 'We couldn\'t check that search by meaning works here. Search by words keeps working.';
+
+  late final Translations$search$reason$en reason = Translations$search$reason$en.internal(_root);
+
   /// en: 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.'
   String get nativeAppHint =>
       'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.';
@@ -1574,6 +1600,48 @@ class Translations$credits$request$en {
 
   /// en: 'Ask for credits'
   String get open => 'Ask for credits';
+}
+
+// Path: capability.reason
+class Translations$capability$reason$en {
+  Translations$capability$reason$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'the test did not pass'
+  String get failed => 'the test did not pass';
+
+  /// en: 'the test hit an error'
+  String get error => 'the test hit an error';
+
+  /// en: 'the test took too long'
+  String get timedOut => 'the test took too long';
+
+  /// en: 'the test was skipped'
+  String get skipped => 'the test was skipped';
+
+  /// en: 'this device does not support it'
+  String get unavailable => 'this device does not support it';
+}
+
+// Path: search.reason
+class Translations$search$reason$en {
+  Translations$search$reason$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'This browser has no hardware graphics acceleration for it.'
+  String get noHardwareWebGpu => 'This browser has no hardware graphics acceleration for it.';
+
+  /// en: 'The search model did not pass its test on this device.'
+  String get qualityFailed => 'The search model did not pass its test on this device.';
+
+  /// en: 'Search by meaning can't run on this device.'
+  String get other => 'Search by meaning can\'t run on this device.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1906,6 +1974,16 @@ extension on Translations {
       'capability.hybridInconclusive' =>
         'We couldn\'t check whether on-device AI works here. Try again, or go on and we\'ll see if it works.',
       'capability.retry' => 'Try again',
+      'capability.localTtsCouldNotVerify' => 'We couldn\'t check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn\'t.',
+      'capability.localTtsChecking' => 'Checking that on-device voice works on this device…',
+      'capability.couldNotVerify' => 'We couldn\'t finish the check. Try again.',
+      'capability.retryResult' => ({required Object reason}) => 'Check finished: ${reason}',
+      'capability.retryNowReady' => 'Check finished. This now works.',
+      'capability.reason.failed' => 'the test did not pass',
+      'capability.reason.error' => 'the test hit an error',
+      'capability.reason.timedOut' => 'the test took too long',
+      'capability.reason.skipped' => 'the test was skipped',
+      'capability.reason.unavailable' => 'this device does not support it',
       'capability.tutorUnavailableIos' => 'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.',
       'capability.tutorUnavailableMacos' => 'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.',
       'models.setupTitle' => 'Set up voice',
@@ -2057,6 +2135,11 @@ extension on Translations {
         'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
       'search.optedOut' => 'Search by meaning is turned off.',
       'search.turnOn' => 'Turn on',
+      'search.checking' => 'Checking whether this device can search by meaning…',
+      'search.couldNotVerify' => 'We couldn\'t check that search by meaning works here. Search by words keeps working.',
+      'search.reason.noHardwareWebGpu' => 'This browser has no hardware graphics acceleration for it.',
+      'search.reason.qualityFailed' => 'The search model did not pass its test on this device.',
+      'search.reason.other' => 'Search by meaning can\'t run on this device.',
       'search.nativeAppHint' => 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.',
       'search.semanticUnavailableWebGpu' =>
         'Search by meaning is not available in this browser, so search finds the words you type.',

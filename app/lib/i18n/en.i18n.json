@@ -310,6 +310,18 @@
     "videoEncoderInconclusive": "We couldn't check whether this browser can record tutor sessions. Try again, or go on and we'll see if it works.",
     "hybridInconclusive": "We couldn't check whether on-device AI works here. Try again, or go on and we'll see if it works.",
     "retry": "Try again",
+    "localTtsCouldNotVerify": "We couldn't check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn't.",
+    "localTtsChecking": "Checking that on-device voice works on this device…",
+    "couldNotVerify": "We couldn't finish the check. Try again.",
+    "retryResult": "Check finished: {reason}",
+    "retryNowReady": "Check finished. This now works.",
+    "reason": {
+      "failed": "the test did not pass",
+      "error": "the test hit an error",
+      "timedOut": "the test took too long",
+      "skipped": "the test was skipped",
+      "unavailable": "this device does not support it"
+    },
     "tutorUnavailableIos": "Tutor sessions aren't available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.",
     "tutorUnavailableMacos": "Tutor sessions aren't available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here."
   },
@@ -459,6 +471,13 @@
     "offerMessage": "Find sessions by what they mean, not only by their words. Search by words keeps working without the download.",
     "optedOut": "Search by meaning is turned off.",
     "turnOn": "Turn on",
+    "checking": "Checking whether this device can search by meaning…",
+    "couldNotVerify": "We couldn't check that search by meaning works here. Search by words keeps working.",
+    "reason": {
+      "noHardwareWebGpu": "This browser has no hardware graphics acceleration for it.",
+      "qualityFailed": "The search model did not pass its test on this device.",
+      "other": "Search by meaning can't run on this device."
+    },
     "nativeAppHint": "Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.",
     "semanticUnavailableWebGpu": "Search by meaning is not available in this browser, so search finds the words you type."
   }

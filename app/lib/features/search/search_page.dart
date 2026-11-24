@@ -240,11 +240,12 @@ class _SemanticOffer extends ConsumerWidget {
             onAction: () => unawaited(ref.read(devicePreferencesControllerProvider.notifier).setSemanticSearch(true)),
           ),
         );
-      case SemanticStatus.verifying ||
-          SemanticStatus.ready ||
-          SemanticStatus.unavailable ||
-          SemanticStatus.checking ||
-          SemanticStatus.couldNotVerify:
+      case SemanticStatus.checking || SemanticStatus.couldNotVerify:
+        return Padding(
+          padding: const EdgeInsets.only(bottom: DwinoSpacing.lg),
+          child: StatusBanner(message: status == SemanticStatus.checking ? t.checking : t.couldNotVerify),
+        );
+      case SemanticStatus.verifying || SemanticStatus.ready || SemanticStatus.unavailable:
       case SemanticStatus.nativeAppRecommended:
         return const SizedBox.shrink();
     }
