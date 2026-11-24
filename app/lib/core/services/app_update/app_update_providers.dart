@@ -27,8 +27,7 @@ const String kUpdateBannerShownKey = 'update.banner.shown.v1';
 /// first frame and never blocks a screen.
 @Riverpod(keepAlive: true)
 class AppUpdate extends _$AppUpdate {
-  String? _baseline;
-  bool _baselineRead = false;
+  BuildIdentity? _baseline;
 
   @override
   AppUpdateNotice build() {
@@ -43,9 +42,8 @@ class AppUpdate extends _$AppUpdate {
     if (state == AppUpdateNotice.reload) return;
     if (kIsWeb) {
       final latest = await readDeployedBuild();
-      if (!_baselineRead) {
+      if (_baseline == null) {
         _baseline = latest;
-        _baselineRead = true;
       } else if (deployedBuildChanged(_baseline, latest)) {
         state = AppUpdateNotice.reload;
         return;
