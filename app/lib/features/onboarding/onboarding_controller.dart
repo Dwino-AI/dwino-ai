@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dwino_ai/core/age/age.dart';
+import 'package:dwino_ai/core/age/age_providers.dart';
 import 'package:dwino_ai/core/config/collection_policy.dart' show StoredConsent;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
@@ -42,8 +44,14 @@ class OnboardingController extends _$OnboardingController {
 
   AgeBand? get band {
     final year = state.birthYear;
-    if (year == null) return null;
-    return ageBand(year, DateTime.now().year, ref.read(consentConfigProvider));
+    final month = state.birthMonth;
+    if (year == null || month == null) return null;
+    return ageBand(
+      birthYear: year,
+      birthMonth: month,
+      now: ref.read(ageClockProvider)(),
+      config: ref.read(consentConfigProvider),
+    );
   }
 
   /// Writes the consent records, the User_Profile and the Personal_Workspace, in that order (the rules check that
@@ -55,8 +63,16 @@ class OnboardingController extends _$OnboardingController {
     final config = ref.read(consentConfigProvider);
     final profiles = ref.read(profileRepositoryProvider);
     final existing = (await profiles.get(uid, fromServer: true))?.valueOrNull;
-    final birthYear = existing?.birthYear ?? draft.birthYear!;
-    final userBand = ageBand(birthYear, DateTime.now().year, config);
+    // Use the stored pair when both fields are stored, else the draft pair.
+    final storedPair = existing?.birthYear != null && existing?.birthMonth != null;
+    final birthYear = storedPair ? existing!.birthYear! : draft.birthYear!;
+    final birthMonth = storedPair ? existing!.birthMonth! : draft.birthMonth!;
+    final userBand = ageBand(
+      birthYear: birthYear,
+      birthMonth: birthMonth,
+      now: ref.read(ageClockProvider)(),
+      config: config,
+    );
     if (userBand == AgeBand.belowMinimum) throw StateError('below minimum age');
 
     final consents = ConsentState.from(await profiles.consents(uid), config);
@@ -103,6 +119,7 @@ class OnboardingController extends _$OnboardingController {
           uid: uid,
           displayName: name,
           birthYear: birthYear,
+          birthMonth: birthMonth,
           locale: draft.locale,
           inferencePreference: draft.inferencePreference,
           onboardingComplete: true,
@@ -113,6 +130,7 @@ class OnboardingController extends _$OnboardingController {
         uid,
         displayName: name,
         birthYear: existing.birthYear == null ? birthYear : null,
+        birthMonth: existing.birthMonth == null ? birthMonth : null,
         locale: draft.locale,
         inferencePreference: draft.inferencePreference,
         onboardingComplete: true,

@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/age/age.dart';
+import 'package:dwino_ai/core/age/age_providers.dart';
 import 'package:dwino_ai/core/data/models/credit_models.dart';
 import 'package:dwino_ai/core/data/models/workspace_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
@@ -21,10 +23,18 @@ Stream<CreditRequest?> creditRequest(Ref ref, String workspaceId) =>
 /// True while the signed-in user is a minor without recorded parental consent.
 @riverpod
 bool needsParentalConsent(Ref ref) {
-  final birthYear = ref.watch(currentProfileProvider).value?.valueOrNull?.birthYear;
-  if (birthYear == null) return false;
+  final profile = ref.watch(currentProfileProvider).value?.valueOrNull;
+  final birthYear = profile?.birthYear;
+  final birthMonth = profile?.birthMonth;
+  if (birthYear == null || birthMonth == null) return false;
   final config = ref.watch(consentConfigProvider);
-  if (ageBand(birthYear, DateTime.now().year, config) != AgeBand.minor) return false;
+  final band = ageBand(
+    birthYear: birthYear,
+    birthMonth: birthMonth,
+    now: ref.watch(ageClockProvider)(),
+    config: config,
+  );
+  if (band != AgeBand.minor) return false;
   final consents = ref.watch(currentConsentsProvider).value;
   if (consents == null) return true; // locked until the records are known
   return !ConsentState.from(consents, config).parentalConsent;

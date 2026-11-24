@@ -11,6 +11,7 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
   displayName: json['displayName'] as String,
   avatar: const OptionalBlobConverter().fromJson(json['avatar']),
   birthYear: (json['birthYear'] as num?)?.toInt(),
+  birthMonth: (json['birthMonth'] as num?)?.toInt(),
   locale: json['locale'] as String?,
   inferencePreference:
       $enumDecodeNullable(
@@ -33,6 +34,7 @@ Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
       'displayName': instance.displayName,
       'avatar': ?const OptionalBlobConverter().toJson(instance.avatar),
       'birthYear': ?instance.birthYear,
+      'birthMonth': ?instance.birthMonth,
       'locale': ?instance.locale,
       'inferencePreference':
           _$InferencePreferenceEnumMap[instance.inferencePreference]!,

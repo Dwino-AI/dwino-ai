@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/age/age.dart';
+import 'package:dwino_ai/core/age/age_providers.dart';
 import 'package:dwino_ai/core/constants.dart' show dwinoPrivacyPolicyUrl, dwinoTermsOfServiceUrl;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -16,6 +18,7 @@ import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Three steps: who you are, how the tutor runs, consent. A user who only has to accept a newer terms or privacy
@@ -39,8 +42,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final consent = ref.watch(consentConfigProvider);
     final reacceptOnly = profile?.onboardingComplete == true;
     final step = reacceptOnly ? OnboardingStep.consent : (_step ?? draft.firstIncomplete);
-    final birthYear = profile?.birthYear ?? draft.birthYear;
-    final band = birthYear == null ? null : ageBand(birthYear, DateTime.now().year, consent);
+    final now = ref.watch(ageClockProvider)();
+    final storedPair = profile?.birthYear != null && profile?.birthMonth != null;
+    final birthYear = storedPair ? profile!.birthYear : draft.birthYear;
+    final birthMonth = storedPair ? profile!.birthMonth : draft.birthMonth;
+    final band = birthYear == null || birthMonth == null
+        ? null
+        : ageBand(birthYear: birthYear, birthMonth: birthMonth, now: now, config: consent);
     final t = context.tr.onboarding;
 
     if (!reacceptOnly && step != OnboardingStep.profile && band == AgeBand.belowMinimum) {
@@ -51,7 +59,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       OnboardingStep.profile => _ProfileStep(
         draft: draft,
         controller: controller,
-        years: selectableBirthYears(DateTime.now().year, consent),
+        years: selectableBirthYears(now.year, consent),
       ),
       OnboardingStep.preferences => _PreferencesStep(draft: draft, controller: controller),
       OnboardingStep.consent => _ConsentStep(
@@ -151,6 +159,7 @@ class _ProfileStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tr.onboarding;
     final name = sanitizeDisplayName(draft.displayName);
+    final months = DateFormat.MMMM(LocaleSettings.currentLocale.languageTag);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -169,12 +178,35 @@ class _ProfileStep extends StatelessWidget {
           onChanged: (v) => controller.update((d) => d.copyWith(displayName: sanitizeDisplayName(v))),
         ),
         const SizedBox(height: DwinoSpacing.lg),
-        DropdownButtonFormField<int>(
-          initialValue: draft.birthYear,
-          decoration: InputDecoration(labelText: t.birthYear, helperText: t.birthYearHelp),
-          items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
-          onChanged: (y) => controller.update((d) => d.copyWith(birthYear: y)),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: draft.birthMonth,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: t.birthMonth),
+                items: [
+                  for (var m = 1; m <= 12; m++)
+                    DropdownMenuItem(value: m, child: Text(months.format(DateTime.utc(2000, m)))),
+                ],
+                onChanged: (m) => controller.update((d) => d.copyWith(birthMonth: m)),
+              ),
+            ),
+            const SizedBox(width: DwinoSpacing.md),
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                initialValue: draft.birthYear,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: t.birthYear),
+                items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
+                onChanged: (y) => controller.update((d) => d.copyWith(birthYear: y)),
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: DwinoSpacing.sm),
+        Text(t.birthDateHelp, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }

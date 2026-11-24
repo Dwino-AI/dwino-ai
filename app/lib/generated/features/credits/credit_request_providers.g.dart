@@ -137,7 +137,7 @@ final class NeedsParentalConsentProvider
 }
 
 String _$needsParentalConsentHash() =>
-    r'f93eec43c23e540202958bf353c887e4ddd07161';
+    r'd1f0c9cbcc36d0e0097b8012a429b0722eed9442';
 
 /// The inputs of [CreditRequestPolicy] for a Workspace, or null while they load.
 

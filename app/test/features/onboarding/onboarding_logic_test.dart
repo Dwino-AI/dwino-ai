@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/age/age.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
@@ -17,19 +18,27 @@ ConsentRecord _r(ConsentType type, String version, {int at = 1, bool withdrawn =
 
 void main() {
   property('age is computed conservatively and bands follow the configured ages', () {
-    forAll(combine2(integer(min: 1900, max: 2026), integer(min: 2026, max: 2100)), (v) {
-      final (birth, now) = v;
-      final age = youngestAge(birth, now);
-      expect(age, now - birth - 1);
-      final band = ageBand(birth, now, _cfg);
+    forAll(combine3(integer(min: 1900, max: 2026), integer(min: 1, max: 12), integer(min: 1, max: 12)), (v) {
+      final (birth, birthMonth, nowMonth) = v;
+      final now = DateTime.utc(2026, nowMonth, 15);
+      final age = youngestAge(birthYear: birth, birthMonth: birthMonth, now: now);
+      expect(age, 2026 - birth - (nowMonth > birthMonth ? 0 : 1));
+      final band = ageBand(birthYear: birth, birthMonth: birthMonth, now: now, config: _cfg);
       expect(band, age < 13 ? AgeBand.belowMinimum : (age < 16 ? AgeBand.minor : AgeBand.adult));
     });
   });
 
-  test('a user born 13 years ago counts as 12', () {
-    expect(ageBand(2013, 2026, _cfg), AgeBand.belowMinimum);
-    expect(ageBand(2012, 2026, _cfg), AgeBand.minor);
-    expect(ageBand(2009, 2026, _cfg), AgeBand.adult);
+  test('a user born in the current month is not yet 13', () {
+    final now = DateTime.utc(2026, 11, 15);
+    expect(ageBand(birthYear: 2013, birthMonth: 11, now: now, config: _cfg), AgeBand.belowMinimum);
+    expect(ageBand(birthYear: 2013, birthMonth: 10, now: now, config: _cfg), AgeBand.minor);
+    expect(ageBand(birthYear: 2010, birthMonth: 10, now: now, config: _cfg), AgeBand.adult);
+  });
+
+  test('the year picker starts at the first year that is always below the Minimum_Age', () {
+    final years = selectableBirthYears(2026, _cfg);
+    expect(years.first, 2014);
+    expect(years.last, 1926);
   });
 
   test('display names lose control characters only', () {
@@ -61,8 +70,10 @@ void main() {
     const empty = OnboardingDraft();
     expect(empty.firstIncomplete, OnboardingStep.profile);
     final named = empty.copyWith(displayName: 'Ada', birthYear: 2000);
-    expect(named.firstIncomplete, OnboardingStep.preferences);
-    final done = named.copyWith(
+    expect(named.firstIncomplete, OnboardingStep.profile); // the month is missing too
+    final withMonth = named.copyWith(birthMonth: 5);
+    expect(withMonth.firstIncomplete, OnboardingStep.preferences);
+    final done = withMonth.copyWith(
       preferencesDone: true,
       inferencePreference: InferencePreference.onDeviceWithCloudFallback,
     );
@@ -70,6 +81,7 @@ void main() {
     final back = OnboardingDraft.fromJson(done.toJson());
     expect(back.firstIncomplete, OnboardingStep.consent);
     expect(back.inferencePreference, InferencePreference.onDeviceWithCloudFallback);
+    expect(OnboardingDraft.fromJson({'birthMonth': 'x'}).birthMonth, isNull);
     expect(OnboardingDraft.fromJson({'birthYear': 'x', 'inferencePreference': 'zzz'}).birthYear, isNull);
   });
   test('usage statistics and crash reports are decided separately', () {

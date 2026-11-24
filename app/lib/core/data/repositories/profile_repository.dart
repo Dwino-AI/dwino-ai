@@ -15,12 +15,13 @@ abstract interface class ProfileRepository {
   Future<void> create(UserProfile profile);
 
   /// Sends only the given fields, so fields this app version does not know are never overwritten.
-  /// `birthYear` is write-once: the rules reject a change once it is set.
+  /// `birthYear` and `birthMonth` are write-once: the rules reject a change once set.
   Future<void> update(
     String uid, {
     String? displayName,
     Uint8List? avatar,
     int? birthYear,
+    int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
     bool? onboardingComplete,

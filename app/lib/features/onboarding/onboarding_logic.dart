@@ -1,7 +1,10 @@
 // Pure onboarding rules: no Flutter or Firebase imports, so they are unit testable.
+import 'package:dwino_ai/core/age/age.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
+
+export 'package:dwino_ai/core/age/age.dart' show AgeBand;
 
 /// Display name limits (Requirement 4.4).
 const int kDisplayNameMaxLength = 80;
@@ -12,29 +15,10 @@ String sanitizeDisplayName(String input) => input.replaceAll(RegExp(r'\p{Cc}', u
 /// Whether a sanitized display name is acceptable: 1 to 80 characters, not only spaces.
 bool isValidDisplayName(String name) => name.trim().isNotEmpty && name.length <= kDisplayNameMaxLength;
 
-/// The youngest age the birth year allows (the birthday may still be ahead this year), as Requirement 5.2 asks.
-int youngestAge(int birthYear, int currentYear) => currentYear - birthYear - 1;
-
-enum AgeBand {
-  /// Below the Minimum_Age: no account (Requirement 5.3).
-  belowMinimum,
-
-  /// At or above the Minimum_Age and below the Consent_Age: parental consent needed (Requirement 5.4).
-  minor,
-  adult,
-}
-
-AgeBand ageBand(int birthYear, int currentYear, ConsentConfig config) {
-  final age = youngestAge(birthYear, currentYear);
-  if (age < config.minimumAge) return AgeBand.belowMinimum;
-  if (age < config.consentAge) return AgeBand.minor;
-  return AgeBand.adult;
-}
-
-/// Birth years the picker offers: from 100 years ago up to the youngest year that can pass the Minimum_Age check
-/// plus one (so a too-young user can still say so and see the age message).
+/// Birth years the picker offers: from 100 years ago down to the first year that is always below the Minimum_Age
+/// (so a too-young user can still say so and see the age message).
 List<int> selectableBirthYears(int currentYear, ConsentConfig config) => [
-  for (var y = currentYear - config.minimumAge; y >= currentYear - 100; y--) y,
+  for (var y = currentYear - config.minimumAge + 1; y >= currentYear - 100; y--) y,
 ];
 
 /// The newest record of [type] that is not withdrawn.
@@ -92,6 +76,7 @@ enum OnboardingStep { profile, preferences, consent }
 class OnboardingDraft {
   final String displayName;
   final int? birthYear;
+  final int? birthMonth;
   final InferencePreference inferencePreference;
   final String? locale;
 
@@ -107,6 +92,7 @@ class OnboardingDraft {
   const OnboardingDraft({
     this.displayName = '',
     this.birthYear,
+    this.birthMonth,
     this.inferencePreference = InferencePreference.cloudOnly,
     this.locale,
     this.preferencesDone = false,
@@ -121,6 +107,7 @@ class OnboardingDraft {
   OnboardingDraft copyWith({
     String? displayName,
     int? birthYear,
+    int? birthMonth,
     InferencePreference? inferencePreference,
     String? locale,
     bool? preferencesDone,
@@ -133,6 +120,7 @@ class OnboardingDraft {
   }) => OnboardingDraft(
     displayName: displayName ?? this.displayName,
     birthYear: birthYear ?? this.birthYear,
+    birthMonth: birthMonth ?? this.birthMonth,
     inferencePreference: inferencePreference ?? this.inferencePreference,
     locale: locale ?? this.locale,
     preferencesDone: preferencesDone ?? this.preferencesDone,
@@ -147,7 +135,7 @@ class OnboardingDraft {
   /// Both telemetry choices are made.
   bool get telemetryDecided => analytics != null && crashReports != null;
 
-  bool get profileDone => isValidDisplayName(displayName) && birthYear != null;
+  bool get profileDone => isValidDisplayName(displayName) && birthYear != null && birthMonth != null;
 
   /// The first step that still needs input. The consent step is last and stays current until completion.
   OnboardingStep get firstIncomplete {
@@ -162,6 +150,7 @@ class OnboardingDraft {
   Map<String, Object?> toJson() => {
     'displayName': displayName,
     'birthYear': birthYear,
+    'birthMonth': birthMonth,
     'inferencePreference': wireName(inferencePreference),
     'locale': locale,
     'preferencesDone': preferencesDone,
@@ -180,6 +169,7 @@ class OnboardingDraft {
     return OnboardingDraft(
       displayName: read<String>('displayName') ?? '',
       birthYear: read<int>('birthYear'),
+      birthMonth: read<int>('birthMonth'),
       inferencePreference: InferencePreference.values.firstWhere(
         (p) => wireName(p) == pref && p != InferencePreference.unknown,
         orElse: () => InferencePreference.cloudOnly,

@@ -272,8 +272,11 @@ class Translations$onboarding$en {
   /// en: 'Year of birth'
   String get birthYear => 'Year of birth';
 
-  /// en: 'We only ask for the year, to apply the right privacy rules.'
-  String get birthYearHelp => 'We only ask for the year, to apply the right privacy rules.';
+  /// en: 'Month of birth'
+  String get birthMonth => 'Month of birth';
+
+  /// en: 'We only ask for the month and year, to apply the right privacy rules.'
+  String get birthDateHelp => 'We only ask for the month and year, to apply the right privacy rules.';
 
   /// en: 'You are too young for Dwino AI'
   String get tooYoungTitle => 'You are too young for Dwino AI';
@@ -1629,7 +1632,8 @@ extension on Translations {
       'onboarding.displayNameHelp' => 'Shown to you and, later, to your teachers.',
       'onboarding.displayNameInvalid' => 'Enter a name of 1 to 80 characters.',
       'onboarding.birthYear' => 'Year of birth',
-      'onboarding.birthYearHelp' => 'We only ask for the year, to apply the right privacy rules.',
+      'onboarding.birthMonth' => 'Month of birth',
+      'onboarding.birthDateHelp' => 'We only ask for the month and year, to apply the right privacy rules.',
       'onboarding.tooYoungTitle' => 'You are too young for Dwino AI',
       'onboarding.tooYoungMessage' => ({
         required Object age,

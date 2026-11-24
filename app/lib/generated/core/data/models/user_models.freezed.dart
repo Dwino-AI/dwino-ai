@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserProfile {
 
- String get uid; String get displayName;@OptionalBlobConverter() Uint8List? get avatar; int? get birthYear; String? get locale;@JsonKey(unknownEnumValue: InferencePreference.unknown) InferencePreference get inferencePreference; bool get onboardingComplete; String? get lastActiveWorkspaceId;/// Set once by the deletion flow; the rules only allow false to true. Omitted until then.
+ String get uid; String get displayName;@OptionalBlobConverter() Uint8List? get avatar; int? get birthYear; int? get birthMonth; String? get locale;@JsonKey(unknownEnumValue: InferencePreference.unknown) InferencePreference get inferencePreference; bool get onboardingComplete; String? get lastActiveWorkspaceId;/// Set once by the deletion flow; the rules only allow false to true. Omitted until then.
  bool? get deletionPending; int get schemaVersion;@ServerTimestampConverter() DateTime? get createdAt;@ServerTimestampConverter() DateTime? get updatedAt;
 
   /// Serializes this UserProfile to a JSON map.
@@ -26,14 +26,14 @@ mixin _$UserProfile {
 @override
 bool operator ==(Object other) {
   final _this = this as UserProfile;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&const DeepCollectionEquality().equals(other.avatar, _this.avatar)&&(identical(other.birthYear, _this.birthYear) || other.birthYear == _this.birthYear)&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.inferencePreference, _this.inferencePreference) || other.inferencePreference == _this.inferencePreference)&&(identical(other.onboardingComplete, _this.onboardingComplete) || other.onboardingComplete == _this.onboardingComplete)&&(identical(other.lastActiveWorkspaceId, _this.lastActiveWorkspaceId) || other.lastActiveWorkspaceId == _this.lastActiveWorkspaceId)&&(identical(other.deletionPending, _this.deletionPending) || other.deletionPending == _this.deletionPending)&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&const DeepCollectionEquality().equals(other.avatar, _this.avatar)&&(identical(other.birthYear, _this.birthYear) || other.birthYear == _this.birthYear)&&(identical(other.birthMonth, _this.birthMonth) || other.birthMonth == _this.birthMonth)&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.inferencePreference, _this.inferencePreference) || other.inferencePreference == _this.inferencePreference)&&(identical(other.onboardingComplete, _this.onboardingComplete) || other.onboardingComplete == _this.onboardingComplete)&&(identical(other.lastActiveWorkspaceId, _this.lastActiveWorkspaceId) || other.lastActiveWorkspaceId == _this.lastActiveWorkspaceId)&&(identical(other.deletionPending, _this.deletionPending) || other.deletionPending == _this.deletionPending)&&(identical(other.schemaVersion, _this.schemaVersion) || other.schemaVersion == _this.schemaVersion)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserProfile;
-  return Object.hash(runtimeType,_this.uid,_this.displayName,const DeepCollectionEquality().hash(_this.avatar),_this.birthYear,_this.locale,_this.inferencePreference,_this.onboardingComplete,_this.lastActiveWorkspaceId,_this.deletionPending,_this.schemaVersion,_this.createdAt,_this.updatedAt);
+  return Object.hash(runtimeType,_this.uid,_this.displayName,const DeepCollectionEquality().hash(_this.avatar),_this.birthYear,_this.birthMonth,_this.locale,_this.inferencePreference,_this.onboardingComplete,_this.lastActiveWorkspaceId,_this.deletionPending,_this.schemaVersion,_this.createdAt,_this.updatedAt);
 }
 
 
@@ -48,13 +48,14 @@ int get hashCode {
 @JsonSerializable()
 
 class _UserProfile implements UserProfile {
-  const _UserProfile({required this.uid, required this.displayName, @OptionalBlobConverter() this.avatar, this.birthYear, this.locale, @JsonKey(unknownEnumValue: InferencePreference.unknown) this.inferencePreference = InferencePreference.cloudOnly, this.onboardingComplete = false, this.lastActiveWorkspaceId, this.deletionPending, this.schemaVersion = 1, @ServerTimestampConverter() this.createdAt, @ServerTimestampConverter() this.updatedAt});
+  const _UserProfile({required this.uid, required this.displayName, @OptionalBlobConverter() this.avatar, this.birthYear, this.birthMonth, this.locale, @JsonKey(unknownEnumValue: InferencePreference.unknown) this.inferencePreference = InferencePreference.cloudOnly, this.onboardingComplete = false, this.lastActiveWorkspaceId, this.deletionPending, this.schemaVersion = 1, @ServerTimestampConverter() this.createdAt, @ServerTimestampConverter() this.updatedAt});
   factory _UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 
 @override final  String uid;
 @override final  String displayName;
 @override@OptionalBlobConverter() final  Uint8List? avatar;
 @override final  int? birthYear;
+@override final  int? birthMonth;
 @override final  String? locale;
 @override@JsonKey(unknownEnumValue: InferencePreference.unknown) final  InferencePreference inferencePreference;
 @override@JsonKey() final  bool onboardingComplete;
@@ -73,13 +74,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&const DeepCollectionEquality().equals(other.avatar, avatar)&&(identical(other.birthYear, birthYear) || other.birthYear == birthYear)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.inferencePreference, inferencePreference) || other.inferencePreference == inferencePreference)&&(identical(other.onboardingComplete, onboardingComplete) || other.onboardingComplete == onboardingComplete)&&(identical(other.lastActiveWorkspaceId, lastActiveWorkspaceId) || other.lastActiveWorkspaceId == lastActiveWorkspaceId)&&(identical(other.deletionPending, deletionPending) || other.deletionPending == deletionPending)&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&const DeepCollectionEquality().equals(other.avatar, avatar)&&(identical(other.birthYear, birthYear) || other.birthYear == birthYear)&&(identical(other.birthMonth, birthMonth) || other.birthMonth == birthMonth)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.inferencePreference, inferencePreference) || other.inferencePreference == inferencePreference)&&(identical(other.onboardingComplete, onboardingComplete) || other.onboardingComplete == onboardingComplete)&&(identical(other.lastActiveWorkspaceId, lastActiveWorkspaceId) || other.lastActiveWorkspaceId == lastActiveWorkspaceId)&&(identical(other.deletionPending, deletionPending) || other.deletionPending == deletionPending)&&(identical(other.schemaVersion, schemaVersion) || other.schemaVersion == schemaVersion)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid,displayName,const DeepCollectionEquality().hash(avatar),birthYear,locale,inferencePreference,onboardingComplete,lastActiveWorkspaceId,deletionPending,schemaVersion,createdAt,updatedAt);
+    return Object.hash(runtimeType,uid,displayName,const DeepCollectionEquality().hash(avatar),birthYear,birthMonth,locale,inferencePreference,onboardingComplete,lastActiveWorkspaceId,deletionPending,schemaVersion,createdAt,updatedAt);
 }
 
 

@@ -73,6 +73,17 @@ void main() {
       expect(read.inferencePreference, InferencePreference.onDeviceWithCloudFallback);
     });
 
+    test('update sends the birth year and month only when given', () async {
+      final repo = FirestoreProfileRepository(refs);
+      await repo.create(const UserProfile(uid: 'u3', displayName: 'Ada'));
+      await repo.update('u3', birthYear: 2010, birthMonth: 5);
+      var raw = (await db.doc('users/u3').get()).data()!;
+      expect((raw['birthYear'], raw['birthMonth']), (2010, 5));
+      await repo.update('u3', displayName: 'Ada L');
+      raw = (await db.doc('users/u3').get()).data()!;
+      expect((raw['birthYear'], raw['birthMonth']), (2010, 5));
+      expect((await repo.get('u3'))!.valueOrNull!.birthMonth, 5);
+    });
     test('a profile written by a newer app version is read as Forward', () async {
       await db.doc('users/u2').set({'uid': 'u2', 'displayName': 'X', 'schemaVersion': 99});
       final loaded = await FirestoreProfileRepository(refs).get('u2');

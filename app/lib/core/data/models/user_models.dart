@@ -16,6 +16,7 @@ abstract class UserProfile with _$UserProfile {
     required String displayName,
     @OptionalBlobConverter() Uint8List? avatar,
     int? birthYear,
+    int? birthMonth,
     String? locale,
     @JsonKey(unknownEnumValue: InferencePreference.unknown)
     @Default(InferencePreference.cloudOnly)
