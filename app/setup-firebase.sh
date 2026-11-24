@@ -10,7 +10,7 @@ fi
 case $1 in
   dev)
     flutterfire config \
-      --project=dwino-ai-dev \
+      --project=[your_project_id]-dev \
       --out=lib/generated/firebase_configs/firebase_options.dev.dart \
       --ios-bundle-id=dev.berete.dwinoai.dev \
       --ios-build-config=Debug-dev \
@@ -23,7 +23,7 @@ case $1 in
     ;;
   staging)
     flutterfire config \
-      --project=dwino-ai-staging \
+      --project=[your_project_id]-staging \
       --out=lib/generated/firebase_configs/firebase_options.staging.dart \
       --ios-bundle-id=dev.berete.dwinoai.staging \
       --ios-build-config=Release-staging \
@@ -36,7 +36,7 @@ case $1 in
     ;;
   production)
     flutterfire config \
-      --project=dwino-ai \
+      --project=[your_project_id] \
       --out=lib/generated/firebase_configs/firebase_options.production.dart \
       --ios-bundle-id=dev.berete.dwinoai \
       --ios-build-config=Release-production \
