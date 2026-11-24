@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/capability/capability_state.dart';
 import 'package:dwino_ai/core/capability/capability_resolver.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -16,7 +17,7 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -51,81 +52,174 @@ class _PrefsSelfTestStore implements SelfTestStore {
   Future<void> write(String value) => _prefs.setString(key, value);
 }
 
-/// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
-/// never blocks a screen.
+/// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
+/// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
 @Riverpod(keepAlive: true)
 class CapabilityController extends _$CapabilityController {
   final RuntimeDemotion _demotion = RuntimeDemotion();
+  final Map<Feature, Future<void>> _inflight = {};
+
+  /// Features with a conclusive probe verdict this run. An inconclusive verdict is never cached.
+  final Set<Feature> _conclusive = {};
+  Future<ProbeSnapshot>? _snapshotInflight;
   SelfTestCache? _cache;
-  bool _started = false;
+  bool _listening = false;
+  StreamSubscription<HybridStatus>? _hybridSub;
 
   @override
-  CapabilityState build() => const CapabilityState();
-
-  /// Runs the probes, then the self-tests of the features that passed their probes. Safe to call more than once.
-  Future<void> start() async {
-    if (_started) return;
-    _started = true;
-    final snapshot = await ref.read(probeRunnerProvider)();
-    final matrix = SupportMatrix.evaluate(snapshot);
-    state = state.copyWith(probes: snapshot, matrix: matrix);
-    for (final MapEntry(:key, :value) in matrix.states.entries) {
-      _log(CapabilityProbe(feature: key.code, result: value == FeatureState.unavailable ? 'unavailable' : 'present'));
-    }
-    await _runSelfTests(matrix);
+  CapabilityState build() {
+    ref.onDispose(() => _hybridSub?.cancel());
+    return const CapabilityState();
   }
 
-  Future<void> _runSelfTests(MatrixResult matrix) async {
+  /// Runs the probes of [feature], then its Self_Test, once per run. Concurrent calls share one run. A conclusive
+  /// result is cached for the run; an `inconclusive` one is not, so the next call tries again. Never throws.
+  Future<void> ensure(Feature feature) {
+    if (_conclusive.contains(feature)) return Future.value();
+    return _inflight[feature] ??= _ensure(feature).whenComplete(() {
+      _inflight.remove(feature);
+    });
+  }
+
+  /// Drops the cached result of [feature] and runs its probes and Self_Test again (the Retry action).
+  Future<void> retry(Feature feature) async {
+    await _inflight[feature];
+    _conclusive.remove(feature);
+    await _cache?.invalidate(feature);
+    state = state.copyWith(outcomes: {...state.outcomes}..remove(feature));
+    await ensure(feature);
+  }
+
+  Future<void> _ensure(Feature feature) async {
+    _listenForModelPack();
+    var fresh = await _run(feature);
+    if (feature == Feature.hybrid) fresh = await _withHybrid(fresh);
+    final merged = _merge(state.probes, fresh, feature.probes(web: fresh.platform.isWeb));
+    final matrix = SupportMatrix.evaluate(merged);
+    state = state.copyWith(probes: merged, matrix: matrix, probed: {...state.probed, feature});
+    final verdict = matrix.states[feature]!;
+    if (verdict != FeatureState.inconclusive) _conclusive.add(feature);
+    _log(
+      CapabilityProbe(
+        feature: feature.code,
+        result: switch (verdict) {
+          FeatureState.unavailable => 'unavailable',
+          FeatureState.inconclusive => 'inconclusive',
+          _ => 'present',
+        },
+      ),
+    );
+    if (verdict == FeatureState.unavailable) return;
+    await _runSelfTests([feature]);
+  }
+
+  /// One probe run, shared by features that ask at the same time. A runner that fails leaves the probes of the
+  /// feature `inconclusive`: a failure to probe is not proof of absence.
+  Future<ProbeSnapshot> _run(Feature feature) async {
+    try {
+      return await (_snapshotInflight ??= ref.read(probeRunnerProvider)().whenComplete(() => _snapshotInflight = null));
+    } catch (_) {
+      final platform = state.probes?.platform ?? const PlatformFacts(isWeb: kIsWeb, os: 'unknown', arch: 'unknown');
+      return ProbeSnapshot(
+        platform: platform,
+        results: const {},
+        inconclusive: feature.probes(web: platform.isWeb).toSet(),
+      );
+    }
+  }
+
+  ProbeSnapshot _merge(ProbeSnapshot? current, ProbeSnapshot fresh, List<Probe> probes) {
+    final results = {...?current?.results};
+    final inconclusive = {...?current?.inconclusive};
+    for (final probe in probes) {
+      inconclusive.remove(probe);
+      if (fresh.inconclusive.contains(probe)) {
+        inconclusive.add(probe);
+      } else {
+        results[probe] = fresh.results[probe] ?? false;
+      }
+    }
+    return ProbeSnapshot(platform: fresh.platform, results: results, inconclusive: inconclusive);
+  }
+
+  /// The hybrid probe is the status of the Hybrid_Bridge, not a platform query. The bridge is also watched, so the
+  /// Self_Test runs when the on-device model becomes ready.
+  Future<ProbeSnapshot> _withHybrid(ProbeSnapshot snapshot) async {
+    final bridge = ref.read(hybridBridgeProvider);
+    var wasReady = false;
+    _hybridSub ??= bridge.statuses.listen((status) {
+      if (status is HybridReady && !wasReady) unawaited(retestUnverified());
+      wasReady = status is HybridReady;
+    });
+    try {
+      final status = await bridge.refresh();
+      return ProbeSnapshot(
+        platform: snapshot.platform,
+        results: {...snapshot.results, Probe.hybrid: status is! HybridUnsupported},
+        inconclusive: {...snapshot.inconclusive}..remove(Probe.hybrid),
+      );
+    } catch (_) {
+      return ProbeSnapshot(
+        platform: snapshot.platform,
+        results: snapshot.results,
+        inconclusive: {...snapshot.inconclusive, Probe.hybrid},
+      );
+    }
+  }
+
+  Future<SelfTestCache> _selfTestCache() async {
+    final existing = _cache;
+    if (existing != null) return existing;
     final version = (await PackageInfo.fromPlatform()).version;
-    final cache = _cache = SelfTestCache(
+    final cache = SelfTestCache(
       _PrefsSelfTestStore(ref.read(sharedPreferencesProvider)),
       appVersion: version,
       platformToken: state.probes!.platform.cacheToken,
     );
-    final force = ref.read(flagEnabledProvider(Flag.selfTestRefresh));
-    if (force) await cache.clear();
-    final cases = [
-      for (final c in ref.read(selfTestCasesProvider))
-        if (matrix.states[c.feature] != FeatureState.unavailable) c,
-    ];
-    await SelfTestRunner(cache: cache).run(
-      cases,
-      force: force,
-      onOutcome: (feature, outcome) {
-        state = state.copyWith(outcomes: {...state.outcomes, feature: outcome});
-        _log(CapabilityProbe(feature: feature.code, result: outcome.result.name, selfTest: true));
-      },
-    );
+    if (ref.read(flagEnabledProvider(Flag.selfTestRefresh))) await cache.clear();
+    return _cache = cache;
   }
 
-  /// Runs the Self_Tests that have no verdict yet. Called when the Model_Pack becomes ready, because the voice
-  /// tests could not run before.
-  Future<void> retestUnverified() async {
-    final matrix = state.matrix;
-    final cache = _cache;
-    if (matrix == null || cache == null) return;
+  Future<void> _runSelfTests(Iterable<Feature> features) async {
+    final wanted = features.toSet();
     final cases = [
       for (final c in ref.read(selfTestCasesProvider))
-        if (matrix.states[c.feature] != FeatureState.unavailable &&
+        if (wanted.contains(c.feature) && state.matrix?.states[c.feature] != FeatureState.unavailable) c,
+    ];
+    if (cases.isEmpty) return;
+    final cache = await _selfTestCache();
+    await SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome);
+  }
+
+  void _onOutcome(Feature feature, SelfTestOutcome outcome) {
+    state = state.copyWith(outcomes: {...state.outcomes, feature: outcome});
+    _log(CapabilityProbe(feature: feature.code, result: outcome.result.name, selfTest: true));
+  }
+
+  /// Registered by the first `ensure`, so nothing is read before a feature is used.
+  void _listenForModelPack() {
+    if (_listening) return;
+    _listening = true;
+    ref.listen(modelPackReadyProvider, (_, ready) {
+      if (ready) unawaited(retestUnverified());
+    });
+  }
+
+  /// Runs the Self_Tests that have no verdict yet, for features already probed. Called when a model becomes ready,
+  /// because the tests that need it could not run before.
+  Future<void> retestUnverified() async {
+    final matrix = state.matrix;
+    if (matrix == null) return;
+    final cases = [
+      for (final c in ref.read(selfTestCasesProvider))
+        if (state.probed.contains(c.feature) &&
+            matrix.states[c.feature] != FeatureState.unavailable &&
             !(state.outcomes[c.feature]?.result == SelfTestResult.passed ||
                 state.outcomes[c.feature]?.result == SelfTestResult.failed))
           c,
     ];
-    await SelfTestRunner(cache: cache).run(
-      cases,
-      onOutcome: (feature, outcome) {
-        state = state.copyWith(outcomes: {...state.outcomes, feature: outcome});
-        _log(CapabilityProbe(feature: feature.code, result: outcome.result.name, selfTest: true));
-      },
-    );
-  }
-
-  /// Updates one probe after the fact, for example the hybrid bridge reporting its status (task 23).
-  void updateProbe(Probe probe, bool value) {
-    final snapshot = state.probes;
-    if (snapshot == null || snapshot.has(probe) == value) return;
-    final next = ProbeSnapshot(platform: snapshot.platform, results: {...snapshot.results, probe: value});
-    state = state.copyWith(probes: next, matrix: SupportMatrix.evaluate(next));
+    if (cases.isEmpty) return;
+    await SelfTestRunner(cache: await _selfTestCache()).run(cases, onOutcome: _onOutcome);
   }
 
   /// A feature failed at runtime. After 3 in a row it is demoted for the run and tested again at the next start.
@@ -143,21 +237,6 @@ class CapabilityController extends _$CapabilityController {
       state = state.copyWith(announced: {...state.announced, ...features});
 
   void _log(AnalyticsEvent event) => ref.read(analyticsServiceProvider).log(event);
-}
-
-/// True when the browser lacks a required capability. Read by the Route_Guard.
-@Riverpod(keepAlive: true)
-bool unsupportedBrowser(Ref ref) => ref.watch(capabilityControllerProvider.select((s) => s.unsupportedBrowser));
-
-/// Starts the probes after the first frame. Watched by the app root.
-@Riverpod(keepAlive: true)
-void capabilityStartup(Ref ref) {
-  ref.listen(modelPackReadyProvider, (_, ready) {
-    if (ready) unawaited(ref.read(capabilityControllerProvider.notifier).retestUnverified());
-  });
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(ref.read(capabilityControllerProvider.notifier).start());
-  });
 }
 
 /// Whether [feature] may be used itself (probe and Self_Test passed). Otherwise use its fallback.

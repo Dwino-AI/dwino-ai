@@ -1,9 +1,9 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
-import 'package:dwino_ai/core/ai/hybrid/hybrid_startup.dart';
 import 'package:dwino_ai/core/perf/perf_probe.dart';
 import 'package:dwino_ai/core/search/index_sync_providers.dart';
+import 'package:dwino_ai/features/system/browser_warning_banner.dart';
+import 'package:dwino_ai/features/system/semantic_fallback_banner.dart';
 import 'package:dwino_ai/features/system/update_banner.dart';
-import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
@@ -12,12 +12,12 @@ import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:dwino_ai/core/routing/app_router.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/features/auth/auth_session.dart';
-import 'package:dwino_ai/features/system/system_pages.dart';
+import 'package:dwino_ai/features/system/loading_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-/// Root widget: one router for the app lifetime, with a splash while the Route_Guard inputs load.
+/// Root widget: one router for the app lifetime, with a loading page while the Route_Guard inputs load.
 class MainApp extends ConsumerWidget {
   const MainApp({super.key});
 
@@ -29,31 +29,45 @@ class MainApp extends ConsumerWidget {
     ref.watch(creditRecoveryProvider);
     // Applies the `analytics` kill switch whenever Remote_Config changes it.
     ref.watch(telemetrySyncProvider);
-    // Capability probes and Self_Tests start after the first frame, off the critical path (Requirement 32.8).
-    ref.watch(capabilityStartupProvider);
-    // Reads the status of the on-device model after the probes (Requirement 31.8, 40.7).
-    ref.watch(hybridStartupProvider);
     // Logs frame and memory numbers when the build was started with PERF_PROBE=true (Requirement 40.12).
     ref.watch(perfProbeProvider);
     // Keeps the search index current after the first frame, for a signed-in user in the foreground (Requirement 33).
     ref.watch(indexSyncStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
+    final loading = ref.watch(guardInputsProvider.select((g) => g.loading));
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,
       theme: lightTheme,
       darkTheme: darkTheme,
       locale: TranslationProvider.of(context).flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
-      localizationsDelegates: [...GlobalMaterialLocalizations.delegates, FirebaseUILocalizations.delegate],
+      localizationsDelegates: [
+        ...GlobalMaterialLocalizations.delegates,
+        FirebaseUILocalizations.delegate,
+      ],
       builder: (context, child) => FocusTraversalGroup(
         policy: ReadingOrderTraversalPolicy(),
         child: Stack(
           children: [
-            ?child,
-            const Positioned(top: 0, left: 0, right: 0, child: UpdateBanner()),
-            if (ref.watch(guardInputsProvider.select((g) => g.loading))) const Positioned.fill(child: SplashView()),
+            // The router (and its Navigator) is built either way, so the requested location is kept.
+            if (loading) const LoadingPage() else ?child,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 800),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [BrowserWarningBanner(), SemanticFallbackBanner(), UpdateBanner()],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

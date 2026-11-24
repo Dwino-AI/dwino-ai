@@ -30,12 +30,16 @@ abstract final class CapabilityResolver {
   static FeatureState _state(Feature feature, MatrixResult matrix, SelfTestOutcome? outcome, bool demoted) {
     if (matrix.states[feature] == FeatureState.unavailable) return FeatureState.unavailable;
     if (demoted) return FeatureState.demoted;
-    if (outcome == null) return FeatureState.unverified;
+    // A probe that could not finish proves nothing either way: only a real failure of the operation (a failed
+    // self-test) counts as failure.
+    final unfinished = matrix.states[feature] == FeatureState.inconclusive;
+    final unproven = unfinished ? FeatureState.inconclusive : FeatureState.unverified;
+    if (outcome == null) return unproven;
     return switch (outcome.result) {
       SelfTestResult.passed => FeatureState.available,
       SelfTestResult.failed || SelfTestResult.error => FeatureState.unavailable,
       // A timeout or a skipped test proves nothing: stay unverified and use the fallback.
-      SelfTestResult.timedOut || SelfTestResult.skipped => FeatureState.unverified,
+      SelfTestResult.timedOut || SelfTestResult.skipped => unproven,
     };
   }
 

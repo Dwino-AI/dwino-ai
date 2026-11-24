@@ -296,9 +296,9 @@ class Translations$onboarding$en {
   /// en: 'On this device first'
   String get onDeviceTitle => 'On this device first';
 
-  /// en: 'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.'
+  /// en: 'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.'
   String get onDeviceDescription =>
-      'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.';
+      'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.';
 
   /// en: 'Language'
   String get language => 'Language';
@@ -421,11 +421,18 @@ class Translations$system$en {
   String get workspaceFallbackNotice =>
       'Your last workspace is no longer available, so we opened your personal workspace.';
 
+  /// en: 'Your browser: {browser} {version}'
+  String detectedBrowser({required Object browser, required Object version}) => 'Your browser: ${browser} ${version}';
+
   /// en: 'Supported browsers'
   String get minimumVersionsTitle => 'Supported browsers';
 
   /// en: '{browser} {version} or newer'
   String minimumVersion({required Object browser, required Object version}) => '${browser} ${version} or newer';
+
+  /// en: 'Dwino AI does not recognize this browser and may not work properly. For the best experience use {browsers}, or the Dwino AI app for Android, iOS or macOS.'
+  String unknownBrowserWarning({required Object browsers}) =>
+      'Dwino AI does not recognize this browser and may not work properly. For the best experience use ${browsers}, or the Dwino AI app for Android, iOS or macOS.';
 
   /// en: 'A newer version of Dwino AI is available. Update when you can.'
   String get updateRecommended => 'A newer version of Dwino AI is available. Update when you can.';
@@ -873,6 +880,28 @@ class Translations$capability$en {
   /// en: 'Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.'
   String get fallbackVideoEncoder =>
       'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.';
+
+  /// en: 'On-device AI isn't available here, so Dwino uses the cloud instead.'
+  String get fallbackHybrid => 'On-device AI isn\'t available here, so Dwino uses the cloud instead.';
+
+  /// en: 'We couldn't check whether this browser can record tutor sessions. Try again, or go on and we'll see if it works.'
+  String get videoEncoderInconclusive =>
+      'We couldn\'t check whether this browser can record tutor sessions. Try again, or go on and we\'ll see if it works.';
+
+  /// en: 'We couldn't check whether on-device AI works here. Try again, or go on and we'll see if it works.'
+  String get hybridInconclusive =>
+      'We couldn\'t check whether on-device AI works here. Try again, or go on and we\'ll see if it works.';
+
+  /// en: 'Try again'
+  String get retry => 'Try again';
+
+  /// en: 'Tutor sessions aren't available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.'
+  String get tutorUnavailableIos =>
+      'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.';
+
+  /// en: 'Tutor sessions aren't available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.'
+  String get tutorUnavailableMacos =>
+      'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.';
 }
 
 // Path: models
@@ -975,8 +1004,17 @@ class Translations$turn$en {
   /// en: 'Turn on'
   String get permissionAction => 'Turn on';
 
+  /// en: 'No microphone found. Connect one and try again. You can keep drawing.'
+  String get micNoInputDevice => 'No microphone found. Connect one and try again. You can keep drawing.';
+
+  /// en: 'The microphone needs a secure connection (HTTPS). You can keep drawing.'
+  String get micInsecureContext => 'The microphone needs a secure connection (HTTPS). You can keep drawing.';
+
   /// en: 'The microphone couldn't start. You can keep drawing.'
-  String get micFailed => 'The microphone couldn\'t start. You can keep drawing.';
+  String get micOther => 'The microphone couldn\'t start. You can keep drawing.';
+
+  /// en: 'Try again'
+  String get micRetry => 'Try again';
 
   /// en: 'Voice isn't set up yet.'
   String get voiceUnavailable => 'Voice isn\'t set up yet.';
@@ -1326,6 +1364,10 @@ class Translations$search$en {
   /// en: 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.'
   String get nativeAppHint =>
       'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.';
+
+  /// en: 'Search by meaning is not available in this browser, so search finds the words you type.'
+  String get semanticUnavailableWebGpu =>
+      'Search by meaning is not available in this browser, so search finds the words you type.';
 }
 
 // Path: core.widgets
@@ -1597,7 +1639,7 @@ extension on Translations {
       'onboarding.cloudOnlyTitle' => 'Cloud only',
       'onboarding.cloudOnlyDescription' => 'Every request runs on our servers. Works on every device.',
       'onboarding.onDeviceTitle' => 'On this device first',
-      'onboarding.onDeviceDescription' => 'Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.',
+      'onboarding.onDeviceDescription' => 'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.',
       'onboarding.language' => 'Language',
       'onboarding.consentTitle' => 'Your privacy',
       'onboarding.acceptLegal' => 'I accept the Terms of Service and the Privacy Policy',
@@ -1640,11 +1682,18 @@ extension on Translations {
       'system.notAvailableYet' => 'This part of Dwino AI is not available yet.',
       'system.workspaceFallbackNotice' =>
         'Your last workspace is no longer available, so we opened your personal workspace.',
+      'system.detectedBrowser' => ({
+        required Object browser,
+        required Object version,
+      }) => 'Your browser: ${browser} ${version}',
       'system.minimumVersionsTitle' => 'Supported browsers',
       'system.minimumVersion' => ({
         required Object browser,
         required Object version,
       }) => '${browser} ${version} or newer',
+      'system.unknownBrowserWarning' => ({
+        required Object browsers,
+      }) => 'Dwino AI does not recognize this browser and may not work properly. For the best experience use ${browsers}, or the Dwino AI app for Android, iOS or macOS.',
       'system.updateRecommended' => 'A newer version of Dwino AI is available. Update when you can.',
       'system.newBuildAvailable' => 'A new version of Dwino AI is ready. Reload to use it.',
       'nav.home' => 'Home',
@@ -1832,6 +1881,13 @@ extension on Translations {
       'capability.fallbackLocalTts' =>
         'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
       'capability.fallbackVideoEncoder' => 'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.',
+      'capability.fallbackHybrid' => 'On-device AI isn\'t available here, so Dwino uses the cloud instead.',
+      'capability.videoEncoderInconclusive' => 'We couldn\'t check whether this browser can record tutor sessions. Try again, or go on and we\'ll see if it works.',
+      'capability.hybridInconclusive' =>
+        'We couldn\'t check whether on-device AI works here. Try again, or go on and we\'ll see if it works.',
+      'capability.retry' => 'Try again',
+      'capability.tutorUnavailableIos' => 'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.',
+      'capability.tutorUnavailableMacos' => 'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.',
       'models.setupTitle' => 'Set up voice',
       'models.setupMessage' =>
         'Voice needs two small files that are stored on your device. Drawing on the board works without them.',
@@ -1863,7 +1919,10 @@ extension on Translations {
       'turn.muted' => 'Microphone off',
       'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
       'turn.permissionAction' => 'Turn on',
-      'turn.micFailed' => 'The microphone couldn\'t start. You can keep drawing.',
+      'turn.micNoInputDevice' => 'No microphone found. Connect one and try again. You can keep drawing.',
+      'turn.micInsecureContext' => 'The microphone needs a secure connection (HTTPS). You can keep drawing.',
+      'turn.micOther' => 'The microphone couldn\'t start. You can keep drawing.',
+      'turn.micRetry' => 'Try again',
       'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
       'session.heldByOther' => 'This session is open on another device, so you can read it here but not change it.',
       'session.takeOver' => 'Take over',
@@ -1972,6 +2031,8 @@ extension on Translations {
       'search.optedOut' => 'Search by meaning is turned off.',
       'search.turnOn' => 'Turn on',
       'search.nativeAppHint' => 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.',
+      'search.semanticUnavailableWebGpu' =>
+        'Search by meaning is not available in this browser, so search finds the words you type.',
       _ => null,
     };
   }

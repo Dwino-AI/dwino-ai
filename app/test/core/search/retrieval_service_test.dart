@@ -60,7 +60,7 @@ void main() {
   test('without an embedder the documents are indexed and found by keyword', () async {
     available = false;
     await service.upsert(doc('a', 'The kitten sleeps.'));
-    final results = await service.search('kitten');
+    final results = await service.search('kitten', origin: SearchOrigin.user);
     expect(results.match, MatchKind.keyword);
     expect(results.hits.map((h) => h.docId), ['a']);
     expect(embedder.calls, 0);
@@ -69,7 +69,7 @@ void main() {
   test('with an embedder the query finds a document by meaning', () async {
     await service.upsert(doc('a', 'A cat naps.'));
     await service.upsert(doc('b', 'Income tax rules.'));
-    final results = await service.search('kitten');
+    final results = await service.search('kitten', origin: SearchOrigin.user);
     expect(results.match, MatchKind.semantic);
     expect(results.hits.first.docId, 'a');
   });
@@ -77,17 +77,17 @@ void main() {
   test('vectors are filled in later when the model arrives, for existing chunks only', () async {
     available = false;
     await service.upsert(doc('a', 'A cat naps.'));
-    expect((await service.search('kitten')).match, MatchKind.keyword);
+    expect((await service.search('kitten', origin: SearchOrigin.user)).match, MatchKind.keyword);
     available = true;
     expect(await service.fillMissingVectors(), 1);
     expect(await service.fillMissingVectors(), 0);
-    expect((await service.search('kitten')).match, MatchKind.semantic);
+    expect((await service.search('kitten', origin: SearchOrigin.user)).match, MatchKind.semantic);
   });
 
   test('an embedder that fails never loses the document and search falls back to keyword', () async {
     embedder.failing = true;
     await service.upsert(doc('a', 'A kitten naps.'));
-    final results = await service.search('kitten');
+    final results = await service.search('kitten', origin: SearchOrigin.user);
     expect(results.match, MatchKind.keyword);
     expect(results.hits, hasLength(1));
   });
@@ -96,7 +96,7 @@ void main() {
     available = false;
     await service.upsert(doc('a', 'A kitten naps.'));
     available = true;
-    final results = await service.search('kitten');
+    final results = await service.search('kitten', origin: SearchOrigin.user);
     expect(results.match, MatchKind.keyword);
     expect(results.hits, hasLength(1));
   });
@@ -104,10 +104,10 @@ void main() {
   test('an unavailable embedder does not drop the stored vectors, a new model version does', () async {
     await service.upsert(doc('a', 'A cat naps.'));
     available = false;
-    await service.search('cat');
+    await service.search('cat', origin: SearchOrigin.user);
     expect(await index.vectorCount('m1'), 1);
     final next = RetrievalService(index: index, semantic: () async => (embedder: embedder, version: 'm2'));
-    await next.search('cat');
+    await next.search('cat', origin: SearchOrigin.user);
     expect(await index.vectorCount('m1'), 0);
   });
 

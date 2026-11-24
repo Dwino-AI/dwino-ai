@@ -42,7 +42,12 @@ class _Service extends RetrievalService {
   _Service(this.results) : super(index: _NoIndex(), semantic: () async => null);
 
   @override
-  Future<SearchResults> search(String query, {SearchFilter filter = SearchFilter.none, int limit = 10}) async {
+  Future<SearchResults> search(
+    String query, {
+    required SearchOrigin origin,
+    SearchFilter filter = SearchFilter.none,
+    int limit = 10,
+  }) async {
     lastFilter = filter;
     return results;
   }

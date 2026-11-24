@@ -8,6 +8,7 @@ import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/features/home/session_list_logic.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/features/home/session_time_label.dart';
+import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,8 @@ import 'package:go_router/go_router.dart';
 /// Starts a session in [workspaceId] and opens it. Shared by the header button and the empty state.
 Future<void> startSession(BuildContext context, WidgetRef ref, String workspaceId) async {
   final t = context.tr;
+  final unavailable = tutorUnavailableMessage(ref, t);
+  if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
   final id = await ref.read(sessionStarterProvider.notifier).start(workspaceId, title: t.home.newSessionTitle);
   if (!context.mounted) return;
   if (id == null) {
@@ -35,7 +38,10 @@ class SessionListView extends ConsumerWidget {
 
   Future<void> _rename(BuildContext context, WidgetRef ref, SessionItem item) async {
     final t = context.tr.home;
-    final title = await showDialog<String>(context: context, builder: (ctx) => _RenameDialog(initial: item.title));
+    final title = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _RenameDialog(initial: item.title),
+    );
     if (title == null || !context.mounted) return;
     final ok = await ref.read(sessionListProvider(workspaceId).notifier).rename(item.id, title);
     if (!ok && context.mounted) Toast.show(context, t.renameFailed, kind: StatusKind.danger);
@@ -117,6 +123,8 @@ class SessionListView extends ConsumerWidget {
               onTap: data.deleting.containsKey(item.id)
                   ? null
                   : () async {
+                      final unavailable = tutorUnavailableMessage(ref, context.tr);
+                      if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
                       await context.push(AppPaths.session(workspaceId, item.id));
                       ref.invalidate(sessionListProvider(workspaceId));
                     },
@@ -165,7 +173,10 @@ class _Thumbnail extends StatelessWidget {
         width: 56,
         height: 42,
         child: item.thumbnail == null
-            ? ColoredBox(color: c.surfaceSunken, child: Icon(Icons.draw_outlined, color: c.textSecondary, size: 20))
+            ? ColoredBox(
+                color: c.surfaceSunken,
+                child: Icon(Icons.draw_outlined, color: c.textSecondary, size: 20),
+              )
             : ExcludeSemantics(child: Image.memory(item.thumbnail!, fit: BoxFit.cover, gaplessPlayback: true)),
       ),
     );

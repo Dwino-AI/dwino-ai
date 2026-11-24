@@ -4,18 +4,9 @@
 
 /// One runtime feature test. Each reports true when the capability is present.
 enum Probe {
-  microphoneApi,
-  audioWorklet,
-  webAssembly,
-  wasmThreads,
-  crossOriginIsolated,
   webGpu,
   webCodecsVideoH264,
   webCodecsAudioOpus,
-  mediaRecorder,
-  indexedDb,
-  originPrivateFileSystem,
-  cacheStorage,
 
   /// The device or browser can run the native or web hybrid bridge (task 23 supplies the answer).
   hybrid,
@@ -47,9 +38,33 @@ enum Feature {
   const Feature(this.code);
 }
 
-/// `available`: probe and self-test passed (or no self-test exists). `unverified`: probes pass, the self-test has
-/// not passed yet. `unavailable`: a probe or the self-test failed. `demoted`: failed 3 times at runtime.
-enum FeatureState { available, unverified, unavailable, demoted }
+/// `available`: probe and self-test passed (or no self-test exists). `unverified`: probes pass (or none ran yet), the
+/// self-test has not passed yet. `unavailable`: a probe or the self-test failed. `demoted`: failed 3 times at runtime.
+/// `inconclusive`: a probe could not finish (for example a timeout). It is not a failure: the real operation may be
+/// tried, and only a real failure of that operation counts (Requirement 2.14).
+enum FeatureState { available, unverified, unavailable, demoted, inconclusive }
+
+/// The outcome of one probe. A probe that cannot finish is `inconclusive`, never `unavailable` (Requirement 2.13).
+sealed class ProbeResult {
+  const ProbeResult();
+  static const ProbeResult available = ProbeAvailable();
+  const factory ProbeResult.unavailable(String reason) = ProbeUnavailable;
+  const factory ProbeResult.inconclusive(String reason) = ProbeInconclusive;
+}
+
+final class ProbeAvailable extends ProbeResult {
+  const ProbeAvailable();
+}
+
+final class ProbeUnavailable extends ProbeResult {
+  final String reason;
+  const ProbeUnavailable(this.reason);
+}
+
+final class ProbeInconclusive extends ProbeResult {
+  final String reason;
+  const ProbeInconclusive(this.reason);
+}
 
 /// What replaces a feature that is not usable (Requirement 32.10).
 enum Fallback {
@@ -64,6 +79,19 @@ enum Fallback {
   /// No turns are sent: tutor sessions are video based, so the session says they are not supported here.
   sessionsUnsupported,
   cloudRoute,
+}
+
+extension FeatureProbes on Feature {
+  /// The probes that decide this feature, run by `CapabilityController.ensure` when the feature is about to be used.
+  /// Features without a probe (VAD, Turn_Detector) have only their Self_Test.
+  List<Probe> probes({required bool web}) => switch (this) {
+    Feature.vad || Feature.turnDetector => const [],
+    Feature.localTts => const [Probe.textToSpeechSupported],
+    Feature.retrieval => web ? const [Probe.webGpu, Probe.embedderSupported] : const [Probe.embedderSupported],
+    Feature.videoEncoder =>
+      web ? const [Probe.webCodecsVideoH264, Probe.webCodecsAudioOpus] : const [Probe.nativeVideoEncoder],
+    Feature.hybrid => const [Probe.hybrid],
+  };
 }
 
 extension FeatureFallback on Feature {
@@ -118,9 +146,17 @@ class PlatformFacts {
 class ProbeSnapshot {
   final PlatformFacts platform;
   final Map<Probe, bool> results;
-  const ProbeSnapshot({required this.platform, required this.results});
 
-  bool has(Probe probe) => results[probe] ?? false;
+  /// Probes that could not finish. They are neither present nor missing.
+  final Set<Probe> inconclusive;
+  const ProbeSnapshot({required this.platform, required this.results, this.inconclusive = const {}});
+
+  bool has(Probe probe) => !inconclusive.contains(probe) && (results[probe] ?? false);
+
+  ProbeResult result(Probe probe) {
+    if (inconclusive.contains(probe)) return const ProbeResult.inconclusive('unfinished');
+    return (results[probe] ?? false) ? ProbeResult.available : const ProbeResult.unavailable('missing');
+  }
 }
 
 /// Outcome of one self-test.

@@ -3,6 +3,7 @@
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/services/app_update/app_update_providers.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/features/system/banner_overlay.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +29,7 @@ class UpdateBanner extends ConsumerWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(DwinoSpacing.md),
-        child: Material(type: MaterialType.transparency, child: banner),
+        child: BannerOverlay(child: banner),
       ),
     );
   }

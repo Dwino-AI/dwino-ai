@@ -20,8 +20,10 @@ class _Case implements SelfTestCase {
   }
 }
 
-ProbeSnapshot _web(Map<Probe, bool> r) =>
-    ProbeSnapshot(platform: const PlatformFacts(isWeb: true, os: 'web', arch: 'unknown'), results: r);
+ProbeSnapshot _web(Map<Probe, bool> r) => ProbeSnapshot(
+  platform: const PlatformFacts(isWeb: true, os: 'web', arch: 'unknown'),
+  results: r,
+);
 
 Uint8List _box(String type, int payload) {
   final b = ByteData(8 + payload)..setUint32(0, 8 + payload);
@@ -32,56 +34,101 @@ Uint8List _box(String type, int payload) {
 
 void main() {
   group('SupportMatrix', () {
-    test('a browser without WebAssembly is unsupported', () {
-      final m = SupportMatrix.evaluate(_web({Probe.indexedDb: true, Probe.microphoneApi: true}));
-      expect(m.unsupportedBrowser, isTrue);
-      expect(m.missingRequired, [Probe.webAssembly]);
-    });
-
     test('web features start unverified or unavailable, never available', () {
       final m = SupportMatrix.evaluate(
         _web({
-          Probe.webAssembly: true,
-          Probe.indexedDb: true,
-          Probe.microphoneApi: true,
-          Probe.mediaRecorder: true,
           Probe.webCodecsVideoH264: true,
           Probe.textToSpeechSupported: true,
         }),
       );
-      expect(m.unsupportedBrowser, isFalse);
       expect(m.states[Feature.vad], FeatureState.unverified);
       expect(m.states[Feature.localTts], FeatureState.unverified);
-      expect(m.states[Feature.videoEncoder], FeatureState.unavailable); // no Opus encoder
+      expect(
+        m.states[Feature.videoEncoder],
+        FeatureState.unavailable,
+      ); // no Opus encoder
       expect(m.states[Feature.retrieval], FeatureState.unavailable);
       expect(m.states[Feature.hybrid], FeatureState.unavailable);
     });
 
-    test('native platforms are never unsupported', () {
+    test('a probe that could not finish makes the feature inconclusive, never unavailable', () {
       final m = SupportMatrix.evaluate(
-        const ProbeSnapshot(
-          platform: PlatformFacts(isWeb: false, os: 'ios', arch: 'arm64', osVersion: '17.0'),
-          results: {Probe.nativeVideoEncoder: true, Probe.microphoneApi: true},
+        ProbeSnapshot(
+          platform: const PlatformFacts(
+            isWeb: true,
+            os: 'web',
+            arch: 'unknown',
+          ),
+          results: const {Probe.webCodecsVideoH264: true},
+          inconclusive: const {Probe.webCodecsAudioOpus},
         ),
       );
-      expect(m.unsupportedBrowser, isFalse);
+      expect(m.states[Feature.videoEncoder], FeatureState.inconclusive);
+      final resolved = CapabilityResolver.resolve(m, const {}, const {});
+      expect(resolved[Feature.videoEncoder]!.state, FeatureState.inconclusive);
+      // A real failure of the operation (the Self_Test) still counts as failure.
+      final failed = CapabilityResolver.resolve(m, {
+        Feature.videoEncoder: SelfTestOutcome(
+          SelfTestResult.failed,
+          DateTime.utc(2026),
+        ),
+      }, const {});
+      expect(failed[Feature.videoEncoder]!.state, FeatureState.unavailable);
+    });
+
+    test('native platforms follow their probes', () {
+      final m = SupportMatrix.evaluate(
+        const ProbeSnapshot(
+          platform: PlatformFacts(
+            isWeb: false,
+            os: 'ios',
+            arch: 'arm64',
+            osVersion: '17.0',
+          ),
+          results: {Probe.nativeVideoEncoder: true},
+        ),
+      );
       expect(m.states[Feature.videoEncoder], FeatureState.unverified);
     });
   });
 
   group('SelfTestJudges', () {
     test('mp4 structure', () {
-      final ok = Uint8List.fromList([..._box('ftyp', 8), ..._box('moov', 4), ..._box('mdat', 4)]);
+      final ok = Uint8List.fromList([
+        ..._box('ftyp', 8),
+        ..._box('moov', 4),
+        ..._box('mdat', 4),
+      ]);
       expect(SelfTestJudges.mp4(ok).passed, isTrue);
       expect(SelfTestJudges.mp4(Uint8List(0)).passed, isFalse);
-      expect(SelfTestJudges.mp4(Uint8List.fromList([..._box('moov', 8), ..._box('mdat', 8)])).code, 'no_ftyp');
-      expect(SelfTestJudges.mp4(Uint8List.fromList([..._box('ftyp', 8), ..._box('moov', 8)])).code, 'missing_box');
-      expect(SelfTestJudges.mp4(Uint8List.fromList(ok.sublist(0, ok.length - 3))).passed, isFalse);
+      expect(
+        SelfTestJudges.mp4(
+          Uint8List.fromList([..._box('moov', 8), ..._box('mdat', 8)]),
+        ).code,
+        'no_ftyp',
+      );
+      expect(
+        SelfTestJudges.mp4(
+          Uint8List.fromList([..._box('ftyp', 8), ..._box('moov', 8)]),
+        ).code,
+        'missing_box',
+      );
+      expect(
+        SelfTestJudges.mp4(Uint8List.fromList(ok.sublist(0, ok.length - 3)))
+            .passed,
+        isFalse,
+      );
     });
 
     test('json', () {
-      expect(SelfTestJudges.json('{"a":1}', requiredKeys: {'a'}).passed, isTrue);
-      expect(SelfTestJudges.json('{"a":1}', requiredKeys: {'b'}).passed, isFalse);
+      expect(
+        SelfTestJudges.json('{"a":1}', requiredKeys: {'a'}).passed,
+        isTrue,
+      );
+      expect(
+        SelfTestJudges.json('{"a":1}', requiredKeys: {'b'}).passed,
+        isFalse,
+      );
       expect(SelfTestJudges.json('nope').passed, isFalse);
       expect(SelfTestJudges.json('[1]').passed, isFalse);
     });
@@ -96,7 +143,11 @@ void main() {
   group('SelfTestRunner', () {
     final t0 = DateTime.utc(2026, 11, 21);
 
-    SelfTestRunner runner(MemorySelfTestStore store, DateTime Function() now, {String version = '1'}) => SelfTestRunner(
+    SelfTestRunner runner(
+      MemorySelfTestStore store,
+      DateTime Function() now, {
+      String version = '1',
+    }) => SelfTestRunner(
       cache: SelfTestCache(store, appVersion: version, platformToken: 'web'),
       now: now,
       timeout: const Duration(milliseconds: 50),
@@ -106,7 +157,10 @@ void main() {
       final store = MemorySelfTestStore();
       var now = t0;
       final pass = _Case(Feature.vad, () async => const Verdict.pass());
-      final fail = _Case(Feature.localTts, () async => const Verdict.fail('silent'));
+      final fail = _Case(
+        Feature.localTts,
+        () async => const Verdict.fail('silent'),
+      );
       final r = runner(store, () => now);
       var results = await r.run([pass, fail]);
       expect(results[Feature.vad]!.passed, isTrue);
@@ -138,21 +192,34 @@ void main() {
       expect(c.runs, 2);
     });
 
-    test('errors and timeouts are not cached and leave the feature unverified', () async {
-      final store = MemorySelfTestStore();
-      final boom = _Case(Feature.hybrid, () async => throw StateError('x'));
-      final slow = _Case(Feature.retrieval, () => Future.delayed(const Duration(seconds: 1), () => const Verdict.pass()));
-      final r = runner(store, () => t0);
-      final results = await r.run([boom, slow]);
-      expect(results[Feature.hybrid]!.result, SelfTestResult.error);
-      expect(results[Feature.retrieval]!.result, SelfTestResult.timedOut);
-      await r.run([boom]);
-      expect(boom.runs, 2);
+    test(
+      'errors and timeouts are not cached and leave the feature unverified',
+      () async {
+        final store = MemorySelfTestStore();
+        final boom = _Case(Feature.hybrid, () async => throw StateError('x'));
+        final slow = _Case(
+          Feature.retrieval,
+          () => Future.delayed(
+            const Duration(seconds: 1),
+            () => const Verdict.pass(),
+          ),
+        );
+        final r = runner(store, () => t0);
+        final results = await r.run([boom, slow]);
+        expect(results[Feature.hybrid]!.result, SelfTestResult.error);
+        expect(results[Feature.retrieval]!.result, SelfTestResult.timedOut);
+        await r.run([boom]);
+        expect(boom.runs, 2);
 
-      final matrix = MatrixResult(missingRequired: const [], states: {for (final f in Feature.values) f: FeatureState.unverified});
-      final resolved = CapabilityResolver.resolve(matrix, {Feature.retrieval: results[Feature.retrieval]!}, const {});
-      expect(resolved[Feature.retrieval]!.state, FeatureState.unverified);
-    });
+        final matrix = MatrixResult(
+          states: {for (final f in Feature.values) f: FeatureState.unverified},
+        );
+        final resolved = CapabilityResolver.resolve(matrix, {
+          Feature.retrieval: results[Feature.retrieval]!,
+        }, const {});
+        expect(resolved[Feature.retrieval]!.state, FeatureState.unverified);
+      },
+    );
   });
 
   group('RuntimeDemotion', () {
@@ -168,10 +235,17 @@ void main() {
     });
 
     test('a demoted feature resolves to demoted and is announced', () {
-      final matrix = MatrixResult(missingRequired: const [], states: {for (final f in Feature.values) f: FeatureState.unverified});
-      final r = CapabilityResolver.resolve(matrix, const {}, {Feature.localTts, Feature.hybrid});
+      final matrix = MatrixResult(
+        states: {for (final f in Feature.values) f: FeatureState.unverified},
+      );
+      final r = CapabilityResolver.resolve(matrix, const {}, {
+        Feature.localTts,
+        Feature.hybrid,
+      });
       expect(r[Feature.localTts]!.state, FeatureState.demoted);
-      expect(CapabilityResolver.announceable(r), {Feature.localTts}); // hybrid is opt-in and silent
+      expect(CapabilityResolver.announceable(r), {
+        Feature.localTts,
+      }); // hybrid is opt-in and silent
     });
   });
 }

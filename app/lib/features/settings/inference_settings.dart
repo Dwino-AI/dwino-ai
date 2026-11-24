@@ -6,6 +6,9 @@ import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
+import 'package:dwino_ai/core/capability/capability_providers.dart';
+import 'package:dwino_ai/core/capability/capability_types.dart';
+import 'package:dwino_ai/core/capability/feature_unavailable_notice.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -38,6 +41,7 @@ class InferenceSettings extends ConsumerWidget {
     final t = context.tr;
     final pref = ref.watch(inferencePreferenceProvider);
     final bridge = ref.watch(hybridBridgeProvider);
+    final hybrid = ref.watch(capabilityControllerProvider.select((s) => s.resolution(Feature.hybrid).state));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -61,6 +65,10 @@ class InferenceSettings extends ConsumerWidget {
         if (pref == InferencePreference.onDeviceWithCloudFallback) ...[
           const SizedBox(height: DwinoSpacing.xl),
           bridge.available ? const OnDeviceModelCard() : StatusBanner(message: t.settings.onDeviceUnsupported),
+          if (needsFeatureNotice(hybrid)) ...[
+            const SizedBox(height: DwinoSpacing.md),
+            FeatureUnavailableNotice(feature: Feature.hybrid, reason: hybrid),
+          ],
         ],
       ],
     );

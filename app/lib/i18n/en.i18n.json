@@ -85,7 +85,7 @@
     "cloudOnlyTitle": "Cloud only",
     "cloudOnlyDescription": "Every request runs on our servers. Works on every device.",
     "onDeviceTitle": "On this device first",
-    "onDeviceDescription": "Study tools run on your device when it can, and use the cloud otherwise. On-device models are less powerful than cloud models.",
+    "onDeviceDescription": "Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.",
     "language": "Language",
     "consentTitle": "Your privacy",
     "acceptLegal": "I accept the Terms of Service and the Privacy Policy",
@@ -123,8 +123,10 @@
     "reload": "Reload",
     "notAvailableYet": "This part of Dwino AI is not available yet.",
     "workspaceFallbackNotice": "Your last workspace is no longer available, so we opened your personal workspace.",
+    "detectedBrowser": "Your browser: {browser} {version}",
     "minimumVersionsTitle": "Supported browsers",
     "minimumVersion": "{browser} {version} or newer",
+    "unknownBrowserWarning": "Dwino AI does not recognize this browser and may not work properly. For the best experience use {browsers}, or the Dwino AI app for Android, iOS or macOS.",
     "updateRecommended": "A newer version of Dwino AI is available. Update when you can.",
     "newBuildAvailable": "A new version of Dwino AI is ready. Reload to use it."
   },
@@ -302,7 +304,13 @@
     "fallbackVad": "Voice isn't available on this device, so you can draw on the board but the tutor can't hear you.",
     "fallbackTurnDetector": "Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.",
     "fallbackLocalTts": "On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.",
-    "fallbackVideoEncoder": "Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board."
+    "fallbackVideoEncoder": "Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.",
+    "fallbackHybrid": "On-device AI isn't available here, so Dwino uses the cloud instead.",
+    "videoEncoderInconclusive": "We couldn't check whether this browser can record tutor sessions. Try again, or go on and we'll see if it works.",
+    "hybridInconclusive": "We couldn't check whether on-device AI works here. Try again, or go on and we'll see if it works.",
+    "retry": "Try again",
+    "tutorUnavailableIos": "Tutor sessions aren't available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.",
+    "tutorUnavailableMacos": "Tutor sessions aren't available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here."
   },
   "models": {
     "setupTitle": "Set up voice",
@@ -334,7 +342,10 @@
     "muted": "Microphone off",
     "permissionDenied": "Microphone access is off, so you can draw but the tutor can't hear you.",
     "permissionAction": "Turn on",
-    "micFailed": "The microphone couldn't start. You can keep drawing.",
+    "micNoInputDevice": "No microphone found. Connect one and try again. You can keep drawing.",
+    "micInsecureContext": "The microphone needs a secure connection (HTTPS). You can keep drawing.",
+    "micOther": "The microphone couldn't start. You can keep drawing.",
+    "micRetry": "Try again",
     "voiceUnavailable": "Voice isn't set up yet."
   },
   "session": {
@@ -442,6 +453,7 @@
     "offerMessage": "Find sessions by what they mean, not only by their words. Search by words keeps working without the download.",
     "optedOut": "Search by meaning is turned off.",
     "turnOn": "Turn on",
-    "nativeAppHint": "Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type."
+    "nativeAppHint": "Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.",
+    "semanticUnavailableWebGpu": "Search by meaning is not available in this browser, so search finds the words you type."
   }
 }

@@ -1,4 +1,6 @@
+import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/session/session_open_controller.dart';
@@ -22,8 +24,12 @@ class SessionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final open = ref.watch(sessionOpenProvider(workspaceId, sessionId));
     final t = context.tr;
+    // Before the session opens, so no lease is taken on a browser that can't run it.
+    ref.watch(browserVerdictProvider);
+    final unavailable = tutorUnavailableMessage(ref, t);
+    if (unavailable != null && boardArea == null) return TutorUnavailablePage(message: unavailable);
+    final open = ref.watch(sessionOpenProvider(workspaceId, sessionId));
     switch (open.load) {
       case SessionLoad.loading:
         return const Padding(padding: EdgeInsets.all(DwinoSpacing.xl), child: SkeletonList(itemCount: 1));

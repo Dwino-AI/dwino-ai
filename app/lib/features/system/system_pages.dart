@@ -1,9 +1,10 @@
+import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
+import 'package:dwino_ai/core/capability/browser/browser_verdict.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
-import 'package:dwino_ai/core/widgets/dwino_ai_logo.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,10 @@ class BlockingPage extends ConsumerWidget {
           const SizedBox(height: DwinoSpacing.lg),
           EmptyState(icon: icon, message: message, actionLabel: t.reload, onAction: () => context.go(AppPaths.root)),
           if (kind == BlockingKind.unsupportedBrowser) ...[
+            if (ref.watch(browserVerdictProvider) case BrowserUnsupported(:final browser, :final version)) ...[
+              const SizedBox(height: DwinoSpacing.md),
+              Text(t.detectedBrowser(browser: _title(browser), version: version)),
+            ],
             const SizedBox(height: DwinoSpacing.xl),
             Semantics(header: true, child: Text(t.minimumVersionsTitle, style: Theme.of(context).textTheme.titleMedium)),
             const SizedBox(height: DwinoSpacing.sm),
@@ -66,17 +71,6 @@ class NoAccessPage extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Shown over the router while the guard inputs are loading, so no screen flashes.
-class SplashView extends StatelessWidget {
-  const SplashView({super.key});
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.colors.surface,
-    child: const Center(child: DwinoLogo()),
-  );
 }
 
 /// Placeholder for screens of later tasks.

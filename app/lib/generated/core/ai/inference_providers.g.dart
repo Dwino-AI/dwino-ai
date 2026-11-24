@@ -106,4 +106,4 @@ final class InferenceRouterProvider
   }
 }
 
-String _$inferenceRouterHash() => r'ad422da1ce60a23f46b651f05172e8eb0d3be96f';
+String _$inferenceRouterHash() => r'7a6c5992e695f60da84b23f6ac70ef5abad5d8fe';

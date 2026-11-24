@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:dwino_ai/features/tutor/capture/encoder/turn_video_encoder_factory.dart' show cleanTurnEncodingFiles;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/app.dart';
@@ -111,8 +112,9 @@ Future<void> bootstrap({
   });
 }
 
-/// Persistent cache of 100 MB on native platforms; multi-tab persistence on web (the SDK falls back to memory
-/// when the browser cannot persist). Must run before the first Firestore operation.
+/// Persistent cache of 100 MB on native platforms; the SDK's built-in persistent cache with multi-tab coordination on
+/// web, with no probe and no memory cache. A Firestore failure goes through normal error handling and logging. Must
+/// run before the first Firestore operation.
 void _configureFirestore(AppConfig config) {
   final db = FirebaseFirestore.instanceFor(app: Firebase.app(), databaseId: config.firestoreDatabaseId);
   db.settings = Settings(

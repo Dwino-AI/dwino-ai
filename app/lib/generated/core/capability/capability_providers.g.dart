@@ -120,18 +120,18 @@ final class SelfTestCasesProvider
 
 String _$selfTestCasesHash() => r'f733d9d36ca1f9b6207bb8c045a22afd12d94668';
 
-/// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
-/// never blocks a screen.
+/// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
+/// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
 
 @ProviderFor(CapabilityController)
 final capabilityControllerProvider = CapabilityControllerProvider._();
 
-/// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
-/// never blocks a screen.
+/// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
+/// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
 final class CapabilityControllerProvider
     extends $NotifierProvider<CapabilityController, CapabilityState> {
-  /// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
-  /// never blocks a screen.
+  /// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
+  /// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
   CapabilityControllerProvider._()
     : super(
         from: null,
@@ -160,10 +160,10 @@ final class CapabilityControllerProvider
 }
 
 String _$capabilityControllerHash() =>
-    r'794ec54f6e7c82ec9ef940ac255c8afa66cbf2f9';
+    r'1257765502803ed3d26985d47e7b263aa7ffa630';
 
-/// Capability probes, self-tests and runtime demotion (Requirement 32). Everything runs after the first frame and
-/// never blocks a screen.
+/// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
+/// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.
 
 abstract class _$CapabilityController extends $Notifier<CapabilityState> {
   CapabilityState build();
@@ -182,99 +182,6 @@ abstract class _$CapabilityController extends $Notifier<CapabilityState> {
     return element.handleCreate(ref, build);
   }
 }
-
-/// True when the browser lacks a required capability. Read by the Route_Guard.
-
-@ProviderFor(unsupportedBrowser)
-final unsupportedBrowserProvider = UnsupportedBrowserProvider._();
-
-/// True when the browser lacks a required capability. Read by the Route_Guard.
-
-final class UnsupportedBrowserProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// True when the browser lacks a required capability. Read by the Route_Guard.
-  UnsupportedBrowserProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'unsupportedBrowserProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$unsupportedBrowserHash();
-
-  @$internal
-  @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  bool create(Ref ref) {
-    return unsupportedBrowser(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$unsupportedBrowserHash() =>
-    r'581b2274900b14376c971d85d448b9acdf1c2287';
-
-/// Starts the probes after the first frame. Watched by the app root.
-
-@ProviderFor(capabilityStartup)
-final capabilityStartupProvider = CapabilityStartupProvider._();
-
-/// Starts the probes after the first frame. Watched by the app root.
-
-final class CapabilityStartupProvider
-    extends $FunctionalProvider<void, void, void>
-    with $Provider<void> {
-  /// Starts the probes after the first frame. Watched by the app root.
-  CapabilityStartupProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'capabilityStartupProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$capabilityStartupHash();
-
-  @$internal
-  @override
-  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  void create(Ref ref) {
-    return capabilityStartup(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-}
-
-String _$capabilityStartupHash() => r'b74a4ed6bf3047239f107abd2726399ed7f32794';
 
 /// Whether [feature] may be used itself (probe and Self_Test passed). Otherwise use its fallback.
 

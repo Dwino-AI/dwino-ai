@@ -9,6 +9,7 @@ part '../../generated/core/state/device_preferences.g.dart';
 const String kLocalVoiceKey = 'device.localVoice.v1';
 const String kSemanticSearchKey = 'device.semanticSearch.v1';
 const String kNativeAppHintKey = 'device.nativeAppHintSeen.v1';
+const String kSemanticFallbackWarningKey = 'device.semanticFallbackWarningSeen.v1';
 
 /// Size of the semantic search model, for the opt-in text (design A9).
 const int kSemanticSearchModelBytes = 388 * 1000 * 1000;
@@ -24,12 +25,27 @@ class DevicePreferences {
   /// shown once per device (Requirement 32.14).
   final bool nativeAppHintSeen;
 
-  const DevicePreferences({this.localVoice = true, this.semanticSearch = false, this.nativeAppHintSeen = false});
+  /// The Student has been told, once on this device, that semantic search is unavailable in this browser (no WebGPU
+  /// hardware adapter) and keyword search is used. Only a user-initiated search sets it (Requirement 2.17).
+  final bool semanticFallbackWarningSeen;
 
-  DevicePreferences copyWith({bool? localVoice, bool? semanticSearch, bool? nativeAppHintSeen}) => DevicePreferences(
+  const DevicePreferences({
+    this.localVoice = true,
+    this.semanticSearch = false,
+    this.nativeAppHintSeen = false,
+    this.semanticFallbackWarningSeen = false,
+  });
+
+  DevicePreferences copyWith({
+    bool? localVoice,
+    bool? semanticSearch,
+    bool? nativeAppHintSeen,
+    bool? semanticFallbackWarningSeen,
+  }) => DevicePreferences(
     localVoice: localVoice ?? this.localVoice,
     semanticSearch: semanticSearch ?? this.semanticSearch,
     nativeAppHintSeen: nativeAppHintSeen ?? this.nativeAppHintSeen,
+    semanticFallbackWarningSeen: semanticFallbackWarningSeen ?? this.semanticFallbackWarningSeen,
   );
 }
 
@@ -42,6 +58,7 @@ class DevicePreferencesController extends _$DevicePreferencesController {
       localVoice: prefs.getBool(kLocalVoiceKey) ?? true,
       semanticSearch: prefs.getBool(kSemanticSearchKey) ?? false,
       nativeAppHintSeen: prefs.getBool(kNativeAppHintKey) ?? false,
+      semanticFallbackWarningSeen: prefs.getBool(kSemanticFallbackWarningKey) ?? false,
     );
   }
 
@@ -58,5 +75,10 @@ class DevicePreferencesController extends _$DevicePreferencesController {
   Future<void> markNativeAppHintSeen() async {
     await ref.read(sharedPreferencesProvider).setBool(kNativeAppHintKey, true);
     state = state.copyWith(nativeAppHintSeen: true);
+  }
+
+  Future<void> markSemanticFallbackWarningSeen() async {
+    state = state.copyWith(semanticFallbackWarningSeen: true);
+    await ref.read(sharedPreferencesProvider).setBool(kSemanticFallbackWarningKey, true);
   }
 }

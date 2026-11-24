@@ -306,10 +306,12 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [x] 14. Capability detection and fallbacks
   - [x] 14.1 Implement Capability_Probes and the support matrix
     - Feature probes for microphone, AudioWorklet, WebAssembly and threads, cross-origin isolation, WebGPU, WebCodecs, MediaRecorder, IndexedDB, Origin Private File System, Cache Storage and hybrid availability, native OS and architecture probes, matrix overrides from Remote_Config, and the unsupported-browser screen with minimum versions
+    - Note: reworked by task 41.1 and 41.2. Only the WebGPU, WebCodecs and hybrid probes remain, all lazy; the probes for the microphone, AudioWorklet, MediaRecorder, OPFS, WebAssembly threads, cross-origin isolation and baseline APIs are removed, and the unsupported-browser screen depends on the browser name and version only
     - _Requirements: 32_
 
   - [x] 14.2 Implement the Self_Test runner
     - Background self-tests within 10 seconds after the first frame for VAD, Turn_Detector, Local_TTS, Retrieval_Index embeddings, the video encoder and hybrid inference, degenerate-output rejection, 7-day cached results per version, runtime demotion after 3 failures, selected fallback per feature and the one-time dismissible fallback message
+    - Note: reworked by task 41.2. Self_Tests run lazily when their feature is used (the video encoder when the Tutor screen or a session opens), not within 10 seconds after the first frame
     - _Requirements: 32_
 
   - [x] 14.3 Write property test for self-test rejection
@@ -320,6 +322,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - [x] 15.1 Implement the model manifest and `ModelStore`
     - Read the `modelPack` list from Remote_Config with build-time URL overrides, native store in the application support directory, web store in Origin Private File System with Cache Storage and memory fallbacks, behind one interface
     - _Requirements: 30_
+    - Note: reworked by task 41.7. The web store writes to OPFS and falls back to Cache Storage when OPFS throws, with no probe and no memory fallback
 
   - [x] 15.2 Implement `ModelProvisioner`
     - Background download to `.part` files with range resume, streaming SHA-256 verification, delete on mismatch, cancel, per-file progress, free-space precheck (size plus 100 MB), metered-connection confirmation, and analytics events
@@ -592,6 +595,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - [x] 24.1 Implement the `RetrievalIndex` implementations and chunker
     - One persistent SQLite Retrieval_Index (`sqlite3`: FFI on native, WebAssembly with OPFS or IndexedDB on web) with chunk, FTS5, vector and meta tables; keyword search with FTS5 `bm25()` and SQL filters; semantic search with `mediapipe_retrieval` `UniversalEmbedder.embedText` and cosine ranking in Dart where probes, the embedder Self_Test and the downloaded model allow; `IndexChunker` (text only, at most 800 characters); the embedding model as an optional Model_Pack entry and the embedder Self_Test
     - Entries carry `workspaceId`, owner and kind so teacher scope can be added without a rebuild
+    - Note: reworked by tasks 41.5 and 41.9. The `sqlite3` package chooses the web storage (OPFS, else IndexedDB, else its own in-memory database) with no probe and no app fallback, and semantic search falls back to FTS when the WebGPU probe is `unavailable`, with a once-per-device warning for user-initiated searches only
     - _Requirements: 32, 33_
 
   - [x] 24.2 Implement `IndexSyncService`
@@ -642,6 +646,107 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
 - [x] 26. Checkpoint - Release 1, Step 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
+## Release 1, Step 1 rework: splash, browser gate and lazy capability checks
+Follow-up work for the bugfix spec `.kiro/specs/startup-loading-and-browser-capability-rework/` (its `tasks.md` holds the detailed steps and the exploration and preservation tests). The tasks below do not reopen finished tasks. Where the finished tasks 1.1, 7.2, 14.1, 14.2, 15.1, 19.3 and 24.1 contradict Requirements 3 (criterion 18), 23 (criterion 6) and 32 (criteria 2, 4, 4a, 6, 6a, 7, 7a, 8, 16, 17) or the updated design, the new behavior here wins.
+- [ ] 41. Rework capability detection, browser gate and loading page
+  - [ ] 41.1 Rework task 14.1: browser gate from name and version only
+    - Add the pure `parseBrowser` (user agent and `userAgentData`), `compareVersions` (numeric per segment, missing segment as 0) and `evaluateBrowser` returning `supported`, `unsupported`, `webkitTutorUnavailable` or `unknown`, with no probe input
+    - Add `browserVerdictProvider` fed by `cfg_browser_support`, and show the detected browser name and version on the unsupported-browser screen
+    - Add the dismissible, non-repeating unknown-browser banner (remembered per browser, once per session otherwise)
+    - For WebKit below 26 (iOS, iPadOS, Safari on macOS) do not block; creating or opening a tutor session shows the message that suggests the iOS or macOS app
+    - Remove `requiredOnWeb`, `missingRequired`, `MatrixResult.unsupportedBrowser` and `unsupportedBrowserProvider`; keep `minimumVersions` and the per-feature states
+    - Implemented by bugfix tasks 3.2, 3.3, 3.4, 3.5 and 3.6
+    - _Requirements: 32, 3_
+  - [ ] 41.2 Rework task 14.2: lazy Capability_Probes and Self_Tests
+    - Run probes and Self_Tests only through `CapabilityController.ensure(feature)` at the point of use (Tutor screen or session open, first Local_TTS, first semantic search of any origin, hybrid call), with `retry(feature)`; never at start-up and never in the Route_Guard. There is no `ensure` call for the microphone, the Retrieval_Index, a model download or Firestore
+    - Add `ProbeResult.inconclusive` and `FeatureState.inconclusive`, replace the 80 ms capped probes with timing-independent checks and a 10 s timeout that returns `inconclusive`, never cache `inconclusive`
+    - Keep only three web probes: the WebGPU adapter (hardware adapter required, `isFallbackAdapter` counts as none), WebCodecs H.264 and Opus, and hybrid availability, plus the native capability queries and the Self_Tests, all lazy per feature. Remove every probe, capability id, message and analytics feature name for the microphone (including the six-outcome probe), AudioWorklet, MediaRecorder, OPFS, WebAssembly threads, cross-origin isolation and the baseline APIs (WebAssembly itself, IndexedDB, `localStorage`, `sessionStorage`, `fetch`, Promise, Web Workers, Cache Storage, Service Workers, Blob and URL, `requestAnimationFrame`): no probe, no "required" message, no retry and no fallback for them
+    - Delete `CapabilityController.start()`, `capabilityStartupProvider` and `hybridStartupProvider`, and remove their watches from `MainApp`
+    - Keep the 7-day Self_Test cache, runtime demotion after 3 failures, and add the `inconclusive` result code to the Analytics_Events
+    - Add `FeatureUnavailableNotice` with a feature-specific message and a Retry button, used only for the video encoder, hybrid and Local_TTS
+    - Implemented by bugfix tasks 3.6, 3.7 and 3.8
+    - _Requirements: 32_
+  - [ ] 41.3 Rework task 19.3: lazy encoder probe and app suggestion
+    - Run the web video-encoder probe and Self_Test when the Tutor screen or a session opens (not after the first frame). When it fails or the verdict is `webkitTutorUnavailable`, show that tutor sessions are not supported on this browser and suggest the iOS or macOS app. When the result is `inconclusive`, let the turn try the real encode. Keep no audio-only fallback
+    - Implemented by bugfix task 3.8
+    - _Requirements: 23, 32_
+  - [ ] 41.4 Rework task 7.2: Loading_Page in the router builder
+    - Remove `SplashView`. In the `MaterialApp.router` builder return a `Scaffold`-based `Loading_Page` in place of the router's child while the guard inputs load; there is no loading route
+    - The loading page has no `DwinoLogo` or other interactive element, so the logo performs no navigation during loading
+    - `resolveRedirect` returns no redirect while loading, the router keeps the requested location and the Target_Path, and the `refreshListenable` re-evaluates the redirect when the inputs arrive
+    - Implemented by bugfix task 3.1
+    - _Requirements: 3, 32_
+  - [ ] 41.5 Rework task 24.1: Retrieval_Index storage chosen by `sqlite3`, no probe, no app fallback
+    - On web the `sqlite3` package (through `sqlite_async`) chooses OPFS, else IndexedDB, and as its own last resort an in-memory database for that session. The app calls no `ensure`, runs no probe, shows no message and adds no fallback of its own. The index is rebuilt by the incremental sync next time. A runtime failure goes through normal error handling and logging
+    - Remove the app's own memory fallback code and wording, and any wording that makes OPFS depend on a probe, from `sqlite_retrieval_index.dart`, `retrieval_index.dart` and `index_storage_web.dart`
+    - Implemented by bugfix task 3.9
+    - _Requirements: 24, 32_
+  - [ ] 41.6 Rework task 1.1: Firestore web persistence without probe or fallback
+    - In `_configureFirestore` on web set `Settings(persistenceEnabled: true, webPersistentTabManager: WebPersistentMultipleTabManager())`. Add no IndexedDB probe, no memory cache and no IndexedDB message. Fix the comment that says the SDK falls back to memory
+    - Remote_Config cache and consent storage use `SharedPreferences` with no `localStorage` probe and no "applies for the run only" fallback. Remove any such code, wording and slang keys
+    - Remove `StorageUnavailable` and `IndexedDbRequiredNotice` if they exist. Repositories add no pre-use capability check
+    - Implemented by bugfix task 3.9
+    - _Requirements: 24, 34_
+  - [ ] 41.7 Rework task 15.1: web model store with OPFS, then Cache Storage, no memory fallback
+    - Add `FallbackModelStore` over `OpfsModelStore` and `CacheStorageModelStore`. A write goes to OPFS and, when that call throws, to Cache Storage; a read looks in OPFS and then in Cache Storage. No probe, no capability id, no message, no analytics event and no cached verdict
+    - Delete the memory fallback of the model store and the `ensure(opfs)` call. When both stores fail, the download card shows its error and retry. The native store is unchanged
+    - Implemented by bugfix task 3.9
+    - _Requirements: 30, 32_
+  - [ ] 41.8 Map microphone errors from `record` to specific messages or the generic message
+    - Remove the custom microphone probe. The voice controller calls `record` only when the user starts the microphone, calls no `ensure` and reads neither `isSecureContext` nor `navigator.mediaDevices`
+    - Add the pure `mapMicrophoneError` returning `permissionDenied`, `noInputDevice`, `insecureContext` (only when the error names a security failure) or the generic `other` (everything not recognized); one message and a Retry for each, draw-only mode kept on a denied permission, no unsupported-browser screen and no capability analytics event
+    - No web verification of what `record` throws is needed (design Open Item 19 is resolved): recognize what we can, and map everything else to `other`
+    - Implemented by bugfix task 3.10
+    - _Requirements: 32, 22_
+  - [ ] 41.9 Fall back to keyword search without WebGPU and warn once per device
+    - Add `enum SearchOrigin { user, agent }` and a required `origin` parameter on `SearchService.search`. Student search, Teacher search and any other user-initiated search UI pass `user`. Agent or tool calls (Tutor `search_session_observations`) pass `agent`. On web, `ensure(retrieval)` runs the WebGPU probe and the embedder Self_Test when the first semantic search runs, whatever its origin. Native runs `embedderSupported`
+    - When the probe is `unavailable`, every search that would be semantic, whatever its origin (Student, Tutor history, Teacher), runs FTS. When it is `inconclusive`, the embedder is tried and a real failure falls back to FTS for that query
+    - Add `DevicePreferences.semanticFallbackWarningSeen` (key `device.semanticFallbackWarningSeen.v1`, default false) and `markSemanticFallbackWarningSeen()`. A search with `SearchOrigin.user` shows `search.semanticUnavailableWebGpu` once per device when the probe is `unavailable` and the flag is false, then sets the flag. The warning is not tied to a screen. No Retry. A search with `SearchOrigin.agent` shows nothing and never sets the flag
+    - Implemented by bugfix task 3.11
+    - _Requirements: 32, 33, 25, 51_
+  - [ ] 41.10 Add slang keys and keep translation parity
+    - Add the loading label, detected browser name and version, unknown-browser warning, iOS and macOS tutor message, the microphone messages from `mapMicrophoneError` (`turn.micNoInputDevice`, `turn.micInsecureContext`, `turn.micOther` in place of `turn.micFailed`, `turn.micRetry`; `turn.permissionDenied` and `turn.permissionAction` stay), the WebGPU warning `search.semanticUnavailableWebGpu`, and the inconclusive and retry messages. Delete the old microphone probe keys and add no key for IndexedDB, `localStorage` or consent-storage messages (delete any that exist) in `en.i18n.json` and every other language file, then regenerate with `./gen.sh` and run `dart run tool/check_translations.dart`
+    - Implemented by bugfix task 3.12
+    - _Requirements: 32, 37_
+  - [ ] 41.11 Write property tests for `compareVersions` and `evaluateBrowser`
+    - Properties: agreement with segment-wise integer comparison, antisymmetry, transitivity, `a` equals `a.0`; for any Chrome major `m`, `unsupported` iff `m < min` regardless of probe snapshot; `parseBrowser` never throws and `unknown` is never `unsupported`; iOS below the WebKit minimum is `webkitTutorUnavailable`
+    - Implemented by bugfix tasks 3.13 and 3.14
+    - **Validates: Requirements 32**
+  - [ ] 41.12 Write property test for lazy probes
+    - **Property 66: Capability probes are lazy, scoped and never time out into unavailable**
+    - No probe or Self_Test runs before `ensure`; only `webGpu`, `webCodecsVideoH264`, `webCodecsAudioOpus`, `hybrid` and the native queries exist; a timeout yields `inconclusive`, never `unavailable`; concurrent `ensure` calls share one future; `inconclusive` is not cached; `retry` replaces the cache; the video-encoder Self_Test runs once when the Tutor screen opens
+    - Implemented by bugfix task 3.16
+    - **Validates: Requirements 32**
+  - [ ] 41.13 Write property test for microphone error mapping
+    - **Property 67: Microphone errors map to a specific or the generic message**
+    - Generate known browser and OS error names, unknown names and arbitrary strings: exactly one of the four results (specific for permission and recognized errors, generic `other` otherwise), never throws, `insecureContext` only for a security failure, unrecognized is `other`, no result selects the unsupported-browser screen
+    - Implemented by bugfix task 3.17
+    - **Validates: Requirements 32, 22**
+  - [ ] 41.14 Write property test for the keyword fallback and the once-per-device warning
+    - **Property 68: Keyword fallback and the once-per-device warning**
+    - Generate WebGPU probe results, `semanticFallbackWarningSeen` states, `SearchOrigin` values (`user`, `agent`) and callers (Student, Tutor history, Teacher): FTS exactly when `unavailable`; the warning only for a `user` search when `unavailable` and the flag is false, and the flag is set afterwards; an `agent` search never shows it and never sets the flag, even when it runs first; `inconclusive` shows no warning and tries the embedder
+    - Add example tests for `FallbackModelStore` (OPFS throws, the write lands in Cache Storage, no memory store)
+    - Implemented by bugfix task 3.18
+    - **Validates: Requirements 32, 33, 25, 51**
+  - [ ] 41.15 Write a widget test that the loading page has Material ancestry
+    - Pump `MainApp` with loading guard inputs: the tree has a `Scaffold`, no `InkWell` or `DwinoLogo`, no Flutter error and no "No Material widget found". After the inputs arrive the deep link is shown without a wrong screen in between
+    - Implemented by bugfix tasks 3.15 and 3.19
+    - _Requirements: 3_
+  - [ ] 41.16 Write the regression test for the original two bugs
+    - Splash: loading inputs raise no widget error. Browser gate: Chrome 157.0.8103.79 with timed-out probes, or on an insecure origin, shows the normal app; Chrome 99.0 shows the unsupported-browser screen naming Chrome 99.0
+    - Implemented by bugfix task 3.20
+    - _Requirements: 3, 32_
+  - [ ] 41.17 Write a static test for removed capability entries
+    - In `app/test/static/`, assert that the `Probe` enum, the capability feature ids and the analytics feature names contain no `indexedDb`, `webAssembly`, `wasmThreads`, `crossOriginIsolated`, `audioWorklet`, `mediaRecorder`, `originPrivateFileSystem`, `cacheStorage`, `localStorage` or microphone entry, and that `en.i18n.json` and every other language file contain no key about them (including IndexedDB-required, `StorageUnavailable`, `localStorage` and "applies for the run only")
+    - Also assert that no source under `app/lib` references `IndexedDbRequiredNotice`, `StorageUnavailable` or `ensure(indexedDb)`
+    - Implemented by bugfix task 3.23
+    - _Requirements: 32, 34_
+  - [ ] 41.18 Write a Firestore settings check test
+    - Assert that the web Firestore settings have `persistenceEnabled` true and `WebPersistentMultipleTabManager`, with no memory cache and no probe call before the first operation
+    - Implemented by bugfix task 3.24
+    - _Requirements: 34_
+- [ ] 42. Checkpoint - Rework complete
+  - Ensure all tests pass, ask the user if questions arise.
 ## Release 1, Step 2: Companion tools (Student perspective only)
 
 - [ ] 27. Companion tools
@@ -879,7 +984,7 @@ Replaces the client-managed credit implementation behind the same `CreditService
 ## Notes
 
 - All test tasks are required (they were previously marked optional); each task is finished only when its tests pass
-- Release 1 (the student experience of the public beta) contains tasks 1-28. The teacher phases (task 29-30 Phase B backend foundation, then 31-38) follow once Release 1 is tested, and Phase S (tasks 39-40, server-enforced credits) follows them and precedes billing
+- Release 1 (the student experience of the public beta) contains tasks 1-28 and the rework tasks 41-42 (the bugfix spec `startup-loading-and-browser-capability-rework`). The teacher phases (task 29-30 Phase B backend foundation, then 31-38) follow once Release 1 is tested, and Phase S (tasks 39-40, server-enforced credits) follows them and precedes billing
 - Teacher, workspace-joining, assignment, spending-limit and Replay requirements (43 to 51) are referenced only by the teacher phases, and the server credit requirements (11, 12 and the credit operations of 9) only by Phase S, except for the stored fields that Release 1 must carry
 - Each task references requirement numbers of the requirements document for traceability
 - Property tests validate the universal correctness properties of the design; extension tests are repeated in the deferred phases that widen a property
@@ -1033,7 +1138,13 @@ Replaces the client-managed credit implementation behind the same `CreditService
     {"id": 140, "tasks": ["39.3"]},
     {"id": 141, "tasks": ["39.4"]},
     {"id": 142, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
-    {"id": 143, "tasks": ["40"]}
+    {"id": 143, "tasks": ["40"]},
+    {"id": 144, "tasks": ["41.1"]},
+    {"id": 145, "tasks": ["41.2", "41.4", "41.5", "41.6", "41.7", "41.8"]},
+    {"id": 146, "tasks": ["41.3", "41.9"]},
+    {"id": 147, "tasks": ["41.10"]},
+    {"id": 148, "tasks": ["41.11", "41.12", "41.13", "41.14", "41.15", "41.16", "41.17", "41.18"]},
+    {"id": 149, "tasks": ["42"]}
   ]
 }
 ```

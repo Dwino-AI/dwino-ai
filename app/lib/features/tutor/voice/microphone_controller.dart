@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/features/tutor/voice/audio_capture.dart';
+import 'package:dwino_ai/features/tutor/voice/microphone_error.dart';
 
 enum MicState {
   /// The session screen is not open.
@@ -16,7 +17,7 @@ enum MicState {
   /// Permission was refused: draw-only mode, with a hint and a way to ask again (Requirement 22.11).
   permissionDenied,
 
-  /// The recorder failed to start.
+  /// The recorder failed to start or stopped with an error; see [MicrophoneController.failure].
   failed,
 }
 
@@ -29,6 +30,7 @@ class MicrophoneController {
 
   StreamSubscription<Uint8List>? _subscription;
   MicState _state = MicState.closed;
+  MicrophoneError? _failure;
   bool _open = false;
   bool _muted = false;
   bool _foreground = true;
@@ -39,6 +41,9 @@ class MicrophoneController {
   Stream<MicState> get states => _states.stream;
   MicState get state => _state;
   bool get muted => _muted;
+
+  /// Why the state is [MicState.failed], for the message. Null in every other state.
+  MicrophoneError? get failure => _failure;
 
   /// The screen opened. Starts listening unless [muted].
   Future<void> open({bool muted = false}) {
@@ -98,18 +103,24 @@ class MicrophoneController {
         (chunk) {
           if (!_audio.isClosed) _audio.add(chunk);
         },
-        onError: (Object _) => unawaited(_fail()),
+        onError: (Object error) => unawaited(_fail(error)),
         onDone: () => unawaited(_release()),
       );
       _setState(MicState.listening);
-    } catch (_) {
-      await _release();
-      _setState(MicState.failed);
+    } catch (error) {
+      await _fail(error);
     }
   }
 
-  Future<void> _fail() async {
+  /// A refused permission keeps the draw-only mode; every other error is a failure with a message of its own.
+  Future<void> _fail(Object error) async {
     await _release();
+    final mapped = mapMicrophoneError(error);
+    if (mapped == MicrophoneError.permissionDenied) {
+      _setState(MicState.permissionDenied);
+      return;
+    }
+    _failure = mapped;
     _setState(MicState.failed);
   }
 
@@ -121,6 +132,7 @@ class MicrophoneController {
   }
 
   void _setState(MicState next) {
+    if (next != MicState.failed) _failure = null;
     if (_state == next) return;
     _state = next;
     if (!_states.isClosed) _states.add(next);

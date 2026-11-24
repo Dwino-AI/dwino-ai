@@ -202,10 +202,13 @@ GuardResult resolveRedirect(GuardInputs inputs, String requested) {
   }
   // 4b. A pending account deletion resumes before any other screen. The Target_Path is not kept: the account is going.
   if (inputs.deletionPending) return goTo(AppPaths.accountDeleting);
-  if (path == AppPaths.accountDeleting) return goTo(AppPaths.root);
 
-  // 5. Onboarding incomplete, or a newer terms or privacy version to accept.
+  // 5. Onboarding incomplete, or a newer terms or privacy version to accept. While the profile is loading, stay.
   if (inputs.onboardingComplete == null || inputs.legalCurrent == null) return const GuardResult.stay();
+  // 4c. Nothing is pending, so the deletion screen has no purpose. Not while still loading (memberships unknown).
+  if (path == AppPaths.accountDeleting) {
+    return inputs.loading ? const GuardResult.stay() : goTo(AppPaths.root);
+  }
   if (!inputs.setupComplete) {
     if (path == AppPaths.onboarding) return const GuardResult.stay();
     if (protected || AppPaths.setup.contains(path) || AppPaths.blocking.contains(path)) {

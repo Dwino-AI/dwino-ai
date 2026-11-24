@@ -78,7 +78,7 @@ void main() {
     final outcomes = constantFrom(SelfTestResult.values);
     forAll(combine2(constantFrom(Feature.values), outcomes), (v) {
       final (feature, result) = v;
-      final matrix = MatrixResult(missingRequired: const [], states: {for (final f in Feature.values) f: FeatureState.unverified});
+      final matrix = MatrixResult(states: {for (final f in Feature.values) f: FeatureState.unverified});
       final resolved = CapabilityResolver.resolve(
         matrix,
         {feature: SelfTestOutcome(result, DateTime.utc(2026))},

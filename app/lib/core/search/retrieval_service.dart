@@ -16,12 +16,27 @@ const int kSearchResultLimit = 10;
 /// Embeddings are made in batches of at most 16 documents' chunks (design A9).
 const int kEmbedBatch = 16;
 
+/// Who started a search. `user`: the person typed in a search UI (Student search, Teacher search). `agent`: a Tutor
+/// tool call or another automatic search. Only a `user` search may show the once-per-device warning that semantic
+/// search is unavailable (Requirement 2.17).
+enum SearchOrigin { user, agent }
+
+/// Called when a search ran as keyword search because no embedder was available, so the app can decide whether the
+/// reason is a missing WebGPU adapter and whether to warn. It must not throw.
+typedef KeywordFallbackHook = Future<void> Function(SearchOrigin origin);
+
 class RetrievalService {
   final RetrievalIndex index;
   final SemanticSource semantic;
   final IndexChunker chunker;
+  final KeywordFallbackHook? onKeywordFallback;
 
-  RetrievalService({required this.index, required this.semantic, this.chunker = const IndexChunker()});
+  RetrievalService({
+    required this.index,
+    required this.semantic,
+    this.chunker = const IndexChunker(),
+    this.onKeywordFallback,
+  });
 
   /// Chunks [doc] and replaces its entries. The chunks get vectors when the embedder is available; when it fails
   /// the document is still indexed for keyword search and the vectors are filled in later by [fillMissingVectors].
@@ -80,12 +95,20 @@ class RetrievalService {
   /// exists yet, the keyword results are returned instead.
   Future<SearchResults> search(
     String query, {
+    required SearchOrigin origin,
     SearchFilter filter = SearchFilter.none,
     int limit = kSearchResultLimit,
   }) async {
     final text = query.trim();
     if (text.isEmpty) return const SearchResults([], MatchKind.keyword);
     final source = await _source();
+    if (source == null) {
+      try {
+        await onKeywordFallback?.call(origin);
+      } catch (_) {
+        // The notice is optional; the search goes on.
+      }
+    }
     if (source != null) {
       try {
         final vector = await source.embedder.embed(text);

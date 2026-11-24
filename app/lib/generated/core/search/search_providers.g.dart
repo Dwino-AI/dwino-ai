@@ -105,7 +105,7 @@ final class SemanticSourceProvider
   }
 }
 
-String _$semanticSourceHash() => r'b27ca7ef922984fe116017426415e7409c692b1b';
+String _$semanticSourceHash() => r'68f8e1b8b928e566757277f7ac7c9c63e5c4a97b';
 
 @ProviderFor(retrievalService)
 final retrievalServiceProvider = RetrievalServiceProvider._();
@@ -146,7 +146,112 @@ final class RetrievalServiceProvider
   }
 }
 
-String _$retrievalServiceHash() => r'cda261953f3ccb09265e30b0e76276835a21b521';
+String _$retrievalServiceHash() => r'299ffa16ec1c810efb22b0c099ac4bb7c4badea5';
+
+/// Whether the keyword-search warning is on screen. Shown by `SemanticFallbackBanner` above every screen, so it is
+/// not tied to a search UI.
+
+@ProviderFor(SemanticFallbackWarning)
+final semanticFallbackWarningProvider = SemanticFallbackWarningProvider._();
+
+/// Whether the keyword-search warning is on screen. Shown by `SemanticFallbackBanner` above every screen, so it is
+/// not tied to a search UI.
+final class SemanticFallbackWarningProvider
+    extends $NotifierProvider<SemanticFallbackWarning, bool> {
+  /// Whether the keyword-search warning is on screen. Shown by `SemanticFallbackBanner` above every screen, so it is
+  /// not tied to a search UI.
+  SemanticFallbackWarningProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'semanticFallbackWarningProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$semanticFallbackWarningHash();
+
+  @$internal
+  @override
+  SemanticFallbackWarning create() => SemanticFallbackWarning();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$semanticFallbackWarningHash() =>
+    r'74d994b11caefccb8a48118dd3801e45c51c3593';
+
+/// Whether the keyword-search warning is on screen. Shown by `SemanticFallbackBanner` above every screen, so it is
+/// not tied to a search UI.
+
+abstract class _$SemanticFallbackWarning extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Runs the retrieval probes without a warning, so a screen that offers semantic search knows whether it is
+/// possible (Requirement 33.13) and whether this is Safari or an iOS browser. Watched by `semanticSearchStatus`.
+
+@ProviderFor(semanticSearchProbe)
+final semanticSearchProbeProvider = SemanticSearchProbeProvider._();
+
+/// Runs the retrieval probes without a warning, so a screen that offers semantic search knows whether it is
+/// possible (Requirement 33.13) and whether this is Safari or an iOS browser. Watched by `semanticSearchStatus`.
+
+final class SemanticSearchProbeProvider
+    extends $FunctionalProvider<AsyncValue<void>, void, FutureOr<void>>
+    with $FutureModifier<void>, $FutureProvider<void> {
+  /// Runs the retrieval probes without a warning, so a screen that offers semantic search knows whether it is
+  /// possible (Requirement 33.13) and whether this is Safari or an iOS browser. Watched by `semanticSearchStatus`.
+  SemanticSearchProbeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'semanticSearchProbeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$semanticSearchProbeHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<void> create(Ref ref) {
+    return semanticSearchProbe(ref);
+  }
+}
+
+String _$semanticSearchProbeHash() =>
+    r'54f96bc6131e31b098aa3a4423de75369eba5685';
 
 /// What the Student can do about semantic search now: offered, downloading, opted out, ready or not possible.
 
@@ -193,4 +298,4 @@ final class SemanticSearchStatusProvider
 }
 
 String _$semanticSearchStatusHash() =>
-    r'4c8152b69b51c991bfd5bfd967e2ed0ddeda17fb';
+    r'48c779d1860a8556c40bab2ffd2e4e3b9527484b';

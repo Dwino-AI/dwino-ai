@@ -75,6 +75,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       final results =
           await service?.search(
             query,
+            origin: SearchOrigin.user,
             filter: SearchFilter(workspaceId: widget.workspaceId, kinds: _kinds.isEmpty ? null : _kinds),
             limit: kSearchResultLimit,
           ) ??

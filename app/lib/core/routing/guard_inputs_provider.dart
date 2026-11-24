@@ -1,5 +1,5 @@
-import 'package:dwino_ai/bootstrap/platform_support.dart';
-import 'package:dwino_ai/core/capability/capability_providers.dart';
+import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
+import 'package:dwino_ai/core/capability/browser/browser_verdict.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/remote_config/section_parsers.dart' show compareVersions;
@@ -47,7 +47,7 @@ GuardInputs guardInputs(Ref ref) {
       ? BlockingState.maintenance
       : (version != null && minimum != null && compareVersions(version, minimum) < 0)
       ? BlockingState.updateRequired
-      : ref.watch(unsupportedBrowserProvider) && PlatformSupport.isWeb
+      : ref.watch(browserVerdictProvider) is BrowserUnsupported
       ? BlockingState.unsupportedBrowser
       : BlockingState.none;
 

@@ -163,6 +163,9 @@ class InferenceRouter {
   final void Function()? onDeviceFailure;
   final void Function()? onDeviceSuccess;
 
+  /// Runs the hybrid probe and Self_Test the first time a call may use the bridge (Requirement 2.11).
+  final Future<void> Function()? _ensureHybrid;
+
   InferenceRouter({
     required HybridBridge bridge,
     required HybridGenerate generateHybrid,
@@ -172,7 +175,9 @@ class InferenceRouter {
     bool Function()? selfTestFailed,
     this.onDeviceFailure,
     this.onDeviceSuccess,
+    Future<void> Function()? ensureHybrid,
   }) : _bridge = bridge,
+       _ensureHybrid = ensureHybrid,
        _generateHybrid = generateHybrid,
        _generateCloud = generateCloud,
        _preference = preference,
@@ -220,6 +225,7 @@ class InferenceRouter {
     if (job.task == InferenceTask.cloudSpeech) {
       throw ArgumentError('Cloud speech runs through CloudSpeech, not the router.');
     }
+    if (_bridge.available && !job.task.partOfTutorTurn) await _ensureHybrid?.call();
     final plan = _plan(job.task, checkPassed: true);
     if (plan is CloudClientPlan) return _result(await _generateCloud(_request(job), confirm: confirm));
     final mode = (plan as BridgePlan).mode;

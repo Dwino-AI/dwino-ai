@@ -15,6 +15,7 @@ import 'package:dwino_ai/features/home/home_page.dart';
 import 'package:dwino_ai/features/session/session_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
 import 'package:dwino_ai/features/settings/settings_page.dart';
+import 'package:dwino_ai/features/system/loading_page.dart';
 import 'package:dwino_ai/features/system/system_pages.dart';
 import 'package:dwino_ai/features/workspace/workspace_shell.dart';
 import 'package:flutter/widgets.dart';
@@ -61,7 +62,7 @@ class RouteScreens {
 
 @Riverpod(keepAlive: true)
 RouteScreens routeScreens(Ref ref) => RouteScreens(
-  splash: () => const SplashView(),
+  splash: () => const LoadingPage(),
   signIn: () => const LoginPage(),
   verifyEmail: () => const EmailVerificationPage(),
   onboarding: () => const OnboardingPage(),

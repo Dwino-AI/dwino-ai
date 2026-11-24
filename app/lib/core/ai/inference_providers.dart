@@ -30,6 +30,7 @@ InferenceRouter inferenceRouter(Ref ref) {
       FeatureState.unavailable || FeatureState.demoted => true,
       _ => false,
     },
+    ensureHybrid: () => capability.ensure(Feature.hybrid),
     onDeviceFailure: () => capability.reportFailure(Feature.hybrid),
     onDeviceSuccess: () => capability.reportSuccess(Feature.hybrid),
   );

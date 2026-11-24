@@ -4,38 +4,38 @@ import 'dart:js_interop_unsafe';
 
 import 'package:dwino_ai/core/capability/capability_types.dart';
 
-/// Browser feature detection. Each probe checks that an API exists or asks the browser, never the user agent
-/// (Requirement 32.2). Asynchronous probes are capped so the whole stage stays well under a second.
-Future<Map<Probe, bool>> platformSpecificProbes() async {
-  final isolated = _bool(globalContext, 'crossOriginIsolated');
-  final results = await Future.wait<(Probe, bool)>([
-    Future.value((Probe.microphoneApi, _hasMediaDevices())),
-    Future.value((Probe.audioWorklet, globalContext.has('AudioWorkletNode'))),
-    Future.value((Probe.webAssembly, globalContext.has('WebAssembly'))),
-    Future.value((Probe.crossOriginIsolated, isolated)),
-    Future.value((Probe.wasmThreads, isolated && globalContext.has('SharedArrayBuffer'))),
-    Future.value((Probe.mediaRecorder, globalContext.has('MediaRecorder'))),
-    Future.value((Probe.cacheStorage, globalContext.has('caches'))),
-    Future.value((Probe.originPrivateFileSystem, _hasOpfs())),
-    _capped(Probe.webGpu, _hasWebGpuAdapter()),
-    _capped(
+/// Web Capability_Probes. Only three exist: the WebGPU hardware adapter, WebCodecs H.264 and Opus encoding, and
+/// (in `platform_probes.dart`) hybrid availability. They run when a feature is about to be used, never at start-up.
+///
+/// Detection does not depend on timing: `isConfigSupported` and `requestAdapter` answer when the browser is ready.
+/// A call that does not finish within the generous [_probeTimeout] is `inconclusive`, never missing (Requirement 2.13).
+/// Baseline APIs, the microphone, AudioWorklet, MediaRecorder, OPFS, WebAssembly threads and cross-origin isolation
+/// are not probed: the packages that use them choose their own implementation.
+Future<Map<Probe, ProbeResult>> platformSpecificProbes() async {
+  final results = await Future.wait<(Probe, ProbeResult)>([
+    _probe(Probe.webGpu, _webGpuAdapter),
+    _probe(
       Probe.webCodecsVideoH264,
-      _encoderSupported('VideoEncoder', {'codec': 'avc1.42001f', 'width': 720, 'height': 540, 'bitrate': 200000}),
+      () => _encoderSupported('VideoEncoder', {'codec': 'avc1.42001f', 'width': 720, 'height': 540, 'bitrate': 200000}),
     ),
-    _capped(
+    _probe(
       Probe.webCodecsAudioOpus,
-      _encoderSupported('AudioEncoder', {'codec': 'opus', 'sampleRate': 16000, 'numberOfChannels': 1}),
+      () => _encoderSupported('AudioEncoder', {'codec': 'opus', 'sampleRate': 16000, 'numberOfChannels': 1}),
     ),
-    _capped(Probe.indexedDb, _canOpenIndexedDb()),
   ]);
-  return {for (final (probe, ok) in results) probe: ok};
+  return {for (final (probe, result) in results) probe: result};
 }
 
-Future<(Probe, bool)> _capped(Probe probe, Future<bool> check) async {
+const _probeTimeout = Duration(seconds: 10);
+
+Future<(Probe, ProbeResult)> _probe(Probe probe, Future<ProbeResult> Function() check) async {
   try {
-    return (probe, await check.timeout(const Duration(milliseconds: 80), onTimeout: () => false));
+    return (probe, await check().timeout(_probeTimeout));
+  } on TimeoutException {
+    return (probe, const ProbeResult.inconclusive('timeout'));
   } catch (_) {
-    return (probe, false);
+    // A call that throws is a browser that rejects the API, not a slow one.
+    return (probe, const ProbeResult.unavailable('error'));
   }
 }
 
@@ -51,46 +51,21 @@ JSObject? _object(JSObject parent, String name) {
 
 JSObject? get _navigator => _object(globalContext, 'navigator');
 
-bool _hasMediaDevices() {
-  final devices = _navigator == null ? null : _object(_navigator!, 'mediaDevices');
-  return devices != null && devices.has('getUserMedia');
-}
-
-bool _hasOpfs() {
-  final storage = _navigator == null ? null : _object(_navigator!, 'storage');
-  return storage != null && storage.has('getDirectory');
-}
-
-/// A hardware or fallback adapter both count here; the retrieval package decides separately that only a hardware
-/// adapter is enough for semantic search.
-Future<bool> _hasWebGpuAdapter() async {
-  final gpu = _navigator == null ? null : _object(_navigator!, 'gpu');
-  if (gpu == null) return false;
+/// Semantic search needs a hardware adapter: a missing `gpu`, a `null` adapter or a fallback adapter is unavailable.
+Future<ProbeResult> _webGpuAdapter() async {
+  final navigator = _navigator;
+  final gpu = navigator == null ? null : _object(navigator, 'gpu');
+  if (gpu == null) return const ProbeResult.unavailable('noHardwareAdapter');
   final adapter = await (gpu.callMethod<JSPromise<JSAny?>>('requestAdapter'.toJS)).toDart;
-  return adapter != null;
+  if (adapter == null || !adapter.isA<JSObject>()) return const ProbeResult.unavailable('noHardwareAdapter');
+  if (_bool(adapter as JSObject, 'isFallbackAdapter')) return const ProbeResult.unavailable('noHardwareAdapter');
+  return ProbeResult.available;
 }
 
-Future<bool> _encoderSupported(String type, Map<String, Object> config) async {
+Future<ProbeResult> _encoderSupported(String type, Map<String, Object> config) async {
   final encoder = _object(globalContext, type);
-  if (encoder == null || !encoder.has('isConfigSupported')) return false;
+  if (encoder == null || !encoder.has('isConfigSupported')) return const ProbeResult.unavailable('noEncoder');
   final result = await (encoder.callMethod<JSPromise<JSAny?>>('isConfigSupported'.toJS, config.jsify())).toDart;
-  return result.isA<JSObject>() && _bool(result as JSObject, 'supported');
-}
-
-Future<bool> _canOpenIndexedDb() {
-  final idb = _object(globalContext, 'indexedDB');
-  if (idb == null) return Future.value(false);
-  final done = Completer<bool>();
-  try {
-    final request = idb.callMethod<JSObject>('open'.toJS, 'dwino-probe'.toJS);
-    request.setProperty('onsuccess'.toJS, ((JSAny? _) {
-      if (!done.isCompleted) done.complete(true);
-    }).toJS);
-    request.setProperty('onerror'.toJS, ((JSAny? _) {
-      if (!done.isCompleted) done.complete(false);
-    }).toJS);
-  } catch (_) {
-    return Future.value(false);
-  }
-  return done.future;
+  final supported = result.isA<JSObject>() && _bool(result as JSObject, 'supported');
+  return supported ? ProbeResult.available : const ProbeResult.unavailable('configNotSupported');
 }

@@ -1,0 +1,490 @@
+{
+  "pbtResults": {
+    "3.14 Write property tests for `compareVersions` and `evaluateBrowser`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795488547260
+    },
+    "3.15 Write property test for the loading guard": {
+      "status": "failed",
+      "failingExample": "Falsifying example: (GuardInputs(auth: signedIn, uid: u1, verified: true, onboardingComplete/legalCurrent partly null, memberships null, deletionPending false), '/account-deleting', true, {}) (seed 88675123). Expected redirect null, actual '/'",
+      "lastRunTimestamp": 1795488664770
+    },
+    "3.17 Write property test for `mapMicrophoneError`": {
+      "status": "passed",
+      "lastRunTimestamp": 1795489182000
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288585
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482298352
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795483738891
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288725
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795483744103
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484150920
+      }
+    ],
+    "3.1 Replace the splash with a Scaffold loading page": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288775
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484167323
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484482472
+      }
+    ],
+    "3.2 Add the pure browser parser, `compareVersions` and `evaluateBrowser`": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288825
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484486889
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484630217
+      }
+    ],
+    "3.3 Add the web adapter and `browserVerdictProvider`": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288869
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484634665
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484812395
+      }
+    ],
+    "3.4 Show the tutor-unavailable message for WebKit below 26": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288910
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484816620
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484956102
+      }
+    ],
+    "3.5 Add the unknown-browser warning banner": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482288957
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795484956789
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795485062982
+      }
+    ],
+    "3.6 Remove probe-based gating and make probes lazy": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289006
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795485063795
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486131769
+      }
+    ],
+    "3.7 Replace timing-based web probes with the three remaining probes": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289101
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486131933
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486426744
+      }
+    ],
+    "3.8 Add feature-specific messages with retry and run the encoder Self_Test on open": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289150
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486426956
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486701465
+      }
+    ],
+    "3.9 Remove the baseline-API probes and the memory storage fallbacks": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289190
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795486702153
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795487243262
+      }
+    ],
+    "3.10 Map microphone errors from `record` to specific messages or the generic message": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289231
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795487244205
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795487459355
+      }
+    ],
+    "3.11 Fall back to keyword search without WebGPU and warn once per device": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289273
+      },
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795487459903
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795487992858
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488210296
+      }
+    ],
+    "3.12 Add slang keys and keep translation parity": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289308
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488210452
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488375322
+      }
+    ],
+    "3.13 Write unit tests for the pure browser logic": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289346
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488379233
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488463940
+      }
+    ],
+    "3.14 Write property tests for `compareVersions` and `evaluateBrowser`": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289389
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488464516
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488559751
+      }
+    ],
+    "3.15 Write property test for the loading guard": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289434
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488566021
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488764270
+      }
+    ],
+    "3.16 Write property test for lazy probes and inconclusive results": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289477
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795488764810
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489135475
+      }
+    ],
+    "3.17 Write property test for `mapMicrophoneError`": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289518
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489135863
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489194588
+      }
+    ],
+    "3.18 Write tests for the keyword fallback, the once-per-device warning and the model store": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289568
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489194737
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489389721
+      }
+    ],
+    "3.19 Write widget tests for the loading page and the browser screens": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289609
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795489390177
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490237940
+      }
+    ],
+    "3.20 Write the regression test for the two original bugs": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289652
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490238397
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490374498
+      }
+    ],
+    "3.21 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289693
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490375201
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490407489
+      }
+    ],
+    "3.22 Verify preservation tests still pass": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289738
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490407912
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490443091
+      }
+    ],
+    "3.23 Write a static test for removed capability entries": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289781
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490443516
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490645514
+      }
+    ],
+    "3.24 Write a Firestore settings check test": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289818
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490646070
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490705890
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "22e43d26-79dd-40c4-82ac-b9c7ac029c9d",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795482289860
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490706738
+      },
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795491093522
+      }
+    ],
+    "3. Fix for the loading splash, the probe-decided browser gate and eager probes": [
+      {
+        "executionId": "a23d70fc-838a-43b0-bb8b-a4251e99b00c",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795490705991
+      }
+    ]
+  }
+}

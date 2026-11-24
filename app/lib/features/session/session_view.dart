@@ -30,10 +30,12 @@ import 'package:dwino_ai/features/tutor/session/tutor_session_controller.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_session_runtime.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
+import 'package:dwino_ai/features/tutor/voice/microphone_error.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_providers.dart';
 import 'package:dwino_ai/features/tutor/voice/turn_status.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
+import 'package:dwino_ai/core/capability/feature_unavailable_notice.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/foundation.dart';
@@ -380,7 +382,7 @@ class _BannersState extends ConsumerState<_Banners> {
         final tutor = _r.tutor.state.value;
         final banners = <Widget>[
           if (!online) OfflineBanner(onRetry: null),
-          if (unsupported) StatusBanner(kind: StatusKind.warning, message: t.capability.fallbackVideoEncoder),
+          if (needsFeatureNotice(encoder)) FeatureUnavailableNotice(feature: Feature.videoEncoder, reason: encoder),
           if (!packReady && !unsupported) const ModelSetupPrompt(),
           ..._tutorBanner(context, tutor),
           if (_r.rejection.value != null)
@@ -429,8 +431,12 @@ class _BannersState extends ConsumerState<_Banners> {
                   padding: const EdgeInsets.only(top: DwinoSpacing.sm),
                   child: StatusBanner(
                     kind: StatusKind.info,
-                    message: t.turn.micFailed,
-                    actionLabel: t.turn.permissionAction,
+                    message: switch (mic.failure) {
+                      MicrophoneError.noInputDevice => t.turn.micNoInputDevice,
+                      MicrophoneError.insecureContext => t.turn.micInsecureContext,
+                      _ => t.turn.micOther,
+                    },
+                    actionLabel: t.turn.micRetry,
                     onAction: () => unawaited(mic.retryPermission()),
                   ),
                 ),

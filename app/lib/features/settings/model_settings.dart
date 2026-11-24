@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
+import 'package:dwino_ai/core/capability/feature_unavailable_notice.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/models/model_provisioner.dart';
@@ -101,7 +102,8 @@ class _LocalVoiceFile extends ConsumerWidget {
     // Local_TTS stays unverified until its Self_Test runs on the stored voice (Requirement 32.8).
     ref.listen(modelPackStateProvider.select((m) => m[kPhononFileId]?.status), (before, now) {
       if (now == FileStatus.ready && before != FileStatus.ready) {
-        unawaited(ref.read(capabilityControllerProvider.notifier).retestUnverified());
+        final capability = ref.read(capabilityControllerProvider.notifier);
+        unawaited(capability.ensure(Feature.localTts).then((_) => capability.retestUnverified()));
       }
     });
     final usable = ref.watch(featureUsableProvider(Feature.localTts));
@@ -129,7 +131,7 @@ class _LocalVoiceFile extends ConsumerWidget {
         ],
         if (status == DownloadStatus.ready && !usable) ...[
           const SizedBox(height: DwinoSpacing.sm),
-          Text(t.capability.fallbackLocalTts, style: Theme.of(context).textTheme.bodySmall),
+          const FeatureUnavailableNotice(feature: Feature.localTts, reason: FeatureState.unavailable),
         ],
       ],
     );

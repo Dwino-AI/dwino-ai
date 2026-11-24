@@ -298,6 +298,15 @@ class TutorSessionRuntime {
 
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {
+    // The probes and Self_Tests of what a session uses run now, when it opens, and not at start-up (Requirement 2.11b).
+    final capability = _c.read(capabilityControllerProvider.notifier);
+    await Future.wait([
+      capability.ensure(Feature.videoEncoder),
+      capability.ensure(Feature.vad),
+      capability.ensure(Feature.turnDetector),
+      if (_c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice)
+        capability.ensure(Feature.localTts),
+    ]);
     await tutor.start();
     unawaited(_loadPast());
   }

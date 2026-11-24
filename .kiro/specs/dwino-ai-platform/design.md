@@ -12,7 +12,7 @@ The central design decisions:
 4. **A Workspace pays; a User_Profile identifies.** Credits, membership and teacher configuration live on the Workspace. Identity, preferences and consent live on the User_Profile. Every AI call is charged to exactly one Workspace through a local credit check, the call and one settlement transaction per user action (a Turn_Bundle) that Security_Rules constrain (client-managed in the public beta, server-enforced in Phase S).
 5. **Nothing model-specific is compiled in.** Model identifiers, prices, limits, thresholds, flags and minimum versions come from versioned, validated Remote_Config with complete in-app defaults.
 6. **Cost and size are bounded by construction.** At most 7 videos per request, 900 KiB per binary field, 25 to 50 documents per page, listeners only on visible screens, credit reservation before every cloud call, and a streaming encoder with a quality ladder. Enterprise edition bills reads and writes by bytes, so binary documents are read only on demand and never listened to.
-7. **Capabilities are probed, never assumed.** Each platform-dependent feature (local TTS, semantic search, on-device inference, video encoding) has a probe, a self-test that rejects degenerate output, and a verified fallback.
+7. **Capabilities are probed only where a package does not decide.** Platform-dependent features (local TTS, semantic search, on-device inference, video encoding) have a self-test that rejects degenerate output and a verified fallback. Only three things have a Capability_Probe: the WebGPU adapter, WebCodecs H.264 and Opus encoding, and hybrid inference availability. The microphone, AudioWorklet, MediaRecorder, OPFS, IndexedDB, WebAssembly threads and cross-origin isolation belong to the `record`, `sqlite3` and onnxruntime-web packages, which choose their own implementation and report their own errors. Probes and self-tests run lazily, when the feature is about to be used, never at start-up. The only browser-name decision is the minimum-version gate.
 8. **The interface is a product, not a theme.** A token-based design system and a small set of shared components give one consistent, minimal visual language on every platform.
 
 ### Key decisions and resolved conflicts
@@ -30,7 +30,7 @@ Each row resolves a place where requirements pull in different directions or whe
 | A7 | On-device models are single-turn, text-and-image at best, with no tools | On-device inference is used only for Companion_Tools. The True_False_Game keeps its state in the app and sends one self-contained prompt per call. Image translation is available on Android and web only, never on Apple platforms. |
 
 | A8 | Firestore Enterprise has no automatic indexes, and a missing index causes a collection scan, not an error | Every index is declared in version control. CI runs each repository query with Query Explain against an Enterprise test database and fails on a collection scan. Index entries cost write units, so only needed fields are indexed. |
-| A9 | `mediapipe_retrieval` returns zero vectors in WebKit, needs a hardware WebGPU adapter in browsers, keeps its own index in memory on the web, and needs a 388 MB model | The Retrieval_Index is one SQLite database (`sqlite_async` over `sqlite3`: FFI on native, and on the web WebAssembly in a worker that uses OPFS, else IndexedDB, else memory, with no cross-origin isolation) that persists on every platform. Keyword search uses SQLite FTS5 (BM25 ranking) and is always available. Semantic search is opt-in: only the embedding call of `mediapipe_retrieval` (`UniversalEmbedder.embedText`) is used, vectors are stored in the same database and ranked by cosine similarity in Dart. It is used where the capability probes and its Self_Test pass and the user has downloaded the embedding model; elsewhere search is keyword-only, and on Apple devices in a browser the app recommends the native app. |
+| A9 | `mediapipe_retrieval` returns zero vectors in WebKit, needs a hardware WebGPU adapter in browsers, keeps its own index in memory on the web, and needs a 388 MB model | The Retrieval_Index is one SQLite database (`sqlite_async` over `sqlite3`: FFI on native, and on the web WebAssembly in a worker whose storage (OPFS or IndexedDB) the `sqlite3` package chooses itself, with no probe, no message and no cross-origin isolation requirement; as its own last resort the package uses an in-memory database for that session, and the app adds no fallback and no message) that persists on every platform. Keyword search uses SQLite FTS5 (BM25 ranking) and is always available. Semantic search is opt-in: only the embedding call of `mediapipe_retrieval` (`UniversalEmbedder.embedText`) is used, vectors are stored in the same database and ranked by cosine similarity in Dart. It is used where its Self_Test passes, the user has downloaded the embedding model and, on web, the lazy WebGPU probe finds a hardware adapter; elsewhere search is keyword-only (on web without an adapter, with one warning per device), and on Apple devices in a browser the app recommends the native app. |
 | A10 | Phonon local TTS speaks US English voices only, and web synthesis cannot be cancelled mid-call | Local_TTS is selected only for locales its voices cover. Streaming synthesis is used everywhere so a cancel lands between chunks. Other locales use the Cloud_TTS_Model. |
 | A11 | VAD model layout | The Dart port follows the reference layout (`input [1,576]`, `state [2,1,128]`, `sr int64`) and checks the model input names at load. |
 | A12 | 45 MB upload limit versus the Firebase AI Logic request ceiling | Files are validated at 45 MB, then reduced (image downscale, text extraction) to fit the request budget PDFs are not processed on the device: they are sent to the model as they are, and a PDF over the request budget is refused. If the reduced payload still exceeds it, the Student sees a plain-language error. |
@@ -91,7 +91,7 @@ flowchart LR
 - Widgets hold no business logic. Controllers expose immutable state and intents.
 - Feature code depends on repository **interfaces**. Only the Firestore implementations import `cloud_firestore`, from Phase B only the callable client of the teacher operations (and, in Phase S, the server credit service) imports `cloud_functions`, and only the cloud client imports the Firebase AI Logic package.
 - Pure logic (chunker, plotter, landmarks, board operations, context builder, scoring, inference router, credit math, route guard, config parser, redemption decision, spending-limit evaluation, sync) lives in plain Dart with no Flutter or Firebase imports, so it is unit and property testable.
-- Platform differences use conditional imports (`*_io.dart`, `*_web.dart`, `*_stub.dart`), each paired with a fallback and a capability probe.
+- Platform differences use conditional imports (`*_io.dart`, `*_web.dart`, `*_stub.dart`), each paired with a fallback. A capability probe exists only for the WebGPU adapter, WebCodecs and hybrid inference (see Capability service).
 - No feature reads Remote_Config values directly. Features read typed config objects exposed by providers, so a config change is a provider rebuild.
 
 ### Module layout
@@ -132,8 +132,8 @@ The dev, staging and production flavors each bind to one Firebase project. A fla
 ### Startup path (Req 34, 40)
 
 1. `bootstrap()` initialises Firebase, then activates App Check **before any other Firebase call**, then configures Crashlytics and Analytics collection from the flavor default and stored consent (never the other order).
-2. `runApp` renders the first frame from `FirebaseAuth.currentUser`, the cached profile and the cached Remote_Config values, so the home or sign-in screen appears within 3 seconds with no network call. The splash is removed after the first frame.
-3. Remote_Config fetch, the server clock offset, the Capability_Probes, the Self_Test, model provisioning checks, the Hybrid_Bridge probe, the Retrieval_Index and the index sync start after the first frame, in that order, each cancellable and none on the critical path.
+2. `runApp` renders the first frame from `FirebaseAuth.currentUser`, the cached profile and the cached Remote_Config values, so the home or sign-in screen appears within 3 seconds with no network call. The native splash (`flutter_native_splash`) is the only splash and is removed when `runApp` draws its first frame. There is no in-Flutter splash widget. While the Route_Guard inputs are loading, the `MaterialApp.router` builder shows the Loading_Page (see Routing).
+3. Remote_Config fetch, the server clock offset, model provisioning checks, the Retrieval_Index and the index sync start after the first frame, in that order, each cancellable and none on the critical path. **No Capability_Probe, Self_Test or Hybrid_Bridge probe runs at start-up.** Each runs when its feature is about to be used (see Capability service). On web, the only start-up work that depends on the browser is the version gate, a pure function of the user agent and `browserSupport` that needs no asynchronous call (see Browser gate).
 
 ## Components and Interfaces
 
@@ -152,6 +152,7 @@ State is held in Riverpod providers created by code generation. Providers are th
 | `creditBalance(workspaceId)` | Available_Balance and low-balance state | Firestore listener on balance document(s) |
 | `capabilities` | Capability_Probe and Self_Test results with the selected fallback per feature | Capability service |
 | `inferencePreference` | `cloud_only` or `on_device_with_cloud_fallback` | User_Profile |
+| `devicePreferences` | Per-device choices kept in `SharedPreferences`, not on the User_Profile: Local_TTS voice, semantic search opt-in, native-app hint seen, and the semantic-search fallback warning seen (Req 4.10, 32.10a, 32.14) | Local storage |
 | `guardInputs` | The immutable snapshot that the Route_Guard evaluates | Combination of the above |
 
 Rules: a provider that listens to Firestore is auto-disposed when no screen watches it, so listeners exist only on visible screens (Req 40). Long-lived services (router, remote settings, capabilities, auth) are kept alive.
@@ -203,12 +204,14 @@ The app uses `go_router` with `usePathUrlStrategy()` called first in `bootstrap(
 | `/join/:code` (deferred) | Invite landing | public, then protected |
 | `/w/:workspaceId/sessions/:sessionId/replay`, `/w/:workspaceId/assignments`, `/w/:workspaceId/members`, `/w/:workspaceId/groups` (deferred) | Teacher and replay screens | protected |
 
-**Guard as a pure function.** `resolveRedirect(GuardInputs, Uri requested) -> Uri?` has no Flutter imports. `GuardInputs` holds: blocking state (`updateRequired`, `maintenance`, `unsupportedBrowser`, none), auth state (`unknown`, `signedOut`, `signedIn`), `emailVerified`, `onboardingComplete`, the set of Workspace IDs the user belongs to, the persisted last Active_Workspace, and the stored Target_Path.
+**Loading_Page (no loading route).** There is no `/loading` path and no `SplashView`. While `guardInputs.loading` is true, the `MaterialApp.router` builder returns `LoadingPage` (a `Scaffold` with a centered, non-interactive progress indicator and an optional non-interactive logo image, not `DwinoLogo`) in place of the router's `child`, and keeps the update banner above it. The router is still created and still holds the requested location. Its redirect reads `guardInputs`, returns `null` while loading (rule 2), and is a `refreshListenable` of the inputs, so it runs again when they arrive and sends the user to the Target_Path or the right screen without a flash of a wrong screen. Because the builder swaps the child, not the route, a deep link and the browser URL are untouched while loading. The builder does not call `context.go`. The loading text, if any, comes from slang.
+
+**Guard as a pure function.** `resolveRedirect(GuardInputs, Uri requested) -> Uri?` has no Flutter imports. `GuardInputs` holds: blocking state (`updateRequired`, `maintenance`, `unsupportedBrowser`, none; `unsupportedBrowser` comes only from the Browser gate, never from a probe), auth state (`unknown`, `signedOut`, `signedIn`), `emailVerified`, `onboardingComplete`, the set of Workspace IDs the user belongs to, the persisted last Active_Workspace, and the stored Target_Path.
 
 Evaluation order, first match wins:
 
 1. Blocking state: send to the matching blocking screen (these screens are exempt from every later rule).
-2. Auth state `unknown`: stay on the splash (no redirect, no flash of the sign-in screen).
+2. Auth state `unknown`: no redirect (the Loading_Page stays in the builder, so there is no flash of the sign-in screen).
 3. `signedOut` and the route is protected: store the requested location as Target_Path and redirect to `/sign-in`.
 4. `signedIn` and not verified (email and password accounts only; Google and Apple identities count as verified): redirect to `/verify-email`, keeping the Target_Path.
 5. Verified and onboarding incomplete: redirect to `/onboarding`.
@@ -427,7 +430,7 @@ The list matches the operations the requirements allow. Everything else (session
 | `credit_preflight`, `credit_settle` | `role`, `cost_bucket`, `outcome`, `error_code` |
 | `credit_low`, `credit_exhausted` | `workspace_type` |
 | `download_start`, `download_complete`, `download_failed` | `file`, `size_bucket`, `error_code` |
-| `capability_probe`, `self_test` | `feature`, `result` |
+| `capability_probe`, `self_test` | `feature` (`webgpu`, `webcodecs`, `hybrid`, `video_encoder`, `local_tts`, `retrieval`, `vad`, `turn_detector` only), `result` (`available`, `unavailable`, `inconclusive`, `demoted`). No feature or result exists for the microphone, AudioWorklet, MediaRecorder, OPFS, WebAssembly threads or cross-origin isolation |
 | `config_invalid` | `section` |
 | `companion_run` | `tool`, `produced_by`, `outcome` |
 | `search` | `kind` (`semantic` or `keyword`), `result_count_bucket` |
@@ -577,6 +580,13 @@ flowchart LR
 
 **Audio capture.** `record` is configured with `echoCancel`, `noiseSuppress`, `autoGain`, PCM16, 16 kHz, mono. `audio_session` is configured once after all audio plugins load (iOS `playAndRecord` + `voiceChat`; Android `voiceCommunication`/`speech`). The microphone stream exists only while the Session screen is open and the microphone is unmuted. Muting stops the stream and releases the recorder; the muted indicator is part of the control cluster.
 
+**Microphone errors (Req 32.7b, 22.11).** There is no microphone probe, no capability id and no analytics capability event. The microphone is not touched until the user starts it. Permission and capture go only through `record`: `hasPermission()` asks the browser or the OS at that moment, and `startStream` opens the stream. A permission that has not been asked yet is not an error, so the first start shows the browser prompt. A pure function `mapMicrophoneError(Object error) -> MicrophoneError` (in `features/tutor/voice/`, no Flutter imports) classifies what `record` reports into one of four values and nothing else:
+- `permissionDenied`: `hasPermission()` returned false, or the error names a denied permission (for example `NotAllowedError`, `PermissionDeniedError`). The session keeps the draw-only mode of Requirement 22 criterion 11 and shows `turn.permissionDenied` with the `turn.permissionAction` action.
+- `noInputDevice`: the error names a missing device (for example `NotFoundError`, `DevicesNotFoundError`). Shows `turn.micNoInputDevice`.
+- `insecureContext`: **only** when the error itself says so (for example a `SecurityError`, or `navigator.mediaDevices` reported undefined by the web implementation). The mapper does not read `window.isSecureContext` or any other environment flag. Shows `turn.micInsecureContext`.
+- `other`: every other error, including an error the mapper cannot recognize. Shows `turn.micOther`. The error type is logged with `appLog` (code only, no content).
+
+Each message has a Retry action (`turn.micRetry`) that starts the recorder again, keeps the board usable, and never shows the unsupported-browser screen.
 **Rechunker.** Converts arbitrary PCM chunk sizes into exact 512-sample Float32 windows using a preallocated buffer (no per-window allocation). It also feeds the pre-roll ring buffer (500 ms) so the first syllable before the VAD trigger is included in the turn.
 
 **Silero VAD.** Loaded through `flutter_onnxruntime` on all four platforms. The Dart port mirrors the reference implementation exactly:
@@ -625,7 +635,7 @@ abstract interface class TurnVideoEncoder {
 
 - **Native:** `flutter_quick_video_encoder` (H.264 muxed to MP4 through AVFoundation/MediaCodec). It takes raw PCM and exposes no audio codec setting, so audio uses its default codec, AAC. Output goes to a temp file, read at `finish`, then deleted.
 - **Web:** WebCodecs `VideoEncoder` (H.264, hardware preferred) and `AudioEncoder` (Opus), muxed to MP4 with a vendored `mp4-muxer` (5.2.2, MIT), via `js_interop`. The muxer source is embedded in a Dart library that the encoder imports deferred (regenerated by `tool/embed_mp4_muxer.dart`), so it is a separate chunk fetched on first use and the browser tests can load it. Every `VideoFrame`/`AudioData` is closed immediately after submission.
-- **No fallback:** sessions are always video based. If the encoder probe or self-test fails, or the encoder fails at runtime, the capture feature reports `unsupported`: no Student_Turn is sent, the session shows a message that tutor sessions are not supported on this browser or device, and the board stays usable. On the web the probe asks `VideoEncoder.isConfigSupported` (H.264) and `AudioEncoder.isConfigSupported` (Opus) for the exact configuration, so a browser that has WebCodecs but lacks a codec (for example Firefox on Linux without the system H.264 encoder) is detected. Native failures are rare: an Android encoder that rejects the frame size or bitrate (checked at setup), an emulator without a hardware encoder, or a full disk for the temporary file.
+- **No fallback:** sessions are always video based. If the encoder probe or self-test fails, or the encoder fails at runtime, the capture feature reports `unsupported`: no Student_Turn is sent, the session shows a message that tutor sessions are not supported on this browser or device (on iOS, iPadOS and Safari on macOS below 26 the message suggests the iOS or macOS app, see Browser gate), and the board stays usable. The probe and Self_Test run when the Tutor screen or a session opens, not at start-up. On the web the probe asks `VideoEncoder.isConfigSupported` (H.264) and `AudioEncoder.isConfigSupported` (Opus) for the exact configuration, so a browser that has WebCodecs but lacks a codec (for example Firefox on Linux without the system H.264 encoder) is detected. Native failures are rare: an Android encoder that rejects the frame size or bitrate (checked at setup), an emulator without a hardware encoder, or a full disk for the temporary file.
 
 **Streaming.** Frames are encoded as they are produced: one video frame per second, interleaved with exactly one second of PCM. The last partial second is zero-padded to 32 000 bytes. At turn end one final frame is captured. No full-turn raw buffer exists.
 
@@ -689,7 +699,7 @@ There is no erase/clear tool. Ignoring a turn is the exact reply text `<[IGNORE_
 
 **Observation and memory edits.** `applyNotebookEdits` in `core/ai/text_edit.dart` applies the edits of one call all or nothing: each `old_text` must match exactly once (exact first, then a fuzzy match that ignores trailing whitespace per line and treats smart quotes, Unicode dashes and special spaces as their ASCII forms), edits must not overlap, an edit must change the text, and an empty `old_text` is accepted only as the single edit of a blank text ("set"). Line endings and a BOM are preserved. A failed call changes nothing and its error message is returned to the model as the function response. `TutorTextEdits` then clamps the observation to two paragraphs and 1 200 characters, and rejects a memory above 2 000 characters with a function response asking for a shorter revision. Both are pure.
 
-**Observation search.** `search_session_observations` queries the Retrieval_Index with the text query (semantic when available, keyword otherwise) and filters by Workspace, kind and date range in the same SQL query. Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
+**Observation search.** `search_session_observations` queries the Retrieval_Index with the text query (semantic when available, keyword otherwise, with no warning of its own, Req 32.10a) and filters by Workspace, kind and date range in the same SQL query. Date-only queries scan the sessions list by `updatedAt` range. Results are sent in one follow-up request with text only.
 
 ### Playback engine (Req 24, 29)
 
@@ -740,16 +750,113 @@ The model input and output layout was **not** inspected. Task 16 verifies it at 
 - **Resume.** Downloads write to `<name>.part`. When a partial file exists the request sends `Range: bytes=N-`; a `206` response appends, a `200` restarts from zero. Downloads run in a background isolate on native platforms (a streamed fetch on the web) and report progress at most 10 times per second.
 - **Verify.** SHA-256 is computed in a streaming loop (no whole-file buffer) and compared with the manifest value. A mismatch deletes the file and offers retry. The manifest is the only place that lists URLs and checksums, and it comes from Remote_Config so a model can be replaced without an app release.
 - **Preconditions.** Free space must be at least the download size plus 100 MB, else the screen shows the required space and does not start. On a metered mobile connection the user confirms first. The web has no metered signal and proceeds after the user taps the setup prompt.
-- **Storage.** Native: `<applicationSupport>/models/`, with the manifest written last so a half-finished set is never treated as ready. Web: Origin Private File System with Cache Storage as the fallback. When neither persists (private browsing), the model stays in memory for the run and the screen says so.
+- **Storage.** Native: `<applicationSupport>/models/`, with the manifest written last so a half-finished set is never treated as ready. Web: a `ModelBlobStore` with two implementations, `OpfsModelStore` (Origin Private File System) and `CacheStorageModelStore`, composed by `FallbackModelStore`. A write goes to OPFS first and, when that call throws (no `navigator.storage.getDirectory`, a `SecurityError`, a quota error, private browsing), the same file is written to Cache Storage. A read looks in OPFS, then in Cache Storage. The choice is made by catching the failure at the point of use, not by a Capability_Probe, and no capability id, message or analytics event exists for it. Cache Storage is a baseline API and is not probed. There is no in-memory fallback: when both fail, the download card shows the error with its retry, and normal error handling and logging apply.
 - **UI.** A `DownloadCard` per file shows name, a progress ring with bytes and percentage, speed, remaining time estimate, a cancel action, and a retry action on failure. The setup prompt on the session screen opens a sheet with the same cards. Download progress is also reported through a system notification only if the platform allows background transfers; otherwise the user keeps the app open.
 - **Degraded mode.** Without the Model_Pack the board is fully usable and the voice controls show the setup prompt. Local_TTS and semantic search are separate optional capabilities, each with its own fallback.
 
+### Browser gate (Req 32.4, 32.4a, 32.6, 32.6a)
+
+A pure Dart function `evaluateBrowser(BrowserInfo, BrowserSupport) -> BrowserVerdict` (no Flutter or `dart:html` imports, in `core/capability/browser/`) decides the unsupported-browser screen. It is the **only** place that uses the browser name, and no Capability_Probe result is an input. A thin web adapter reads `navigator.userAgent` and, where present, `navigator.userAgentData` (Chromium: brands and `platform`), and passes a `BrowserInfo(userAgent, brands, platform)`. Native builds skip the gate (verdict `supported`).
+
+**Parsing (first match wins).**
+1. `Edg/`, `EdgA/` give Edge with that token's version. `EdgiOS/` is WebKit (rule 6).
+2. `Firefox/` gives Firefox with that token's version, on desktop and Android alike. `FxiOS/` is WebKit (rule 6).
+3. `CriOS/`, `EdgiOS/`, `FxiOS/`, `OPiOS/` or an iPhone, iPad or iPadOS-as-Mac user agent (`Macintosh` with touch points, when `maxTouchPoints > 1`) mean engine WebKit on iOS or iPadOS.
+4. `Chrome/` without a more specific token (this includes Brave, Opera, Samsung Internet, Vivaldi, whose own tokens are ignored) gives Chromium with the `Chrome/` version. For Chrome and Edge the major version from `userAgentData.brands` is preferred when present, because the user agent is reduced.
+5. `Safari/` with `Version/` and no `Chrome/`, `Chromium/` or iOS token gives Safari with the `Version/` token (never the `Safari/` token, which is frozen at 605.1.15).
+6. WebKit on iOS or iPadOS takes the OS version from `OS 18_2` or `CPU OS` as the engine version.
+7. Anything else, an empty string, a bot, or a token that does not parse as a version gives `unknown`.
+
+**Version comparison.** `compareVersions(a, b)` splits on `.`, parses each segment as an integer (missing or non-numeric segment is 0) and compares segment by segment, never as strings. Chrome minor, build and patch are 0 in the reduced user agent, so only the Chrome and Edge **major** is trusted: a minimum of `113.0` is compared as `major >= 113` (and the full compare when the minor is non-zero). Chrome 157.0.8103.79 passes `113.0`; 99.0 fails it.
+
+**Verdict.**
+| Verdict | When | Effect |
+|---------|------|--------|
+| `supported` | Native, or Chrome, Edge, Firefox, a Chromium by `Chrome/` token, or Safari at or above its minimum | Normal app |
+| `unsupported(browser, version, minimums)` | Recognized and below the minimum, other than the WebKit case | Blocking state `unsupportedBrowser`; `/unsupported-browser` shows the detected name and version and the minimums from `browserSupport` |
+| `webkitTutorUnavailable(platform)` | Engine WebKit below the Safari minimum (26) on iOS, iPadOS, or Safari on macOS | Not blocked. Creating or opening a Tutor session shows the Tutor-unavailable message with the iOS app (iOS, iPadOS) or macOS app suggestion. Every other feature works |
+| `unknown` | Rule 7, or a Chromium-like agent with no parsable `Chrome/` token | Not blocked. Non-blocking Browser warning (below) |
+
+The verdict is computed synchronously from the user agent and the cached or default `browserSupport` section when `guardInputs` is built. It is recomputed when Remote_Config delivers a new `browserSupport`, so a stale cached section cannot keep a user on the blocking screen. It does not wait for a probe, so it is not on a timing-dependent path.
+
+**Browser warning for `unknown`.** `BrowserWarningBanner` is a dismissible `MaterialBanner`-style widget shown once the first routed frame exists, below the update banner. It names the recommended browsers and minimum versions from `browserSupport`, the native apps, and says Dwino may not work properly in this browser. Dismissal is stored under a key derived from the user agent hash (per browser) in `SharedPreferences` (localStorage on web). Without a stored dismissal it shows at most once per session (an in-memory flag). All text comes from slang.
+
 ### Capability service and self-tests (Req 32)
 
-`CapabilityService` runs two stages and exposes one `FeatureState` per feature: `available`, `unverified`, `unavailable` or `demoted`.
+A Capability_Probe exists for only three things: the **WebGPU adapter** (semantic search on web), **WebCodecs H.264 and Opus encoding** (Tutor sessions on web) and **hybrid inference availability**. Everything else that a feature needs from the browser is chosen by the package that uses it (`record` for the microphone, AudioWorklet and MediaRecorder, `sqlite3` for the Retrieval_Index storage, onnxruntime-web for threads), and those packages report their own errors. The app has no probe, no capability id, no message before use and no analytics event for them (Req 32.1, 32.7b, 32.7c).
 
-1. **Probes (fast, synchronous or under 100 ms).** Feature detection, never user-agent sniffing: microphone API, AudioWorklet, WebAssembly, WebAssembly threads, cross-origin isolation, WebGPU adapter (hardware or fallback adapter), WebCodecs video and audio encoding with H.264 and Opus, MediaRecorder, IndexedDB persistence, Origin Private File System, Cache Storage and hybrid availability. On native platforms the probes read OS version, architecture (for example macOS arm64 only for the MediaPipe runtimes), 64-bit ABI and package capability queries (`queryUniversalEmbedderCapabilities`, `queryAudioClassifierCapabilities`, `queryTextToSpeechCapabilities`).
-2. **Self-tests (background, within 10 seconds after the first frame, never blocking).** Each runs a tiny fixed input and rejects degenerate output.
+`CapabilityService` has three methods and one `FeatureState` per `Feature` (`vad`, `turnDetector`, `localTts`, `retrieval`, `videoEncoder`, `hybrid`):
+
+```dart
+abstract interface class CapabilityService {
+  /// `unverified` until `ensure` has finished for this feature in this run.
+  FeatureState stateOf(Feature feature);
+
+  /// Lazy. Runs the feature's probes, then its Self_Test. Concurrent calls share one future.
+  Future<FeatureState> ensure(Feature feature);
+
+  /// Drops the cached state of the feature and runs `ensure` again.
+  Future<FeatureState> retry(Feature feature);
+}
+
+enum FeatureState { unverified, available, inconclusive, unavailable, demoted } // each with a reason code
+sealed class ProbeResult { /* available | unavailable(reason) | inconclusive(reason) */ }
+
+enum Probe {
+  webGpu,                    // web: a hardware adapter from navigator.gpu.requestAdapter()
+  webCodecsVideoH264,        // web: VideoEncoder.isConfigSupported for the exact H.264 configuration
+  webCodecsAudioOpus,        // web: AudioEncoder.isConfigSupported for the exact Opus configuration
+  hybrid,                    // hybrid inference availability from the Hybrid_Bridge status
+  nativeVideoEncoder,        // native: streaming H.264 and Opus encoder
+  embedderSupported,         // native: mediapipe_retrieval capability query (OS, architecture)
+  textToSpeechSupported,     // native: mediapipe_audio text-to-speech capability query
+  audioClassifierSupported,  // native: mediapipe_audio audio classifier capability query
+}
+```
+
+**Removed from `Probe` and from the capability ids:** `microphoneApi`, `audioWorklet`, `webAssembly`, `wasmThreads`, `crossOriginIsolated`, `mediaRecorder`, `indexedDb`, `originPrivateFileSystem` and `cacheStorage`. A static test checks that none of these names exists (see Testing Strategy).
+
+Both stages run lazily. `ensure(feature)` is awaited by the code that is about to use the feature, never by `bootstrap()`, `guardInputs`, `resolveRedirect` or the first frame. There is no `capabilityStartupProvider`.
+
+| Feature | Probes (`ensure` runs them first) | Self_Test | `ensure` is awaited when |
+|---------|-----------------------------------|-----------|--------------------------|
+| `videoEncoder` | Web: `webCodecsVideoH264` and `webCodecsAudioOpus`. Native: `nativeVideoEncoder` | Video encoder | The Tutor screen or a Tutor session opens |
+| `vad`, `turnDetector` | None | VAD, Turn_Detector | A Tutor session opens |
+| `localTts` | Native: `textToSpeechSupported`. Web: none | Local_TTS | Local_TTS is first needed |
+| `retrieval` (semantic search) | Web: `webGpu`. Native: `embedderSupported` | Embedder, after the probe | Semantic search is first used (see WebGPU and semantic search below) |
+| `hybrid` | `hybrid` | Hybrid | A hybrid call is first made |
+
+`ensure(feature)` runs the probes of the feature, then its Self_Test if it has one, caches a **conclusive** result (`available`, `unavailable`, `demoted`) for the application run (and Self_Test results for 7 days as below), never caches `inconclusive`, and returns the state. `retry(feature)` drops the cached state and runs `ensure` again.
+
+**Probe rules.**
+1. **Feature detection, never user-agent sniffing.** A probe prefers a check that does not depend on timing: `VideoEncoder.isConfigSupported` and `AudioEncoder.isConfigSupported` for the exact configuration, so a browser that has WebCodecs but lacks a codec is detected.
+2. **The only asynchronous probe is `webGpu`.** It calls `navigator.gpu.requestAdapter()`. A missing `navigator.gpu`, a `null` adapter or an adapter with `isFallbackAdapter == true` is `unavailable('noHardwareAdapter')`, because the `mediapipe_retrieval` embedder needs a hardware adapter. A call that does not finish within a generous 10 s is `inconclusive`, never `unavailable`. A browser error that names the cause is `unavailable`.
+3. **Baseline APIs are never probed**: WebAssembly, IndexedDB, `localStorage`, `sessionStorage`, `fetch`, Promise, Web Workers, Cache Storage, Service Workers, Blob and URL, `requestAnimationFrame`. They have no capability id, no "X is required" message, no retry and no fallback. The version gate covers old browsers, and a runtime failure goes through normal error handling and logging.
+4. **Native** probes read package capability queries (`queryUniversalEmbedderCapabilities`, `queryAudioClassifierCapabilities`, `queryTextToSpeechCapabilities`), OS version, architecture (for example macOS arm64 only for the MediaPipe runtimes) and 64-bit ABI.
+
+**Self-tests (when the feature is started, never at start-up, never blocking another screen).** Each runs a tiny fixed input and rejects degenerate output.
+
+**Inconclusive.** The feature is not blocked. The caller tries the real operation, and only a real failure of it is a failure (and counts toward the 3-failure demotion). The result is not cached as a failure.
+
+**WebGPU and semantic search (Req 32.10a, 33.10).** `SearchService.search` takes a `SearchOrigin` parameter (`user | agent`). Student search, Teacher search and any other user-initiated search UI pass `user`. Agent or tool calls (the Tutor history search of Req 25.9) pass `agent`. The `retrieval` feature is ensured when the first semantic search runs, whatever its origin. On web `ensure` runs the `webGpu` probe, then the embedder Self_Test. When the probe is `unavailable`, `retrieval` takes its fallback (`lexicalIndex`): the search screen does not offer the embedding model, and every search that would be semantic, including the Tutor history search (Req 25.9) and the Teacher search (Req 51.1), uses FTS keyword search with no per-query message. The **one** warning (`search.semanticUnavailableWebGpu`) that semantic search is unavailable in this browser and keyword search is used is shown the first time a **user-initiated** search triggers semantic search while the probe is `unavailable`. It is not tied to a screen. It is remembered per device by `DevicePreferences.semanticFallbackWarningSeen` (a new field next to `nativeAppHintSeen`, `SharedPreferences` key `device.semanticFallbackWarningSeen.v1`, set by `markSemanticFallbackWarningSeen()`), so it appears once per device and not once per run. A search with `SearchOrigin.agent` falls back silently: it shows no warning and does not set the flag, even when it runs before any user-initiated search. The warning has no Retry action (Req 32.7). When the probe is `inconclusive`, no message is shown: the embedder call is tried, and a real failure falls back to keyword search for that query and counts toward demotion. Safari and every iOS browser never offer semantic search (Req 32.14), so they never run this probe.
+
+**Microphone.** There is no microphone probe. Permission and recording go through `record` (see Voice input pipeline, Microphone errors), and `ensure` is not called for it.
+
+**Feature messages.** A failed or `inconclusive` probe or Self_Test is shown by `FeatureUnavailableNotice(feature, reason)` at the place the feature was used, with a Retry action that calls `retry(feature)`, except for the WebGPU fallback above. The text is feature-specific and from slang. All other screens stay usable. No message mentions IndexedDB, WebAssembly, AudioWorklet, MediaRecorder, OPFS, threads or isolation.
+
+| Situation | Slang key | Retry | Shown at |
+|-----------|-----------|-------|----------|
+| Microphone permission denied | `turn.permissionDenied`, action `turn.permissionAction` | Yes (the action asks again) | Session screen, draw-only mode (Req 22.11) |
+| No input device | `turn.micNoInputDevice` | Yes, `turn.micRetry` | Session screen |
+| Insecure context, only where the `record` error says so | `turn.micInsecureContext` | Yes, `turn.micRetry` | Session screen |
+| Other microphone error | `turn.micOther` (replaces `turn.micFailed`) | Yes, `turn.micRetry` | Session screen |
+| No hardware WebGPU adapter (web) | `search.semanticUnavailableWebGpu` | No | First user-initiated search, once per device |
+| WebCodecs missing or the encoder Self_Test failed | `capability.fallbackVideoEncoder` | Yes | Tutor screen or session, board stays usable |
+| WebCodecs or hybrid probe `inconclusive` | `capability.videoEncoderInconclusive`, `capability.hybridInconclusive` | Yes | Where the feature was used, after the real operation also failed |
+| WebKit below 26, creating or opening a Tutor session | `capability.tutorUnavailableIos`, `capability.tutorUnavailableMacos` | No | New-session and open-session entry points |
+| Hybrid unavailable | `capability.fallbackHybrid` | No | Dismissible, once per run |
+| Local_TTS, VAD or Turn_Detector fallback | `capability.fallbackLocalTts`, `capability.fallbackVad`, `capability.fallbackTurnDetector` | No | Dismissible, once per run |
+| Unrecognized browser, unsupported browser | `system.unknownBrowser*`, `system.unsupportedBrowser*` | No | Banner, blocking page |
 
 | Feature | Input | Passes when | On failure |
 |---------|-------|-------------|-----------|
@@ -757,32 +864,37 @@ The model input and output layout was **not** inspected. Task 16 verifies it at 
 | Turn_Detector | Bundled sample | Output finite and in range | Fall back to a silence timeout (1.2 s) turn end |
 | Local_TTS | One fixed phrase, streamed | RMS above the floor, duration within 0.5 to 2 times expected, not constant | Cloud_TTS_Model |
 | Semantic search (embedder) | Three fixed strings | No all-zero vector, vectors for different strings differ, similar strings closer than dissimilar | Keyword search only |
-| Video encoder | Two frames and one second of audio | Non-empty, valid MP4 box structure | Tutor sessions unsupported message (no turns sent) |
+| Video encoder (when the Tutor screen or a session opens, after the WebCodecs probe on web) | Two frames and one second of audio | Non-empty, valid MP4 box structure | Tutor sessions unsupported message (no turns sent), with the iOS or macOS app suggestion on WebKit below 26 |
 | Hybrid | A trivial prompt with a JSON schema | Valid JSON returned within the timeout | Cloud route |
 
-Results are cached for 7 days per app version, OS or browser version and feature. A feature that fails 3 consecutive times at runtime is demoted for the run and re-tested at the next start. A fallback shows a short, dismissible message once per run, naming the feature and the effect (for example that cloud voice uses credits).
+Results are cached for 7 days per app version, OS or browser version and feature. A feature that fails 3 consecutive times at runtime is demoted for the run and re-tested at the next start (the next time it is used in a later run). Self_Test outcomes are sent as `self_test` events, and probe outcomes as `capability_probe` events, with result codes `available`, `unavailable`, `inconclusive`, `demoted`. The feature names are limited to `webgpu`, `webcodecs`, `hybrid` (probes) and `video_encoder`, `local_tts`, `retrieval` (the embedder), `vad`, `turn_detector` (Self_Tests). No event or code exists for the microphone, AudioWorklet, MediaRecorder, OPFS, WebAssembly threads or cross-origin isolation. A fallback shows a short, dismissible message once per run, naming the feature and the effect (for example that cloud voice uses credits).
 
 **Support matrix (initial, verified before release).** Web results come from the package documentation and must be confirmed by the compatibility test run (Open Items).
 
 | Feature | Android | iOS | macOS | Chromium desktop | Firefox desktop | Safari and all iOS browsers |
 |---------|---------|-----|-------|------------------|-----------------|-----------------------------|
-| Whiteboard, auth, credits, Tutor (cloud) | yes | yes | yes | yes | yes | yes (baseline Safari 26) |
-| VAD and Turn_Detector (`flutter_onnxruntime`) | yes | yes | yes | yes (`onnxruntime-web` script in the page) | yes | yes, single-threaded unless cross-origin isolated |
+| Whiteboard, auth, credits, Companion_Tools, settings | yes | yes | yes | yes | yes | yes, also below Safari 26 |
+| Tutor sessions (create or open) | yes | yes | yes | yes | yes | Safari 26+ only (needs WebCodecs audio encoding); below 26 only this feature is unavailable, with an iOS or macOS app message, the app is not blocked |
+| Microphone capture (`record`, no probe) | yes | yes | yes | yes, needs HTTPS | yes, needs HTTPS | yes, needs HTTPS. Errors map to messages |
+| VAD and Turn_Detector (`flutter_onnxruntime`) | yes | yes | yes | yes (`onnxruntime-web` script in the page) | yes | yes. onnxruntime-web chooses its thread count |
 | Turn video encoding | native encoder | native encoder | native encoder | WebCodecs + MP4 muxer (Chrome and Edge 94+, including Android) | WebCodecs + MP4 muxer (Firefox 130+; not Firefox for Android) | WebCodecs + MP4 muxer (Safari 26+, the first with `AudioEncoder`) |
 | Local_TTS (Phonon) | 64-bit only | yes | arm64, macOS 14+ | yes | yes | self-test must pass, else cloud |
-| Semantic search (embedder) | yes (Android 9+) | yes (iOS 15+) | arm64, macOS 14+ | only with a hardware WebGPU adapter | only with a hardware WebGPU adapter | not offered (zero vectors); keyword search and a native-app recommendation |
+| Semantic search (embedder) | yes (Android 9+) | yes (iOS 15+) | arm64, macOS 14+ | only with a hardware WebGPU adapter (lazy probe), else keyword search and one warning per device | same as Chromium | not offered (zero vectors); keyword search and a native-app recommendation |
+| Retrieval_Index storage | file (FFI) | file (FFI) | file (FFI) | chosen by `sqlite3` (OPFS, else IndexedDB, else its own in-memory database for the session) | chosen by `sqlite3` (same order) | chosen by `sqlite3` (same order) |
+| Model file storage | app directory | app directory | app directory | OPFS, Cache Storage when OPFS throws | same | same |
 | On-device inference | supported devices | Apple Intelligence devices | Apple Intelligence devices | Chrome 139+ desktop | no | no |
 | Crashlytics | yes | yes | yes | no | no | no |
 
-Rules derived from the matrix: keyword search works everywhere; semantic search is an opt-in download where the probe and the embedder Self_Test pass, decided from capabilities and never from the browser name; Intel macOS builds use keyword search and cloud speech; the web build is served with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` only if every third-party resource used is compatible, else the models run single-threaded.
+Rules derived from the matrix: keyword search works everywhere; semantic search is an opt-in download where the embedder Self_Test passes (and on web the lazy WebGPU probe finds a hardware adapter), decided from capabilities and never from the browser name; Intel macOS builds use keyword search and cloud speech. Serving the web build with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` is a hosting setting only, used when every third-party resource is compatible (Req 32.15). The client has no probe, no message and no code path for it. onnxruntime-web uses threads when the page is isolated and runs single-threaded otherwise.
 
 ### Retrieval_Index and sync (Req 33)
 
 One SQLite database per signed-in user holds the whole index (A9). Methods follow from the flows below: insert or replace the chunks of a document, remove by document ID, remove by owner and kind, query with filters, read and write sync checkpoints, destroy.
 
-- **Storage.** The `sqlite_async` package (a wrapper of `sqlite3` that keeps database work off the UI thread): FFI on Android, iOS and macOS (a file in application support), and on the web WebAssembly in a dedicated or shared worker, which picks OPFS, falling back to IndexedDB, then memory. OPFS needs a worker, not cross-origin isolation, so Firebase sign-in popups are unaffected. The web files `sqlite3.wasm` and `db_worker.js` (the `sqlite_async` release that matches the resolved version) are served with the web build and loaded when the index first opens, so they are not part of the first-route download. Tables: `chunks` (document id, chunk index, text, `kind`, `workspaceId`, `ownerId`, `date`, `updatedAt`), `chunks_fts` (an FTS5 table over the chunk text), `vectors` (chunk id, embedding as a float32 blob, embedding model version) and `meta` (checkpoints, `schemaVersion`, `embeddingModelVersion`).
+- **Storage.** The `sqlite_async` package (a wrapper of `sqlite3` that keeps database work off the UI thread): FFI on Android, iOS and macOS (a file in application support), and on the web WebAssembly in a dedicated or shared worker, which picks OPFS, falling back to IndexedDB. The `sqlite3` package chooses the storage itself: OPFS, else IndexedDB, and as its own last resort an in-memory database for that session. The app runs no probe, calls no `ensure` for it, shows no message and adds no fallback of its own. When the package falls back to memory, the index is empty on the next start and the incremental sync rebuilds it. If the index fails to open at runtime, normal error handling and logging apply and the search screen shows `search.failed`. The storage needs a worker, not cross-origin isolation, so Firebase sign-in popups are unaffected. The web files `sqlite3.wasm` and `db_worker.js` (the `sqlite_async` release that matches the resolved version) are served with the web build and loaded when the index first opens, so they are not part of the first-route download. Tables: `chunks` (document id, chunk index, text, `kind`, `workspaceId`, `ownerId`, `date`, `updatedAt`), `chunks_fts` (an FTS5 table over the chunk text), `vectors` (chunk id, embedding as a float32 blob, embedding model version) and `meta` (checkpoints, `schemaVersion`, `embeddingModelVersion`).
 - **Keyword search.** FTS5 `MATCH` ranked by `bm25()`, filtered by `kind`, `workspaceId` and date in the same query. Always available.
-- **Semantic search.** Where available (capability, embedder Self_Test, downloaded model), `UniversalEmbedder.embedText` of `mediapipe_retrieval` embeds each chunk at upsert (batches of at most 16, off the UI thread) and the query at search. Candidate vectors are read with the same filters and ranked by cosine similarity in Dart; the Student scope (a few thousand chunks) needs no approximate index. When the model is added later, the vectors of existing chunks are filled in the background.
+- **Semantic search.** Where available (capability, embedder Self_Test, downloaded model and, on web, a hardware WebGPU adapter from the lazy probe), `UniversalEmbedder.embedText` of `mediapipe_retrieval` embeds each chunk at upsert (batches of at most 16, off the UI thread) and the query at search. Candidate vectors are read with the same filters and ranked by cosine similarity in Dart; the Student scope (a few thousand chunks) needs no approximate index. When the model is added later, the vectors of existing chunks are filled in the background.
+- **Keyword fallback on web (Req 32.10a).** When the WebGPU probe finds no hardware adapter, `SearchService` runs the FTS query for every search that would be semantic, the model download is not offered, and the first user-initiated search shows one warning per device (see Capability service). Agent-initiated searches (the Tutor history search) use the same fallback and show nothing.
 - **Results.** The top 10 results of the best available kind are shown with their match kind (semantic or keyword).
 - **Chunking.** `IndexChunker` takes only text fields (observation, summary, Companion result) and splits at paragraph then sentence boundaries into chunks of at most 800 characters. Turn_Video bytes never enter the index.
 - **Scope (Release 1).** The signed-in user own Session_Observations, Session_Summaries and Companion results, each entry carrying `workspaceId`, owner and kind. Teacher scope is added in Phase 2d.
@@ -840,6 +952,7 @@ All user-visible text is managed with the `slang` package. Feature code contains
 
 **Key structure.** Groups follow features (`common`, `auth`, `onboarding`, `home`, `session`, `credits`, `companion`, `settings`, `errors`, `capability`). Plurals use Slang plural forms (`one`, `other` and locale-specific forms) and parameters use `{name}` placeholders, so plural and parameter rules come from the generator and not from feature code. Credit amounts, dates and numbers are formatted with `intl` using the selected locale.
 
+**Capability and browser keys (Req 32.17).** New or changed keys, all in every language file: `turn.micNoInputDevice`, `turn.micInsecureContext`, `turn.micOther` (replaces `turn.micFailed`) and `turn.micRetry` for the microphone errors (`turn.permissionDenied` and `turn.permissionAction` stay for a denied permission); `search.semanticUnavailableWebGpu` for the once-per-device WebGPU warning; `capability.fallbackHybrid`, `capability.videoEncoderInconclusive`, `capability.hybridInconclusive`, `capability.tutorUnavailableIos`, `capability.tutorUnavailableMacos` and a shared `capability.retry`; and under `system` the loading label, the detected browser name and version of the unsupported-browser page, and the unrecognized-browser warning (title, body, dismiss). No key exists for the microphone API, AudioWorklet, MediaRecorder, OPFS, IndexedDB, WebAssembly threads or cross-origin isolation, and none says that IndexedDB or any other baseline API is required.
 **Runtime.** At startup the app calls Slang's generated device-locale detection, which picks the best language and script match and falls back to `en`. A translation provider wraps the app so widgets rebuild when the locale changes. The app declares the supported locales and the Flutter and Firebase UI localisation delegates (so the sign-in widgets are localised too). No user setting overrides the device locale in Release 1.
 
 **Tutor locale.** The context builder receives the selected language tag and writes it into the system instruction as the language to speak and write. Local_TTS and Cloud_TTS requests carry the same tag. Local_TTS is used only when its voices cover the tag (A10).
@@ -919,7 +1032,7 @@ Element JSON uses compact keys and exact `double` point coordinates (flat `[x, y
 
 ### Firestore settings (Req 34, 40)
 
-Native platforms use persistent cache with a 100 MB LRU budget. Web uses persistent cache with multi-tab coordination where the browser supports it and falls back to the memory cache otherwise (reported by the capability service). Real-time listeners are attached only to the open session, the balance of the Active_Workspace, the session list of the Active_Workspace (first page), and post-checkpoint index sync. Because Enterprise edition bills real-time updates per 4 KiB tranche, heavy event documents are fetched with one-off reads and are never part of a listener.
+Native platforms use persistent cache with a 100 MB LRU budget. Web uses the SDK's built-in persistent cache with multi-tab coordination (`Settings(persistenceEnabled: true, webPersistentTabManager: WebPersistentMultipleTabManager())`), with no probe and no memory-cache fallback. A Firestore failure goes through normal error handling and logging. Real-time listeners are attached only to the open session, the balance of the Active_Workspace, the session list of the Active_Workspace (first page), and post-checkpoint index sync. Because Enterprise edition bills real-time updates per 4 KiB tranche, heavy event documents are fetched with one-off reads and are never part of a listener.
 
 ### Security_Rules (Req 17, 19, 20)
 
@@ -1253,12 +1366,14 @@ The index keys gain `(collection, workspaceId, studentId)`. A Teacher syncs obse
 |---------|-----------------------|-----|
 | Router | go_router, App Links and Universal Links | go_router with path URLs, hosting rewrite of every path to the entry document |
 | ONNX | `flutter_onnxruntime` native | `flutter_onnxruntime` with the `onnxruntime-web` script included in the page |
-| Models and cache | Application support directory | Origin Private File System, Cache Storage fallback, memory fallback |
-| Firestore cache | Persistent, 100 MB | Persistent with multi-tab where supported, else memory |
+| Models and cache | Application support directory | Origin Private File System, else Cache Storage when OPFS throws (try and catch in the model store, no probe); no memory fallback |
+| Retrieval_Index | SQLite file (FFI) | `sqlite3` WebAssembly worker, storage chosen by the package (OPFS, else IndexedDB, else the package's own in-memory database for the session); no probe, no app fallback, no message; the incremental sync rebuilds the index next time |
+| Microphone | `record`, OS permission | `record`, browser permission prompt (HTTPS needed); errors mapped to messages, no probe |
+| Firestore cache | Persistent, 100 MB | Persistent with `WebPersistentMultipleTabManager`, no probe, no memory fallback |
 | Crashlytics | Android, iOS, macOS | Not available, redacting logger plus `app_error` event |
 | App Check | Play Integrity, App Attest, DeviceCheck | reCAPTCHA Enterprise |
 | Orientation | Mobile may lock landscape for the board | Not applicable |
-| Cross-origin isolation | Not applicable | COOP and COEP headers when compatible, else single-threaded WASM |
+| Cross-origin isolation | Not applicable | COOP and COEP headers are a hosting setting when compatible. No probe and no message. onnxruntime-web chooses its thread count |
 | Version check | Remote_Config `app` section | Remote_Config plus build identifier check with reload prompt |
 
 ## Error Handling
@@ -1281,6 +1396,13 @@ The index keys gain `(collection, workspaceId, studentId)`. A Teacher syncs obse
 | Heavy event missing in resume or replay | Placeholder, continue |
 | Model download interrupted | Resume from last byte, checksum verified |
 | Capability self-test fails | Verified fallback selected, one dismissible message |
+| Microphone permission denied | Draw-only mode with the permission message and a Turn on action |
+| Microphone: no input device, insecure context (only where the `record` error says so), other error | One specific message with Retry, board stays usable |
+| No hardware WebGPU adapter on web | Keyword search for every search that would be semantic; one warning per device at the first user-initiated search, none for agent-initiated searches |
+| WebCodecs missing, or probe `inconclusive` | Feature-specific message with Retry; an `inconclusive` probe lets the real operation run first |
+| Tutor session on WebKit below 26 | Not blocked; message that suggests the iOS or macOS app when creating or opening a session |
+| Model store cannot use OPFS | Cache Storage is used with no message; when both fail the download card shows the error and a retry |
+| A baseline web API fails at runtime | Normal error handling and logging, no probe, no special message or fallback |
 | Retrieval sync failure | Keep checkpoint, serve old index, backoff retry |
 | TTS chunk failure | Chunk shown as caption, next chunk plays |
 | On-device model unavailable or failing | The SDK answers from the cloud (billed) |
@@ -1692,15 +1814,24 @@ For any reported usage and any payload description, the charged input count lies
 For any sequence of submissions, resubmissions, approvals, rejections and repeated grant runs on one Workspace, at most one Credit_Request is pending at a time; a client can create a request only as `pending` with attempt 1 and resubmit only after a decision with attempt increased by one; no client write sets the status to approved or rejected or sets a granted amount; an approval raises the balance by exactly the granted amount and writes exactly one ledger entry per attempt even when the tooling runs again; and no client write raises a balance or creates a grant entry.
 
 **Validates: Requirements 53, 10, 52**
+### Property 66: Capability probes are lazy, scoped and never time out into unavailable
+For any sequence of application events and any probe outcome timeline, no Capability_Probe and no Self_Test runs before the feature that needs it is used (never in `bootstrap`, `guardInputs`, `resolveRedirect` or the first frame); the only probes are `webGpu`, `webCodecsVideoH264`, `webCodecsAudioOpus`, `hybrid` and the native capability queries; the `Probe` enum, the `Feature` ids, the analytics feature names and the translations contain nothing for the microphone, AudioWorklet, MediaRecorder, OPFS, IndexedDB, WebAssembly (threads or not) or cross-origin isolation; a probe that does not finish within its timeout is `inconclusive`, never `unavailable`; an `inconclusive` result is never cached and the real operation is allowed; concurrent `ensure` calls share one future; and `retry` replaces the cached result.
+**Validates: Requirements 32**
+### Property 67: Microphone errors map to a specific or the generic message
+For any error reported by `record` (generated from the known browser and OS error names, unknown names and arbitrary strings), `mapMicrophoneError` returns exactly one of `permissionDenied`, the recognized `noInputDevice` or `insecureContext`, or the generic `other`; `insecureContext` is returned only when the error itself names a security or `mediaDevices` failure; an unrecognized error is `other` (the generic microphone message); the function never throws; and no result selects the unsupported-browser screen.
+**Validates: Requirements 32, 22**
+### Property 68: Keyword fallback and the once-per-device warning
+For any WebGPU probe result, device-preference state and search origin (`SearchOrigin.user` or `SearchOrigin.agent`), a search that would be semantic runs as keyword search exactly when the probe is `unavailable`, whatever its origin; the warning is shown when and only when the origin is `user`, the probe is `unavailable` and `semanticFallbackWarningSeen` is false, and the flag is then set so that later runs show no warning; an `agent` search never shows the warning and never sets the flag, even when it runs first; an `inconclusive` probe shows no warning and tries the embedder.
+**Validates: Requirements 32, 33, 25, 51**
 
 
 ## Testing Strategy
 
-**Dual approach.** Property tests cover the 64 properties on pure Dart and TypeScript logic with `glados` (Dart) and `fast-check` (backend), at least 100 iterations each. Example tests cover screens, flows and platform wiring. Each property test carries the tag `Feature: dwino-ai-platform, Property N: <title>`.
+**Dual approach.** Property tests cover the 68 properties on pure Dart and TypeScript logic with `glados` (Dart) and `fast-check` (backend), at least 100 iterations each. Example tests cover screens, flows and platform wiring. Each property test carries the tag `Feature: dwino-ai-platform, Property N: <title>`.
 
 | Layer | Tests |
 |-------|-------|
-| Pure logic | Properties 1 to 5, 8 to 9, 11 to 14, 16 to 24, 26 to 28, 32 to 35, 37 to 39, 41 to 42, 44, 46 to 47, 49 to 64 |
+| Pure logic | Properties 1 to 5, 8 to 9, 11 to 14, 16 to 24, 26 to 28, 32 to 35, 37 to 39, 41 to 42, 44, 46 to 47, 49 to 64, 66 to 68 |
 | Credit math | JSON test vectors executed by the Dart suite and, in Phase S, also by the TypeScript suite; fuzzed against a reference big-integer implementation |
 | Credit rules | Emulator tests of every credit transition: balance created at zero only, no client path raises a balance, credit request create, resubmit and forbidden status changes, decrease with a matching entry, rejected increase, rejected decrease without an entry, oversize entry, daily caps, monotonic `deletionPending`, concurrent settlements; Properties 51 to 53 and 65 |
 | Backend (Phase S) | Firebase emulator suites for every callable and scheduled job: repeated, concurrent (20 operations per second on one Workspace, sharded run) and malformed requests, expiry, reconciliation; Properties 62 to 64 |
@@ -1709,10 +1840,11 @@ For any sequence of submissions, resubmissions, approvals, rejections and repeat
 | Security_Rules | `@firebase/rules-unit-testing` with a generated actor × resource × operation matrix (Properties 29 to 31) and one test per allow and deny rule, including balances, ledger, reservations, lease and unlisted paths |
 | Router | Guard matrix tests for Property 55, widget tests of redirect, deep link restore across sign-up and verification, refresh and back and forward on web |
 | Widget and golden | Main screens at text scale 2.0, semantics labels, keyboard focus, and golden images of every shared component in light and dark themes |
-| Platform contract | `HybridBridge`, `TurnVideoEncoder`, `LocalSpeech` and `RetrievalIndex` tested with fake channels and recorded fixtures; the same contract suite runs on each real adapter on devices and in Chrome, Firefox and Safari for the web adapters |
+| Platform contract | `HybridBridge`, `TurnVideoEncoder`, `LocalSpeech` and `RetrievalIndex` tested with fake channels and recorded fixtures; `FallbackModelStore` with a fake OPFS store that throws (the file lands in Cache Storage, no probe call, no memory store); the same contract suite runs on each real adapter on devices and in Chrome, Firefox and Safari for the web adapters |
 | Integration | Fake model endpoint replaying recorded replies (including `<[IGNORE_TURN]>`, `edit_element` sequences and invalid actions) through the real playback engine and the credit gateway; kill-and-relaunch for persisted turns, replies and reservation markers; offline write queue and reconnect |
 | Performance (device farm) | 55 fps drawing on a 2022 mid-range device, cold start under 3 seconds, halt under 200 ms, encoder size per tier, memory and battery profile of a 30-minute session |
-| Static | `flutter analyze` with zero warnings, string-literal lint, `print` ban, import-boundary check, generated-code drift check, `tsc` strict and lint for the backend |
+| Capability and browser support | Property 66 to 68 with fake probe runners and fake `record` errors; the `ensure` state machine (shared future, `inconclusive` not cached, `retry`); a probe-call counter that stays at zero through `bootstrap` and the first frame; the WebGPU fallback and the once-per-device warning with a fake `DevicePreferences`; the Tutor screen opening runs the video-encoder probe and Self_Test once and not before |
+| Static | `flutter analyze` with zero warnings, a test that no capability id, `Probe` value or analytics feature name exists for the removed probes, that translations hold no message about them (including "IndexedDB is required"), and that Firestore on web is configured with `persistenceEnabled: true` and `WebPersistentMultipleTabManager()`, string-literal lint, `print` ban, import-boundary check, generated-code drift check, `tsc` strict and lint for the backend |
 
 Criteria with no automated property are covered by example, smoke or manual checks. Requirements that describe model behaviour (pedagogy, turn judgement, interruption handling) are checked with a small evaluation set of recorded Student turns, not an automated pass or fail property.
 
@@ -1722,8 +1854,8 @@ Items to verify during implementation. None changes the structure of the design.
 
 1. **Cloud TTS adapter.** Confirm the Firebase AI Logic Dart surface for audio output and voice configuration for the TTS model. The adapter is isolated in `CloudSpeech`.
 2. **Hybrid SDK surface.** Confirm the exact native Android, Apple and web hybrid APIs, the mode names, the inference source values, the usage metadata of cloud answers, availability states and download callbacks. Apple: the app stays on FlutterFire releases that resolve firebase-ios-sdk 12.x, which has `HybridModel`; 13.0 removed it in favour of `GeminiLanguageModel` with Foundation Models (iOS and macOS 27), the planned move after the public beta. The typed `HybridBridge` hides them. The hybrid feature is documented as experimental, so the `hybridInference` flag stays off until device testing passes.
-3. **Web support of the MediaPipe packages.** The package documentation states: WebKit (Safari and every iOS browser) returns zeros for retrieval, so no retrieval task is offered there; browsers need a hardware WebGPU adapter for retrieval; the retrieval index is memory-only on the web; Phonon speech runs on the CPU in a web worker, cannot cancel a running synthesis call (streaming cancels between chunks) and is untested on phone browsers. Confirm each claim with the compatibility run on the supported browser list before enabling these features per browser.
-4. **ONNX on the web.** Confirm `flutter_onnxruntime` with the page-included `onnxruntime-web` runs VAD and Turn_Detector in real time with and without cross-origin isolation, and measure latency per browser.
+3. **Web support of the MediaPipe packages.** The package documentation states: WebKit (Safari and every iOS browser) returns zeros for retrieval, so no retrieval task is offered there; browsers need a hardware WebGPU adapter for retrieval; the package's own retrieval index is memory-only on the web (the app does not use it, it stores vectors in the Retrieval_Index database); Phonon speech runs on the CPU in a web worker, cannot cancel a running synthesis call (streaming cancels between chunks) and is untested on phone browsers. Confirm each claim with the compatibility run on the supported browser list before enabling these features per browser.
+4. **ONNX on the web.** Confirm `flutter_onnxruntime` with the page-included `onnxruntime-web` runs VAD and Turn_Detector in real time on a page served with and without cross-origin isolation (a hosting setting that the app does not probe), and measure latency per browser. onnxruntime-web chooses its thread count.
 5. **Phonon locale coverage.** The documented voices are US English; confirm which locales to enable for Local_TTS and keep others on Cloud_TTS.
 6. **Encoder size per tier.** Measure real MP4 sizes at T0 to T2 for 10, 30 and 45 second turns on all four platforms and adjust bitrates and `turnMaxSeconds` if T2 cannot hold 900 KiB.
 7. **Inline request ceiling.** Confirm the Firebase AI Logic inline data limit for 7 videos plus uploads. If it is exceeded, reduce uploads first, then the window (`transcriptionThreshold` in Remote_Config).
@@ -1738,3 +1870,4 @@ Items to verify during implementation. None changes the structure of the design.
 16. **Limits_Document mirror.** Define the operator procedure and a check that compares the Limits_Document with the Remote_Config `credits` and `limits` values.
 17. **Fraud monitoring and grants.** Choose the first grant sizes and the review process for credit requests, and build the daily comparison of Firebase AI Logic usage with total ledger debits and its alert threshold (`anomalyRatioMin`).
 18. **Phase S migration.** Plan the minimum-version raise and the grace period for the tightened credit rules.
+19. **`record` error surface on web.** Resolved by decision: no verification is required. `mapMicrophoneError` recognizes what it can (permission errors and recognizable errors such as a missing device, or a security failure named by the error) and maps everything else to `other`, which shows the generic microphone message. An undeterminable insecure context therefore shows the generic message.

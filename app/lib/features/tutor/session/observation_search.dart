@@ -49,6 +49,8 @@ class SessionObservationSearch implements ObservationSearch {
     if (svc == null) return const [];
     final results = await svc.search(
       text,
+      // A Tutor tool call: keyword fallback is silent and never sets the once-per-device flag (Requirement 2.17).
+      origin: SearchOrigin.agent,
       filter: SearchFilter(workspaceId: workspaceId, kinds: const {IndexKind.observation}, from: from, to: to),
       limit: kObservationSearchLimit + 1,
     );

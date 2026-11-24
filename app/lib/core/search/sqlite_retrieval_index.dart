@@ -1,6 +1,6 @@
 // The Retrieval_Index on SQLite through `sqlite_async` (design A9): a file on native platforms, and on the web a
-// database in a worker that the package puts in OPFS, else IndexedDB, else memory. It works without cross-origin
-// isolation. Keyword search is FTS5 with `bm25()`; vectors live in a table and are ranked by cosine similarity in
+// database in a worker whose storage the `sqlite3` package chooses. The app adds no probe, fallback or message. It
+// works without cross-origin isolation. Keyword search is FTS5 with `bm25()`; vectors live in a table and are ranked by cosine similarity in
 // Dart.
 import 'dart:typed_data';
 

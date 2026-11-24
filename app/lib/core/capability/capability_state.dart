@@ -10,24 +10,31 @@ class CapabilityState {
   final Set<Feature> demoted;
   final Set<Feature> announced;
 
+  /// Features whose probes have run (conclusively or not). Everything else is `unverified`: nothing is probed
+  /// before the feature is about to be used.
+  final Set<Feature> probed;
+
   const CapabilityState({
     this.probes,
     this.matrix,
     this.outcomes = const {},
     this.demoted = const {},
     this.announced = const {},
+    this.probed = const {},
   });
 
-  /// True once the probe stage has run.
-  bool get probed => matrix != null;
-
-  bool get unsupportedBrowser => matrix?.unsupportedBrowser ?? false;
-
-  /// One resolution per feature. Before the probes finish every feature is `unverified`.
+  /// One resolution per feature. A feature that has not been probed yet is `unverified` (or `demoted`).
   Map<Feature, FeatureResolution> get resolutions {
     final m = matrix;
-    if (m == null) return {for (final f in Feature.values) f: FeatureResolution(f, FeatureState.unverified)};
-    return CapabilityResolver.resolve(m, outcomes, demoted);
+    final resolved = m == null
+        ? const <Feature, FeatureResolution>{}
+        : CapabilityResolver.resolve(m, outcomes, demoted);
+    return {
+      for (final f in Feature.values)
+        f: probed.contains(f) && resolved[f] != null
+            ? resolved[f]!
+            : FeatureResolution(f, demoted.contains(f) ? FeatureState.demoted : FeatureState.unverified),
+    };
   }
 
   FeatureResolution resolution(Feature feature) => resolutions[feature]!;
@@ -41,11 +48,13 @@ class CapabilityState {
     Map<Feature, SelfTestOutcome>? outcomes,
     Set<Feature>? demoted,
     Set<Feature>? announced,
+    Set<Feature>? probed,
   }) => CapabilityState(
     probes: probes ?? this.probes,
     matrix: matrix ?? this.matrix,
     outcomes: outcomes ?? this.outcomes,
     demoted: demoted ?? this.demoted,
     announced: announced ?? this.announced,
+    probed: probed ?? this.probed,
   );
 }

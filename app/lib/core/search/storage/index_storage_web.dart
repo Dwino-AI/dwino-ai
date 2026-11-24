@@ -1,4 +1,4 @@
-/// The web: the name of the database. `sqlite_async` picks OPFS, IndexedDB or memory in its worker.
+/// The web: the name of the database. `sqlite_async` chooses the storage in its worker.
 Future<String> indexDatabasePath(String name, {String? directory}) async =>
     'dwino-index-${name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}.db';
 

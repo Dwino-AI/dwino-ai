@@ -9,7 +9,7 @@ abstract interface class RetrievalIndex {
   /// service then rebuilds from Firestore (Requirement 33.9).
   bool get wasReset;
 
-  /// Where the data lives, for the capability report: `file` on native platforms, `web` in the browser (the worker picks OPFS, IndexedDB or memory).
+  /// Where the data lives: `file` on native platforms, `web` in the browser (the `sqlite3` package chooses the web storage).
   String get storage;
 
   /// Replaces every chunk of [doc] with [chunks]. [vectors], when given, has one vector per chunk, made by the model
