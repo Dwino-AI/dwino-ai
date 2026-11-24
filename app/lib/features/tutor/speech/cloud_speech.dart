@@ -77,7 +77,10 @@ class CloudSpeech implements SpeechSynthesizer {
     final isWav = audio.length > 44 && audio[0] == 0x52 && audio[1] == 0x49 && audio[2] == 0x46 && audio[3] == 0x46;
     if (isWav) {
       final rate = ByteData.sublistView(audio).getUint32(24, Endian.little);
-      return SynthesizedChunk(wav: audio, duration: pcm16Duration(audio.length - 44, rate > 0 ? rate : kCloudSpeechSampleRate));
+      return SynthesizedChunk(
+        wav: audio,
+        duration: pcm16Duration(audio.length - 44, rate > 0 ? rate : kCloudSpeechSampleRate),
+      );
     }
     return SynthesizedChunk(
       wav: wavFromPcm16(audio, kCloudSpeechSampleRate),

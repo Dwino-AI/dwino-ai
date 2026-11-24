@@ -60,7 +60,9 @@ class SpeechPipeline implements SpeechRunner {
       // The chunk starts now, so the one after it can be synthesised.
       next = start(i + 1);
       final startedAt = _now();
-      _onCaption(SpeechCaption(text: chunks[i], startedAt: startedAt, words: audio?.words ?? const [], forced: audio == null));
+      _onCaption(
+        SpeechCaption(text: chunks[i], startedAt: startedAt, words: audio?.words ?? const [], forced: audio == null),
+      );
       if (audio != null) {
         await Future.any([_player.play(audio), run.cancelled.future]);
       } else {

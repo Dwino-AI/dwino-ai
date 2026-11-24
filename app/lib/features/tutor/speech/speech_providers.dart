@@ -1,4 +1,6 @@
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
+import 'package:dwino_ai/core/state/device_preferences.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -17,12 +19,18 @@ const String kPhononFileId = kPhononModelId;
 /// Throws when the voice pack is not installed: nothing is downloaded here, only an explicit user action does that.
 @Riverpod(keepAlive: true)
 Future<TextToSpeech> Function() localTtsOpener(Ref ref) => () async {
+  if (kIsWeb) {
+    final controller = ref.read(devicePreferencesControllerProvider.notifier);
+    await clearLegacyPackageCache(
+      alreadyCleared: ref.read(devicePreferencesControllerProvider).legacyPackageModelCacheCleared,
+      markCleared: controller.markLegacyPackageModelCacheCleared,
+    );
+  }
   final store = await ref.read(modelFileStoreProvider.future);
   if (await store.hasFile(kPhononFileId)) {
     final path = await store.pathOf(kPhononFileId);
     if (path != null) return openPhonon(modelPath: path);
   }
-  if (await phononInstalled()) return openPhonon();
   throw StateError('local_tts_not_installed');
 };
 

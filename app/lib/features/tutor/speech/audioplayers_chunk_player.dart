@@ -17,7 +17,10 @@ class AudioplayersChunkPlayer implements ChunkPlayer {
     // Speech stays in the communication stream, so the recorder's echo cancellation can use it as its reference.
     unawaited(
       player.setAudioContext(
-        AudioContextConfig(route: AudioContextConfigRoute.speaker, focus: AudioContextConfigFocus.mixWithOthers).build(),
+        AudioContextConfig(
+          route: AudioContextConfigRoute.speaker,
+          focus: AudioContextConfigFocus.mixWithOthers,
+        ).build(),
       ),
     );
     _done = player.onPlayerComplete.listen((_) => _finish());

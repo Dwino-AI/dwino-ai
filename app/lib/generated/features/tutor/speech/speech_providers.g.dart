@@ -63,7 +63,7 @@ final class LocalTtsOpenerProvider
   }
 }
 
-String _$localTtsOpenerHash() => r'bdf3495a17d62ac7b1d75a679a29ae191d7a42e2';
+String _$localTtsOpenerHash() => r'1e5f28dfe9d3223c4408413120b10d83305db205';
 
 /// The Local_TTS Self_Test. It needs the voice pack: the controller skips it until the pack is installed.
 

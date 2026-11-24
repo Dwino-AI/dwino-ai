@@ -43,7 +43,7 @@ final class DevicePreferencesControllerProvider
 }
 
 String _$devicePreferencesControllerHash() =>
-    r'6f5f0f2415df932d5e4ec8e2a1d67b8232737005';
+    r'b538f9d83528320b52fa1d554c7adefa0e4e3bfe';
 
 abstract class _$DevicePreferencesController
     extends $Notifier<DevicePreferences> {

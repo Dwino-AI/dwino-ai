@@ -22,6 +22,15 @@ abstract final class SpeechChunker {
   }
 
   static bool _isSpace(int unit) =>
-      unit == 0x20 || (unit >= 0x09 && unit <= 0x0d) || unit == 0x85 || unit == 0xa0 || unit == 0x2028 || unit == 0x2029 ||
-      (unit >= 0x2000 && unit <= 0x200a) || unit == 0x3000 || unit == 0x1680 || unit == 0x202f || unit == 0x205f;
+      unit == 0x20 ||
+      (unit >= 0x09 && unit <= 0x0d) ||
+      unit == 0x85 ||
+      unit == 0xa0 ||
+      unit == 0x2028 ||
+      unit == 0x2029 ||
+      (unit >= 0x2000 && unit <= 0x200a) ||
+      unit == 0x3000 ||
+      unit == 0x1680 ||
+      unit == 0x202f ||
+      unit == 0x205f;
 }

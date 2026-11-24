@@ -11,6 +11,8 @@ const String kSemanticSearchKey = 'device.semanticSearch.v1';
 const String kNativeAppHintKey = 'device.nativeAppHintSeen.v1';
 const String kSemanticFallbackWarningKey = 'device.semanticFallbackWarningSeen.v1';
 
+const String kLegacyPackageCacheClearedKey = 'device.legacyPackageModelCacheCleared.v1';
+
 /// Size of the semantic search model, for the opt-in text (design A9).
 const int kSemanticSearchModelBytes = 388 * 1000 * 1000;
 
@@ -29,11 +31,15 @@ class DevicePreferences {
   /// hardware adapter) and keyword search is used. Only a user-initiated search sets it (Requirement 2.17).
   final bool semanticFallbackWarningSeen;
 
+  /// The old package model cache of the web build has been cleared on this device (set after the clear succeeded).
+  final bool legacyPackageModelCacheCleared;
+
   const DevicePreferences({
     this.localVoice = true,
     this.semanticSearch = false,
     this.nativeAppHintSeen = false,
     this.semanticFallbackWarningSeen = false,
+    this.legacyPackageModelCacheCleared = false,
   });
 
   DevicePreferences copyWith({
@@ -41,11 +47,13 @@ class DevicePreferences {
     bool? semanticSearch,
     bool? nativeAppHintSeen,
     bool? semanticFallbackWarningSeen,
+    bool? legacyPackageModelCacheCleared,
   }) => DevicePreferences(
     localVoice: localVoice ?? this.localVoice,
     semanticSearch: semanticSearch ?? this.semanticSearch,
     nativeAppHintSeen: nativeAppHintSeen ?? this.nativeAppHintSeen,
     semanticFallbackWarningSeen: semanticFallbackWarningSeen ?? this.semanticFallbackWarningSeen,
+    legacyPackageModelCacheCleared: legacyPackageModelCacheCleared ?? this.legacyPackageModelCacheCleared,
   );
 }
 
@@ -59,6 +67,7 @@ class DevicePreferencesController extends _$DevicePreferencesController {
       semanticSearch: prefs.getBool(kSemanticSearchKey) ?? false,
       nativeAppHintSeen: prefs.getBool(kNativeAppHintKey) ?? false,
       semanticFallbackWarningSeen: prefs.getBool(kSemanticFallbackWarningKey) ?? false,
+      legacyPackageModelCacheCleared: prefs.getBool(kLegacyPackageCacheClearedKey) ?? false,
     );
   }
 
@@ -75,6 +84,11 @@ class DevicePreferencesController extends _$DevicePreferencesController {
   Future<void> markNativeAppHintSeen() async {
     await ref.read(sharedPreferencesProvider).setBool(kNativeAppHintKey, true);
     state = state.copyWith(nativeAppHintSeen: true);
+  }
+
+  Future<void> markLegacyPackageModelCacheCleared() async {
+    await ref.read(sharedPreferencesProvider).setBool(kLegacyPackageCacheClearedKey, true);
+    state = state.copyWith(legacyPackageModelCacheCleared: true);
   }
 
   Future<void> markSemanticFallbackWarningSeen() async {

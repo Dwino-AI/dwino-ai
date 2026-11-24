@@ -21,16 +21,23 @@ String? localTtsVoiceFor(String languageTag) {
 /// Whether Local_TTS can speak [languageTag].
 bool localTtsCovers(String languageTag) => localTtsVoiceFor(languageTag) != null;
 
-/// Opens Phonon. [modelPath] is the file the app's model store holds; without it the package's own pinned download
-/// is used, which the user has opted in to (it is never started without that).
-Future<TextToSpeech> openPhonon({String? modelPath}) {
-  if (modelPath != null) return TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath));
-  ModelStore.allowDownloads = true;
-  return TextToSpeech.create(TextToSpeechOptions(model: AudioModels.phonon));
-}
+/// Opens Phonon from [modelPath], the file the app's model store holds. The package never downloads anything.
+Future<TextToSpeech> openPhonon({required String modelPath}) =>
+    TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath));
 
-/// Whether the package already holds the Phonon model (so opening it needs no download).
-Future<bool> phononInstalled() async => await ModelStore().find(AudioModels.phonon) != null;
+/// Clears the old package model cache once. [clear] runs only when [alreadyCleared] is false; [markCleared] runs
+/// after it succeeded. A throw is swallowed and leaves the flag unset, so the next call tries again.
+Future<void> clearLegacyPackageCache({
+  required bool alreadyCleared,
+  required Future<void> Function() markCleared,
+  Future<void> Function()? clear,
+}) async {
+  if (alreadyCleared) return;
+  try {
+    await (clear ?? () => ModelStore().clear())();
+    await markCleared();
+  } catch (_) {}
+}
 
 class PhononSpeech implements SpeechSynthesizer {
   final Future<TextToSpeech> Function() _open;
