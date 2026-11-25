@@ -56,9 +56,13 @@ abstract final class Eraser {
   /// Builds one [ReplaceStrokes] for everything on the board that the eraser touches, or null when nothing is
   /// touched. Strokes of any origin are split; every other element is removed whole.
   static ReplaceStrokes? eraseBoard(BoardState state, List<Pt> eraserPath, double radius) {
+    if (eraserPath.isEmpty) return null;
+    final reach = _reach(eraserPath, radius);
     final removed = <String>[];
     final added = <InkStroke>[];
     for (final e in state.elements) {
+      // Nothing out of reach of the path can be touched: skip it without measuring its points.
+      if (!_overlaps(_boundsOf(e), reach)) continue;
       if (e is InkStroke) {
         final runs = apply(e, eraserPath, radius);
         if (runs == null) continue;
@@ -71,6 +75,29 @@ abstract final class Eraser {
     if (removed.isEmpty) return null;
     return ReplaceStrokes(removedIds: removed, added: added);
   }
+
+  /// Bounds of strokes, computed once per stroke object (strokes are immutable).
+  static final Expando<BRect> _strokeBounds = Expando<BRect>();
+
+  static BRect _boundsOf(BoardElement e) {
+    if (e is! InkStroke) return e.bounds;
+    return _strokeBounds[e] ??= e.bounds;
+  }
+
+  /// The area within [radius] of the path.
+  static BRect _reach(List<Pt> path, double radius) {
+    var l = path.first.x, r = l, t = path.first.y, b = t;
+    for (final p in path) {
+      if (p.x < l) l = p.x;
+      if (p.x > r) r = p.x;
+      if (p.y < t) t = p.y;
+      if (p.y > b) b = p.y;
+    }
+    return BRect.fromLTRB(l - radius, t - radius, r + radius, b + radius);
+  }
+
+  static bool _overlaps(BRect a, BRect b) =>
+      a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
 
   /// Whether the eraser path comes within [radius] of [rect].
   static bool hitsRect(BRect rect, List<Pt> path, double radius) {

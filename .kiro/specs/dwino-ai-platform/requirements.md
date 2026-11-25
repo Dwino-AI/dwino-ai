@@ -16,7 +16,7 @@ Each requirement carries one **Release** tag. The tags let tasks trace every req
 
 | Tag | Requirements | Scope |
 |-----|--------------|-------|
-| R1-S1 | 1 to 8, 10, 13 to 41, 52, 53 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
+| R1-S1 | 1 to 8, 10, 13 to 41, 52 to 54 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
 | R1-S2 | 42 | Release 1, Step 2: Companion_Tools for the Student, charged to the Active_Workspace. |
 | B | 9 | Phase B, backend foundation: the Privileged_Backend project, the callable wrapper and its shared protections. Delivered before the teacher phases; each teacher operation arrives with the phase that needs it. |
 | S | 9 (credit operations), 11, 12 | Phase S, server-enforced credits: Reservation and Settlement on the server and abuse bounds. Follows the teacher phases and precedes billing and the stable release. |
@@ -708,6 +708,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 8. WHILE the application runs on Android, iOS or macOS, THE Client_App SHALL keep selected, unsent files in temporary storage for up to 24 hours and show them again when the Student returns to the same session.
 9. WHILE the application runs on web, THE Client_App SHALL keep selected, unsent files in memory only and SHALL tell the Student after a reload that the files must be selected again.
 10. THE Client_App SHALL delete selected files from temporary storage after sending, on removal and on sign-out.
+11. THE upload modal SHALL show the files already sent in the Tutor_Session in a separate section below the selected files, listing each distinct sent file once with its name, type and size. Sent files are not stored, so the section SHALL NOT show a preview or offer to send them again.
 
 ### Requirement 29: Speech output and captions
 
@@ -938,7 +939,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 3. THE Client_App SHALL support text scaling up to 200 percent without clipped or overlapping content outside the Whiteboard.
 4. THE Client_App SHALL provide a colour contrast ratio of at least 4.5:1 for text and 3:1 for interactive component boundaries, in both light and dark themes.
 5. THE Client_App SHALL provide captions for Tutor speech.
-6. THE Client_App SHALL provide touch targets of at least 48×48 logical pixels.
+6. THE Client_App SHALL provide touch targets of at least 48×48 logical pixels, except the compact controls that float over the Whiteboard on the Tutor_Session screen, which SHALL be at least 40×40 logical pixels on touch platforms and 32×32 elsewhere so the board keeps its space.
 7. THE Client_App SHALL support keyboard navigation with a logical focus order and visible focus on web and macOS for all non-drawing controls.
 8. THE Client_App SHALL NOT convey information by colour alone.
 9. THE Client_App SHALL announce state changes (listening, thinking, credits low, offline) to screen readers.
@@ -1210,6 +1211,22 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 13. WHILE the device is offline, THE Client_App SHALL disable submission and display the offline banner.
 14. THE operator tooling SHALL list pending Credit_Requests oldest first, and SHALL approve one with a chosen amount or reject it with a note.
 15. WHEN an operator grants credits to a Workspace, THE operator tooling SHALL show the sum of the shortfalls recorded on its Ledger_Entries since the previous grant, and SHALL offer to deduct it from the granted amount, so that the small overruns that the local credit check allows are recovered at the next refill.
+
+### Requirement 54: Session history
+
+**User Story:** As a Student, I want to look back over what I said and what the Tutor explained in the current session, so that I can review an explanation I missed.
+
+**Release:** R1-S1
+
+#### Acceptance Criteria
+
+1. THE Tutor_Session screen SHALL offer a history button in its top bar that opens the session history in a sheet. Full screen hides it with the top bar.
+2. THE session history SHALL list the Student_Turns and Tutor replies of the Tutor_Session in order, read from the metadata events in pages of at most 50, and SHALL update while it is open when a turn or reply is added.
+3. FOR each Student_Turn, THE session history SHALL show its transcript when there is one (or that it is pending or unavailable), the name, type and size of each attached file, and a player for the turn video.
+4. THE session history SHALL load a turn video only when the Student starts it, with play, pause and seeking, and SHALL show a plain-language message when the video cannot be loaded or played.
+5. FOR each Tutor reply, THE session history SHALL show its text and its Board_Actions in the order the Tutor produced them. Each action SHALL show a label of what was done, whether it failed, its accompanying speech, and its content rendered again from the stored arguments: text as text, LaTeX as typeset math, SVG as a drawing, plots as a curve that can be enlarged, and landmarks by name.
+6. THE session history SHALL NOT list calls that do not act on the board (observation and memory edits, searches, resuming an explanation).
+7. THE session history SHALL be read-only and SHALL consume no credits.
 
 ## Open Decisions
 

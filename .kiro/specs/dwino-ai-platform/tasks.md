@@ -747,6 +747,12 @@ Follow-up work for the bugfix spec `.kiro/specs/startup-loading-and-browser-capa
     - _Requirements: 34_
 - [ ] 42. Checkpoint - Rework complete
   - Ensure all tests pass, ask the user if questions arise.
+- [x] 43. Session screen redesign, history and sent files
+  - [x] 43.1 Navigation side panel, floating board tools sized by `DwinoBoardChrome`, incremental eraser preview and paint batching
+    - _Requirements: 21, 37, 38, 39.6_
+  - [x] 43.2 Session history sheet with lazy turn videos (`video_player`), and the Sent section of the upload modal
+    - _Requirements: 28.11, 54_
+
 ## Release 1, Step 1 rework 2: birth month and on-device model fixes
 Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-model-fixes/` (its `tasks.md` holds the steps, the exploration and preservation tests and the checkpoint). It does not reopen finished tasks. Where the finished tasks 6.x (onboarding and age), 9.1 (profile rules), 14.x (capability), 15.1 (model store and download), 16.x (voice models), 23.x (hybrid settings) and 24.x (semantic search) contradict Requirements 4, 5, 16, 30, 32 and 44 as updated or the updated design, the new behavior there wins.
 

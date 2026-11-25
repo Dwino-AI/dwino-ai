@@ -13,18 +13,15 @@ void main() {
   Widget cluster({
     bool muted = false,
     bool captionsOn = true,
-    bool speaking = false,
     int uploads = 0,
     bool showMemory = true,
     void Function(SessionMenuAction)? onMenu,
     VoidCallback? onMute,
-    VoidCallback? onStop,
   }) => testApp(
     Center(
       child: SessionControlCluster(
         muted: muted,
         captionsOn: captionsOn,
-        speaking: speaking,
         uploadCount: uploads,
         canUndo: true,
         canRedo: false,
@@ -32,7 +29,6 @@ void main() {
         onToggleMute: onMute ?? () {},
         onToggleCaptions: () {},
         onUpload: () {},
-        onStop: onStop ?? () {},
         onMenu: onMenu ?? (_) {},
       ),
     ),
@@ -45,15 +41,6 @@ void main() {
     await tester.pumpWidget(cluster(muted: true, captionsOn: false));
     expect(find.byTooltip('Turn the microphone on'), findsOneWidget);
     expect(find.byTooltip('Show captions'), findsOneWidget);
-  });
-
-  testWidgets('stop shows only while the Tutor is speaking and calls back', (tester) async {
-    var stopped = 0;
-    await tester.pumpWidget(cluster());
-    expect(find.byTooltip('Stop the tutor'), findsNothing);
-    await tester.pumpWidget(cluster(speaking: true, onStop: () => stopped++));
-    await tester.tap(find.byTooltip('Stop the tutor'));
-    expect(stopped, 1);
   });
 
   testWidgets('the upload button shows the number of chosen files', (tester) async {

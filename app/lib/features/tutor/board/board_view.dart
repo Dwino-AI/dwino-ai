@@ -46,10 +46,13 @@ class _BoardViewState extends State<BoardView> {
   void _down(PointerDownEvent e) {
     _pointers[e.pointer] = e.localPosition;
     if (_pointers.length == 1) {
-      final middle = e.kind == PointerDeviceKind.mouse && (e.buttons & kMiddleMouseButton) != 0;
+      final mouse = e.kind == PointerDeviceKind.mouse;
+      final middle = mouse && (e.buttons & kMiddleMouseButton) != 0;
+      // A mouse draws with its primary button only; a right click must not leave ink behind.
+      final primary = !mouse || (e.buttons & kPrimaryMouseButton) != 0;
       if (middle || _c.tool.value == BoardTool.pan) {
         _panning = true;
-      } else if (!_c.readOnly.value) {
+      } else if (primary && !_c.readOnly.value) {
         _drawing = true;
         _c.beginStroke(_toBoard(e.localPosition));
       }
@@ -163,18 +166,17 @@ class _BoardViewState extends State<BoardView> {
                 child: ClipRect(
                   child: ColoredBox(
                     color: colors.surfaceSunken,
+                    // The paper is built once and only transformed on pan and zoom.
                     child: ListenableBuilder(
                       listenable: _c.viewport,
-                      builder: (context, _) => Transform(
-                        transform: _c.transformFor(_size).matrix,
-                        child: OverflowBox(
-                          alignment: Alignment.topLeft,
-                          minWidth: BoardSpec.width,
-                          maxWidth: BoardSpec.width,
-                          minHeight: BoardSpec.height,
-                          maxHeight: BoardSpec.height,
-                          child: _BoardPaper(controller: _c, overlays: widget.overlays),
-                        ),
+                      builder: (context, paper) => Transform(transform: _c.transformFor(_size).matrix, child: paper),
+                      child: OverflowBox(
+                        alignment: Alignment.topLeft,
+                        minWidth: BoardSpec.width,
+                        maxWidth: BoardSpec.width,
+                        minHeight: BoardSpec.height,
+                        maxHeight: BoardSpec.height,
+                        child: _BoardPaper(controller: _c, overlays: widget.overlays),
                       ),
                     ),
                   ),
@@ -194,6 +196,10 @@ class _BoardPaper extends StatelessWidget {
   final BoardOverlays? overlays;
   const _BoardPaper({required this.controller, this.overlays});
 
+  /// Consecutive strokes are painted in batches of at most this many, each its own layer, so a new stroke repaints
+  /// only the last batch instead of all the ink on the board.
+  static const int _batchSize = 32;
+
   List<Widget> _layers(BoardState state, BoardInkPalette palette) {
     final out = <Widget>[];
     var batch = <InkStroke>[];
@@ -211,6 +217,7 @@ class _BoardPaper extends StatelessWidget {
     for (final e in state.elements) {
       if (e is InkStroke) {
         batch.add(e);
+        if (batch.length == _batchSize) flush();
       } else {
         flush();
         final reveal = overlays?.reveal;
@@ -241,10 +248,18 @@ class _BoardPaper extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
-            ValueListenableBuilder<BoardState>(
-              valueListenable: controller.state,
-              builder: (context, state, _) =>
-                  Stack(fit: StackFit.expand, children: _layers(state, BoardInkPalette.of(colors))),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: BoardGridPainter(colors.boardInk.withValues(alpha: 0.16))),
+              ),
+            ),
+            // While the eraser is dragged, its preview is shown in place of the board.
+            ListenableBuilder(
+              listenable: Listenable.merge([controller.state, controller.erasePreview]),
+              builder: (context, _) => Stack(
+                fit: StackFit.expand,
+                children: _layers(controller.erasePreview.value ?? controller.state.value, BoardInkPalette.of(colors)),
+              ),
             ),
             if (overlays != null) _PointerLayer(pointer: overlays!.pointer),
             Positioned.fill(

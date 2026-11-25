@@ -144,6 +144,18 @@ class TutorSessionController {
     _scheduler = TranscriptionScheduler(transcribe: _transcribe, persist: _persistTranscript);
   }
 
+  /// Files already sent in this session, oldest first, each distinct file (name, type, size) once. Only metadata is
+  /// kept for a sent file.
+  List<UploadInfo> get sentUploads {
+    final seen = <(String, String, int)>{};
+    return [
+      for (final e in _log)
+        if (e is _Student)
+          for (final u in e.uploads)
+            if (seen.add((u.name, u.mime, u.sizeBytes))) u,
+    ];
+  }
+
   /// The Turn_Bundle of the turn in progress, for the cloud speech of its reply.
   TutorTurnCalls? get currentCalls => _calls;
 

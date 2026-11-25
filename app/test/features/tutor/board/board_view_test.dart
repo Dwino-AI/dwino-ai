@@ -18,10 +18,10 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       testApp(
-        Column(
+        Stack(
           children: [
-            Expanded(child: BoardView(controller: c)),
-            BoardToolbar(controller: c),
+            Positioned.fill(child: BoardView(controller: c)),
+            Align(alignment: Alignment.topLeft, child: BoardToolbar(controller: c)),
           ],
         ),
       ),

@@ -12,6 +12,7 @@ import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
 import 'package:dwino_ai/features/credits/credits_page.dart';
 import 'package:dwino_ai/features/home/home_page.dart';
+import 'package:dwino_ai/features/home/session_list_view.dart' show NewSessionButton;
 import 'package:dwino_ai/features/session/session_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
 import 'package:dwino_ai/features/settings/settings_page.dart';
@@ -70,7 +71,13 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   noAccess: ({required notFound}) => NoAccessPage(notFound: notFound),
   settings: (section) => SettingsPage(section: section),
   accountDeleting: () => const AccountDeletingPage(),
-  workspaceShell: (id, location, child) => WorkspaceShell(workspaceId: id, location: location, child: child),
+  workspaceShell: (id, location, child) => WorkspaceShell(
+    workspaceId: id,
+    location: location,
+    // New session floats over the session list of the home tab.
+    floatingAction: location.endsWith('/home') ? NewSessionButton(workspaceId: id) : null,
+    child: child,
+  ),
   home: (id) => HomePage(workspaceId: id),
   session: (workspaceId, sessionId) => SessionPage(workspaceId: workspaceId, sessionId: sessionId),
   // Tools arrive with their tasks.

@@ -15,7 +15,13 @@ class BoardInkPalette {
   final Color red;
   final Color green;
   final Color orange;
-  const BoardInkPalette({required this.ink, required this.blue, required this.red, required this.green, required this.orange});
+  const BoardInkPalette({
+    required this.ink,
+    required this.blue,
+    required this.red,
+    required this.green,
+    required this.orange,
+  });
 
   factory BoardInkPalette.of(DwinoColors c) =>
       BoardInkPalette(ink: c.boardInk, blue: c.info, red: c.danger, green: c.success, orange: c.warning);
@@ -118,7 +124,7 @@ class LiveStrokePainter extends CustomPainter {
       final p = s.points.last;
       canvas.drawCircle(
         Offset(p.x, p.y),
-        BoardTools.eraserRadius,
+        s.width,
         Paint()
           ..color = eraserColor
           ..style = PaintingStyle.stroke
@@ -131,12 +137,35 @@ class LiveStrokePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..color = resolveBoardColor(s.argb, palette)
-      ..strokeWidth = BoardTools.penWidth;
+      ..strokeWidth = s.width;
     paintStroke(canvas, s.points, paint);
   }
 
   @override
   bool shouldRepaint(LiveStrokePainter old) => old.palette != palette || old.eraserColor != eraserColor;
+}
+
+/// The dot grid of the paper: a faint guide for the eye that does not compete with ink. Screen only; the picture
+/// sent to the Tutor has no grid.
+class BoardGridPainter extends CustomPainter {
+  final Color color;
+  const BoardGridPainter(this.color);
+
+  static const double spacing = 40;
+  static const double dotRadius = 2;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dot = Paint()..color = color;
+    for (var x = spacing; x < size.width; x += spacing) {
+      for (var y = spacing; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), dotRadius, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(BoardGridPainter old) => old.color != color;
 }
 
 /// Markers computed for a landmark element: a dot and a short label per marker.
@@ -156,7 +185,10 @@ class LandmarkPainter extends CustomPainter {
       canvas.drawCircle(Offset(m.at.x, m.at.y), dotRadius, dot);
       if (m.label.isEmpty) continue;
       final tp = TextPainter(
-        text: TextSpan(text: m.label, style: TextStyle(fontSize: labelSize, color: labelColor)),
+        text: TextSpan(
+          text: m.label,
+          style: TextStyle(fontSize: labelSize, color: labelColor),
+        ),
         textDirection: TextDirection.ltr,
         maxLines: 1,
       )..layout();

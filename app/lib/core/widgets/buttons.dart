@@ -7,11 +7,7 @@ Widget _content(String label, IconData? icon, bool loading, Color progressColor)
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       if (loading)
-        SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(strokeWidth: 2, color: progressColor),
-        )
+        SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: progressColor))
       else if (icon != null)
         Icon(icon, size: 20),
       if (loading || icon != null) const SizedBox(width: DwinoSpacing.sm),
@@ -63,12 +59,16 @@ class TextAction extends StatelessWidget {
       TextButton(onPressed: onPressed, child: _content(label, icon, false, context.colors.brandText));
 }
 
-/// Icon button with a mandatory [tooltip] that doubles as its semantic label.
+/// Icon button with a mandatory [tooltip] that doubles as its semantic label. A [selected] button is tinted, so the
+/// state does not rest on the icon alone.
 class IconAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final bool selected;
+
+  /// Colour of the icon when it must differ from the theme, for example a danger action.
+  final Color? color;
 
   const IconAction({
     super.key,
@@ -76,9 +76,24 @@ class IconAction extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.selected = false,
+    this.color,
   });
 
   @override
-  Widget build(BuildContext context) =>
-      IconButton(icon: Icon(icon), tooltip: tooltip, isSelected: selected, onPressed: onPressed);
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return IconButton(
+      icon: Icon(icon),
+      tooltip: tooltip,
+      isSelected: selected,
+      onPressed: onPressed,
+      color: color,
+      style: selected
+          ? ButtonStyle(
+              backgroundColor: WidgetStatePropertyAll(c.brand.withValues(alpha: 0.16)),
+              foregroundColor: WidgetStatePropertyAll(c.brandText),
+            )
+          : null,
+    );
+  }
 }

@@ -290,18 +290,28 @@ void main() {
       setWindow(tester, const Size(390, 800));
       await tester.pumpWidget(scaffold());
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byKey(const ValueKey('navigation-panel')), findsNothing);
 
+      // Medium: the panel is folded to icons, each with its label as tooltip.
       setWindow(tester, const Size(700, 800));
       await tester.pumpWidget(scaffold());
-      await tester.pump();
-      expect(find.byType(NavigationRail), findsOneWidget);
-      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended, isFalse);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byKey(const ValueKey('navigation-panel')), findsOneWidget);
+      expect(find.text('Home'), findsNothing);
+      expect(find.byTooltip('Home'), findsOneWidget);
 
+      // Expanded: the panel shows the labels, and the user can fold it.
       setWindow(tester, const Size(1000, 800));
       await tester.pumpWidget(scaffold());
-      await tester.pump();
-      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsOneWidget);
+      await tester.tap(find.byTooltip('Fold the menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsNothing);
+      await tester.tap(find.byTooltip('Unfold the menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home'), findsOneWidget);
     });
 
     test('window size classes', () {

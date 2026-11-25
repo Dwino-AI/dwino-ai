@@ -33,7 +33,15 @@ class WorkspaceSwitcher extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.onOpenCredits,
+    this.compact = false,
+    this.stacked = false,
   });
+
+  /// The balance under the name instead of beside it, for the expanded navigation panel.
+  final bool stacked;
+
+  /// Icon and balance only, for the folded navigation panel.
+  final bool compact;
 
   String _type(BuildContext context, WorkspaceOption o) =>
       o.isPersonal ? context.tr.common.personalWorkspace : context.tr.common.teacherWorkspace;
@@ -61,31 +69,61 @@ class WorkspaceSwitcher extends StatelessWidget {
             ),
           ),
       ],
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(active.isPersonal ? Icons.person_outline : Icons.school_outlined, color: c.textSecondary),
-              const SizedBox(width: DwinoSpacing.sm),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: compact
+          ? SizedBox(
+              height: DwinoLayout.minTarget,
+              child: Center(
+                child: Icon(active.isPersonal ? Icons.person_outline : Icons.school_outlined, color: c.textSecondary),
+              ),
+            )
+          : ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(active.name, style: theme.textTheme.labelLarge, overflow: TextOverflow.ellipsis),
-                    Text(_type(context, active), style: theme.textTheme.labelSmall),
+                    Icon(active.isPersonal ? Icons.person_outline : Icons.school_outlined, color: c.textSecondary),
+                    const SizedBox(width: DwinoSpacing.sm),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(active.name, style: theme.textTheme.labelLarge, overflow: TextOverflow.ellipsis),
+                          Text(_type(context, active), style: theme.textTheme.labelSmall),
+                        ],
+                      ),
+                    ),
+                    if (options.length > 1) Icon(Icons.expand_more, color: c.textSecondary),
                   ],
                 ),
               ),
-              if (options.length > 1) Icon(Icons.expand_more, color: c.textSecondary),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
+    if (compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          switcher,
+          const SizedBox(height: DwinoSpacing.xs),
+          CreditChip(balanceLabel: active.balanceLabel, low: active.lowBalance, onTap: onOpenCredits, compact: true),
+        ],
+      );
+    }
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          switcher,
+          const SizedBox(height: DwinoSpacing.xs),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm),
+            child: CreditChip(balanceLabel: active.balanceLabel, low: active.lowBalance, onTap: onOpenCredits),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

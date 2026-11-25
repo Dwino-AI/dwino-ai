@@ -103,7 +103,10 @@ final class BoardState {
     return null;
   }
 
-  bool _has(String id) => elements.any((e) => e.id == id);
+  /// Element ids of an element list, built once per list (lists are immutable), so id checks in a loop stay cheap.
+  static final Expando<Set<String>> _ids = Expando<Set<String>>();
+
+  bool _has(String id) => (_ids[elements] ??= {for (final e in elements) e.id}).contains(id);
 
   /// Applies [op]. An op that cannot apply returns this state unchanged.
   BoardState apply(BoardOp op) => tryApply(op).state;

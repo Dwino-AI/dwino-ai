@@ -203,8 +203,47 @@ abstract final class DwinoLayout {
   static const double readingMaxWidth = 1040;
   static const double dashboardMaxWidth = 1280;
 
+  /// Width of the side navigation panel, expanded and folded.
+  static const double navExpandedWidth = 245;
+  static const double navCollapsedWidth = 72;
+
   /// Minimum touch target on every platform.
   static const double minTarget = 48;
+}
+
+/// Sizes of the controls that float over the whiteboard: small, so the board keeps the space.
+abstract final class DwinoBoardChrome {
+  static const double barRadius = 16;
+  static const double clusterRadius = 12;
+  static const double elevation = 2;
+  static const double opacity = 0.94;
+  static const double barPadding = 4;
+  static const double gap = 2;
+  static const double groupGap = 6;
+
+  /// Distance of the bars from the board edges, and from the top (under the status pill) on wide layouts.
+  static const double edgeInset = 10;
+  static const double topInset = 64;
+  static const double compactInset = 8;
+
+  static const double buttonSize = 40;
+  static const double icon = 20;
+  static const double iconSmall = 17;
+  static const double iconPen = 19;
+  static const double iconClear = 22;
+  static const double iconFullscreen = 18;
+
+  static const double swatch = 24;
+  static const double swatchIcon = 13;
+  static const double swatchBorder = 2;
+  static const double paletteSwatch = 38;
+  static const double paletteWidth = 264;
+
+  static const double sliderThumbRadius = 8;
+  static const double sliderLength = 56;
+  static const double sliderLengthHorizontal = 104;
+  static const double sliderThickness = 28;
+  static const double sizeLabel = 10;
 }
 
 /// Everything a widget needs from the design system, as a [ThemeExtension] on the app theme.

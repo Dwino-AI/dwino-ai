@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Starts a session in [workspaceId] and opens it. Shared by the header button and the empty state.
+/// Starts a session in [workspaceId] and opens it. Shared by the floating button and the empty state.
 Future<void> startSession(BuildContext context, WidgetRef ref, String workspaceId) async {
   final t = context.tr;
   final unavailable = tutorUnavailableMessage(ref, t);
@@ -28,6 +28,28 @@ Future<void> startSession(BuildContext context, WidgetRef ref, String workspaceI
   await context.push(AppPaths.session(workspaceId, id));
   // The session changed while it was open, so the list is read again.
   ref.invalidate(sessionListProvider(workspaceId));
+}
+
+/// The floating New session button of the home screen. Shows progress while the session is being created.
+class NewSessionButton extends ConsumerWidget {
+  final String workspaceId;
+  const NewSessionButton({super.key, required this.workspaceId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final starting = ref.watch(sessionStarterProvider);
+    return FloatingActionButton.extended(
+      heroTag: null,
+      backgroundColor: c.brand,
+      foregroundColor: c.onBrand,
+      onPressed: starting ? null : () => startSession(context, ref, workspaceId),
+      icon: starting
+          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.onBrand))
+          : const Icon(Icons.add),
+      label: Text(context.tr.home.newSession),
+    );
+  }
 }
 
 /// The Student's sessions: one row per session with thumbnail, title and last update, paged by 25.
@@ -89,20 +111,9 @@ class SessionListView extends ConsumerWidget {
     final locale = LocaleSettings.currentLocale.languageTag;
     final now = DateTime.now();
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.sm),
+      // Room at the end, so the floating New session button never covers the last row.
+      padding: const EdgeInsets.only(top: DwinoSpacing.sm, bottom: DwinoSpacing.huge + DwinoSpacing.huge),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(DwinoSpacing.lg, DwinoSpacing.sm, DwinoSpacing.lg, DwinoSpacing.md),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: PrimaryButton(
-              label: t.newSession,
-              icon: Icons.add,
-              loading: ref.watch(sessionStarterProvider),
-              onPressed: () => startSession(context, ref, workspaceId),
-            ),
-          ),
-        ),
         for (final item in data.items)
           GestureDetector(
             // The row and its menu button carry the semantics; the wrapper would add an unlabelled tap target.

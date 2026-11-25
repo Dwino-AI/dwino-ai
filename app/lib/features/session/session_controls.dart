@@ -1,7 +1,7 @@
-// The control cluster of the session screen: mute, captions, upload, stop and an overflow menu (Requirements 21.10,
-// 29.6). Every control is a focusable button with a tooltip that is also its semantic label.
+// The control cluster of the session screen: mute, captions, upload, full screen and an overflow menu (Requirements
+// 21.10, 29.6). Every control is a focusable button with a tooltip that is also its semantic label.
 import 'package:dwino_ai/core/design/tokens.dart';
-import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/floating_panel.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -12,8 +12,6 @@ class SessionControlCluster extends StatelessWidget {
   final bool muted;
   final bool captionsOn;
 
-  /// The Tutor is speaking or drawing: the stop control shows.
-  final bool speaking;
   final int uploadCount;
   final bool canUndo;
   final bool canRedo;
@@ -23,14 +21,19 @@ class SessionControlCluster extends StatelessWidget {
   final VoidCallback onToggleMute;
   final VoidCallback onToggleCaptions;
   final VoidCallback onUpload;
-  final VoidCallback onStop;
   final ValueChanged<SessionMenuAction> onMenu;
+
+  /// Hides the top bar so the board gets the whole screen. No button when null.
+  final VoidCallback? onToggleFullscreen;
+  final bool fullscreen;
+
+  /// [Axis.vertical] for a bar floating at the side of the board.
+  final Axis axis;
 
   const SessionControlCluster({
     super.key,
     required this.muted,
     required this.captionsOn,
-    required this.speaking,
     required this.uploadCount,
     required this.canUndo,
     required this.canRedo,
@@ -38,38 +41,55 @@ class SessionControlCluster extends StatelessWidget {
     required this.onToggleMute,
     required this.onToggleCaptions,
     required this.onUpload,
-    required this.onStop,
     required this.onMenu,
+    this.axis = Axis.horizontal,
+    this.onToggleFullscreen,
+    this.fullscreen = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tr.session;
+    final c = context.colors;
     return Semantics(
       container: true,
-      child: Row(
+      child: Flex(
+        direction: axis,
         mainAxisSize: MainAxisSize.min,
+        spacing: DwinoBoardChrome.gap,
         children: [
-          if (speaking) IconAction(icon: Symbols.stop_circle, tooltip: t.stop, onPressed: onStop),
-          IconAction(
-            icon: muted ? Symbols.mic_off : Symbols.mic,
-            tooltip: muted ? t.unmute : t.mute,
-            selected: muted,
-            onPressed: onToggleMute,
-          ),
-          IconAction(
-            icon: captionsOn ? Symbols.closed_caption : Symbols.closed_caption_disabled,
-            tooltip: captionsOn ? t.captionsOff : t.captionsOn,
-            selected: captionsOn,
-            onPressed: onToggleCaptions,
-          ),
           Badge(
             isLabelVisible: uploadCount > 0,
             label: Text('$uploadCount'),
-            child: IconAction(icon: Symbols.attach_file, tooltip: t.upload, onPressed: onUpload),
+            // Inside the button, so the rounded panel does not clip it.
+            offset: const Offset(-DwinoSpacing.xs, DwinoSpacing.xs),
+            child: PanelButton(icon: Symbols.attach_file, tooltip: t.upload, onPressed: onUpload),
           ),
+          PanelButton(
+            icon: muted ? Symbols.mic_off : Symbols.mic,
+            tooltip: muted ? t.unmute : t.mute,
+            color: muted ? c.danger : null,
+            onPressed: onToggleMute,
+          ),
+          PanelButton(
+            icon: captionsOn ? Symbols.closed_caption : Symbols.closed_caption_off,
+            tooltip: captionsOn ? t.captionsOff : t.captionsOn,
+            onPressed: onToggleCaptions,
+          ),
+          if (onToggleFullscreen != null)
+            PanelButton(
+              icon: fullscreen ? Symbols.fullscreen_exit : Symbols.fullscreen,
+              tooltip: fullscreen ? t.exitFullscreen : t.fullscreen,
+              iconSize: DwinoBoardChrome.iconFullscreen,
+              onPressed: onToggleFullscreen,
+            ),
           PopupMenuButton<SessionMenuAction>(
             tooltip: t.more,
+            iconSize: DwinoBoardChrome.icon,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              minimumSize: WidgetStatePropertyAll(Size.square(DwinoBoardChrome.buttonSize)),
+            ),
             icon: const Icon(Symbols.more_vert),
             onSelected: onMenu,
             itemBuilder: (_) => [

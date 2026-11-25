@@ -27,7 +27,16 @@ class WorkspaceShell extends ConsumerStatefulWidget {
   final String workspaceId;
   final String location;
   final Widget child;
-  const WorkspaceShell({super.key, required this.workspaceId, required this.location, required this.child});
+
+  /// Floats over the screen, for example New session on the home tab.
+  final Widget? floatingAction;
+  const WorkspaceShell({
+    super.key,
+    required this.workspaceId,
+    required this.location,
+    required this.child,
+    this.floatingAction,
+  });
 
   @override
   ConsumerState<WorkspaceShell> createState() => _WorkspaceShellState();
@@ -123,6 +132,14 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     };
     final active = _option(widget.workspaceId, uid);
     final t = context.tr.nav;
+    Widget switcher({required bool compact, bool stacked = false}) => WorkspaceSwitcher(
+      active: active,
+      options: [for (final id in ids) id == widget.workspaceId ? active : _option(id, uid)],
+      onSelected: (o) => _switchTo(uid, o.id),
+      onOpenCredits: () => _openCredits(),
+      compact: compact,
+      stacked: stacked,
+    );
     return AppScaffold(
       selectedIndex: _selected,
       onDestinationSelected: (i) => context.go('/w/${widget.workspaceId}/${_tabs[i]}'),
@@ -131,15 +148,16 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         AppDestination(icon: Icons.search_outlined, selectedIcon: Icons.search, label: t.search),
         AppDestination(icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: t.credits),
       ],
-      header: WorkspaceSwitcher(
-        active: active,
-        options: [for (final id in ids) id == widget.workspaceId ? active : _option(id, uid)],
-        onSelected: (o) => _switchTo(uid, o.id),
-        onOpenCredits: () => _openCredits(),
-      ),
+      header: switcher(compact: false),
+      panelFooter: (expanded) => switcher(compact: !expanded, stacked: expanded),
       actions: [
         IconAction(icon: Icons.settings_outlined, tooltip: t.settings, onPressed: () => context.go(AppPaths.settings)),
       ],
+      panelActions: [
+        AppNavAction(icon: Icons.settings_outlined, label: t.settings, onPressed: () => context.go(AppPaths.settings)),
+      ],
+      // New session floats over the session list of the home tab.
+      floatingAction: widget.floatingAction,
       body: widget.child,
     );
   }

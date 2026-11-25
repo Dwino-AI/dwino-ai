@@ -99,7 +99,8 @@ void main() {
     final old = tester.getTopLeft(find.text('Old problem')).dy;
     expect(fresh, lessThan(old));
     expect(find.textContaining('Today'), findsOneWidget);
-    expect(find.text('New session'), findsOneWidget); // the header action
+    // New session is the shell's floating button, not part of the list.
+    expect(find.text('New session'), findsNothing);
   });
 
   testWidgets('an empty list shows the empty state with one New session action', (tester) async {

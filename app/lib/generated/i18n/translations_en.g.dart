@@ -63,6 +63,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$models$en models = Translations$models$en.internal(_root);
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
+  late final Translations$history$en history = Translations$history$en.internal(_root);
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
   late final Translations$settings$en settings = Translations$settings$en.internal(_root);
@@ -463,6 +464,12 @@ class Translations$nav$en {
 
   /// en: 'Settings'
   String get settings => 'Settings';
+
+  /// en: 'Fold the menu'
+  String get collapse => 'Fold the menu';
+
+  /// en: 'Unfold the menu'
+  String get expand => 'Unfold the menu';
 
   /// en: 'Sign out'
   String get signOut => 'Sign out';
@@ -1094,6 +1101,18 @@ class Translations$session$en {
   /// en: 'End session'
   String get endSession => 'End session';
 
+  /// en: 'Leave the session'
+  String get leave => 'Leave the session';
+
+  /// en: 'Session controls'
+  String get controls => 'Session controls';
+
+  /// en: 'Full screen'
+  String get fullscreen => 'Full screen';
+
+  /// en: 'Exit full screen'
+  String get exitFullscreen => 'Exit full screen';
+
   /// en: 'Stop the tutor'
   String get stop => 'Stop the tutor';
 
@@ -1130,6 +1149,9 @@ class Translations$session$en {
   /// en: 'No files chosen yet.'
   String get uploadEmpty => 'No files chosen yet.';
 
+  /// en: 'Sent in this session'
+  String get uploadSentTitle => 'Sent in this session';
+
   /// en: '{name} is too large to add.'
   String uploadTooLarge({required Object name}) => '${name} is too large to add.';
 
@@ -1152,6 +1174,93 @@ class Translations$session$en {
 
   /// en: 'Sending again'
   String get retrying => 'Sending again';
+}
+
+// Path: history
+class Translations$history$en {
+  Translations$history$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Session history'
+  String get open => 'Session history';
+
+  /// en: 'Session history'
+  String get title => 'Session history';
+
+  /// en: 'Nothing has been said in this session yet.'
+  String get empty => 'Nothing has been said in this session yet.';
+
+  /// en: 'The session history couldn't be loaded.'
+  String get loadFailed => 'The session history couldn\'t be loaded.';
+
+  /// en: 'You'
+  String get you => 'You';
+
+  /// en: 'Tutor'
+  String get tutor => 'Tutor';
+
+  /// en: 'Transcript not ready yet'
+  String get transcriptPending => 'Transcript not ready yet';
+
+  /// en: 'No transcript'
+  String get transcriptMissing => 'No transcript';
+
+  /// en: 'Drawing only, nothing said'
+  String get drawingOnly => 'Drawing only, nothing said';
+
+  /// en: 'Play the recording'
+  String get playVideo => 'Play the recording';
+
+  /// en: 'Play'
+  String get play => 'Play';
+
+  /// en: 'Pause'
+  String get pause => 'Pause';
+
+  /// en: 'This recording can't be played.'
+  String get videoFailed => 'This recording can\'t be played.';
+
+  /// en: 'This didn't work'
+  String get failed => 'This didn\'t work';
+
+  /// en: 'Said while drawing'
+  String get said => 'Said while drawing';
+
+  /// en: 'Show the plot larger'
+  String get enlargePlot => 'Show the plot larger';
+
+  /// en: 'Wrote text'
+  String get wroteText => 'Wrote text';
+
+  /// en: 'Wrote a formula'
+  String get wroteMath => 'Wrote a formula';
+
+  /// en: 'Drew a diagram'
+  String get drewDiagram => 'Drew a diagram';
+
+  /// en: 'Plotted a function'
+  String get plottedFunction => 'Plotted a function';
+
+  /// en: 'Marked points on a plot'
+  String get markedLandmarks => 'Marked points on a plot';
+
+  /// en: 'Changed something on the board'
+  String get editedElement => 'Changed something on the board';
+
+  /// en: 'Removed something from the board'
+  String get removedElement => 'Removed something from the board';
+
+  /// en: 'Pointed at the board'
+  String get pointedAt => 'Pointed at the board';
+
+  /// en: 'Moved the view'
+  String get movedView => 'Moved the view';
+
+  /// en: 'Did something on the board'
+  String get otherAction => 'Did something on the board';
 }
 
 // Path: board
@@ -1215,6 +1324,15 @@ class Translations$board$en {
 
   /// en: 'Whiteboard tools'
   String get toolbar => 'Whiteboard tools';
+
+  /// en: 'Pen width'
+  String get penWidth => 'Pen width';
+
+  /// en: 'Eraser size'
+  String get eraserWidth => 'Eraser size';
+
+  /// en: 'More tools'
+  String get moreTools => 'More tools';
 
   /// en: 'The board is read-only right now.'
   String get readOnly => 'The board is read-only right now.';
@@ -1788,6 +1906,8 @@ extension on Translations {
       'nav.search' => 'Search',
       'nav.credits' => 'Credits',
       'nav.settings' => 'Settings',
+      'nav.collapse' => 'Fold the menu',
+      'nav.expand' => 'Unfold the menu',
       'nav.signOut' => 'Sign out',
       'nav.account' => 'Account',
       'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
@@ -2037,6 +2157,10 @@ extension on Translations {
       'session.upload' => 'Add files',
       'session.more' => 'More',
       'session.endSession' => 'End session',
+      'session.leave' => 'Leave the session',
+      'session.controls' => 'Session controls',
+      'session.fullscreen' => 'Full screen',
+      'session.exitFullscreen' => 'Exit full screen',
       'session.stop' => 'Stop the tutor',
       'session.memory' => 'What the tutor remembers',
       'session.sendAgain' => 'Send again',
@@ -2049,6 +2173,7 @@ extension on Translations {
       'session.uploadChoose' => 'Choose files',
       'session.uploadRemove' => ({required Object name}) => 'Remove ${name}',
       'session.uploadEmpty' => 'No files chosen yet.',
+      'session.uploadSentTitle' => 'Sent in this session',
       'session.uploadTooLarge' => ({required Object name}) => '${name} is too large to add.',
       'session.uploadTooMany' => 'You can add up to 5 files to one message.',
       'session.uploadUnsupported' => ({
@@ -2060,6 +2185,32 @@ extension on Translations {
       }) => '${name} is too big to send with your recording, even after making it smaller.',
       'session.uploadFailed' => 'The file couldn\'t be added. Please try another one.',
       'session.retrying' => 'Sending again',
+      'history.open' => 'Session history',
+      'history.title' => 'Session history',
+      'history.empty' => 'Nothing has been said in this session yet.',
+      'history.loadFailed' => 'The session history couldn\'t be loaded.',
+      'history.you' => 'You',
+      'history.tutor' => 'Tutor',
+      'history.transcriptPending' => 'Transcript not ready yet',
+      'history.transcriptMissing' => 'No transcript',
+      'history.drawingOnly' => 'Drawing only, nothing said',
+      'history.playVideo' => 'Play the recording',
+      'history.play' => 'Play',
+      'history.pause' => 'Pause',
+      'history.videoFailed' => 'This recording can\'t be played.',
+      'history.failed' => 'This didn\'t work',
+      'history.said' => 'Said while drawing',
+      'history.enlargePlot' => 'Show the plot larger',
+      'history.wroteText' => 'Wrote text',
+      'history.wroteMath' => 'Wrote a formula',
+      'history.drewDiagram' => 'Drew a diagram',
+      'history.plottedFunction' => 'Plotted a function',
+      'history.markedLandmarks' => 'Marked points on a plot',
+      'history.editedElement' => 'Changed something on the board',
+      'history.removedElement' => 'Removed something from the board',
+      'history.pointedAt' => 'Pointed at the board',
+      'history.movedView' => 'Moved the view',
+      'history.otherAction' => 'Did something on the board',
       'board.canvasLabel' => 'Whiteboard',
       'board.toolPen' => 'Pen',
       'board.toolLine' => 'Straight line',
@@ -2078,6 +2229,9 @@ extension on Translations {
       'board.clearMessage' => 'Everything on the board is removed. You can undo this right after.',
       'board.clearConfirm' => 'Clear',
       'board.toolbar' => 'Whiteboard tools',
+      'board.penWidth' => 'Pen width',
+      'board.eraserWidth' => 'Eraser size',
+      'board.moreTools' => 'More tools',
       'board.readOnly' => 'The board is read-only right now.',
       'memory.title' => 'Tutor memory',
       'memory.explanation' => 'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.',

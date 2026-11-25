@@ -1,4 +1,5 @@
 // The upload sheet: a grid of the files chosen for the next turn, with preview, remove and a picker (Requirement 28).
+import 'package:dwino_ai/core/data/models/session_event.dart' show UploadInfo;
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/utils/byte_format.dart';
 import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
@@ -93,6 +94,32 @@ class _UploadSheetContentState extends State<UploadSheetContent> {
         ],
         const SizedBox(height: DwinoSpacing.lg),
         PrimaryButton(label: t.uploadChoose, loading: _busy, onPressed: _busy ? null : _choose),
+        // Files already sent in this session. Only their metadata is kept (Requirement 28.11).
+        ValueListenableBuilder(
+          valueListenable: widget.runtime.tutor.state,
+          builder: (context, _, _) {
+            final sent = widget.runtime.tutor.sentUploads;
+            if (sent.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: DwinoSpacing.xl),
+                Semantics(header: true, child: Text(t.uploadSentTitle, style: Theme.of(context).textTheme.titleSmall)),
+                const SizedBox(height: DwinoSpacing.sm),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 160),
+                  child: SingleChildScrollView(
+                    child: Wrap(
+                      spacing: DwinoSpacing.sm,
+                      runSpacing: DwinoSpacing.sm,
+                      children: [for (final u in sent) SentFileChip(info: u)],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -152,6 +179,53 @@ class _FileTile extends StatelessWidget {
           ),
           Text(formatBytes(file.prepared.sentBytes), style: Theme.of(context).textTheme.bodySmall),
         ],
+      ),
+    );
+  }
+}
+
+/// A file that was sent with a Student_Turn: an icon for its type, its name and size. The file itself is not kept.
+class SentFileChip extends StatelessWidget {
+  final UploadInfo info;
+  const SentFileChip({super.key, required this.info});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final icon = info.mime == UploadKind.pdf.mime
+        ? Symbols.picture_as_pdf
+        : info.mime.startsWith('image/')
+        ? Symbols.image
+        : Symbols.description;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 240),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.surfaceSunken,
+          borderRadius: BorderRadius.circular(DwinoRadius.sm),
+          border: Border.all(color: c.hairline),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm, vertical: DwinoSpacing.xs),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: c.textSecondary),
+              const SizedBox(width: DwinoSpacing.sm),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(info.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelMedium),
+                    Text(formatBytes(info.sizeBytes), style: text.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

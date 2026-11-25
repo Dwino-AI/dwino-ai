@@ -1,5 +1,5 @@
-// The Tutor session screen's content: the board with its overlays, the status indicators, the banners and the
-// control cluster (Requirements 13, 19, 21, 22, 24, 26, 29, 34, 38, 39). The state of the Tutor, the voice and the
+// The Tutor session screen's content: the board with the tools, the status indicators, the banners and the control
+// cluster floating over it (Requirements 13, 19, 21, 22, 24, 26, 29, 34, 38, 39). The state of the Tutor, the voice and the
 // credits lives in [TutorSessionRuntime]; this widget only renders it.
 import 'dart:async';
 
@@ -10,6 +10,7 @@ import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/services/connectivity_provider.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/core/widgets/floating_panel.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
@@ -43,6 +44,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 bool get _mobile =>
     !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -56,7 +58,21 @@ class TutorSessionView extends ConsumerStatefulWidget {
   /// This device holds the writer lease. Without it the board is read-only and voice is off.
   final bool holding;
   final String workspaceName;
-  const TutorSessionView({super.key, required this.session, required this.holding, required this.workspaceName});
+
+  /// Whether the screen is in full screen (title bar hidden). The view shows a toggle when this is given.
+  final ValueNotifier<bool>? fullscreen;
+
+  /// Set to a listenable that notifies when a turn is sent or a reply arrives, while the session runs, so the
+  /// history can follow along.
+  final ValueNotifier<Listenable?>? activity;
+  const TutorSessionView({
+    super.key,
+    required this.session,
+    required this.holding,
+    required this.workspaceName,
+    this.fullscreen,
+    this.activity,
+  });
 
   @override
   ConsumerState<TutorSessionView> createState() => _TutorSessionViewState();
@@ -132,6 +148,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
         _adapter = adapter;
         _runtime = runtime;
       });
+      widget.activity?.value = runtime.tutor.state;
       unawaited(runtime.reconcile(holding: widget.holding));
     } on Object {
       if (mounted) setState(() => _failed = true);
@@ -155,6 +172,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (widget.activity?.value == _runtime?.tutor.state) widget.activity?.value = null;
     if (_mobile) SystemChrome.setPreferredOrientations(const []);
     final runtime = _runtime;
     final board = _board;
@@ -202,37 +220,55 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
     if (runtime == null || board == null) {
       return const Padding(padding: EdgeInsets.all(DwinoSpacing.xl), child: SkeletonList(itemCount: 1));
     }
-    final content = Column(
-      children: [
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: BoardView(controller: board, overlays: _overlays),
+    final content = LayoutBuilder(
+      builder: (context, box) {
+        // Small phones and phones in landscape have little height: the tools fold behind a "more" button.
+        final compact = box.maxWidth < DwinoLayout.compactMax || box.maxHeight < _compactHeight;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: BoardView(controller: board, overlays: _overlays),
+            ),
+            _Floating(
+              compact: compact,
+              alignment: compact ? AlignmentDirectional.centerStart : AlignmentDirectional.topStart,
+              child: RepaintBoundary(
+                child: BoardToolbar(controller: board, compact: compact),
               ),
-              Positioned(
-                top: DwinoSpacing.sm,
-                left: DwinoSpacing.sm,
-                right: DwinoSpacing.sm,
-                child: _Banners(runtime: runtime, workspaceId: _workspaceId, workspaceName: widget.workspaceName),
+            ),
+            _Floating(
+              compact: compact,
+              alignment: compact ? AlignmentDirectional.centerEnd : AlignmentDirectional.topEnd,
+              child: _Controls(
+                compact: compact,
+                runtime: runtime,
+                board: board,
+                holding: widget.holding,
+                showMemory: runtime.tutor.personal,
+                fullscreen: widget.fullscreen,
+                onMenu: _menu,
               ),
-              Positioned(
-                bottom: DwinoSpacing.md,
-                left: DwinoSpacing.lg,
-                right: DwinoSpacing.lg,
-                child: Center(child: _CaptionPill(runtime: runtime)),
-              ),
-            ],
-          ),
-        ),
-        _BottomBar(
-          runtime: runtime,
-          board: board,
-          holding: widget.holding,
-          showMemory: runtime.tutor.personal,
-          onMenu: _menu,
-        ),
-      ],
+            ),
+            Positioned(
+              bottom: DwinoSpacing.md,
+              left: DwinoSpacing.lg,
+              right: DwinoSpacing.lg,
+              child: Center(child: _CaptionPill(runtime: runtime)),
+            ),
+            Positioned(
+              right: DwinoSpacing.sm,
+              bottom: DwinoSpacing.sm,
+              child: _StopButton(runtime: runtime),
+            ),
+            Positioned(
+              top: DwinoSpacing.sm,
+              left: DwinoSpacing.sm,
+              right: DwinoSpacing.sm,
+              child: _Banners(runtime: runtime, workspaceId: _workspaceId, workspaceName: widget.workspaceName),
+            ),
+          ],
+        );
+      },
     );
     if (!_hasKeyboardShortcuts) return content;
     final modifier = defaultTargetPlatform == TargetPlatform.macOS
@@ -253,63 +289,142 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
   }
 }
 
-/// The bottom row: the board tools and the control cluster.
-class _BottomBar extends StatelessWidget {
+/// Shorter than this, the board tools fold behind a "more" button.
+const double _compactHeight = 560;
+
+/// Places an overlay at one side of the board. When the overlay is taller than the board it scrolls instead of
+/// overflowing. Only the overlay takes pointer events; the rest of the area stays the board's.
+class _Floating extends StatelessWidget {
+  final AlignmentGeometry alignment;
+  final bool compact;
+  final Widget child;
+  const _Floating({required this.alignment, required this.compact, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Positioned.fill(
+    child: Padding(
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: DwinoBoardChrome.compactInset, vertical: DwinoSpacing.xs)
+          : const EdgeInsets.fromLTRB(
+              DwinoBoardChrome.edgeInset,
+              DwinoBoardChrome.topInset,
+              DwinoBoardChrome.edgeInset,
+              DwinoBoardChrome.edgeInset,
+            ),
+      child: LayoutBuilder(
+        builder: (context, box) => Align(
+          alignment: alignment,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight),
+            child: SingleChildScrollView(child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The control cluster in a floating panel. On a compact layout it folds behind one button.
+class _Controls extends StatefulWidget {
+  final bool compact;
   final TutorSessionRuntime runtime;
   final BoardController board;
   final bool holding;
   final bool showMemory;
+  final ValueNotifier<bool>? fullscreen;
   final ValueChanged<SessionMenuAction> onMenu;
-  const _BottomBar({
+  const _Controls({
+    required this.compact,
     required this.runtime,
     required this.board,
     required this.holding,
     required this.showMemory,
+    required this.fullscreen,
     required this.onMenu,
   });
 
   @override
+  State<_Controls> createState() => _ControlsState();
+}
+
+class _ControlsState extends State<_Controls> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.hairline)),
+    final runtime = widget.runtime;
+    final board = widget.board;
+    final full = widget.fullscreen;
+    final cluster = ListenableBuilder(
+      listenable: Listenable.merge([runtime.muted, runtime.captionsOn, runtime.uploads, board.state, ?full]),
+      builder: (context, _) => SessionControlCluster(
+        axis: Axis.vertical,
+        muted: runtime.muted.value,
+        captionsOn: runtime.captionsOn.value,
+        uploadCount: runtime.uploads.value.length,
+        canUndo: board.canUndo && widget.holding,
+        canRedo: board.canRedo && widget.holding,
+        showMemory: widget.showMemory,
+        fullscreen: full?.value ?? false,
+        onToggleFullscreen: full == null ? null : () => full.value = !full.value,
+        onToggleMute: () => unawaited(runtime.setMuted(!runtime.muted.value)),
+        onToggleCaptions: () => runtime.captionsOn.value = !runtime.captionsOn.value,
+        onUpload: () => unawaited(showUploadSheet(context, runtime)),
+        onMenu: widget.onMenu,
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm),
-          child: Row(
-            children: [
-              Expanded(child: BoardToolbar(controller: board)),
-              ListenableBuilder(
-                listenable: Listenable.merge([
-                  runtime.muted,
-                  runtime.captionsOn,
-                  runtime.uploads,
-                  runtime.tutor.state,
-                  board.state,
-                ]),
-                builder: (context, _) => SessionControlCluster(
-                  muted: runtime.muted.value,
-                  captionsOn: runtime.captionsOn.value,
-                  speaking: runtime.tutor.state.value.phase == TutorPhase.speaking,
-                  uploadCount: runtime.uploads.value.length,
-                  canUndo: board.canUndo && holding,
-                  canRedo: board.canRedo && holding,
-                  showMemory: showMemory,
-                  onToggleMute: () => unawaited(runtime.setMuted(!runtime.muted.value)),
-                  onToggleCaptions: () => runtime.captionsOn.value = !runtime.captionsOn.value,
-                  onUpload: () => unawaited(showUploadSheet(context, runtime)),
-                  onStop: () => unawaited(runtime.tutor.stop()),
-                  onMenu: onMenu,
-                ),
-              ),
-            ],
+    );
+    if (!widget.compact) {
+      return FloatingPanel(
+        radius: DwinoBoardChrome.clusterRadius,
+        padding: const EdgeInsets.symmetric(vertical: DwinoBoardChrome.gap),
+        child: cluster,
+      );
+    }
+    return FloatingPanel(
+      radius: DwinoBoardChrome.clusterRadius,
+      padding: EdgeInsets.zero,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PanelButton(
+            icon: Symbols.more_horiz,
+            tooltip: context.tr.session.controls,
+            selected: _open,
+            dense: false,
+            onPressed: () => setState(() => _open = !_open),
           ),
-        ),
+          if (_open) cluster,
+        ],
       ),
+    );
+  }
+}
+
+/// Stops the Tutor while it speaks or draws.
+class _StopButton extends StatelessWidget {
+  final TutorSessionRuntime runtime;
+  const _StopButton({required this.runtime});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ValueListenableBuilder<TutorTurnState>(
+      valueListenable: runtime.tutor.state,
+      builder: (context, state, _) {
+        if (state.phase != TutorPhase.speaking) return const SizedBox.shrink();
+        return FilledButton.icon(
+          onPressed: () => unawaited(runtime.tutor.stop()),
+          style: FilledButton.styleFrom(
+            backgroundColor: c.danger,
+            foregroundColor: c.surface,
+            visualDensity: VisualDensity.compact,
+            minimumSize: Size.zero,
+            padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.md - 2, vertical: DwinoBoardChrome.gap),
+          ),
+          icon: const Icon(Symbols.stop),
+          label: Text(context.tr.session.stop),
+        );
+      },
     );
   }
 }
@@ -361,6 +476,9 @@ class _Banners extends ConsumerStatefulWidget {
   ConsumerState<_Banners> createState() => _BannersState();
 }
 
+/// Banners stay narrow enough to leave the tool bars at the sides of the board free.
+const double _bannerMaxWidth = 560;
+
 class _BannersState extends ConsumerState<_Banners> {
   bool _lowDismissed = false;
 
@@ -405,31 +523,32 @@ class _BannersState extends ConsumerState<_Banners> {
                 onDismiss: _dismissLow,
               ),
         ];
+        Widget banner(Widget child) => Padding(
+          padding: const EdgeInsets.only(top: DwinoSpacing.sm),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _bannerMaxWidth),
+            child: child,
+          ),
+        );
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Align(alignment: Alignment.centerRight, child: _status(mic, tutor)),
-            for (final b in banners)
-              Padding(
-                padding: const EdgeInsets.only(top: DwinoSpacing.sm),
-                child: b,
-              ),
+            _status(mic, tutor),
+            for (final b in banners) banner(b),
             StreamBuilder<MicState>(
               stream: mic.states,
               initialData: mic.state,
               builder: (context, snap) => switch (snap.data) {
-                MicState.permissionDenied => Padding(
-                  padding: const EdgeInsets.only(top: DwinoSpacing.sm),
-                  child: StatusBanner(
+                MicState.permissionDenied => banner(
+                  StatusBanner(
                     kind: StatusKind.info,
                     message: t.turn.permissionDenied,
                     actionLabel: t.turn.permissionAction,
                     onAction: () => unawaited(mic.retryPermission()),
                   ),
                 ),
-                MicState.failed => Padding(
-                  padding: const EdgeInsets.only(top: DwinoSpacing.sm),
-                  child: StatusBanner(
+                MicState.failed => banner(
+                  StatusBanner(
                     kind: StatusKind.info,
                     message: switch (mic.failure) {
                       MicrophoneError.noInputDevice => t.turn.micNoInputDevice,
