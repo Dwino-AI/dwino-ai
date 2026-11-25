@@ -363,14 +363,14 @@ SectionOutcome<T> parseSection<T>(String? raw, T Function(Map<String, Object?> j
     if (v is! int || v < 1) return const SectionInvalid('v: expected a positive integer');
     if (v > kSupportedConfigVersion) return SectionTooNew(v);
     return SectionValid(parse(json));
-  } on ConfigException catch (e) {
-    AppLog.error(.configInvalid, error: e);
+  } on ConfigException catch (e, s) {
+    AppLog.error(.configInvalid, error: e, stackTrace: s);
     return SectionInvalid(e.toString());
-  } on FormatException catch (e) {
-    AppLog.error(.configInvalid, error: e);
+  } on FormatException catch (e, s) {
+    AppLog.error(.configInvalid, error: e, stackTrace: s);
     return const SectionInvalid('not valid JSON');
-  } catch (e) {
-    AppLog.error(.configInvalid, error: e);
+  } catch (e, s) {
+    AppLog.error(.configInvalid, error: e, stackTrace: s);
     // A validator must never crash the app on malformed input.
     return const SectionInvalid('unexpected error');
   }

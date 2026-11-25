@@ -289,7 +289,10 @@ class ClientCreditService implements CreditService, CreditMarkers {
   Future<void> discardPart(String requestId, String partId) async {
     final call = await _find(requestId);
     if (call == null) return;
-    final rest = [for (final p in call.parts) if (p.partId != partId) p];
+    final rest = [
+      for (final p in call.parts)
+        if (p.partId != partId) p,
+    ];
     if (rest.isEmpty) {
       _open.remove(requestId);
       await _pending.remove(requestId);
@@ -359,12 +362,12 @@ class ClientCreditService implements CreditService, CreditMarkers {
       );
       await _pending.remove(call.requestId);
       return result;
-    } on FirebaseException catch (e) {
+    } on FirebaseException catch (e, s) {
       if (isTransientFirestoreError(e)) {
         AppLog.warning(LogCode.creditSettlementDeferred);
         return null;
       }
-      AppLog.error(LogCode.creditSettlementRejected, error: e);
+      AppLog.error(LogCode.creditSettlementRejected, error: e, stackTrace: s);
       await _pending.remove(call.requestId);
       return SettlementResult(
         chargedMicro: 0,

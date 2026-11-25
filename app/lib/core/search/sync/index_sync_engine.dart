@@ -172,7 +172,7 @@ class IndexSyncRunner {
   final Backoff backoff;
   final Random _random;
   final Future<void> Function(Duration) _sleep;
-  final void Function(Object error)? onFailure;
+  final void Function(Object error, StackTrace? stack)? onFailure;
 
   int _generation = 0;
   int _restarts = 0;
@@ -202,8 +202,8 @@ class IndexSyncRunner {
         if (generation != _generation) return;
         await engine.attachListeners(onError: (error) => _restart(generation, error));
         return;
-      } catch (error) {
-        onFailure?.call(error);
+      } catch (error, stack) {
+        onFailure?.call(error, stack);
         await _sleep(backoff.delay(attempt++, _random));
       }
     }
@@ -211,7 +211,7 @@ class IndexSyncRunner {
 
   void _restart(int generation, Object error) {
     if (generation != _generation) return;
-    onFailure?.call(error);
+    onFailure?.call(error, null);
     _running = false;
     unawaited(() async {
       await engine.detachListeners();

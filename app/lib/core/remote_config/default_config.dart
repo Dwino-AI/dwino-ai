@@ -13,7 +13,9 @@ abstract final class DefaultConfig {
     final root = jsonDecode(json) as Map<String, Object?>;
     return {
       for (final section in ConfigSection.values)
-        section: jsonEncode(root[section.parameter] ?? (throw StateError('config_default.json lacks ${section.parameter}'))),
+        section: jsonEncode(
+          root[section.parameter] ?? (throw StateError('config_default.json lacks ${section.parameter}')),
+        ),
     };
   }
 
@@ -22,7 +24,9 @@ abstract final class DefaultConfig {
     T need<T>(ConfigSection section, T Function(Map<String, Object?>) parser) {
       final outcome = parseSection<T>(raw[section], parser);
       if (outcome is SectionValid<T>) return outcome.value;
-      throw StateError('config_default.json: ${section.parameter} is not valid (${outcome.runtimeType})');
+      throw StateError(
+        'config_default.json: ${section.parameter} is not valid (${outcome is SectionInvalid<T> ? outcome.error : 'version too new'})',
+      );
     }
 
     // Defaults for the flag section's own missing flags are all off; the file lists every flag.

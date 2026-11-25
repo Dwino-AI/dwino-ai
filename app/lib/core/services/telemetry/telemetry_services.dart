@@ -77,7 +77,7 @@ class AnalyticsService {
     unawaited(
       _sink
           .logEvent(event.name, event.params)
-          .catchError((Object e) => AppLog.error(LogCode.collectionFailed, error: e)),
+          .catchError((Object e, StackTrace s) => AppLog.error(LogCode.collectionFailed, error: e, stackTrace: s)),
     );
   }
 
@@ -85,7 +85,9 @@ class AnalyticsService {
   void setUserProperty(String name, String? value) {
     if (!_enabled || !AnalyticsCatalog.validUserProperty(name, value)) return;
     unawaited(
-      _sink.setUserProperty(name, value).catchError((Object e) => AppLog.error(LogCode.collectionFailed, error: e)),
+      _sink
+          .setUserProperty(name, value)
+          .catchError((Object e, StackTrace s) => AppLog.error(LogCode.collectionFailed, error: e, stackTrace: s)),
     );
   }
 }

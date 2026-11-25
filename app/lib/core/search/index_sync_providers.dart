@@ -97,7 +97,7 @@ void indexSyncStartup(Ref ref) {
       await current?.stop();
       runner = IndexSyncRunner(
         engine: engine,
-        onFailure: (error) => AppLog.error(LogCode.indexSyncFailed, error: error),
+        onFailure: (error, stack) => AppLog.error(LogCode.indexSyncFailed, error: error, stackTrace: stack),
       );
     }
     final active = runner!;
