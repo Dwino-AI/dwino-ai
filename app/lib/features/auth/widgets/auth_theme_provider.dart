@@ -42,7 +42,7 @@ class AuthThemProvider extends StatelessWidget {
       overlayColor: WidgetStatePropertyAll(Colors.transparent),
       elevation: WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surface),
-      foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+      foregroundColor: WidgetStateProperty.all<Color>(theme.colorScheme.onPrimary),
       backgroundBuilder: (context, states, child) {
         Color bgColor = theme.colorScheme.primary;
         if (states.contains(WidgetState.disabled)) {

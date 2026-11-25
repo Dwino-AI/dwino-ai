@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/features/tutor/voice/onnx/int64_tensor.dart';
 import 'package:dwino_ai/features/tutor/voice/onnx/onnx_loader.dart';
 import 'package:dwino_ai/features/tutor/voice/silero_input.dart';
 import 'package:dwino_ai/features/tutor/voice/silero_speech_gate.dart';
@@ -49,7 +50,8 @@ class SileroOnnxModel implements VadModel {
   Future<void> reset() async {
     await _state?.dispose();
     _state = await OrtValue.fromList(Float32List(2 * 1 * 128), [2, 1, 128]);
-    _sr ??= await OrtValue.fromList(Int64List.fromList([16000]), const []);
+    // The sample rate is an int64 scalar; Int64List does not exist on the web.
+    _sr ??= await int64Scalar(16000);
     _framing.reset();
   }
 

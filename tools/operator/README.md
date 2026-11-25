@@ -20,13 +20,15 @@ The Security_Rules bound every debit with this document. It mirrors Remote_Confi
 | `dailyRequests` | `dailyRequestsPerUser` from `cfg_limits` |
 | `dailySpendMicro` | chosen by the operator per flavor (Remote_Config has no counterpart); at least `maxEntryMicro` |
 
+If you don't want to use bun, you can run npm install and replace bun run with npm run.
+
 **Procedure when `cfg_credits.maxReservationMicro`, `cfg_credits.overrunCapPct` or `cfg_limits.dailyRequestsPerUser` change**
 
 1. Raise the Limits_Document first when a value grows, and lower it after the new Remote_Config is published when a
    value shrinks. A client that holds a larger `maxCost` than the document allows cannot settle.
-2. `npm run limits:seed -- --flavor <flavor> --daily-spend-micro <n> [--dry-run]` writes the document from the
+2. `bun run limits:seed -- --flavor <flavor> --daily-spend-micro <n> [--dry-run]` writes the document from the
    published Remote_Config template (`--from-defaults` uses the values bundled with the app).
-3. `npm run limits:check -- --flavor <flavor>` compares the stored document with Remote_Config and exits with 1 on a
+3. `bun run limits:check -- --flavor <flavor>` compares the stored document with Remote_Config and exits with 1 on a
    difference. Run it after every Remote_Config publish and before every release.
 
 ## Beta fraud monitoring
@@ -37,7 +39,7 @@ compares what the project's model usage is worth with the credits that the ledge
 1. Export the day's Firebase AI Logic usage (token counts per model from Cloud Monitoring or the billing export) and
    price it with the `cfg_pricing` Price_Table into micro-credits. Write one `YYYY-MM-DD,micro-credits` line per UTC
    day into a file, for example `usage.csv`.
-2. `npm run anomaly:check -- --flavor production --usage usage.csv` sums the debits of each day across every
+2. `bun run anomaly:check -- --flavor production --usage usage.csv` sums the debits of each day across every
    Workspace (collection-group query on `ledger`, index declared in `firestore.indexes.json`), divides them by the
    usage and prints one line per day. It exits with 1 when a day's ratio is below `anomalyRatioMin` of `cfg_credits`
    (`--from-defaults` reads the bundled value instead of the published template).
@@ -54,10 +56,10 @@ Credits enter a workspace only through these commands (Requirement 53). Amounts 
 decimals) and stored in micro-credits.
 
 ```sh
-npm run credits -- list    --flavor production                      # pending requests, oldest first
-npm run credits -- approve --flavor production --workspace p-<uid> --credits 5 --attempt 1 [--note "Welcome"]
-npm run credits -- reject  --flavor production --workspace p-<uid> --attempt 1 --note "Tell us how you will use it"
-npm run credits -- grant   --flavor production --workspace <wid> --credits 2 --reason grant_promo --id spring-2026
+bun run credits -- list    --flavor production                      # pending requests, oldest first
+bun run credits -- approve --flavor production --workspace p-<uid> --credits 5 --attempt 1 [--note "Welcome"]
+bun run credits -- reject  --flavor production --workspace p-<uid> --attempt 1 --note "Tell us how you will use it"
+bun run credits -- grant   --flavor production --workspace <wid> --credits 2 --reason grant_promo --id spring-2026
 ```
 
 - **approve** raises the balance, writes the ledger entry `cr-{workspaceId}-{attempt}:grant` (type `grant`, reason
@@ -70,4 +72,4 @@ npm run credits -- grant   --flavor production --workspace <wid> --credits 2 --r
   allocation) or `grant_purchase`. `--id` makes it idempotent: the entry is `op-{id}:grant`, so running the same
   command twice grants once.
 
-`npm run test:emulator` runs these against the Firestore emulator.
+`bun run test:emulator` runs these against the Firestore emulator.

@@ -70,7 +70,7 @@ class CreditChip extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            "30000",
+                            balanceLabel,
                             style: tokens.numeric.copyWith(
                               fontSize: 12,
                               color: foreground,
