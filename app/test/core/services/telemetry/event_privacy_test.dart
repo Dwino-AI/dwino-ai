@@ -95,18 +95,27 @@ void main() {
     });
   });
 
-  property('crash payloads keep the type and code only, never the message', () {
+  property('crash payloads keep type and code, and never the message of a content-carrying error', () {
     forAll(string(minLength: 1, maxLength: 60), (secret) async {
       final sink = RecordingCrash();
       final crash = CrashService(sink: sink);
       await crash.setEnabled(true);
       crash.record(FormatException(secret), StackTrace.current, appError: const ValidationError());
-      crash.record(StateError(secret), null);
       crash.record(Exception(secret), null);
       await pumpEventQueue();
-      expect(sink.errors.map((e) => e.toString()), ['FormatException(validation)', 'StateError', '_Exception']);
-      expect(ErrorScrubber.scrub(ArgumentError(secret)).toString(), 'ArgumentError');
+      expect(sink.errors.map((e) => e.toString()), ['FormatException(validation)', '_Exception']);
+      expect(sink.errors.every((e) => e.message == null), isTrue);
     });
+  });
+
+  test('crash payloads keep the message of safe sources', () async {
+    final sink = RecordingCrash();
+    final crash = CrashService(sink: sink);
+    await crash.setEnabled(true);
+    crash.record(StateError('bad state'), null);
+    await pumpEventQueue();
+    expect(sink.errors.single.toString(), 'StateError: bad state');
+    expect(ErrorScrubber.scrub(ArgumentError('bad arg')).toString(), 'ArgumentError: bad arg');
   });
 
   test('collection is off for a minor without parental consent, whatever the choices and flavor', () async {

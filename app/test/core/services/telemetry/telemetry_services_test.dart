@@ -21,11 +21,15 @@ class RecordingAnalytics implements AnalyticsSink {
 
 class RecordingCrash implements CrashSink {
   final errors = <ScrubbedError>[];
+  final stacks = <StackTrace?>[];
   final calls = <String>[];
   @override
   Future<void> setCollectionEnabled(bool enabled) async => calls.add('collection:$enabled');
   @override
-  Future<void> recordError(ScrubbedError error, StackTrace? stack, {required bool fatal}) async => errors.add(error);
+  Future<void> recordError(ScrubbedError error, StackTrace? stack, {required bool fatal}) async {
+    errors.add(error);
+    stacks.add(stack);
+  }
   @override
   Future<void> log(String line) async => calls.add('log');
   @override
@@ -71,13 +75,17 @@ void main() {
   test('crash reports are scrubbed, sent only while enabled, and unsent ones are dropped on withdrawal', () async {
     final sink = RecordingCrash();
     final c = CrashService(sink: sink);
-    c.record(StateError('student wrote: my secret'), StackTrace.current);
+    c.record(const FormatException('student wrote: my secret'), StackTrace.current);
     await pumpEventQueue();
     expect(sink.errors, isEmpty);
     await c.setEnabled(true);
-    c.record(StateError('student wrote: my secret'), StackTrace.current, appError: const Timeout());
+    final stack = StackTrace.current;
+    c.record(const FormatException('student wrote: my secret'), stack, appError: const Timeout());
+    c.record(StateError('bad state'), null);
     await pumpEventQueue();
-    expect(sink.errors.single.toString(), 'StateError(timeout)');
+    expect(sink.errors.first.toString(), 'FormatException(timeout)');
+    expect(sink.stacks.first, same(stack));
+    expect(sink.errors.last.toString(), 'StateError: bad state');
     await c.setEnabled(false);
     expect(sink.calls, contains('deleteUnsent'));
   });
