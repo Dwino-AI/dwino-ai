@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/search/text_embedder.dart';
+import 'package:dwino_ai/core/utils/run_at_base_url.dart';
 import 'package:mediapipe_retrieval/mediapipe_retrieval.dart';
 
 class MediapipeTextEmbedder implements TextEmbedder {
@@ -11,7 +12,9 @@ class MediapipeTextEmbedder implements TextEmbedder {
 
   /// Opens the model at [modelPath] (a file path, or a `blob:` URL on web) with [delegate].
   static Future<MediapipeTextEmbedder> open({required String modelPath, required Delegate delegate}) async {
-    final embedder = await UniversalEmbedder.create(UniversalEmbedderOptions(modelPath: modelPath, delegate: delegate));
+    final embedder = await runAtBaseUrl(
+      () => UniversalEmbedder.create(UniversalEmbedderOptions(modelPath: modelPath, delegate: delegate)),
+    );
     return MediapipeTextEmbedder._(embedder);
   }
 

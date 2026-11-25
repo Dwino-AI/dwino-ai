@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/utils/run_at_base_url.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 import 'package:dwino_ai/features/tutor/speech/wav.dart';
 import 'package:mediapipe_audio/mediapipe_audio.dart';
@@ -23,7 +24,7 @@ bool localTtsCovers(String languageTag) => localTtsVoiceFor(languageTag) != null
 
 /// Opens Phonon from [modelPath], the file the app's model store holds. The package never downloads anything.
 Future<TextToSpeech> openPhonon({required String modelPath}) =>
-    TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath));
+    runAtBaseUrl(() => TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath)));
 
 /// Clears the old package model cache once. [clear] runs only when [alreadyCleared] is false; [markCleared] runs
 /// after it succeeded. A throw is swallowed and leaves the flag unset, so the next call tries again.

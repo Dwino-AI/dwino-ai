@@ -1,0 +1,36 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add `runAtBaseUrl` helper, call sites and tests": [
+      {
+        "executionId": "294ce011-431e-412b-a5fb-1a3bb57069f3",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795578800709
+      },
+      {
+        "executionId": "294ce011-431e-412b-a5fb-1a3bb57069f3",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795578810645
+      },
+      {
+        "executionId": "294ce011-431e-412b-a5fb-1a3bb57069f3",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795578938507
+      }
+    ],
+    "2. Update credit chip test and goldens": [
+      {
+        "executionId": "294ce011-431e-412b-a5fb-1a3bb57069f3",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795578800747
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "294ce011-431e-412b-a5fb-1a3bb57069f3",
+        "chatSessionId": "sess_0d02d794-99d5-4eca-afcf-888f646ac181",
+        "timestamp": 1795578800802
+      }
+    ]
+  }
+}
