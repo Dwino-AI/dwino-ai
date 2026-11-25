@@ -2,6 +2,7 @@
 // starts it, shared by the search screen and the settings. Nothing downloads without the Student's tap.
 import 'dart:async';
 
+import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
@@ -22,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 Future<void> startEmbeddingDownload(BuildContext context, WidgetRef ref) async {
   final t = context.tr;
   final notifier = ref.read(modelPackStateProvider.notifier);
+  ref.read(capabilityControllerProvider.notifier).watchModelDownloads();
   bool only(ModelSpec s) => s.id == kEmbeddingModelFileId;
   Preflight result = await notifier.start(where: only);
   if (!context.mounted) return;

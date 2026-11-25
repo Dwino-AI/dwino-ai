@@ -35,6 +35,10 @@ class VadSelfTest extends SelfTestCase {
 
   VadSelfTest({required this.openModel, required this.closeModel, required this.speechClip, required this.separation});
 
+  /// The model is a Model_Pack file: the test runs once it is downloaded and verified.
+  @override
+  bool get needsModel => true;
+
   @override
   Feature get feature => Feature.vad;
 

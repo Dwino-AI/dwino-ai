@@ -105,23 +105,36 @@ void main() {
       timeout: const Duration(milliseconds: 50),
     );
 
-    test('caches passes and failures for 7 days and reruns after', () async {
+    test('keeps a pass with no expiry and runs a failure again every time', () async {
       final store = MemorySelfTestStore();
       var now = t0;
       final pass = _Case(Feature.vad, () async => const Verdict.pass());
       final fail = _Case(Feature.localTts, () async => const Verdict.fail('silent'));
       final r = runner(store, () => now);
-      var results = await r.run([pass, fail]);
+      final results = await r.run([pass, fail]);
       expect(results[Feature.vad]!.passed, isTrue);
       expect(results[Feature.localTts]!.result, SelfTestResult.failed);
       await r.run([pass, fail]);
       expect(pass.runs, 1);
-      now = t0.add(const Duration(days: 6));
-      await r.run([pass, fail]);
-      expect(pass.runs, 1);
-      now = t0.add(const Duration(days: 7, minutes: 1));
-      results = await r.run([pass, fail]);
-      expect(pass.runs, 2);
+      expect(fail.runs, 2, reason: 'a failure is never stored');
+      now = t0.add(const Duration(days: 400));
+      await r.run([pass]);
+      expect(pass.runs, 1, reason: 'a pass does not expire');
+    });
+
+    test('a later failure removes a stored pass', () async {
+      final store = MemorySelfTestStore();
+      final cache = SelfTestCache(store, appVersion: '1', platformToken: 'p');
+      await cache.write(Feature.vad, SelfTestOutcome(SelfTestResult.passed, t0));
+      expect(cache.read(Feature.vad, t0)?.passed, isTrue);
+      await cache.write(Feature.vad, SelfTestOutcome(SelfTestResult.failed, t0, code: 'separation'));
+      expect(cache.read(Feature.vad, t0), isNull);
+    });
+
+    test('a stored failure from an older build is ignored', () async {
+      final store = MemorySelfTestStore()
+        ..value = '{"vad|1|p":{"r":"failed","t":${t0.millisecondsSinceEpoch},"c":"x"}}';
+      expect(SelfTestCache(store, appVersion: '1', platformToken: 'p').read(Feature.vad, t0), isNull);
     });
 
     test('a new app version or platform runs the tests again', () async {

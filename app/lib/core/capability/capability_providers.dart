@@ -49,6 +49,8 @@ List<SelfTestCase> selfTestCases(Ref ref) => [
 const Map<Feature, String> _featureModelFiles = {
   Feature.retrieval: kEmbeddingModelFileId,
   Feature.localTts: kPhononFileId,
+  Feature.vad: kVadFileId,
+  Feature.turnDetector: kTurnDetectorFileId,
 };
 
 /// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
@@ -92,13 +94,41 @@ class CapabilityController extends _$CapabilityController {
     return const CapabilityState();
   }
 
-  /// Runs the probes of [feature], then its Self_Test, once per run. Concurrent calls share one run. A conclusive
-  /// result is cached for the run; an `inconclusive` one is not, so the next call tries again. Never throws.
+  /// Runs the probes of [feature], then its Self_Test. Concurrent calls share one run. A feature whose check passed is
+  /// not checked again; a Self_Test that failed, errored or timed out runs again at the next call, and an
+  /// `inconclusive` probe too. Never throws.
   Future<void> ensure(Feature feature) {
-    if (_conclusive.contains(feature)) return Future.value();
-    return _inflight[feature] ??= _ensure(feature).whenComplete(() {
+    final running = _inflight[feature];
+    if (running != null) return running;
+    if (_conclusive.contains(feature) && !_selfTestUnsettled(feature)) return Future.value();
+    // A block body: returning the removed entry (this very future) from whenComplete would make it wait for itself.
+    return _inflight[feature] = _ensureAgain(feature).whenComplete(() {
       _inflight.remove(feature);
     });
+  }
+
+  /// The feature has a Self_Test result that is not a pass.
+  bool _selfTestUnsettled(Feature feature) {
+    final outcome = state.outcomes[feature];
+    return outcome != null && outcome.result != SelfTestResult.passed;
+  }
+
+  Future<void> _ensureAgain(Feature feature) async {
+    if (_selfTestUnsettled(feature)) {
+      // A failed test runs again from scratch: drop the cached open failure or handle of its case.
+      _conclusive.remove(feature);
+      await _resetCases(feature);
+    }
+    await _ensure(feature);
+  }
+
+  Future<void> _resetCases(Feature feature) async {
+    for (final c in ref.read(selfTestCasesProvider)) {
+      if (c.feature != feature) continue;
+      try {
+        await c.reset();
+      } catch (_) {}
+    }
   }
 
   /// Drops the cached result of [feature] and runs its probes and Self_Test again (the Retry action).
@@ -125,12 +155,7 @@ class CapabilityController extends _$CapabilityController {
     _conclusive.remove(feature);
     await _cache?.invalidate(feature);
     state = state.copyWith(outcomes: {...state.outcomes}..remove(feature));
-    for (final c in ref.read(selfTestCasesProvider)) {
-      if (c.feature != feature) continue;
-      try {
-        await c.reset();
-      } catch (_) {}
-    }
+    await _resetCases(feature);
   }
 
   /// The reason code the user sees after a Retry, empty when the feature is fine.
@@ -275,22 +300,40 @@ class CapabilityController extends _$CapabilityController {
     _log(CapabilityProbe(feature: feature.code, result: outcome.result.name, selfTest: true));
   }
 
-  /// Registered by the first `ensure`, so nothing is read before a feature is used.
+  /// Watches the Model_Pack from now on, so each model is tested as soon as it is downloaded and verified and the next
+  /// session does not wait for the test. Called when a download starts and by the first `ensure`; idempotent.
+  void watchModelDownloads() => _listenForModelPack();
+
+  Set<Feature> _modelFeatures() {
+    try {
+      return {
+        for (final c in ref.read(selfTestCasesProvider))
+          if (c.needsModel) c.feature,
+      };
+    } on Object {
+      // The cases need Remote_Config; without it every feature with a model file is watched.
+      return _featureModelFiles.keys.toSet();
+    }
+  }
+
   void _listenForModelPack() {
     if (_listening) return;
     _listening = true;
     ref.listen(modelPackReadyProvider, (_, ready) {
       if (ready) unawaited(retestUnverified());
     });
-    // Only for features whose Self_Test needs a model file, so the store is not opened for anything else.
-    final needing = {
-      for (final c in ref.read(selfTestCasesProvider))
-        if (c.needsModel) c.feature,
-    };
+    // Only features whose Self_Test needs a model file, so the store is not opened for anything else.
+    final needing = _modelFeatures();
     _featureModelFiles.forEach((feature, id) {
       if (!needing.contains(feature)) return;
       ref.listen(modelPackStateProvider.select((s) => s[id]?.status), (previous, status) {
-        if (status == FileStatus.ready && previous != FileStatus.ready) {
+        if (status == FileStatus.ready && previous == FileStatus.verifying) {
+          // Just downloaded and its SHA-256 verified: a new file, so an earlier pass no longer counts. Testing now
+          // keeps the test off the path of the next session, and the loaded model stays warm for a minute.
+          // In the background: nothing waits for it, and a check that cannot run is simply tried again at its next use.
+          unawaited(_forget(feature).then((_) => ensure(feature)).catchError((Object _) {}));
+        } else if (status == FileStatus.ready && previous != FileStatus.ready) {
+          // Found on the device at start-up: only features already in use need a new look.
           if (state.probed.contains(feature)) unawaited(ensure(feature));
         } else if (status == FileStatus.missing && previous == FileStatus.ready) {
           unawaited(_forget(feature));

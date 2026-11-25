@@ -159,7 +159,9 @@ void main() {
       });
     });
 
-    test('results are cached for 7 days and a new version or platform tests again', () async {
+    // A pass is kept with no expiry now (it was 7 days): a successful check is never repeated for the same app and
+    // platform version.
+    test('passes are kept and a new version or platform tests again', () async {
       final t0 = DateTime.utc(2026, 11, 21);
       final store = MemorySelfTestStore();
       var runs = 0;
@@ -174,12 +176,11 @@ void main() {
       );
       await runner(t0).run([c]);
       await runner(t0.add(const Duration(days: 6))).run([c]);
+      await runner(t0.add(const Duration(days: 30))).run([c]);
       expect(runs, 1);
-      await runner(t0.add(const Duration(days: 7, minutes: 1))).run([c]);
-      expect(runs, 2);
       await runner(t0, version: '2').run([c]);
       await runner(t0, platform: 'ios').run([c]);
-      expect(runs, 4);
+      expect(runs, 3);
     });
   });
 

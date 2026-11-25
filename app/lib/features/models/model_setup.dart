@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
@@ -60,6 +61,8 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
   final Set<String> _optional = {};
 
   Future<void> _start({bool confirmedMetered = false}) async {
+    // The voice models are tested as soon as they are verified, so the session does not wait for the test.
+    ref.read(capabilityControllerProvider.notifier).watchModelDownloads();
     final result = await ref
         .read(modelPackStateProvider.notifier)
         .start(confirmedMetered: confirmedMetered, where: (s) => s.required || _optional.contains(s.id));

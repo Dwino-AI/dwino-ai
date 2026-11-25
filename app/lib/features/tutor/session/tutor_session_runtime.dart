@@ -303,11 +303,10 @@ class TutorSessionRuntime {
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {
     // The probes and Self_Tests of what a session uses run now, when it opens, and not at start-up (Requirement 2.11b).
+    // A check that passed before returns at once. The voice checks are not awaited here: voice start waits for them.
     final capability = _c.read(capabilityControllerProvider.notifier);
     await Future.wait([
       capability.ensure(Feature.videoEncoder),
-      capability.ensure(Feature.vad),
-      capability.ensure(Feature.turnDetector),
       if (_c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice)
         capability.ensure(Feature.localTts),
     ]);
@@ -351,10 +350,16 @@ class TutorSessionRuntime {
   /// Starts the voice stack when its parts are ready. Safe to call again, for example when the pack finishes.
   Future<void> _startVoice() async {
     if (_voiceController != null || _voiceStarting || _disposed || !_holding) return;
-    if (!_c.read(modelPackReadyProvider) || !_featureOk(Feature.vad)) return;
+    if (!_c.read(modelPackReadyProvider)) return;
     _voiceStarting = true;
     try {
       await _voiceStop; // a stop in progress ends first
+      // Usually instant: the checks ran when the models were downloaded and their passes are kept. A check still
+      // running (or one that failed before) is waited for, so the session never runs the model next to its test and
+      // reuses the model the test loaded.
+      final capability = _c.read(capabilityControllerProvider.notifier);
+      await Future.wait([capability.ensure(Feature.vad), capability.ensure(Feature.turnDetector)]);
+      if (_disposed || !_holding || !_featureOk(Feature.vad)) return;
       final thresholds = _c.read(thresholdsConfigProvider);
       final limits = _c.read(limitsConfigProvider);
       final vadModel = await _c.read(vadResourceProvider).acquire();

@@ -258,7 +258,7 @@ class TutorSessionController {
       switch (result) {
         case TutorFailed(:final error, :final requiredMicro, :final availableMicro):
           // The board and the stored turn stay as they are; the Student can send again.
-          AppLog.warning(LogCode.tutorTurnFailed);
+          AppLog.warning(LogCode.tutorTurnFailed, error: error);
           state.value = TutorTurnState(
             TutorPhase.failed,
             error: error,

@@ -49,19 +49,46 @@ abstract final class AppLog {
     Logger.root.onRecord.listen(_emit);
   }
 
-  static void debug(LogCode code, {Map<String, num> fields = const {}}) => _log(Level.FINE, code, fields: fields);
+  static void debug(LogCode code, {Map<String, num> fields = const {}}) =>
+      _log(Level.FINE, code, fields: fields);
 
-  static void info(LogCode code, {Map<String, num> fields = const {}}) => _log(Level.INFO, code, fields: fields);
+  static void info(LogCode code, {Map<String, num> fields = const {}}) =>
+      _log(Level.INFO, code, fields: fields);
 
-  static void warning(LogCode code, {Map<String, num> fields = const {}}) => _log(Level.WARNING, code, fields: fields);
+  static void warning(
+    LogCode code, {
+    Object? error,
+    StackTrace? stackTrace,
+    Map<String, num> fields = const {},
+  }) => _log(
+    Level.WARNING,
+    code,
+    error: error,
+    stackTrace: stackTrace,
+    fields: fields,
+  );
 
   /// Lines and breadcrumbs hold type, code and the message of safe sources only (see `describeError`). Debug builds
   /// also print the raw error and stack trace to the console.
-  static void error(LogCode code, {Object? error, StackTrace? stackTrace, Map<String, num> fields = const {}}) =>
-      _log(Level.SEVERE, code, error: error, stackTrace: stackTrace, fields: fields);
+  static void error(
+    LogCode code, {
+    Object? error,
+    StackTrace? stackTrace,
+    Map<String, num> fields = const {},
+  }) => _log(
+    Level.SEVERE,
+    code,
+    error: error,
+    stackTrace: stackTrace,
+    fields: fields,
+  );
 
   /// Formats a line the same way for every sink.
-  static String format(LogCode code, {Object? error, Map<String, num> fields = const {}}) {
+  static String format(
+    LogCode code, {
+    Object? error,
+    Map<String, num> fields = const {},
+  }) {
     final buffer = StringBuffer(code.name);
     if (error != null) {
       final d = describeError(error, includeMessage: true);
@@ -81,7 +108,12 @@ abstract final class AppLog {
     Map<String, num> fields = const {},
   }) {
     // The raw error travels in the record for the debug console only; sinks use the formatted message.
-    _logger.log(level, format(code, error: error, fields: fields), kDebugMode ? error : null, stackTrace);
+    _logger.log(
+      level,
+      format(code, error: error, fields: fields),
+      kDebugMode ? error : null,
+      stackTrace,
+    );
   }
 
   static void _emit(LogRecord record) {

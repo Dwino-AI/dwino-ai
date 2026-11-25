@@ -13,6 +13,10 @@ class TurnDetectorSelfTest extends SelfTestCase {
   final Future<Float32List> Function() sample;
   TurnDetectorSelfTest({required this.openModel, required this.closeModel, required this.sample});
 
+  /// The model is a Model_Pack file: the test runs once it is downloaded and verified.
+  @override
+  bool get needsModel => true;
+
   @override
   Feature get feature => Feature.turnDetector;
 

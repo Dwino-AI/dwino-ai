@@ -42,11 +42,10 @@ class MemorySelfTestStore implements SelfTestStore {
   Future<void> write(String v) async => value = v;
 }
 
-/// Results cached per feature, app version and platform for [ttl] (7 days). Only passes and failures are cached:
-/// an error or a timeout says nothing about the feature, so it is tried again at the next start.
+/// Passed results, kept per feature, app version and platform (OS or browser and version) with no expiry: a check that
+/// passed is never repeated until the app or the platform changes, a model is downloaded again, or a Feature_Flag asks
+/// for it. A failure, an error or a timeout is never stored, so every later use tries again.
 class SelfTestCache {
-  static const Duration ttl = Duration(days: 7);
-
   final SelfTestStore _store;
   final String appVersion;
   final String platformToken;
@@ -65,33 +64,30 @@ class SelfTestCache {
     }
   }
 
+  /// The stored pass of [feature], or null. Entries of other results (written by older builds) are ignored.
   SelfTestOutcome? read(Feature feature, DateTime now) {
     final entry = _load()[_key(feature)];
-    if (entry is! Map) return null;
-    final result = entry['r'];
+    if (entry is! Map || entry['r'] != 'passed') return null;
     final atMs = entry['t'];
-    if (atMs is! int || (result != 'passed' && result != 'failed')) return null;
-    final at = DateTime.fromMillisecondsSinceEpoch(atMs, isUtc: true);
-    if (now.difference(at) >= ttl || at.isAfter(now.add(const Duration(minutes: 5)))) return null;
+    if (atMs is! int) return null;
     return SelfTestOutcome(
-      result == 'passed' ? SelfTestResult.passed : SelfTestResult.failed,
-      at,
+      SelfTestResult.passed,
+      DateTime.fromMillisecondsSinceEpoch(atMs, isUtc: true),
       code: (entry['c'] as String?) ?? '',
     );
   }
 
+  /// Stores a pass; anything else removes what was stored for [feature].
   Future<void> write(Feature feature, SelfTestOutcome outcome) async {
-    if (outcome.result != SelfTestResult.passed && outcome.result != SelfTestResult.failed) return;
-    final all = _load();
-    all[_key(feature)] = {
-      'r': outcome.result == SelfTestResult.passed ? 'passed' : 'failed',
-      't': outcome.at.millisecondsSinceEpoch,
-      'c': outcome.code,
-    };
+    // Entries of other app or platform versions of this feature are dropped, so the store does not grow.
+    final all = _load()..removeWhere((k, _) => k.startsWith('${feature.code}|'));
+    if (outcome.result == SelfTestResult.passed) {
+      all[_key(feature)] = {'r': 'passed', 't': outcome.at.millisecondsSinceEpoch, 'c': outcome.code};
+    }
     await _store.write(jsonEncode(all));
   }
 
-  /// Forgets a feature's result, for every version, so the next start tests it again (Requirement 32.11).
+  /// Forgets a feature's result, for every version, so the next use tests it again (Requirement 32.11).
   Future<void> invalidate(Feature feature) async {
     final all = _load()..removeWhere((k, _) => k.startsWith('${feature.code}|'));
     await _store.write(jsonEncode(all));
@@ -107,9 +103,9 @@ class SelfTestRunner {
   SelfTestRunner({required this.cache, DateTime Function()? now, this.timeout = const Duration(seconds: 8)})
     : now = now ?? (() => DateTime.now().toUtc());
 
-  /// Runs [cases] one after the other, so a heavy test never competes with another for the CPU. A cached result is
+  /// Runs [cases] one after the other, so a heavy test never competes with another for the CPU. A stored pass is
   /// reused unless [force]. [onOutcome] fires after each feature. A case that throws is `error`, one that exceeds
-  /// [timeout] is `timedOut`; neither is cached.
+  /// [timeout] is `timedOut`; only a pass is stored.
   Future<Map<Feature, SelfTestOutcome>> run(
     Iterable<SelfTestCase> cases, {
     bool force = false,

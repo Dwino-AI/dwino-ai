@@ -147,8 +147,10 @@ class _LocalVoiceFileState extends ConsumerState<_LocalVoiceFile> {
     );
   }
 
-  Future<void> _download() =>
-      ref.read(modelPackStateProvider.notifier).start(confirmedMetered: true, where: (s) => s.id == kPhononFileId);
+  Future<void> _download() {
+    ref.read(capabilityControllerProvider.notifier).watchModelDownloads();
+    return ref.read(modelPackStateProvider.notifier).start(confirmedMetered: true, where: (s) => s.id == kPhononFileId);
+  }
 
   @override
   Widget build(BuildContext context) {
