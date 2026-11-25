@@ -308,6 +308,8 @@
   },
   "capability": {
     "fallbackVad": "Voice isn't available on this device, so you can draw on the board but the tutor can't hear you.",
+    "vadInconclusive": "We couldn't check whether voice works here. Try again; you can keep drawing meanwhile.",
+    "vadChecking": "Checking that voice works on this device…",
     "fallbackTurnDetector": "Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.",
     "fallbackLocalTts": "On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.",
     "fallbackVideoEncoder": "Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.",
@@ -358,13 +360,15 @@
     "sending": "Sending",
     "thinking": "Thinking",
     "muted": "Microphone off",
+    "voiceOff": "Voice off",
     "permissionDenied": "Microphone access is off, so you can draw but the tutor can't hear you.",
     "permissionAction": "Turn on",
     "micNoInputDevice": "No microphone found. Connect one and try again. You can keep drawing.",
     "micInsecureContext": "The microphone needs a secure connection (HTTPS). You can keep drawing.",
     "micOther": "The microphone couldn't start. You can keep drawing.",
     "micRetry": "Try again",
-    "voiceUnavailable": "Voice isn't set up yet."
+    "voiceUnavailable": "Voice isn't set up yet.",
+    "voiceStartFailed": "Voice couldn't start, so the tutor can't hear you. You can keep drawing."
   },
   "session": {
     "heldByOther": "This session is open on another device, so you can read it here but not change it.",

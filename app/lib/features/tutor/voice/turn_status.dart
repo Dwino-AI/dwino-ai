@@ -20,10 +20,11 @@ TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required Mic
       return TurnIndicator.capturing;
     case TurnState.idle:
       if (muted) return TurnIndicator.muted;
+      // Unmuted but not listening: the microphone is starting, or voice cannot run (no permission, no device, voice
+      // models missing or failing). A banner says why; the pill must not claim the Student turned it off.
       return switch (mic) {
         MicState.listening => TurnIndicator.listening,
-        MicState.permissionDenied || MicState.failed => TurnIndicator.unavailable,
-        MicState.idle || MicState.closed => TurnIndicator.muted,
+        MicState.permissionDenied || MicState.failed || MicState.idle || MicState.closed => TurnIndicator.unavailable,
       };
   }
 }
@@ -44,7 +45,7 @@ class TurnStatusIndicator extends StatelessWidget {
       TurnIndicator.sending => (Icons.arrow_upward, t.sending, c.infoText),
       TurnIndicator.thinking => (Icons.more_horiz, t.thinking, c.infoText),
       TurnIndicator.muted => (Icons.mic_off_outlined, t.muted, c.warningText),
-      TurnIndicator.unavailable => (Icons.mic_off_outlined, t.muted, c.warningText),
+      TurnIndicator.unavailable => (Icons.mic_off_outlined, t.voiceOff, c.warningText),
     };
     return Semantics(
       liveRegion: true,

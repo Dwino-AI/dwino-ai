@@ -14,7 +14,7 @@ bool needsFeatureNotice(FeatureState state) =>
     state == FeatureState.unavailable || state == FeatureState.demoted || state == FeatureState.inconclusive;
 
 /// The message of a feature that is not usable, with a Retry that runs its probes and Self_Test again (Requirements
-/// 2.12, 2.16). Only for the video encoder, hybrid inference and Local_TTS. The microphone, the WebGPU keyword
+/// 2.12, 2.16). Only for the video encoder, hybrid inference, Local_TTS and the VAD. The microphone, the WebGPU keyword
 /// fallback and baseline APIs have their own handling, and none of them shows the unsupported-browser screen.
 /// The text follows the real state: `checking` while a check runs, `inconclusive` when it could not finish.
 class FeatureUnavailableNotice extends ConsumerWidget {
@@ -26,8 +26,11 @@ class FeatureUnavailableNotice extends ConsumerWidget {
 
   const FeatureUnavailableNotice({super.key, required this.feature, required this.reason})
     : assert(
-        feature == Feature.videoEncoder || feature == Feature.hybrid || feature == Feature.localTts,
-        'FeatureUnavailableNotice is only for the video encoder, hybrid inference and Local_TTS',
+        feature == Feature.videoEncoder ||
+            feature == Feature.hybrid ||
+            feature == Feature.localTts ||
+            feature == Feature.vad,
+        'FeatureUnavailableNotice is only for the video encoder, hybrid inference, Local_TTS and the VAD',
       );
 
   Future<void> _retry(BuildContext context, WidgetRef ref) async {
@@ -64,6 +67,12 @@ class FeatureUnavailableNotice extends ConsumerWidget {
     final message = switch (feature) {
       Feature.videoEncoder => inconclusive ? t.videoEncoderInconclusive : t.fallbackVideoEncoder,
       Feature.hybrid => inconclusive ? t.hybridInconclusive : t.fallbackHybrid,
+      Feature.vad =>
+        busy
+            ? t.vadChecking
+            : inconclusive
+            ? t.vadInconclusive
+            : t.fallbackVad,
       _ =>
         busy
             ? t.localTtsChecking

@@ -62,6 +62,32 @@ void main() {
     expect(container.read(capabilityControllerProvider).probed, contains(Feature.videoEncoder));
   });
 
+  testWidgets('the VAD notice says the tutor cannot hear, or that the check did not finish', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+        selfTestCasesProvider.overrideWithValue(const []),
+        modelPackReadyProvider.overrideWithValue(true),
+      ],
+    );
+    addTearDown(container.dispose);
+    final t = AppLocale.en.translations.capability;
+    for (final (reason, message) in [
+      (FeatureState.unavailable, t.fallbackVad),
+      (FeatureState.inconclusive, t.vadInconclusive),
+    ]) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: testApp(FeatureUnavailableNotice(feature: Feature.vad, reason: reason)),
+        ),
+      );
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(t.retry), findsOneWidget);
+    }
+  });
+
   test('only unavailable, demoted and inconclusive states need a notice', () {
     for (final s in FeatureState.values) {
       expect(needsFeatureNotice(s), s != FeatureState.available && s != FeatureState.unverified);

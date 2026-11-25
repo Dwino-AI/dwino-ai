@@ -124,6 +124,10 @@ class TutorSessionRuntime {
   final ValueNotifier<SpeechCaption?> caption = ValueNotifier(null);
   final ValueNotifier<bool> captionsOn = ValueNotifier(true);
   final ValueNotifier<bool> muted = ValueNotifier(false);
+
+  /// The voice stack failed to start (a model would not load, the recorder threw). The screen shows it with a
+  /// retry; it clears when voice starts.
+  final ValueNotifier<bool> voiceStartFailed = ValueNotifier(false);
   final ValueNotifier<TurnState> turnState = ValueNotifier(TurnState.idle);
 
   /// Why the last turn was not sent (encoder missing, too large), until the Student speaks again.
@@ -411,8 +415,10 @@ class TutorSessionRuntime {
       final mic = _c.read(microphoneProvider);
       _subs.add(mic.audio.listen(voice.addAudio));
       await mic.open(muted: muted.value);
+      voiceStartFailed.value = false;
     } on Object catch (e, s) {
-      AppLog.error(LogCode.tutorTurnFailed, error: e, stackTrace: s);
+      AppLog.error(LogCode.voiceStartFailed, error: e, stackTrace: s);
+      voiceStartFailed.value = true;
       await _stopVoice();
     } finally {
       _voiceStarting = false;
@@ -449,8 +455,16 @@ class TutorSessionRuntime {
   Future<void> setMuted(bool value) async {
     muted.value = value;
     _voiceController?.setMuted(value);
-    if (_voiceController != null) await _c.read(microphoneProvider).setMuted(value);
+    if (_voiceController != null) {
+      await _c.read(microphoneProvider).setMuted(value);
+    } else if (!value) {
+      // Unmuting while voice is not running tries to start it, so the button is never a no-op.
+      await _startVoice();
+    }
   }
+
+  /// Tries to start voice again after a failed start (the banner's Retry).
+  Future<void> retryVoice() => _startVoice();
 
   // ---- uploads ----
 
@@ -506,6 +520,7 @@ class TutorSessionRuntime {
     caption.dispose();
     captionsOn.dispose();
     muted.dispose();
+    voiceStartFailed.dispose();
     turnState.dispose();
     rejection.dispose();
     uploads.dispose();

@@ -261,6 +261,9 @@ void main() {
       expect(f(TurnState.idle), TurnIndicator.listening);
       expect(f(TurnState.idle, muted: true, mic: MicState.idle), TurnIndicator.muted);
       expect(f(TurnState.idle, mic: MicState.permissionDenied), TurnIndicator.unavailable);
+      // Unmuted with no microphone open (voice not started or not available) is not "Microphone off".
+      expect(f(TurnState.idle, mic: MicState.closed), TurnIndicator.unavailable);
+      expect(f(TurnState.idle, muted: true, mic: MicState.closed), TurnIndicator.muted);
       expect(f(TurnState.capturing), TurnIndicator.capturing);
       expect(f(TurnState.judging), TurnIndicator.capturing);
       expect(f(TurnState.finalizing), TurnIndicator.sending);

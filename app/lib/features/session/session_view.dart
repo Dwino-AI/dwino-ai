@@ -191,6 +191,11 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
   @override
   Widget build(BuildContext context) {
     ref.listen(modelPackReadyProvider, (_, _) => unawaited(_runtime?.reconcile(holding: widget.holding)));
+    // A VAD retry that passes starts voice without leaving the screen.
+    ref.listen(
+      capabilityControllerProvider.select((s) => s.resolution(Feature.vad).state),
+      (_, _) => unawaited(_runtime?.reconcile(holding: widget.holding)),
+    );
     final runtime = _runtime;
     final board = _board;
     if (_failed) {
@@ -447,15 +452,25 @@ class _BannersState extends ConsumerState<_Banners> {
     final mic = ref.watch(microphoneProvider);
     final packReady = ref.watch(modelPackReadyProvider);
     final unsupported = encoder == FeatureState.unavailable || encoder == FeatureState.demoted;
+    final vad = ref.watch(capabilityControllerProvider.select((s) => s.resolution(Feature.vad).state));
 
     return ListenableBuilder(
-      listenable: Listenable.merge([_r.tutor.state, _r.rejection, _r.turnState, _r.muted]),
+      listenable: Listenable.merge([_r.tutor.state, _r.rejection, _r.turnState, _r.muted, _r.voiceStartFailed]),
       builder: (context, _) {
         final tutor = _r.tutor.state.value;
         final banners = <Widget>[
           if (!online) OfflineBanner(onRetry: null),
           if (needsFeatureNotice(encoder)) FeatureUnavailableNotice(feature: Feature.videoEncoder, reason: encoder),
           if (!packReady && !unsupported) const ModelSetupPrompt(),
+          // Without the VAD the tutor cannot hear the Student; say so instead of a silent "voice off".
+          if (packReady && needsFeatureNotice(vad)) FeatureUnavailableNotice(feature: Feature.vad, reason: vad),
+          if (_r.voiceStartFailed.value && !needsFeatureNotice(vad))
+            StatusBanner(
+              kind: StatusKind.warning,
+              message: t.turn.voiceStartFailed,
+              actionLabel: t.turn.micRetry,
+              onAction: () => unawaited(_r.retryVoice()),
+            ),
           ..._tutorBanner(context, tutor),
           if (_r.rejection.value != null)
             StatusBanner(

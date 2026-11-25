@@ -889,6 +889,13 @@ class Translations$capability$en {
   String get fallbackVad =>
       'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.';
 
+  /// en: 'We couldn't check whether voice works here. Try again; you can keep drawing meanwhile.'
+  String get vadInconclusive =>
+      'We couldn\'t check whether voice works here. Try again; you can keep drawing meanwhile.';
+
+  /// en: 'Checking that voice works on this device…'
+  String get vadChecking => 'Checking that voice works on this device…';
+
   /// en: 'Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.'
   String get fallbackTurnDetector =>
       'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.';
@@ -1036,6 +1043,9 @@ class Translations$turn$en {
   /// en: 'Microphone off'
   String get muted => 'Microphone off';
 
+  /// en: 'Voice off'
+  String get voiceOff => 'Voice off';
+
   /// en: 'Microphone access is off, so you can draw but the tutor can't hear you.'
   String get permissionDenied => 'Microphone access is off, so you can draw but the tutor can\'t hear you.';
 
@@ -1056,6 +1066,9 @@ class Translations$turn$en {
 
   /// en: 'Voice isn't set up yet.'
   String get voiceUnavailable => 'Voice isn\'t set up yet.';
+
+  /// en: 'Voice couldn't start, so the tutor can't hear you. You can keep drawing.'
+  String get voiceStartFailed => 'Voice couldn\'t start, so the tutor can\'t hear you. You can keep drawing.';
 }
 
 // Path: session
@@ -2130,6 +2143,9 @@ extension on Translations {
       'credits.request.open' => 'Ask for credits',
       'capability.fallbackVad' =>
         'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.',
+      'capability.vadInconclusive' =>
+        'We couldn\'t check whether voice works here. Try again; you can keep drawing meanwhile.',
+      'capability.vadChecking' => 'Checking that voice works on this device…',
       'capability.fallbackTurnDetector' =>
         'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
       'capability.fallbackLocalTts' =>
@@ -2181,6 +2197,7 @@ extension on Translations {
       'turn.sending' => 'Sending',
       'turn.thinking' => 'Thinking',
       'turn.muted' => 'Microphone off',
+      'turn.voiceOff' => 'Voice off',
       'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
       'turn.permissionAction' => 'Turn on',
       'turn.micNoInputDevice' => 'No microphone found. Connect one and try again. You can keep drawing.',
@@ -2188,6 +2205,7 @@ extension on Translations {
       'turn.micOther' => 'The microphone couldn\'t start. You can keep drawing.',
       'turn.micRetry' => 'Try again',
       'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
+      'turn.voiceStartFailed' => 'Voice couldn\'t start, so the tutor can\'t hear you. You can keep drawing.',
       'session.heldByOther' => 'This session is open on another device, so you can read it here but not change it.',
       'session.takeOver' => 'Take over',
       'session.takenOver' => 'Another device took over this session. You can still read it here.',

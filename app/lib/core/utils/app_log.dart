@@ -31,6 +31,7 @@ enum LogCode {
   tutorReplyInvalid,
   tutorCallRejected,
   tutorTurnFailed,
+  voiceStartFailed,
   tutorWriteRejected,
   localTtsOpenFailed,
   perfSample,
