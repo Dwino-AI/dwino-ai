@@ -20,6 +20,13 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
         unknownValue: InferencePreference.unknown,
       ) ??
       InferencePreference.cloudOnly,
+  themePreference:
+      $enumDecodeNullable(
+        _$ThemePreferenceEnumMap,
+        json['themePreference'],
+        unknownValue: ThemePreference.unknown,
+      ) ??
+      ThemePreference.system,
   onboardingComplete: json['onboardingComplete'] as bool? ?? false,
   lastActiveWorkspaceId: json['lastActiveWorkspaceId'] as String?,
   deletionPending: json['deletionPending'] as bool?,
@@ -38,6 +45,7 @@ Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
       'locale': ?instance.locale,
       'inferencePreference':
           _$InferencePreferenceEnumMap[instance.inferencePreference]!,
+      'themePreference': _$ThemePreferenceEnumMap[instance.themePreference]!,
       'onboardingComplete': instance.onboardingComplete,
       'lastActiveWorkspaceId': ?instance.lastActiveWorkspaceId,
       'deletionPending': ?instance.deletionPending,
@@ -51,6 +59,13 @@ const _$InferencePreferenceEnumMap = {
   InferencePreference.onDeviceWithCloudFallback:
       'on_device_with_cloud_fallback',
   InferencePreference.unknown: 'unknown',
+};
+
+const _$ThemePreferenceEnumMap = {
+  ThemePreference.system: 'system',
+  ThemePreference.light: 'light',
+  ThemePreference.dark: 'dark',
+  ThemePreference.unknown: 'unknown',
 };
 
 _ConsentRecord _$ConsentRecordFromJson(Map<String, dynamic> json) =>

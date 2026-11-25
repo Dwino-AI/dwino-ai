@@ -32,7 +32,7 @@ const targets: Target[] = [
     path: `users/${OWNER}`,
     valid: () => profile(OWNER),
     required: ['uid', 'displayName', 'schemaVersion', 'createdAt'],
-    typed: { displayName: 42, birthYear: '2000', birthMonth: '6', onboardingComplete: 'yes', inferencePreference: 'turbo', schemaVersion: '1' },
+    typed: { displayName: 42, birthYear: '2000', birthMonth: '6', onboardingComplete: 'yes', inferencePreference: 'turbo', themePreference: 'neon', schemaVersion: '1' },
     sized: { displayName: big(81), avatar: bytes(30_721) },
   },
   {

@@ -6,8 +6,9 @@ import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/credit_format.dart';
+import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/app_scaffold.dart';
-import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/theme_switcher.dart';
 import 'package:dwino_ai/core/widgets/states.dart' show StatusKind;
 import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/core/widgets/workspace_switcher.dart';
@@ -149,10 +150,18 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         AppDestination(icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: t.credits),
       ],
       header: switcher(compact: false),
-      panelFooter: (expanded) => switcher(compact: !expanded, stacked: expanded),
-      actions: [
-        IconAction(icon: Icons.settings_outlined, tooltip: t.settings, onPressed: () => context.go(AppPaths.settings)),
-      ],
+      panelFooter: (expanded) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          switcher(compact: !expanded, stacked: expanded),
+          const SizedBox(height: DwinoSpacing.sm),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: expanded ? DwinoSpacing.sm : 0),
+            child: const NavigationThemeButton(),
+          ),
+        ],
+      ),
       panelActions: [
         AppNavAction(icon: Icons.settings_outlined, label: t.settings, onPressed: () => context.go(AppPaths.settings)),
       ],

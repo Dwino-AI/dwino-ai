@@ -33,6 +33,7 @@ class FirestoreProfileRepository implements ProfileRepository {
     int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
+    ThemePreference? themePreference,
     bool? onboardingComplete,
     String? lastActiveWorkspaceId,
   }) {
@@ -43,6 +44,7 @@ class FirestoreProfileRepository implements ProfileRepository {
       'birthMonth': ?birthMonth,
       'locale': ?locale,
       'inferencePreference': ?(inferencePreference == null ? null : wireName(inferencePreference)),
+      'themePreference': ?(themePreference == null ? null : wireName(themePreference)),
       'onboardingComplete': ?onboardingComplete,
       'lastActiveWorkspaceId': ?lastActiveWorkspaceId,
     };

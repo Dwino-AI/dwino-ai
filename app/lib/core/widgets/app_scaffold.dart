@@ -12,8 +12,8 @@ class AppDestination {
   const AppDestination({required this.icon, required this.selectedIcon, required this.label});
 }
 
-/// A button of the navigation panel that is not a destination (for example settings). Compact windows show these
-/// as [AppScaffold.actions] in the top bar instead.
+/// A button of the navigation that is not a destination (for example settings). It opens its own screen, so it is
+/// never shown as selected. Compact windows show it in the bottom bar after the destinations.
 class AppNavAction {
   final IconData icon;
   final String label;
@@ -87,12 +87,17 @@ class _AppScaffoldState extends State<AppScaffold> {
         appBar: appBar,
         body: SafeArea(top: appBar == null, child: content),
         floatingActionButton: widget.floatingAction,
+        // The panel actions (for example Settings) follow the destinations in the bar.
         bottomNavigationBar: NavigationBar(
           selectedIndex: widget.selectedIndex,
-          onDestinationSelected: widget.onDestinationSelected,
+          onDestinationSelected: (i) {
+            final n = widget.destinations.length;
+            i < n ? widget.onDestinationSelected(i) : widget.panelActions[i - n].onPressed();
+          },
           destinations: [
             for (final d in widget.destinations)
               NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
+            for (final a in widget.panelActions) NavigationDestination(icon: Icon(a.icon), label: a.label),
           ],
         ),
       );

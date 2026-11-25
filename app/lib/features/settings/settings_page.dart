@@ -3,6 +3,7 @@ import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
+import 'package:dwino_ai/core/widgets/theme_switcher.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:dwino_ai/features/account/account_page.dart';
@@ -39,46 +40,51 @@ class SettingsPage extends ConsumerWidget {
           // Scrolls, so the list stays reachable at 200% text scale and on short windows (Requirement 39.3).
           _ => SingleChildScrollView(
             child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SectionCard(
-                child: ListRow(
-                  leading: const Icon(Icons.manage_accounts_outlined),
-                  title: t.account,
-                  subtitle: t.accountDescription,
-                  onTap: () => context.go('${AppPaths.settings}/account'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionCard(
+                  child: ListRow(
+                    leading: const Icon(Icons.manage_accounts_outlined),
+                    title: t.account,
+                    subtitle: t.accountDescription,
+                    onTap: () => context.go('${AppPaths.settings}/account'),
+                  ),
                 ),
-              ),
-              const SizedBox(height: DwinoSpacing.lg),
-              SectionCard(
-                child: Column(
-                  children: [
-                    ListRow(
-                      leading: const Icon(Icons.memory_outlined),
-                      title: t.inference,
-                      subtitle: t.inferenceDescription,
-                      onTap: () => context.go('${AppPaths.settings}/inference'),
-                    ),
-                    ListRow(
-                      leading: const Icon(Icons.download_outlined),
-                      title: t.models,
-                      subtitle: t.modelsDescription,
-                      onTap: () => context.go('${AppPaths.settings}/models'),
-                    ),
-                  ],
+                const SizedBox(height: DwinoSpacing.lg),
+                SectionCard(
+                  child: Column(
+                    children: [
+                      ListRow(
+                        leading: const Icon(Icons.memory_outlined),
+                        title: t.inference,
+                        subtitle: t.inferenceDescription,
+                        onTap: () => context.go('${AppPaths.settings}/inference'),
+                      ),
+                      ListRow(
+                        leading: const Icon(Icons.download_outlined),
+                        title: t.models,
+                        subtitle: t.modelsDescription,
+                        onTap: () => context.go('${AppPaths.settings}/models'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: DwinoSpacing.lg),
-              SectionCard(
-                child: ListRow(
-                  leading: const Icon(Icons.logout),
-                  title: t.signOut,
-                  // The sign-out clean-up runs on the auth state change and the guard moves to the sign-in screen.
-                  onTap: () => FirebaseAuth.instance.signOut(),
+                const SizedBox(height: DwinoSpacing.lg),
+                SectionCard(
+                  title: context.tr.theme.title,
+                  child: const Align(alignment: AlignmentDirectional.centerStart, child: ThemeSetting()),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: DwinoSpacing.lg),
+                SectionCard(
+                  child: ListRow(
+                    leading: const Icon(Icons.logout),
+                    title: t.signOut,
+                    // The sign-out clean-up runs on the auth state change and the guard moves to the sign-in screen.
+                    onTap: () => FirebaseAuth.instance.signOut(),
+                  ),
+                ),
+              ],
+            ),
           ),
         },
       ),

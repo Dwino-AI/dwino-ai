@@ -404,6 +404,14 @@
     "uploadFailed": "The file couldn't be added. Please try another one.",
     "retrying": "Sending again"
   },
+  "theme": {
+    "title": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "systemDarkSuffix": "(dark now)",
+    "systemLightSuffix": "(light now)"
+  },
   "history": {
     "open": "Session history",
     "title": "Session history",

@@ -7,6 +7,7 @@ import 'package:dwino_ai/features/system/update_banner.dart';
 import 'package:dwino_ai/features/home/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
+import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:dwino_ai/core/routing/app_router.dart';
@@ -42,12 +43,10 @@ class MainApp extends ConsumerWidget {
       onGenerateTitle: (context) => context.tr.common.appName,
       theme: lightTheme,
       darkTheme: darkTheme,
+      themeMode: themeModeOf(ref.watch(themeChoiceProvider)),
       locale: TranslationProvider.of(context).flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
-      localizationsDelegates: [
-        ...GlobalMaterialLocalizations.delegates,
-        FirebaseUILocalizations.delegate,
-      ],
+      localizationsDelegates: [...GlobalMaterialLocalizations.delegates, FirebaseUILocalizations.delegate],
       builder: (context, child) => FocusTraversalGroup(
         policy: ReadingOrderTraversalPolicy(),
         child: Stack(

@@ -6,6 +6,10 @@ import 'package:json_annotation/json_annotation.dart';
 @JsonEnum(fieldRename: FieldRename.snake)
 enum InferencePreference { cloudOnly, onDeviceWithCloudFallback, unknown }
 
+/// Light, dark, or following the system (Requirement 37.2).
+@JsonEnum(fieldRename: FieldRename.snake)
+enum ThemePreference { system, light, dark, unknown }
+
 @JsonEnum(fieldRename: FieldRename.snake)
 enum ConsentType { terms, privacy, parental, analytics, crashReports, unknown }
 

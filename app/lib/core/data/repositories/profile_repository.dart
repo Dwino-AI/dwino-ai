@@ -24,6 +24,7 @@ abstract interface class ProfileRepository {
     int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
+    ThemePreference? themePreference,
     bool? onboardingComplete,
     String? lastActiveWorkspaceId,
   });

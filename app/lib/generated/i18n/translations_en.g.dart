@@ -63,6 +63,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$models$en models = Translations$models$en.internal(_root);
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
+  late final Translations$theme$en theme = Translations$theme$en.internal(_root);
   late final Translations$history$en history = Translations$history$en.internal(_root);
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
@@ -1176,6 +1177,33 @@ class Translations$session$en {
   String get retrying => 'Sending again';
 }
 
+// Path: theme
+class Translations$theme$en {
+  Translations$theme$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Theme'
+  String get title => 'Theme';
+
+  /// en: 'Light'
+  String get light => 'Light';
+
+  /// en: 'Dark'
+  String get dark => 'Dark';
+
+  /// en: 'System'
+  String get system => 'System';
+
+  /// en: '(dark now)'
+  String get systemDarkSuffix => '(dark now)';
+
+  /// en: '(light now)'
+  String get systemLightSuffix => '(light now)';
+}
+
 // Path: history
 class Translations$history$en {
   Translations$history$en.internal(this._root);
@@ -2185,6 +2213,12 @@ extension on Translations {
       }) => '${name} is too big to send with your recording, even after making it smaller.',
       'session.uploadFailed' => 'The file couldn\'t be added. Please try another one.',
       'session.retrying' => 'Sending again',
+      'theme.title' => 'Theme',
+      'theme.light' => 'Light',
+      'theme.dark' => 'Dark',
+      'theme.system' => 'System',
+      'theme.systemDarkSuffix' => '(dark now)',
+      'theme.systemLightSuffix' => '(light now)',
       'history.open' => 'Session history',
       'history.title' => 'Session history',
       'history.empty' => 'Nothing has been said in this session yet.',
