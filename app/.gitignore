@@ -51,6 +51,7 @@ app.*.map.json
 lib/generated/firebase_configs
 GoogleService-Info.plist
 google-services.json
+firebase.json
 
 .env.*
 lib/generated/core/env.g.dart

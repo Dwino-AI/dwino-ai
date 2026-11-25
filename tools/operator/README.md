@@ -6,9 +6,9 @@ With `FIRESTORE_EMULATOR_HOST` set they talk to the emulator instead.
 
 | Flavor | Project |
 |--------|---------|
-| `dev` | `dwino-ai-dev` |
-| `staging` | `dwino-ai-staging` |
-| `production` | `dwino-ai` |
+| `dev` | `[your_project_id]-dev` |
+| `staging` | `[your_project_id]-staging` |
+| `production` | `[your_project_id]` |
 
 ## Limits_Document (`config/credits`)
 

@@ -117,4 +117,4 @@ final class IndexSyncStartupProvider
   }
 }
 
-String _$indexSyncStartupHash() => r'1059278e7ff9c73c1cd945ed5b027f60cb3be83d';
+String _$indexSyncStartupHash() => r'0ec7f4ff1df75cfa2c69f76bb80d2dc2194d7f1c';

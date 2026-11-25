@@ -151,7 +151,7 @@
             clip-rule="evenodd" />
     </clipPath>
     </defs>
-  <g transform="scale(0.15) translate(40,50)">
+  <g transform="scale(0.15) translate(40,70)">
     <g id="logo-d">
     <!-- Layer 1 (Bottom): Left Orange Spine -->
     <path

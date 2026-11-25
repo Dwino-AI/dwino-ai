@@ -45,6 +45,11 @@
 >    `FIRESTORE_TEST_PROJECT`, `FIRESTORE_TEST_DATABASE` and `FIRESTORE_TEST_SERVICE_ACCOUNT` (the key JSON).
 >    The workflow `query-plan-nightly.yml` fails until they exist. The per-push `query-plan` job needs nothing.
 
+# TODO: Add required os versions (for native) and supported browsers and their versions (for web).
+# TODO: Explain why we used a custom realtime pipeline instead of gemini live: Use the latest most capable gemini model (e.g. 4 hydrogen), flexibility to alow the user to use a local free tts model (ideal for student) or the latest gemini tts models.
+# TODO: configure apple and google oauth (gcp & apple dev account & xcode capability)
+# TODO: how I used kiro (agent in specs mode, then default to implement, then bug-fix.), skils, steering, mcp...
+
 An AI-powered e-learning platform built around a human-like STEM tutor.
 
 - **The tutor:** a student talks to the tutor and works with it on a shared whiteboard. The student draws and speaks;
@@ -114,9 +119,9 @@ There is one Firebase project per environment:
 
 | Environment | Firebase project | Bundle / application id |
 |-------------|------------------|-------------------------|
-| dev | `dwino-ai-dev` | `dev.berete.dwinoai.dev` |
-| staging | `dwino-ai-staging` | `dev.berete.dwinoai.staging` |
-| production | `dwino-ai` | `dev.berete.dwinoai` |
+| dev | `[your_project_id]-dev` | `dev.berete.dwinoai.dev` |
+| staging | `[your_project_id]-staging` | `dev.berete.dwinoai.staging` |
+| production | `[your_project_id]` | `dev.berete.dwinoai` |
 
 Each project needs: Authentication with Email/Password, Google and Apple enabled; a Firestore database named
 `default` (Enterprise edition, native mode); Remote Config; App Check; Analytics; Crashlytics and Firebase AI Logic.

@@ -36,7 +36,7 @@ Future<TextToSpeech> Function() localTtsOpener(Ref ref) => () async {
     } on SelfTestFailure {
       rethrow;
     } catch (e) {
-      AppLog.error(LogCode.localTtsOpenFailed, error: e.runtimeType);
+      AppLog.error(LogCode.localTtsOpenFailed, error: e);
       throw const SelfTestFailure('open_failed');
     } finally {
       await handle.release();
