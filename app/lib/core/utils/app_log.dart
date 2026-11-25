@@ -26,7 +26,6 @@ enum LogCode {
   creditSettlementRejected,
   creditMarkerRecovered,
   accountDeletionFailed,
-  themeSaveFailed,
   analyticsEventRejected,
   tutorActionSkipped,
   tutorReplyInvalid,

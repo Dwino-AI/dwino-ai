@@ -8,18 +8,18 @@ part of '../../../core/state/theme_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Light, dark or system (Requirement 37.2). The User_Profile holds the choice. A copy on the device applies it
-/// from the first frame, before the profile loads, and on the screens before sign-in.
+/// The theme of this device. A per-device preference: it is never written to Firestore, and the key is not
+/// user-scoped, so it survives sign-out and applies from the first frame, before sign-in.
 
 @ProviderFor(ThemeChoice)
 final themeChoiceProvider = ThemeChoiceProvider._();
 
-/// Light, dark or system (Requirement 37.2). The User_Profile holds the choice. A copy on the device applies it
-/// from the first frame, before the profile loads, and on the screens before sign-in.
+/// The theme of this device. A per-device preference: it is never written to Firestore, and the key is not
+/// user-scoped, so it survives sign-out and applies from the first frame, before sign-in.
 final class ThemeChoiceProvider
     extends $NotifierProvider<ThemeChoice, ThemePreference> {
-  /// Light, dark or system (Requirement 37.2). The User_Profile holds the choice. A copy on the device applies it
-  /// from the first frame, before the profile loads, and on the screens before sign-in.
+  /// The theme of this device. A per-device preference: it is never written to Firestore, and the key is not
+  /// user-scoped, so it survives sign-out and applies from the first frame, before sign-in.
   ThemeChoiceProvider._()
     : super(
         from: null,
@@ -47,10 +47,10 @@ final class ThemeChoiceProvider
   }
 }
 
-String _$themeChoiceHash() => r'26f5d8c0c51dd8d7a2d5d2d299ee9ecb9219d37e';
+String _$themeChoiceHash() => r'1995e2869469069d6658aaa6b6844a01ac56e4d2';
 
-/// Light, dark or system (Requirement 37.2). The User_Profile holds the choice. A copy on the device applies it
-/// from the first frame, before the profile loads, and on the screens before sign-in.
+/// The theme of this device. A per-device preference: it is never written to Firestore, and the key is not
+/// user-scoped, so it survives sign-out and applies from the first frame, before sign-in.
 
 abstract class _$ThemeChoice extends $Notifier<ThemePreference> {
   ThemePreference build();

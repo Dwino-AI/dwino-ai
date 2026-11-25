@@ -32,7 +32,7 @@ service cloud.firestore {
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function profileKeys() {
-      return ['uid', 'displayName', 'avatar', 'birthYear', 'birthMonth', 'locale', 'inferencePreference', 'themePreference', 'onboardingComplete',
+      return ['uid', 'displayName', 'avatar', 'birthYear', 'birthMonth', 'locale', 'inferencePreference', 'onboardingComplete',
         'lastActiveWorkspaceId', 'schemaVersion', 'createdAt', 'updatedAt'];
     }
     // Types of the profile fields a client writes (Property 31).
@@ -43,7 +43,6 @@ service cloud.firestore {
         (d.get('onboardingComplete', false) != true || ('birthYear' in d && 'birthMonth' in d)) &&
         (!('locale' in d) || (d.locale is string && d.locale.size() <= 35)) &&
         (!('inferencePreference' in d) || d.inferencePreference in ['cloud_only', 'on_device_with_cloud_fallback']) &&
-        (!('themePreference' in d) || d.themePreference in ['system', 'light', 'dark']) &&
         (!('onboardingComplete' in d) || d.onboardingComplete is bool) &&
         (!('lastActiveWorkspaceId' in d) || (d.lastActiveWorkspaceId is string && d.lastActiveWorkspaceId.size() <= 128)) &&
         (!('avatar' in d) || d.avatar is bytes) &&

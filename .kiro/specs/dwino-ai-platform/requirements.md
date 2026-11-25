@@ -895,7 +895,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 #### Acceptance Criteria
 
 1. THE Client_App SHALL define Design_Tokens for colour, typography, spacing, radius, elevation and motion, and SHALL derive both light and dark themes from them.
-2. THE Client_App SHALL provide a light theme, a dark theme and a system setting, store the choice in the User_Profile and apply it without a restart.
+2. THE Client_App SHALL provide a light theme, a dark theme and a system setting, store the choice on the device only (never in the User_Profile or any other Firestore document, so each device keeps its own), and apply it without a restart.
 3. THE Client_App SHALL NOT use unthemed default Material styling in any screen, and every screen SHALL take its colours, text styles, spacing and radii from Design_Tokens.
 4. WHERE a UI pattern appears on two or more screens, THE Client_App SHALL implement the pattern once as a Shared_Component that consumes Design_Tokens, covering at least buttons, text fields, cards, list items, dialogs, bottom sheets, snackbars, avatars, network images with placeholders, empty states, error states, skeleton loaders, the credit balance badge and the workspace switcher.
 5. THE Client_App MAY keep a widget local to its screen when only that screen uses it.

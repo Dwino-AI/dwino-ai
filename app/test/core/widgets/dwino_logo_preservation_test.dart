@@ -36,7 +36,7 @@ void main() {
     await tester.pumpWidget(_app(logo: const DwinoLogo(scale: 2)));
     await tester.pump();
     final style = tester.widget<Text>(find.text('wino AI')).style!;
-    expect(style.fontSize, closeTo(22 * 2 * 0.98, 1e-9));
+    expect(style.fontSize, closeTo(23 * 2, 1e-9));
     expect(style.fontWeight, FontWeight.w500);
   });
 

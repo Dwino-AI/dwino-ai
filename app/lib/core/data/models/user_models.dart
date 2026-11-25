@@ -21,9 +21,6 @@ abstract class UserProfile with _$UserProfile {
     @JsonKey(unknownEnumValue: InferencePreference.unknown)
     @Default(InferencePreference.cloudOnly)
     InferencePreference inferencePreference,
-    @JsonKey(unknownEnumValue: ThemePreference.unknown)
-    @Default(ThemePreference.system)
-    ThemePreference themePreference,
     @Default(false) bool onboardingComplete,
     String? lastActiveWorkspaceId,
 

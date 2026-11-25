@@ -1,4 +1,3 @@
-import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
@@ -102,7 +101,7 @@ class ThemeSetting extends ConsumerWidget {
     final t = context.tr.theme;
     final choice = ref.watch(themeChoiceProvider);
     return SegmentedChoice<ThemePreference>(
-      value: choice == ThemePreference.unknown ? ThemePreference.system : choice,
+      value: choice,
       onChanged: (v) => ref.read(themeChoiceProvider.notifier).set(v),
       options: [
         ChoiceOption(value: ThemePreference.light, label: t.light, icon: Symbols.wb_sunny),

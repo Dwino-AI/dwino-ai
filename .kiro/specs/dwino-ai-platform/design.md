@@ -457,7 +457,7 @@ The visual language is minimal, calm and confident: generous whitespace, soft su
 | Component | Used for |
 |-----------|----------|
 | `AppScaffold` | Adaptive navigation: bottom bar (compact), foldable side panel from medium up (icons only when folded, expanded by default from the expanded size class; destinations and Settings at the top, the workspace switcher, balance and theme button at the bottom under a divider; on compact windows Settings is the last item of the bottom bar; the home tab's New session is a floating action button), consistent app bar, safe areas |
-| Theme choice | `ThemeChoice` (light, dark, system) is stored in `UserProfile.themePreference` and mirrored on the device (`themePreference` key, not user-scoped) so it applies from the first frame and before sign-in; changed from the navigation panel's theme button or the Settings screen (Requirement 37.2) |
+| Theme choice | `ThemeChoice` (light, dark, system) is a per-device preference in SharedPreferences (`themePreference` key, not user-scoped, so it survives sign-out and applies from the first frame and before sign-in); it is never written to Firestore; changed from the navigation panel's theme button or the Settings screen (Requirement 37.2) |
 | `WorkspaceSwitcher`, `CreditChip` | Workspace name, type and balance, low-balance emphasis, tap to open credits |
 | `PrimaryButton`, `SecondaryButton`, `TextAction`, `IconAction` | One set of button styles with loading and disabled states |
 | `SectionCard`, `ListRow` | Grouped content, session list, settings |

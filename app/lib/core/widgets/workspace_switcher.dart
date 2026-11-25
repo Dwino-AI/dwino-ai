@@ -112,14 +112,20 @@ class WorkspaceSwitcher extends StatelessWidget {
       );
     }
     if (stacked) {
+      // The chip spans the panel, like the theme button under it.
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          switcher,
+          Align(alignment: AlignmentDirectional.centerStart, child: switcher),
           const SizedBox(height: DwinoSpacing.xs),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm),
-            child: CreditChip(balanceLabel: active.balanceLabel, low: active.lowBalance, onTap: onOpenCredits),
+            child: CreditChip(
+              balanceLabel: active.balanceLabel,
+              low: active.lowBalance,
+              onTap: onOpenCredits,
+              expand: true,
+            ),
           ),
         ],
       );

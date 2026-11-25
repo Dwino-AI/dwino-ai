@@ -12,7 +12,17 @@ class CreditChip extends StatelessWidget {
   /// A narrow, stacked form for the folded navigation panel: the icon over the amount.
   final bool compact;
 
-  const CreditChip({super.key, required this.balanceLabel, this.low = false, this.onTap, this.compact = false});
+  /// Fills the width it is given, with the content centred (the expanded navigation panel).
+  final bool expand;
+
+  const CreditChip({
+    super.key,
+    required this.balanceLabel,
+    this.low = false,
+    this.onTap,
+    this.compact = false,
+    this.expand = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -21,39 +31,71 @@ class CreditChip extends StatelessWidget {
     final foreground = low ? c.warningText : c.textPrimary;
     return Semantics(
       button: onTap != null,
-      label: low ? '${context.tr.common.creditsLow}: $balanceLabel' : balanceLabel,
+      label: low
+          ? '${context.tr.common.creditsLow}: $balanceLabel'
+          : balanceLabel,
       excludeSemantics: true,
       child: Material(
         color: low ? c.warning.withValues(alpha: 0.12) : c.surfaceRaised,
-        shape: StadiumBorder(
-          side: BorderSide(color: low ? c.warning : c.hairline, width: low ? 2 : 1),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: low ? c.warning : c.hairline,
+            width: low ? 1.2 : 0.8,
+          ),
+          borderRadius: .circular(10),
         ),
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          customBorder: RoundedRectangleBorder(borderRadius: .circular(8)),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget - 14),
+            constraints: const BoxConstraints(
+              minHeight: DwinoLayout.minTarget - 14,
+            ),
             child: Padding(
               padding: compact
-                  ? const EdgeInsets.symmetric(horizontal: DwinoSpacing.xs, vertical: DwinoSpacing.xs)
+                  ? const EdgeInsets.symmetric(
+                      horizontal: DwinoSpacing.xs,
+                      vertical: DwinoSpacing.xs,
+                    )
                   : const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg),
               child: compact
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(low ? Icons.warning_amber_rounded : Icons.bolt, size: 18, color: foreground),
+                        Icon(
+                          low ? Icons.warning_amber_rounded : Icons.bolt,
+                          size: 18,
+                          color: foreground,
+                        ),
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(balanceLabel, style: tokens.numeric.copyWith(fontSize: 12, color: foreground)),
+                          child: Text(
+                            "30000",
+                            style: tokens.numeric.copyWith(
+                              fontSize: 12,
+                              color: foreground,
+                            ),
+                          ),
                         ),
                       ],
                     )
                   : Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(low ? Icons.warning_amber_rounded : Icons.bolt, size: 18, color: foreground),
+                        Icon(
+                          low ? Icons.warning_amber_rounded : Icons.bolt,
+                          size: 18,
+                          color: foreground,
+                        ),
                         const SizedBox(width: DwinoSpacing.xs),
-                        Text(balanceLabel, style: tokens.numeric.copyWith(fontSize: 15, color: foreground)),
+                        Text(
+                          balanceLabel,
+                          style: tokens.numeric.copyWith(
+                            fontSize: 15,
+                            color: foreground,
+                          ),
+                        ),
                       ],
                     ),
             ),
