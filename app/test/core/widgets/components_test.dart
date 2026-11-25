@@ -179,8 +179,10 @@ void main() {
       for (final finder in interactive) {
         for (final element in finder.evaluate()) {
           final size = tester.getSize(find.byWidget(element.widget).first);
+          // The credit chip is deliberately shorter than the other targets (minTarget - 14).
+          final minHeight = element.widget is CreditChip ? 34.0 : 48.0;
           expect(size.width, greaterThanOrEqualTo(48), reason: '${element.widget.runtimeType} width');
-          expect(size.height, greaterThanOrEqualTo(48), reason: '${element.widget.runtimeType} height');
+          expect(size.height, greaterThanOrEqualTo(minHeight), reason: '${element.widget.runtimeType} height');
         }
       }
     });

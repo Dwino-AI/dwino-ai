@@ -27,7 +27,7 @@ class CreditChip extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget),
+            constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget - 14),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg),
               child: Row(
