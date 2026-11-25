@@ -25,7 +25,6 @@ import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/features/credits/credit_request_providers.dart';
 import 'package:dwino_ai/features/credits/credits_page.dart';
 import 'package:dwino_ai/features/home/home_page.dart';
-import 'package:dwino_ai/features/memory/memory_page.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_page.dart';
 import 'package:dwino_ai/features/search/search_page.dart';
 import 'package:dwino_ai/features/session/session_page.dart';
@@ -191,7 +190,7 @@ void main() {
     'settings': () => const SettingsPage(),
     'settings: models': () => const SettingsPage(section: 'models'),
     'settings: inference': () => const SettingsPage(section: 'inference'),
-    'memory': () => const MemoryPage(workspaceId: 'p-u1'),
+    'settings: memory': () => const SettingsPage(section: 'memory'),
     'search': () => const SearchPage(workspaceId: 'p-u1'),
     'onboarding': () => const OnboardingPage(),
   };

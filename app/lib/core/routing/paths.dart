@@ -18,7 +18,6 @@ abstract final class AppPaths {
   static String workspace(String workspaceId) => '/w/$workspaceId';
   static String home(String workspaceId) => '/w/$workspaceId/home';
   static String credits(String workspaceId) => '/w/$workspaceId/credits';
-  static String memory(String workspaceId) => '/w/$workspaceId/memory';
   static String session(String workspaceId, String sessionId) => '/w/$workspaceId/sessions/$sessionId';
 
   /// Screens shown for a blocking state.
@@ -37,10 +36,10 @@ final RegExp kIdPattern = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
 /// Every protected route pattern. A Target_Path must match one of these.
 final List<RegExp> kProtectedPatterns = [
   RegExp(r'^/$'),
-  RegExp(r'^/w/[^/]+/(home|search|credits|memory)$'),
+  RegExp(r'^/w/[^/]+/(home|search|credits)$'),
   RegExp(r'^/w/[^/]+/sessions/[^/]+$'),
   RegExp(r'^/w/[^/]+/tools/(summarize|translate|quiz|game)$'),
-  RegExp(r'^/settings(/(inference|models|privacy|account))?$'),
+  RegExp(r'^/settings(/(inference|models|memory|privacy|account))?$'),
 ];
 
 bool isProtectedPath(String path) => kProtectedPatterns.any((p) => p.hasMatch(path));

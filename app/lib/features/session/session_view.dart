@@ -7,7 +7,6 @@ import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
-import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/services/connectivity_provider.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/core/widgets/floating_panel.dart';
@@ -43,7 +42,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 bool get _mobile =>
@@ -190,25 +188,6 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
     super.dispose();
   }
 
-  Future<void> _end() async {
-    await _runtime?.flush();
-    if (mounted) context.go(AppPaths.home(_workspaceId));
-  }
-
-  void _menu(SessionMenuAction action) {
-    final board = _board;
-    switch (action) {
-      case SessionMenuAction.undo:
-        board?.undo();
-      case SessionMenuAction.redo:
-        board?.redo();
-      case SessionMenuAction.memory:
-        context.push(AppPaths.memory(_workspaceId));
-      case SessionMenuAction.end:
-        unawaited(_end());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(modelPackReadyProvider, (_, _) => unawaited(_runtime?.reconcile(holding: widget.holding)));
@@ -239,15 +218,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
             _Floating(
               compact: compact,
               alignment: compact ? AlignmentDirectional.centerEnd : AlignmentDirectional.topEnd,
-              child: _Controls(
-                compact: compact,
-                runtime: runtime,
-                board: board,
-                holding: widget.holding,
-                showMemory: runtime.tutor.personal,
-                fullscreen: widget.fullscreen,
-                onMenu: _menu,
-              ),
+              child: _Controls(compact: compact, runtime: runtime, fullscreen: widget.fullscreen),
             ),
             Positioned(
               bottom: DwinoSpacing.md,
@@ -328,20 +299,8 @@ class _Floating extends StatelessWidget {
 class _Controls extends StatefulWidget {
   final bool compact;
   final TutorSessionRuntime runtime;
-  final BoardController board;
-  final bool holding;
-  final bool showMemory;
   final ValueNotifier<bool>? fullscreen;
-  final ValueChanged<SessionMenuAction> onMenu;
-  const _Controls({
-    required this.compact,
-    required this.runtime,
-    required this.board,
-    required this.holding,
-    required this.showMemory,
-    required this.fullscreen,
-    required this.onMenu,
-  });
+  const _Controls({required this.compact, required this.runtime, required this.fullscreen});
 
   @override
   State<_Controls> createState() => _ControlsState();
@@ -353,24 +312,19 @@ class _ControlsState extends State<_Controls> {
   @override
   Widget build(BuildContext context) {
     final runtime = widget.runtime;
-    final board = widget.board;
     final full = widget.fullscreen;
     final cluster = ListenableBuilder(
-      listenable: Listenable.merge([runtime.muted, runtime.captionsOn, runtime.uploads, board.state, ?full]),
+      listenable: Listenable.merge([runtime.muted, runtime.captionsOn, runtime.uploads, ?full]),
       builder: (context, _) => SessionControlCluster(
         axis: Axis.vertical,
         muted: runtime.muted.value,
         captionsOn: runtime.captionsOn.value,
         uploadCount: runtime.uploads.value.length,
-        canUndo: board.canUndo && widget.holding,
-        canRedo: board.canRedo && widget.holding,
-        showMemory: widget.showMemory,
         fullscreen: full?.value ?? false,
         onToggleFullscreen: full == null ? null : () => full.value = !full.value,
         onToggleMute: () => unawaited(runtime.setMuted(!runtime.muted.value)),
         onToggleCaptions: () => runtime.captionsOn.value = !runtime.captionsOn.value,
         onUpload: () => unawaited(showUploadSheet(context, runtime)),
-        onMenu: widget.onMenu,
       ),
     );
     if (!widget.compact) {

@@ -6,7 +6,6 @@ import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
-import 'package:dwino_ai/features/memory/memory_page.dart';
 import 'package:dwino_ai/features/search/search_page.dart';
 import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
@@ -40,7 +39,10 @@ class RouteScreens {
   final Widget Function({required bool notFound}) noAccess;
   final Widget Function(String? section) settings;
   final Widget Function() accountDeleting;
-  final Widget Function(String workspaceId, String location, Widget child) workspaceShell;
+
+  /// [workspaceId] is null on the Settings routes, which are not bound to a workspace: the shell shows the
+  /// Active_Workspace there.
+  final Widget Function(String? workspaceId, String location, Widget child) workspaceShell;
   final Widget Function(String workspaceId) home;
   final Widget Function(String workspaceId, String sessionId) session;
   final Widget Function(String workspaceId, String name) workspaceScreen;
@@ -75,7 +77,7 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
     workspaceId: id,
     location: location,
     // New session floats over the session list of the home tab.
-    floatingAction: location.endsWith('/home') ? NewSessionButton(workspaceId: id) : null,
+    floatingAction: id != null && location.endsWith('/home') ? NewSessionButton(workspaceId: id) : null,
     child: child,
   ),
   home: (id) => HomePage(workspaceId: id),
@@ -83,7 +85,6 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   // Tools arrive with their tasks.
   workspaceScreen: (id, name) => switch (name) {
     'credits' => CreditsPage(workspaceId: id),
-    'memory' => MemoryPage(workspaceId: id),
     'search' => SearchPage(workspaceId: id),
     _ => const NotAvailableYet(),
   },
@@ -139,8 +140,6 @@ GoRouter appRouter(Ref ref) {
       _simple(AppPaths.noAccess, (_) => screens.noAccess(notFound: false)),
       _simple(AppPaths.notFound, (_) => screens.noAccess(notFound: true)),
       _simple(AppPaths.accountDeleting, (_) => screens.accountDeleting()),
-      _simple(AppPaths.settings, (_) => screens.settings(null)),
-      _simple('${AppPaths.settings}/:section', (s) => screens.settings(s.pathParameters['section'])),
       GoRoute(path: '/w/:workspaceId', redirect: (_, s) => AppPaths.home(s.pathParameters['workspaceId']!)),
       // The Tutor session is full screen, outside the navigation shell.
       _simple(
@@ -148,13 +147,15 @@ GoRouter appRouter(Ref ref) {
         (s) => screens.session(s.pathParameters['workspaceId']!, s.pathParameters['sessionId']!),
       ),
       ShellRoute(
-        pageBuilder: (context, state, child) => NoTransitionPage(
-          child: screens.workspaceShell(state.pathParameters['workspaceId']!, state.uri.path, child),
-        ),
+        pageBuilder: (context, state, child) =>
+            NoTransitionPage(child: screens.workspaceShell(state.pathParameters['workspaceId'], state.uri.path, child)),
         routes: [
           _simple('/w/:workspaceId/home', (s) => screens.home(s.pathParameters['workspaceId']!)),
-          for (final name in ['search', 'credits', 'memory'])
+          for (final name in ['search', 'credits'])
             _simple('/w/:workspaceId/$name', (s) => screens.workspaceScreen(s.pathParameters['workspaceId']!, name)),
+          // Settings is a destination of the navigation like the workspace tabs, but not bound to a workspace.
+          _simple(AppPaths.settings, (_) => screens.settings(null)),
+          _simple('${AppPaths.settings}/:section', (s) => screens.settings(s.pathParameters['section'])),
           GoRoute(
             path: '/w/:workspaceId/tools/:tool',
             redirect: (_, s) => const {'summarize', 'translate', 'quiz', 'game'}.contains(s.pathParameters['tool'])

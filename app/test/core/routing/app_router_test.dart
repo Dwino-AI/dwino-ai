@@ -132,6 +132,18 @@ void main() {
     expect(find.text('credits p-u1'), findsOneWidget);
   });
 
+  testWidgets('settings opens inside the navigation shell, which is not bound to a workspace there', (tester) async {
+    final (container, router) = await _pump(tester);
+    container.read(_inputs.notifier).set(_complete);
+    router.go('/w/p-u1/home');
+    await tester.pumpAndSettle();
+    router.go('/settings/memory');
+    await tester.pumpAndSettle();
+    expect(_location(router), '/settings/memory');
+    expect(find.text('shell null'), findsOneWidget);
+    expect(find.text('settings memory'), findsOneWidget);
+  });
+
   testWidgets('back returns to the previous entry after a push', (tester) async {
     final (container, router) = await _pump(tester);
     container.read(_inputs.notifier).set(_complete);

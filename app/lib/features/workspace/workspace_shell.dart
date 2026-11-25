@@ -25,7 +25,9 @@ import 'package:go_router/go_router.dart';
 /// Shell of every workspace-bound screen: navigation and the switcher, which shows the paying Workspace with its
 /// Available_Balance (Requirements 7.5, 13.1).
 class WorkspaceShell extends ConsumerStatefulWidget {
-  final String workspaceId;
+  /// The workspace of the route. Null on Settings, which is not bound to a workspace: the shell then shows the
+  /// Active_Workspace.
+  final String? workspaceId;
   final String location;
   final Widget child;
 
@@ -48,11 +50,21 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
   static const _tabs = ['home', 'search', 'credits'];
 
+  /// Settings follows the workspace tabs in the navigation.
+  static const _settingsIndex = 3;
+
+  bool get _onSettings => widget.location.startsWith(AppPaths.settings);
+
   int get _selected {
+    if (_onSettings) return _settingsIndex;
     final rest = widget.location.split('/');
     final index = rest.length > 3 ? _tabs.indexOf(rest[3]) : 0;
     return index < 0 ? 0 : index;
   }
+
+  /// The workspace the shell shows: the routed one, or the Active_Workspace on Settings.
+  String _workspaceId(String uid) =>
+      widget.workspaceId ?? ref.watch(activeWorkspaceProvider(null))?.workspaceId ?? Workspace.personalId(uid);
 
   /// A persisted workspace whose Membership ended falls back to the Personal_Workspace with a notice, and the
   /// choice is overwritten once (Requirement 7.8).
@@ -66,21 +78,22 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     ref.read(profileRepositoryProvider).update(uid, lastActiveWorkspaceId: resolution.workspaceId);
   }
 
-  Future<void> _switchTo(String uid, String workspaceId) async {
-    if (workspaceId == widget.workspaceId) return;
-    context.go(switchWorkspacePath(widget.location, workspaceId));
+  Future<void> _switchTo(String uid, String current, String workspaceId) async {
+    if (workspaceId == current) return;
+    // Settings stays open; the persisted choice below makes the shell show the new workspace.
+    if (!_onSettings) context.go(switchWorkspacePath(widget.location, workspaceId));
     // Persist once per switch; the shell never writes on plain navigation.
     await ref.read(profileRepositoryProvider).update(uid, lastActiveWorkspaceId: workspaceId);
   }
 
   /// The balance chip opens the credit request form while the Workspace has no credits and a request can be sent
   /// (Requirement 53.3), otherwise the credits screen.
-  void _openCredits() {
-    final inputs = ref.read(creditRequestInputsProvider(widget.workspaceId));
+  void _openCredits(String workspaceId) {
+    final inputs = ref.read(creditRequestInputsProvider(workspaceId));
     if (inputs != null && inputs.availableMicro <= 0 && CreditRequestPolicy.canSubmit(inputs)) {
-      showCreditRequestForm(context, widget.workspaceId);
+      showCreditRequestForm(context, workspaceId);
     } else {
-      context.go(AppPaths.credits(widget.workspaceId));
+      context.go(AppPaths.credits(workspaceId));
     }
   }
 
@@ -131,23 +144,25 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       Workspace.personalId(uid),
       for (final m in ref.watch(membershipsProvider).value ?? const []) m.workspaceId,
     };
-    final active = _option(widget.workspaceId, uid);
+    final workspaceId = _workspaceId(uid);
+    final active = _option(workspaceId, uid);
     final t = context.tr.nav;
     Widget switcher({required bool compact, bool stacked = false}) => WorkspaceSwitcher(
       active: active,
-      options: [for (final id in ids) id == widget.workspaceId ? active : _option(id, uid)],
-      onSelected: (o) => _switchTo(uid, o.id),
-      onOpenCredits: () => _openCredits(),
+      options: [for (final id in ids) id == workspaceId ? active : _option(id, uid)],
+      onSelected: (o) => _switchTo(uid, workspaceId, o.id),
+      onOpenCredits: () => _openCredits(workspaceId),
       compact: compact,
       stacked: stacked,
     );
     return AppScaffold(
       selectedIndex: _selected,
-      onDestinationSelected: (i) => context.go('/w/${widget.workspaceId}/${_tabs[i]}'),
+      onDestinationSelected: (i) => context.go(i == _settingsIndex ? AppPaths.settings : '/w/$workspaceId/${_tabs[i]}'),
       destinations: [
         AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: t.home),
         AppDestination(icon: Icons.search_outlined, selectedIcon: Icons.search, label: t.search),
         AppDestination(icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: t.credits),
+        AppDestination(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: t.settings),
       ],
       header: switcher(compact: false),
       panelFooter: (expanded) => Column(
@@ -162,9 +177,6 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           ),
         ],
       ),
-      panelActions: [
-        AppNavAction(icon: Icons.settings_outlined, label: t.settings, onPressed: () => context.go(AppPaths.settings)),
-      ],
       // New session floats over the session list of the home tab.
       floatingAction: widget.floatingAction,
       body: widget.child,

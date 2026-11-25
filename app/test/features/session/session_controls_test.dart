@@ -10,26 +10,15 @@ import '../../helpers/pump_app.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  Widget cluster({
-    bool muted = false,
-    bool captionsOn = true,
-    int uploads = 0,
-    bool showMemory = true,
-    void Function(SessionMenuAction)? onMenu,
-    VoidCallback? onMute,
-  }) => testApp(
+  Widget cluster({bool muted = false, bool captionsOn = true, int uploads = 0, VoidCallback? onMute}) => testApp(
     Center(
       child: SessionControlCluster(
         muted: muted,
         captionsOn: captionsOn,
         uploadCount: uploads,
-        canUndo: true,
-        canRedo: false,
-        showMemory: showMemory,
         onToggleMute: onMute ?? () {},
         onToggleCaptions: () {},
         onUpload: () {},
-        onMenu: onMenu ?? (_) {},
       ),
     ),
   );
@@ -48,23 +37,12 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
-  testWidgets('the overflow offers undo, memory and end, and reports the choice', (tester) async {
-    SessionMenuAction? chosen;
-    await tester.pumpWidget(cluster(onMenu: (a) => chosen = a));
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
-    expect(find.text('Undo'), findsOneWidget);
-    expect(find.text('What the tutor remembers'), findsOneWidget);
-    await tester.tap(find.text('End session'));
-    await tester.pumpAndSettle();
-    expect(chosen, SessionMenuAction.end);
-  });
-
-  testWidgets('the memory entry is left out of a Teacher_Workspace', (tester) async {
-    await tester.pumpWidget(cluster(showMemory: false));
-    await tester.tap(find.byTooltip('More'));
-    await tester.pumpAndSettle();
-    expect(find.text('What the tutor remembers'), findsNothing);
+  testWidgets('there is no overflow menu: undo and redo are on the tool bar, leaving is the back button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(cluster());
+    expect(find.byTooltip('More'), findsNothing);
+    expect(find.byType(PopupMenuButton<Object?>), findsNothing);
   });
 
   test('each upload problem has a plain-language message', () {

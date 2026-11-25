@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of '../../../features/memory/memory_providers.dart';
+part of '../../../features/settings/memory_providers.dart';
 
 // **************************************************************************
 // RiverpodGenerator
@@ -8,12 +8,12 @@ part of '../../../features/memory/memory_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The signed-in user's Student_Memory, listened to only while the memory screen is open.
+/// The signed-in user's Student_Memory, listened to only while the memory settings are open.
 
 @ProviderFor(studentMemory)
 final studentMemoryProvider = StudentMemoryProvider._();
 
-/// The signed-in user's Student_Memory, listened to only while the memory screen is open.
+/// The signed-in user's Student_Memory, listened to only while the memory settings are open.
 
 final class StudentMemoryProvider
     extends
@@ -23,7 +23,7 @@ final class StudentMemoryProvider
           Stream<StudentMemory?>
         >
     with $FutureModifier<StudentMemory?>, $StreamProvider<StudentMemory?> {
-  /// The signed-in user's Student_Memory, listened to only while the memory screen is open.
+  /// The signed-in user's Student_Memory, listened to only while the memory settings are open.
   StudentMemoryProvider._()
     : super(
         from: null,

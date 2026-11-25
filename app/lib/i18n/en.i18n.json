@@ -144,7 +144,10 @@
     "inference": "Where AI runs",
     "inferenceDescription": "Cloud only, or on this device first",
     "models": "Voice and downloads",
-    "modelsDescription": "Voice files, on-device voice and search"
+    "modelsDescription": "Voice files, on-device voice and search",
+    "memory": "Tutor memory",
+    "memoryDescription": "What the tutor remembers about you, which you can change or clear",
+    "back": "Back to settings"
   },
   "home": {
     "emptyMessage": "Your tutor sessions will appear here.",
@@ -384,7 +387,6 @@
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
     "stop": "Stop the tutor",
-    "memory": "What the tutor remembers",
     "sendAgain": "Send again",
     "unanswered": "Your last message wasn't answered yet.",
     "rejectedTooLarge": "That turn was too long to send. Try saying less at a time.",
@@ -470,9 +472,12 @@
     "empty": "The tutor hasn't noted anything about you yet.",
     "clear": "Clear memory",
     "loadFailed": "Your tutor memory couldn't be loaded.",
-    "personalOnly": "Tutor memory belongs to your personal workspace.",
-    "openPersonal": "Open personal workspace",
-    "updated": "Last updated {date}"
+    "updated": "Last updated {date}",
+    "save": "Save",
+    "discard": "Undo changes",
+    "saved": "Tutor memory saved.",
+    "saveFailed": "Your changes to the tutor memory couldn't be saved.",
+    "tooLong": "Keep it under {limit} characters."
   },
   "settings": {
     "inferenceIntro": "The tutor always runs in the cloud. This choice is for study tools and summaries.",

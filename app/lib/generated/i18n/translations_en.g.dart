@@ -492,6 +492,15 @@ class Translations$nav$en {
 
   /// en: 'Voice files, on-device voice and search'
   String get modelsDescription => 'Voice files, on-device voice and search';
+
+  /// en: 'Tutor memory'
+  String get memory => 'Tutor memory';
+
+  /// en: 'What the tutor remembers about you, which you can change or clear'
+  String get memoryDescription => 'What the tutor remembers about you, which you can change or clear';
+
+  /// en: 'Back to settings'
+  String get back => 'Back to settings';
 }
 
 // Path: home
@@ -1117,9 +1126,6 @@ class Translations$session$en {
   /// en: 'Stop the tutor'
   String get stop => 'Stop the tutor';
 
-  /// en: 'What the tutor remembers'
-  String get memory => 'What the tutor remembers';
-
   /// en: 'Send again'
   String get sendAgain => 'Send again';
 
@@ -1390,14 +1396,23 @@ class Translations$memory$en {
   /// en: 'Your tutor memory couldn't be loaded.'
   String get loadFailed => 'Your tutor memory couldn\'t be loaded.';
 
-  /// en: 'Tutor memory belongs to your personal workspace.'
-  String get personalOnly => 'Tutor memory belongs to your personal workspace.';
-
-  /// en: 'Open personal workspace'
-  String get openPersonal => 'Open personal workspace';
-
   /// en: 'Last updated {date}'
   String updated({required Object date}) => 'Last updated ${date}';
+
+  /// en: 'Save'
+  String get save => 'Save';
+
+  /// en: 'Undo changes'
+  String get discard => 'Undo changes';
+
+  /// en: 'Tutor memory saved.'
+  String get saved => 'Tutor memory saved.';
+
+  /// en: 'Your changes to the tutor memory couldn't be saved.'
+  String get saveFailed => 'Your changes to the tutor memory couldn\'t be saved.';
+
+  /// en: 'Keep it under {limit} characters.'
+  String tooLong({required Object limit}) => 'Keep it under ${limit} characters.';
 }
 
 // Path: settings
@@ -1943,6 +1958,9 @@ extension on Translations {
       'nav.inferenceDescription' => 'Cloud only, or on this device first',
       'nav.models' => 'Voice and downloads',
       'nav.modelsDescription' => 'Voice files, on-device voice and search',
+      'nav.memory' => 'Tutor memory',
+      'nav.memoryDescription' => 'What the tutor remembers about you, which you can change or clear',
+      'nav.back' => 'Back to settings',
       'home.emptyMessage' => 'Your tutor sessions will appear here.',
       'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
       'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
@@ -2190,7 +2208,6 @@ extension on Translations {
       'session.fullscreen' => 'Full screen',
       'session.exitFullscreen' => 'Exit full screen',
       'session.stop' => 'Stop the tutor',
-      'session.memory' => 'What the tutor remembers',
       'session.sendAgain' => 'Send again',
       'session.unanswered' => 'Your last message wasn\'t answered yet.',
       'session.rejectedTooLarge' => 'That turn was too long to send. Try saying less at a time.',
@@ -2272,9 +2289,12 @@ extension on Translations {
       'memory.empty' => 'The tutor hasn\'t noted anything about you yet.',
       'memory.clear' => 'Clear memory',
       'memory.loadFailed' => 'Your tutor memory couldn\'t be loaded.',
-      'memory.personalOnly' => 'Tutor memory belongs to your personal workspace.',
-      'memory.openPersonal' => 'Open personal workspace',
       'memory.updated' => ({required Object date}) => 'Last updated ${date}',
+      'memory.save' => 'Save',
+      'memory.discard' => 'Undo changes',
+      'memory.saved' => 'Tutor memory saved.',
+      'memory.saveFailed' => 'Your changes to the tutor memory couldn\'t be saved.',
+      'memory.tooLong' => ({required Object limit}) => 'Keep it under ${limit} characters.',
       'settings.inferenceIntro' => 'The tutor always runs in the cloud. This choice is for study tools and summaries.',
       'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
       'settings.onDeviceModelTitle' => 'On-device language model',

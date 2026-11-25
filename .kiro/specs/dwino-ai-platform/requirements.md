@@ -662,7 +662,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 2. THE Tutor SHALL update the Session_Observation and the Student_Memory with targeted text edits, and THE Client_App SHALL apply an edit only when the text to replace matches exactly once.
 3. THE Client_App SHALL keep the Student_Memory at or below 2 000 characters and SHALL reject an update that exceeds the limit with a request to shorten it.
 4. THE Tutor SHALL maintain the Student_Memory only in sessions of the Personal_Workspace.
-5. THE Client_App SHALL let a Student view and clear the Student_Memory.
+5. THE Client_App SHALL let a Student view, edit and clear the Student_Memory in Settings, outside the Tutor_Session screen, keeping an edited note within the limit of criterion 3.
 6. THE Platform SHALL deny every user other than the owner any access to the Student_Memory.
 7. WHEN a Student clears the Student_Memory, THE Client_App SHALL remove the stored text and THE Tutor SHALL receive no memory content in later requests.
 
