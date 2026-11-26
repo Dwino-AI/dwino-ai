@@ -49,9 +49,6 @@ class FakeCalls implements TutorTurnCalls {
   FakeCalls(this.script);
   @override
   AiBundle? get bundle => null;
-
-  @override
-  CostConfirmation? get confirm => null;
   @override
   Future<TutorResult> send(TutorPrompt prompt) async {
     prompts.add(prompt);

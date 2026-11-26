@@ -46,9 +46,9 @@ void main() {
     final model = defaultSettings.models.roles[ModelRole.tutorLlm]!;
     final r = request([TextPart('x' * 4000)]); // 1000 tokens
     final max = estimator.maxCost(r, model, llm, defaultSettings.credits);
-    // input 1000 × 0.5 + output maxOutputTokens × 3 per million, plus 20 %, capped.
+    // input 1000 × 1.5 + output maxOutputTokens × 7.5 per million (the default prices), plus 20 %, capped.
     final expected =
-        (((1000 * 500000 + 999999) ~/ 1000000 + (model.maxOutputTokens * 3000000 + 999999) ~/ 1000000) * 120 + 99) ~/
+        (((1000 * 1500000 + 999999) ~/ 1000000 + (model.maxOutputTokens * 7500000 + 999999) ~/ 1000000) * 120 + 99) ~/
         100;
     expect(max, expected.clamp(0, defaultSettings.credits.maxReservationMicro));
   });

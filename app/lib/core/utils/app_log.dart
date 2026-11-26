@@ -36,6 +36,7 @@ enum LogCode {
   localTtsOpenFailed,
   speechSynthesisFailed,
   turnJudged,
+  turnStateChanged,
   turnDetectorFailed,
   perfSample,
 }

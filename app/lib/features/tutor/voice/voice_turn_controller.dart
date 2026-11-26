@@ -102,6 +102,9 @@ class VoiceTurnController implements TurnVoiceDriver {
   Timer? _unfinishedTimer;
   Timer? _fallbackTimer;
   int _judgement = 0;
+
+  /// Time since the current turn began, for the logs.
+  final Stopwatch _turnWatch = Stopwatch();
   bool _closed = false;
 
   @override
@@ -165,12 +168,24 @@ class VoiceTurnController implements TurnVoiceDriver {
     for (final effect in _machine.handle(event)) {
       _run(effect);
     }
-    if (_machine.state != before) _states.add(_machine.state);
+    if (_machine.state != before) {
+      _states.add(_machine.state);
+      AppLog.info(
+        LogCode.turnStateChanged,
+        detail:
+            'Turn state ${before.name} -> ${_machine.state.name} on ${event.runtimeType}, '
+            '${_turnWatch.elapsedMilliseconds} ms after the turn began; '
+            'VAD backlog ${vad.pending} windows (about ${vad.pending * 32} ms behind the microphone)',
+      );
+    }
   }
 
   void _run(TurnEffect effect) {
     switch (effect) {
       case BeginTurn():
+        _turnWatch
+          ..reset()
+          ..start();
         _turnRing.clear();
         final snapshot = _preRoll.snapshot();
         _turnRing.addSamples(snapshot);

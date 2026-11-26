@@ -21,6 +21,9 @@ import 'package:flutter_test/flutter_test.dart' hide Timeout;
 import '../../helpers/config_fixtures.dart';
 import '../../helpers/pending_fixtures.dart';
 
+/// What one call of `FakeModel` (1000 text tokens in, 200 out) costs at the default prices.
+const int kCallCostMicro = 3000;
+
 /// Scripted model endpoint.
 class FakeModel implements ModelEndpoint {
   final calls = <String>[];
@@ -143,9 +146,9 @@ void main() {
     final outcome = await gateway.generate(request()) as AiSuccess;
     expect(outcome.response.text, 'answer');
     final result = (await outcome.settlement)!;
-    // 1000 text tokens × 0.5 + 200 output tokens × 3 per million credits.
-    expect(result.chargedMicro, 500 + 600);
-    expect(await balance(), 10000000 - 1100);
+    // 1000 text tokens × 1.5 + 200 output tokens × 7.5 per million credits (the default config).
+    expect(result.chargedMicro, 1500 + 1500);
+    expect(await balance(), 10000000 - kCallCostMicro);
     expect(await ledger(), ['${outcome.requestId}:settle']);
     expect(await pending.all(), isEmpty);
   });
@@ -191,14 +194,14 @@ void main() {
     final result = (await done.settlement)!;
     // Estimated input (17 chars -> 5 tokens) and the 6 delivered characters (2 tokens), no more.
     expect(result.chargedMicro, greaterThan(0));
-    expect(result.chargedMicro, lessThan(1100));
+    expect(result.chargedMicro, lessThan(kCallCostMicro));
     expect(await ledger(), hasLength(1));
   });
 
   test('a complete stream settles once from the final usage', () async {
     final events = await gateway.generateStream(request()).toList();
     expect(events.first, isA<AiStreamStarted>());
-    expect((await (events.last as AiStreamDone).settlement)!.chargedMicro, 1100);
+    expect((await (events.last as AiStreamDone).settlement)!.chargedMicro, kCallCostMicro);
   });
 
   test('retrying with the same Request_Id never charges twice', () async {
@@ -207,7 +210,7 @@ void main() {
     final again = await gateway.generate(request(requestId: 'logical-1')) as AiSuccess;
     final result = (await again.settlement)!;
     expect(result.alreadySettled, isTrue);
-    expect(await balance(), 10000000 - 1100);
+    expect(await balance(), 10000000 - kCallCostMicro);
     expect(await ledger(), ['logical-1:settle']);
   });
 
@@ -248,7 +251,7 @@ void main() {
     credits.serverReachable = true;
     await credits.drain();
     expect(credits.settled.where((id) => id == 'a' || id == 'b').toList(), ['a', 'b']);
-    expect(await balance(), 10000000 - 2200);
+    expect(await balance(), 10000000 - 2 * kCallCostMicro);
     expect(await pending.all(), isEmpty);
   });
 
@@ -273,9 +276,9 @@ void main() {
       expect(await bundle.generate(part(LedgerReason.tts)), isA<AiSuccess>());
       expect(await ledger(), isEmpty, reason: 'nothing is settled before the bundle closes');
       final result = (await bundle.close())!;
-      expect(result.chargedMicro, 3 * 1100);
+      expect(result.chargedMicro, 3 * kCallCostMicro);
       expect(await ledger(), ['${bundle.id}:settle']);
-      expect(await balance(), 10000000 - 3300);
+      expect(await balance(), 10000000 - 3 * kCallCostMicro);
       expect((await usageDoc())['requests'], 1);
       final entry = (await db.doc('workspaces/$ws/ledger/${bundle.id}:settle').get()).data()!;
       expect((entry['parts'] as List).map((p) => (p as Map)['reason']), ['tutor_turn', 'transcription', 'tts']);
@@ -296,7 +299,7 @@ void main() {
       await bundle.generate(part(LedgerReason.tutorTurn));
       model.failBeforeResponse = const ModelCallException(ServerError(), countsAsFailure: true);
       expect(await bundle.generate(part(LedgerReason.tts)), isA<AiFailure>());
-      expect((await bundle.close())!.chargedMicro, 1100);
+      expect((await bundle.close())!.chargedMicro, kCallCostMicro);
       final entry = (await db.doc('workspaces/$ws/ledger/${bundle.id}:settle').get()).data()!;
       expect(entry['parts'], hasLength(1));
     });
@@ -335,7 +338,7 @@ void main() {
       final closing = bundle.close();
       release.complete();
       expect(await call, isA<AiSuccess>());
-      expect((await closing)!.chargedMicro, 1100);
+      expect((await closing)!.chargedMicro, kCallCostMicro);
     });
 
     test('a call that outlives the close wait is settled on its own', () async {

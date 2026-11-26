@@ -48,16 +48,36 @@ Stream<ConnectivityState> connectivityState(Ref ref) async* {
   yield* controller.stream.distinct();
 }
 
+/// How long the connection must stay down before the app reports being offline.
+const Duration kOfflineDebounce = Duration(seconds: 2);
+
 /// Whether cloud actions may run: the link is up and Firestore still reaches the server. Offline, cloud calls,
 /// settlement and search sync are disabled and the screens show the offline banner (Requirement 34.3).
 @Riverpod(keepAlive: true)
 Stream<bool> online(Ref ref) {
   final controller = StreamController<bool>();
+  Timer? offlineTimer;
   ref.listen(connectivityStateProvider, (_, next) {
     final state = next.value;
-    if (state != null && !controller.isClosed) controller.add(state.canUseCloud);
+    if (state == null || controller.isClosed) return;
+    if (state.canUseCloud) {
+      // Back online: show it at once and drop a pending offline switch.
+      offlineTimer?.cancel();
+      offlineTimer = null;
+      controller.add(true);
+    } else {
+      // On an unstable connection the state flips for a moment. Offline is only reported after it has lasted
+      // [kOfflineDebounce] without a break, so the offline banner does not flicker.
+      offlineTimer ??= Timer(kOfflineDebounce, () {
+        offlineTimer = null;
+        if (!controller.isClosed) controller.add(false);
+      });
+    }
   }, fireImmediately: true);
-  ref.onDispose(() => unawaited(controller.close()));
+  ref.onDispose(() {
+    offlineTimer?.cancel();
+    unawaited(controller.close());
+  });
   return controller.stream.distinct();
 }
 

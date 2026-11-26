@@ -26,9 +26,6 @@ class CloudSpeechUnavailable implements Exception {
 class CloudSpeech implements SpeechSynthesizer {
   /// The bundle of the Tutor turn being spoken.
   final AiBundle Function() _bundle;
-
-  /// The turn's cost confirmation. Without it a chunk above the confirmation threshold would be declined.
-  final CostConfirmation? Function()? _confirm;
   final String workspaceId;
   final String actorId;
   final String? sessionId;
@@ -40,15 +37,15 @@ class CloudSpeech implements SpeechSynthesizer {
 
   CloudSpeech({
     required AiBundle Function() bundle,
-    CostConfirmation? Function()? confirm,
     required this.workspaceId,
     required this.actorId,
     this.sessionId,
     this.voiceName = kCloudSpeechVoice,
     this.languageCode,
     this.onError,
-  }) : _bundle = bundle,
-       _confirm = confirm;
+  }) : _bundle = bundle;
+
+  static Future<bool> _acceptCost(int maxCostMicro) async => true;
 
   @override
   Future<SynthesizedChunk> synthesize(String chunk) async {
@@ -65,7 +62,9 @@ class CloudSpeech implements SpeechSynthesizer {
         flag: Flag.cloudTts,
         audioOutput: AudioOutput(voiceName: voiceName, languageCode: languageCode),
       ),
-      confirm: _confirm?.call(),
+      // The reply is already on screen when its speech is made, so asking then would interrupt it. The user chose
+      // the voice in settings, and the balance check still runs.
+      confirm: _acceptCost,
     );
     switch (outcome) {
       case AiSuccess(:final response):

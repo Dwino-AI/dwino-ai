@@ -245,7 +245,6 @@ class TutorSessionRuntime {
 
     final cloud = CloudSpeech(
       bundle: () => tutor.currentCalls!.bundle!,
-      confirm: () => tutor.currentCalls?.confirm,
       workspaceId: workspaceId,
       actorId: _uid,
       sessionId: sessionId,
