@@ -50,7 +50,11 @@ class TurnTimings {
   /// Time without speech after which an unfinished turn is finalised (default 4 s), counted from the last speech.
   final Duration unfinishedTimeout;
 
-  /// Silence the VAD waits for before it reports the end of speech (default 1 s).
+  /// After an unfinished verdict the detector judges again each time the silence has lasted [vadSilence] again, at
+  /// most this many times. The turn then ends at the next pause, whatever the detector says.
+  final int maxUnfinishedChecks;
+
+  /// Silence the VAD waits for before it reports the end of speech (default 0.5 s).
   final Duration vadSilence;
   final Duration maxTurn;
   final double detectorThreshold;
@@ -58,7 +62,8 @@ class TurnTimings {
   const TurnTimings({
     this.fallbackSilence = const Duration(milliseconds: 1200),
     this.unfinishedTimeout = const Duration(seconds: 4),
-    this.vadSilence = const Duration(seconds: 1),
+    this.maxUnfinishedChecks = 4,
+    this.vadSilence = const Duration(milliseconds: 500),
     this.maxTurn = const Duration(seconds: 45),
     this.detectorThreshold = 0.5,
   });
@@ -101,6 +106,8 @@ class VoiceTurnController implements TurnVoiceDriver {
   Timer? _maxTimer;
   Timer? _unfinishedTimer;
   Timer? _fallbackTimer;
+  Timer? _recheckTimer;
+  int _unfinishedChecks = 0;
   int _judgement = 0;
 
   /// Time since the current turn began, for the logs.
@@ -186,6 +193,7 @@ class VoiceTurnController implements TurnVoiceDriver {
         _turnWatch
           ..reset()
           ..start();
+        _unfinishedChecks = 0;
         _turnRing.clear();
         final snapshot = _preRoll.snapshot();
         _turnRing.addSamples(snapshot);
@@ -195,15 +203,27 @@ class VoiceTurnController implements TurnVoiceDriver {
       case CancelUnfinishedTimer():
         _unfinishedTimer?.cancel();
         _unfinishedTimer = null;
+        _recheckTimer?.cancel();
+        _recheckTimer = null;
+        _unfinishedChecks = 0;
         _fallbackTimer?.cancel();
         _fallbackTimer = null;
         _judgement++; // A verdict still being computed is stale now.
       case StartUnfinishedTimer():
-        _unfinishedTimer?.cancel();
+        // The pause may be mid-thought, so the detector judges again after each further stretch of silence (the
+        // VAD does not report the same silence twice). The turn ends after [maxUnfinishedChecks] unfinished
+        // verdicts, or when [unfinishedTimeout] has passed since the last speech, whichever comes first.
+        _unfinishedChecks++;
         final remaining = timings.unfinishedTimeout - timings.vadSilence;
-        _unfinishedTimer = Timer(
+        _unfinishedTimer ??= Timer(
           remaining.isNegative ? Duration.zero : remaining,
           () => _apply(const UnfinishedTimeout()),
+        );
+        final last = _unfinishedChecks >= timings.maxUnfinishedChecks;
+        _recheckTimer?.cancel();
+        _recheckTimer = Timer(
+          timings.vadSilence,
+          () => _apply(last ? const UnfinishedTimeout() : const SilenceReached()),
         );
       case RequestJudgement():
         unawaited(_judge());
@@ -269,7 +289,9 @@ class VoiceTurnController implements TurnVoiceDriver {
     _maxTimer?.cancel();
     _unfinishedTimer?.cancel();
     _fallbackTimer?.cancel();
-    _maxTimer = _unfinishedTimer = _fallbackTimer = null;
+    _recheckTimer?.cancel();
+    _maxTimer = _unfinishedTimer = _fallbackTimer = _recheckTimer = null;
+    _unfinishedChecks = 0;
   }
 
   Future<void> dispose() async {

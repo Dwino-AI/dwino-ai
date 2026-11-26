@@ -181,7 +181,7 @@
     "vad": {
       "threshold": 0.5,
       "minSpeechMs": 250,
-      "minSilenceMs": 1000
+      "minSilenceMs": 500
     },
     "turnDetector": {
       "threshold": 0.5,

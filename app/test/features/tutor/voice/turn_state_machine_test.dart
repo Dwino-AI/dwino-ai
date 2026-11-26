@@ -141,7 +141,7 @@ void main() {
     Uint8List windowBytes() => Uint8List(1024);
 
     VoiceTurnController make(FakeAsync async, List<double> script, {_Detector? detector, TurnTimings? timings}) {
-      final vad = VadPipeline(model: _ScriptModel(script), gate: gate.SileroSpeechGate());
+      final vad = VadPipeline(model: _ScriptModel(script), gate: gate.SileroSpeechGate(minSilenceMs: 500));
       return VoiceTurnController(
         vad: vad,
         timings: timings ?? const TurnTimings(),
@@ -159,7 +159,7 @@ void main() {
     // 10 voiced windows (320 ms), then silence.
     final speechThenSilence = [for (var i = 0; i < 10; i++) 0.9, for (var i = 0; i < 80; i++) 0.0];
 
-    test('speech then 1 s silence then a complete verdict finalises once with the pre-roll', () {
+    test('speech then 0.5 s silence then a complete verdict finalises once with the pre-roll', () {
       fakeAsync((async) {
         final detector = _Detector(true);
         final c = make(async, speechThenSilence, detector: detector);
@@ -181,28 +181,34 @@ void main() {
       });
     });
 
-    test('an incomplete verdict keeps the turn open and the 4 s timeout finalises it', () {
+    test('an incomplete verdict keeps the turn open, is judged again after each pause and ends after 4 verdicts', () {
       fakeAsync((async) {
-        final c = make(async, speechThenSilence, detector: _Detector(false));
+        final detector = _Detector(false);
+        final c = make(async, speechThenSilence, detector: detector);
         final signals = <TurnSignal>[];
         c.signals.listen(signals.add);
         feed(async, c, 60);
         expect(c.state, TurnState.capturing);
         expect(signals.whereType<TurnFinalized>(), isEmpty);
+        expect(detector.calls, 1);
+        async.elapse(const Duration(milliseconds: 501));
+        async.flushMicrotasks();
+        expect(detector.calls, 2, reason: 'judged again after another 500 ms of silence');
         async.elapse(const Duration(seconds: 3));
         async.flushMicrotasks();
+        expect(detector.calls, 4);
         expect(signals.whereType<TurnFinalized>().single.reason, FinalizeReason.unfinishedTimeout);
       });
     });
 
-    test('without a detector the turn ends after 1.2 s of silence', () {
+    test('without a detector the turn ends 1.2 s after the last speech', () {
       fakeAsync((async) {
         final c = make(async, speechThenSilence);
         final signals = <TurnSignal>[];
         c.signals.listen(signals.add);
         feed(async, c, 60);
         expect(c.state, TurnState.judging);
-        async.elapse(const Duration(milliseconds: 199));
+        async.elapse(const Duration(milliseconds: 699));
         expect(signals.whereType<TurnFinalized>(), isEmpty);
         async.elapse(const Duration(milliseconds: 2));
         expect(signals.whereType<TurnFinalized>(), hasLength(1));
@@ -213,7 +219,10 @@ void main() {
       fakeAsync((async) {
         var failures = 0;
         final detector = _Detector(true)..fail = true;
-        final vad = VadPipeline(model: _ScriptModel(speechThenSilence), gate: gate.SileroSpeechGate());
+        final vad = VadPipeline(
+          model: _ScriptModel(speechThenSilence),
+          gate: gate.SileroSpeechGate(minSilenceMs: 500),
+        );
         final c = VoiceTurnController(
           vad: vad,
           openDetector: () async => detector,
@@ -222,7 +231,7 @@ void main() {
         final signals = <TurnSignal>[];
         c.signals.listen(signals.add);
         feed(async, c, 60);
-        async.elapse(const Duration(milliseconds: 300));
+        async.elapse(const Duration(milliseconds: 800));
         expect(failures, 1);
         expect(signals.whereType<TurnFinalized>(), hasLength(1));
       });

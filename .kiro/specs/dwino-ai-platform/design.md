@@ -598,7 +598,7 @@ Each message has a Retry action (`turn.micRetry`) that starts the recorder again
 
 - Inputs: `input` float32 `[1,576]` (the last 64 context samples followed by 512 new samples), `state` float32 `[2,1,128]`, `sr` int64 scalar `16000`. Outputs: `output` (probability) and `stateN` (next state).
 - After each run: `state = stateN`, `context = last 64 samples of input`.
-- Speech decision state machine with `threshold = 0.5`, negative threshold `max(threshold − 0.15, 0.01)`, `minSpeechMs = 250`, `minSilenceMs = vadSilenceMs = 1000`. The decision logic is a pure class `SileroSpeechGate` with the same branches as the reference `isSpeech`, tested independently of the model.
+- Speech decision state machine with `threshold = 0.5`, negative threshold `max(threshold − 0.15, 0.01)`, `minSpeechMs = 250`, `minSilenceMs = vadSilenceMs = 500`. The decision logic is a pure class `SileroSpeechGate` with the same branches as the reference `isSpeech`, tested independently of the model.
 - One `OrtSession` per app run, created lazily when the first voice session starts and released 60 s after the last session screen closes. Tensors for `sr` are created once and reused. Window processing is serialised so ordering is preserved.
 - Cost: about 31 runs per second only while the microphone is unmuted.
 
@@ -609,9 +609,9 @@ Each message has a Retry action (`turn.micRetry`) that starts the recorder again
 ```
 states: idle → capturing → judging → (capturing | finalizing) → sending → thinking → idle
 idle        --speechStart-->                  capturing   (begin spool with pre-roll; start frame sampler)
-capturing   --silence(1000ms)-->              judging
+capturing   --silence(500ms)-->               judging
 judging     --detector.complete-->            finalizing
-judging     --detector.incomplete-->          capturing   (same turn stays open)
+judging     --detector.incomplete-->          capturing   (same turn stays open; judge again after another 500 ms of silence, at most 4 times, then the next pause finalizes)
 capturing   --speechStart-->                  capturing   (cancel pending unfinished timeout)
 capturing   --unfinishedTimeout(4000ms)-->    finalizing  (safeguard)
 capturing   --maxTurnMs(45000)-->             finalizing  (payload budget safeguard)
@@ -1498,7 +1498,7 @@ For any audio of arbitrary length and sample rate, the prepared tensor has exact
 
 ### Property 10: Turn state machine behaviour
 
-For any sequence of VAD, detector, mute, timeout and board-change events, a turn starts only on speech start, the detector is consulted only after 1 second of trailing silence, an unfinished verdict keeps the same turn open, a finished verdict (or a safeguard timeout) finalises exactly once, a turn with no speech and no board change is discarded without sending, and at most one turn is active at a time.
+For any sequence of VAD, detector, mute, timeout and board-change events, a turn starts only on speech start, the detector is consulted only after 0.5 seconds of trailing silence, an unfinished verdict keeps the same turn open, a finished verdict (or a safeguard timeout) finalises exactly once, a turn with no speech and no board change is discarded without sending, and at most one turn is active at a time.
 
 **Validates: Requirements 22**
 

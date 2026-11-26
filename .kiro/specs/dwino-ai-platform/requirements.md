@@ -574,8 +574,8 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 
 1. WHILE the microphone is unmuted, THE VAD SHALL detect speech start and end on audio frames processed on the device.
 2. WHEN the VAD detects speech start, THE Client_App SHALL begin a Student_Turn that records microphone audio and Whiteboard frames at 1 frame per second in sync, including 500 ms of audio from before the detection.
-3. WHEN the VAD detects 1 second of trailing silence, THE Turn_Detector SHALL judge whether the Student has finished speaking.
-4. IF the Turn_Detector judges the Student unfinished, THEN THE Client_App SHALL keep the same Student_Turn open.
+3. WHEN the VAD detects 0.5 seconds of trailing silence, THE Turn_Detector SHALL judge whether the Student has finished speaking.
+4. IF the Turn_Detector judges the Student unfinished, THEN THE Client_App SHALL keep the same Student_Turn open and SHALL judge again after each further 0.5 seconds of silence, at most 4 times, after which the next pause ends the turn.
 5. IF a Student_Turn is unfinished for 4 seconds after the last speech, THEN THE Client_App SHALL finalise the Student_Turn.
 6. WHEN a Student_Turn reaches the maximum length from Remote_Config (default 45 seconds), THE Client_App SHALL finalise the Student_Turn.
 7. WHEN the Turn_Detector judges the Student finished, THE Client_App SHALL encode the Student_Turn and send it to the Tutor.
