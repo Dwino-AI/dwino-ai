@@ -214,7 +214,7 @@ class TutorSessionRuntime {
       applied: board.applied,
       committed: () => board.committedState,
       viewport: () => StoredViewport(board.viewport.zoom, board.viewport.center),
-    )..onWriteError = (_) => AppLog.warning(LogCode.tutorWriteRejected);
+    )..onWriteError = (error) => AppLog.warning(LogCode.tutorWriteRejected, error: error);
     _uploads = UploadProcessor(
       resizer: const UiImageResizer(),
       maxFileBytes: _c.read(limitsConfigProvider).uploadMaxBytes,

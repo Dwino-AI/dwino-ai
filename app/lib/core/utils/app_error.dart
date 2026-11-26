@@ -10,20 +10,35 @@ enum AuthErrorCategory {
   other,
 }
 
-/// Every failure the UI can show. Instances carry codes and numbers only, never user content.
+/// Every failure the UI can show. [detail] says why it happened, and [cause] and [causeStack] hold the original
+/// exception, so a log line can show the whole chain. While the beta runs, debuggability wins over privacy: these
+/// fields are logged as they are.
 sealed class AppError {
-  const AppError();
+  /// A short developer-facing explanation of why this error was produced.
+  final String? detail;
+
+  /// The original exception this error was derived from, if any.
+  final Object? cause;
+  final StackTrace? causeStack;
+  const AppError({this.detail, this.cause, this.causeStack});
 
   /// Stable, analytics-safe identifier.
   String get code;
 
   /// Localized, content-free message.
   String message(Translations t);
+
+  /// Names the error with its detail and the full original cause (never the localized message).
+  @override
+  String toString() {
+    final extras = [if (detail != null) 'detail: $detail', if (cause != null) 'cause: ${cause.runtimeType}: $cause'];
+    return '$runtimeType(code: $code${extras.isEmpty ? '' : ', ${extras.join(', ')}'})';
+  }
 }
 
 final class AuthError extends AppError {
   final AuthErrorCategory category;
-  const AuthError(this.category);
+  const AuthError(this.category, {super.detail, super.cause, super.causeStack});
 
   @override
   String get code => 'auth_${category.name}';
@@ -41,7 +56,7 @@ final class AuthError extends AppError {
 }
 
 final class NetworkUnavailable extends AppError {
-  const NetworkUnavailable();
+  const NetworkUnavailable({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'network_unavailable';
   @override
@@ -50,7 +65,7 @@ final class NetworkUnavailable extends AppError {
 
 final class RateLimited extends AppError {
   final Duration? retryAfter;
-  const RateLimited({this.retryAfter});
+  const RateLimited({this.retryAfter, super.detail, super.cause, super.causeStack});
   @override
   String get code => 'rate_limited';
   @override
@@ -58,7 +73,7 @@ final class RateLimited extends AppError {
 }
 
 final class Timeout extends AppError {
-  const Timeout();
+  const Timeout({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'timeout';
   @override
@@ -66,7 +81,7 @@ final class Timeout extends AppError {
 }
 
 final class ServerError extends AppError {
-  const ServerError();
+  const ServerError({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'server_error';
   @override
@@ -76,7 +91,13 @@ final class ServerError extends AppError {
 final class InsufficientCredits extends AppError {
   final int requiredMicro;
   final int availableMicro;
-  const InsufficientCredits({required this.requiredMicro, required this.availableMicro});
+  const InsufficientCredits({
+    required this.requiredMicro,
+    required this.availableMicro,
+    super.detail,
+    super.cause,
+    super.causeStack,
+  });
   @override
   String get code => 'insufficient_credits';
   @override
@@ -85,7 +106,7 @@ final class InsufficientCredits extends AppError {
 
 final class DailyCapReached extends AppError {
   final DateTime resetAt;
-  const DailyCapReached({required this.resetAt});
+  const DailyCapReached({required this.resetAt, super.detail, super.cause, super.causeStack});
   @override
   String get code => 'daily_cap';
   @override
@@ -95,7 +116,7 @@ final class DailyCapReached extends AppError {
 final class LimitExceeded extends AppError {
   final String limit;
   final DateTime resetAt;
-  const LimitExceeded({required this.limit, required this.resetAt});
+  const LimitExceeded({required this.limit, required this.resetAt, super.detail, super.cause, super.causeStack});
   @override
   String get code => 'limit_exceeded';
   @override
@@ -104,7 +125,7 @@ final class LimitExceeded extends AppError {
 
 final class FlagDisabled extends AppError {
   final String flag;
-  const FlagDisabled(this.flag);
+  const FlagDisabled(this.flag, {super.detail, super.cause, super.causeStack});
   @override
   String get code => 'flag_disabled';
   @override
@@ -112,7 +133,7 @@ final class FlagDisabled extends AppError {
 }
 
 final class PayloadTooLarge extends AppError {
-  const PayloadTooLarge();
+  const PayloadTooLarge({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'payload_too_large';
   @override
@@ -121,7 +142,7 @@ final class PayloadTooLarge extends AppError {
 
 final class UnsupportedPlatformFeature extends AppError {
   final String name;
-  const UnsupportedPlatformFeature(this.name);
+  const UnsupportedPlatformFeature(this.name, {super.detail, super.cause, super.causeStack});
   @override
   String get code => 'unsupported_feature';
   @override
@@ -129,7 +150,7 @@ final class UnsupportedPlatformFeature extends AppError {
 }
 
 final class ModelUnavailable extends AppError {
-  const ModelUnavailable();
+  const ModelUnavailable({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'model_unavailable';
   @override
@@ -137,7 +158,7 @@ final class ModelUnavailable extends AppError {
 }
 
 final class UpdateRequired extends AppError {
-  const UpdateRequired();
+  const UpdateRequired({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'update_required';
   @override
@@ -145,7 +166,7 @@ final class UpdateRequired extends AppError {
 }
 
 final class ValidationError extends AppError {
-  const ValidationError();
+  const ValidationError({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'validation';
   @override
@@ -153,7 +174,7 @@ final class ValidationError extends AppError {
 }
 
 final class Unknown extends AppError {
-  const Unknown();
+  const Unknown({super.detail, super.cause, super.causeStack});
   @override
   String get code => 'unknown';
   @override

@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/features/tutor/voice/audio_capture.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_error.dart';
 
@@ -115,6 +116,7 @@ class MicrophoneController {
   /// A refused permission keeps the draw-only mode; every other error is a failure with a message of its own.
   Future<void> _fail(Object error) async {
     await _release();
+    AppLog.error(LogCode.microphoneFailed, error: error);
     final mapped = mapMicrophoneError(error);
     if (mapped == MicrophoneError.permissionDenied) {
       _setState(MicState.permissionDenied);

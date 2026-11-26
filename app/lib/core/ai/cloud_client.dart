@@ -18,6 +18,11 @@ class ModelCallException implements Exception {
   /// True when part of a streamed response had already been delivered.
   final bool partial;
   const ModelCallException(this.error, {this.countsAsFailure = false, this.notFound = false, this.partial = false});
+
+  @override
+  String toString() =>
+      'ModelCallException(error: $error, countsAsFailure: $countsAsFailure, notFound: $notFound, '
+      'partial: $partial)';
 }
 
 /// The transport to the model service. The Firebase AI Logic implementation is [FirebaseAiEndpoint]; tests use a

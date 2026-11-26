@@ -15,7 +15,11 @@ import 'package:dwino_ai/core/utils/backoff.dart';
 /// - Each section resolves to the fetched value when valid, else the last valid value, else the default.
 class RemoteSettingsService {
   /// Failed fetches back off exponentially with jitter, up to one hour.
-  static const Backoff failureBackoff = Backoff(base: Duration(seconds: 5), cap: Duration(hours: 1), maxAttempts: 1 << 30);
+  static const Backoff failureBackoff = Backoff(
+    base: Duration(seconds: 5),
+    cap: Duration(hours: 1),
+    maxAttempts: 1 << 30,
+  );
 
   final ConfigRepository _repository;
   final LastValidStore _store;
@@ -69,10 +73,7 @@ class RemoteSettingsService {
   }
 
   ResolvedConfig _resolve() {
-    final resolved = _resolver.resolve(
-      fetched: (s) => _repository.getString(s.parameter),
-      lastValid: _store.read,
-    );
+    final resolved = _resolver.resolve(fetched: (s) => _repository.getString(s.parameter), lastValid: _store.read);
     return resolved;
   }
 
@@ -109,7 +110,11 @@ class RemoteSettingsService {
       final key = '${section.name}:${_repository.getString(section.parameter).hashCode}';
       if (_reportedInvalid.add(key)) {
         _invalid.add(section);
-        AppLog.warning(LogCode.configInvalid, fields: {'section': section.index});
+        AppLog.warning(
+          LogCode.configInvalid,
+          detail: 'section ${section.name} is invalid',
+          fields: {'section': section.index},
+        );
       }
     }
     if (resolved.settings == _current) {

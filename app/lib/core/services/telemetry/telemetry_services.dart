@@ -71,7 +71,7 @@ class AnalyticsService {
     if (!_enabled) return;
     final problem = AnalyticsCatalog.validate(event);
     if (problem != null) {
-      AppLog.warning(LogCode.analyticsEventRejected);
+      AppLog.warning(LogCode.analyticsEventRejected, detail: 'event ${event.name}: $problem');
       return;
     }
     unawaited(

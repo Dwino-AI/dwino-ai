@@ -35,9 +35,9 @@ Future<TextToSpeech> Function() localTtsOpener(Ref ref) => () async {
       return await openPhonon(modelPath: handle.location);
     } on SelfTestFailure {
       rethrow;
-    } catch (e) {
-      AppLog.error(LogCode.localTtsOpenFailed, error: e);
-      throw const SelfTestFailure('open_failed');
+    } catch (e, s) {
+      AppLog.error(LogCode.localTtsOpenFailed, error: e, stackTrace: s);
+      throw SelfTestFailure('open_failed', cause: e);
     } finally {
       await handle.release();
     }

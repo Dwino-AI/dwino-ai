@@ -1,5 +1,7 @@
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
+import 'package:dwino_ai/core/ai/cloud_client.dart' show ModelCallException;
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridException;
 import 'package:flutter/services.dart' show PlatformException;
 
 /// An error reduced to what may leave the device: type, code and, for safe sources only, the message.
@@ -44,3 +46,34 @@ ErrorDescription describeError(Object error, {bool includeMessage = false}) {
   }
   return ErrorDescription(type, code: code, message: includeMessage && isSafeErrorSource(error) ? message : null);
 }
+
+/// The error as text for logs, with nothing dropped: runtime type and `toString`. Wrapper types ([AppError],
+/// `HybridException`, `ModelCallException`) include their detail and original cause in `toString`.
+String describeErrorFull(Object error) => '${error.runtimeType}: $error';
+
+/// Stack traces of the wrapped causes in [error], outermost first, labelled for logs.
+List<(String, StackTrace)> causeStacks(Object error) {
+  final out = <(String, StackTrace)>[];
+  Object? inner = error;
+  var depth = 0;
+  while (inner != null && depth++ < 8) {
+    final stack = _causeStackOf(inner);
+    final next = _causeOf(inner);
+    if (stack != null) out.add(('cause stack (${(next ?? inner).runtimeType})', stack));
+    inner = next;
+  }
+  return out;
+}
+
+Object? _causeOf(Object error) => switch (error) {
+  AppError(:final cause) => cause,
+  HybridException(:final cause) => cause,
+  ModelCallException(:final error) => error,
+  _ => null,
+};
+
+StackTrace? _causeStackOf(Object error) => switch (error) {
+  AppError(:final causeStack) => causeStack,
+  HybridException(:final causeStack) => causeStack,
+  _ => null,
+};

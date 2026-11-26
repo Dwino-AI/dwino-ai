@@ -23,9 +23,12 @@ abstract class SelfTestCase {
 /// Thrown by a [SelfTestCase] when the feature cannot run; [code] is analytics-safe (never content).
 class SelfTestFailure implements Exception {
   final String code;
-  const SelfTestFailure(this.code);
+
+  /// The original error behind the failure, for logs.
+  final Object? cause;
+  const SelfTestFailure(this.code, {this.cause});
   @override
-  String toString() => 'SelfTestFailure($code)';
+  String toString() => 'SelfTestFailure($code${cause == null ? '' : ', cause: ${cause.runtimeType}: $cause'})';
 }
 
 /// Where cached results live (shared preferences in the app, a map in tests).

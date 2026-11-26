@@ -19,6 +19,8 @@ const String kCloudSpeechVoice = 'Kore';
 class CloudSpeechUnavailable implements Exception {
   final AppError error;
   const CloudSpeechUnavailable(this.error);
+  @override
+  String toString() => 'CloudSpeechUnavailable($error)';
 }
 
 class CloudSpeech implements SpeechSynthesizer {
@@ -62,13 +64,15 @@ class CloudSpeech implements SpeechSynthesizer {
     switch (outcome) {
       case AiSuccess(:final response):
         final audio = response.audio;
-        if (audio == null || audio.isEmpty) throw const CloudSpeechUnavailable(Unknown());
+        if (audio == null || audio.isEmpty) {
+          throw const CloudSpeechUnavailable(Unknown(detail: 'the cloud TTS reply held no audio'));
+        }
         return chunkFromAudio(audio);
       case AiFailure(:final error):
         onError?.call(error);
         throw CloudSpeechUnavailable(error);
       case AiDeclined():
-        throw const CloudSpeechUnavailable(Unknown());
+        throw const CloudSpeechUnavailable(Unknown(detail: 'the cost confirmation for cloud TTS was declined'));
     }
   }
 

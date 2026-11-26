@@ -15,6 +15,7 @@ import 'package:dwino_ai/core/data/repositories/credit_service.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
 
 /// The outcome of a gateway call.
 sealed class AiOutcome {
@@ -147,12 +148,28 @@ class AiGateway {
 
   /// Steps up to the model call. Returns the prepared call or the outcome that stops it.
   Future<Object> _prepare(AiRequest request, CostConfirmation? confirm) async {
-    if (!_online()) return const AiFailure(NetworkUnavailable());
-    if (request.flag != null && !_flag(request.flag!)) return AiFailure(FlagDisabled(request.flag!.name));
+    if (!_online()) {
+      return AiFailure(NetworkUnavailable(detail: 'device reported offline before the ${request.role.wire} call'));
+    }
+    if (request.flag != null && !_flag(request.flag!)) {
+      return AiFailure(FlagDisabled(request.flag!.name, detail: 'remote flag ${request.flag!.name} is off'));
+    }
     final selection = _cloud.resolve(request.role);
-    if (selection == null) return const AiFailure(ModelUnavailable());
+    if (selection == null) {
+      return AiFailure(
+        ModelUnavailable(
+          detail: 'no model resolves for role ${request.role.wire} (disabled, not found or no fallback)',
+        ),
+      );
+    }
     final price = _pricing().models[selection.entry.modelId];
-    if (price == null) return const AiFailure(ModelUnavailable());
+    if (price == null) {
+      return AiFailure(
+        ModelUnavailable(
+          detail: 'no price for model ${selection.entry.modelId} (role ${request.role.wire}) in the pricing config',
+        ),
+      );
+    }
     final credits = _creditsConfig();
     final maxCost = CostEstimator(_pricing().tokenRatios).maxCost(request, selection.entry, price, credits);
     final check = await _credits.preflight(
@@ -182,10 +199,24 @@ class AiGateway {
         );
       case PreflightDailyCap(:final resetAt):
         return AiFailure(DailyCapReached(resetAt: resetAt));
-      case PreflightOffline() || PreflightUnsettled():
-        return const AiFailure(NetworkUnavailable());
+      case PreflightOffline():
+        return const AiFailure(
+          NetworkUnavailable(detail: 'credit preflight: PreflightOffline (transient Firestore error)'),
+        );
+      case PreflightUnsettled():
+        return const AiFailure(
+          NetworkUnavailable(
+            detail: 'credit preflight: PreflightUnsettled (a settlement report has been unsent for too long)',
+          ),
+        );
       case PreflightNotConfigured():
-        return const AiFailure(ServerError());
+        return AiFailure(
+          ServerError(
+            detail:
+                'credit preflight: PreflightNotConfigured (the Limits_Document is missing; an operator has not seeded '
+                'limits) workspace=${request.workspaceId} actor=${request.actorId}',
+          ),
+        );
       case PreflightOk(:final needsConfirmation):
         if (needsConfirmation && (confirm == null || !await confirm(maxCost))) return AiDeclined(maxCost);
     }
@@ -357,8 +388,14 @@ class AiBundle {
   }
 
   AiFailure? _guard(AiRequest request) {
-    if (_closed || _closing != null) return const AiFailure(Unknown());
-    if (request.workspaceId != workspaceId) return const AiFailure(Unknown());
+    if (_closed || _closing != null) {
+      return AiFailure(Unknown(detail: 'bundle $id is already closed or closing; it cannot take a new call'));
+    }
+    if (request.workspaceId != workspaceId) {
+      return AiFailure(
+        Unknown(detail: 'request workspace ${request.workspaceId} differs from bundle workspace $workspaceId'),
+      );
+    }
     return null;
   }
 
@@ -381,6 +418,7 @@ class AiBundle {
         } on ModelCallException catch (e) {
           await _g._markers.discardPart(id, part.partId); // failed before any response: nothing is charged
           _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
+          AppLog.error(LogCode.aiCallFailed, error: e);
           return AiFailure(e.error);
         }
         // The selection is the model that served the request (fallback happens before the call), so it is the
@@ -413,11 +451,16 @@ class AiBundle {
         final HybridResponse answer;
         try {
           answer = await call(p.selection.entry);
-        } on HybridException catch (e) {
+        } on HybridException catch (e, s) {
           await _g._markers.discardPart(id, part.partId); // no answer: nothing is charged
           if (e.code == kHybridCancelled) rethrow;
           _g._event(AppErrorEvent(code: 'hybrid_${e.code}', area: 'ai_${request.role.wire}', requestId: id));
-          return AiFailure(e.code == kHybridTimeout ? const Timeout() : const ServerError());
+          final detail = 'hybrid call failed with code ${e.code}';
+          final error = e.code == kHybridTimeout
+              ? Timeout(detail: detail, cause: e, causeStack: e.causeStack ?? s)
+              : ServerError(detail: detail, cause: e, causeStack: e.causeStack ?? s);
+          AppLog.error(LogCode.aiCallFailed, error: error);
+          return AiFailure(error);
         }
         final onDevice = answer.source == InferenceSource.onDevice;
         if (onDevice) {
@@ -505,10 +548,14 @@ class AiBundle {
         } on ModelCallException catch (e) {
           error = e.error;
           _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
+          AppLog.error(LogCode.aiCallFailed, error: e);
         }
         if (usage == null && outputChars == 0) {
           await _g._markers.discardPart(id, part.partId);
-          yield AiStreamDone(error: error ?? const Unknown(), settlement: settlement);
+          yield AiStreamDone(
+            error: error ?? const Unknown(detail: 'stream ended with no usage and no text, and no error was reported'),
+            settlement: settlement,
+          );
           return;
         }
         // A broken stream without reported usage is billed for the estimated input and the text delivered.

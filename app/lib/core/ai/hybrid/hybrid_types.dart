@@ -200,12 +200,15 @@ class HybridCancelToken {
 /// A generation failed: the model gave an error, timed out or was cancelled.
 class HybridException implements Exception {
   final HybridFailure failure;
-  const HybridException(this.failure);
 
+  /// The native or SDK error this was derived from, for logs.
+  final Object? cause;
+  final StackTrace? causeStack;
+  const HybridException(this.failure, {this.cause, this.causeStack});
   String get code => failure.code;
-
   @override
-  String toString() => 'HybridException(${failure.code})';
+  String toString() =>
+      'HybridException(${failure.code}${cause == null ? '' : ', cause: ${cause.runtimeType}: $cause'})';
 }
 
 /// The Firebase AI Logic hybrid SDK of the platform, behind one interface.

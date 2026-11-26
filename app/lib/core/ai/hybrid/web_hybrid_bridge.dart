@@ -166,8 +166,9 @@ class WebHybridBridge implements HybridBridge {
     'usage': response['usageMetadata']?.dartify(),
   };
 
-  static HybridException _failure(Object e) =>
-      e is HybridException ? e : const HybridException(HybridFailure('model_error', retryable: true));
+  static HybridException _failure(Object e, [StackTrace? s]) => e is HybridException
+      ? e
+      : HybridException(const HybridFailure('model_error', retryable: true), cause: e, causeStack: s);
 
   @override
   Future<HybridResponse> generate(HybridRequest request, {HybridCancelToken? cancel}) async {
@@ -186,8 +187,8 @@ class WebHybridBridge implements HybridBridge {
         final result = await (model.callMethod('generateContent'.toJS, _parts(request)) as JSPromise<JSObject>).toDart;
         final response = HybridCodec.response(_map(result['response'] as JSObject));
         if (!done.isCompleted) done.complete(response);
-      } on Object catch (e) {
-        if (!done.isCompleted) done.completeError(_failure(e));
+      } on Object catch (e, s) {
+        if (!done.isCompleted) done.completeError(_failure(e, s));
       }
     }());
     try {
@@ -223,8 +224,8 @@ class WebHybridBridge implements HybridBridge {
       final last = await (result['response'] as JSPromise<JSObject>).toDart;
       final map = _map(last);
       yield HybridCodec.chunk({'done': true, 'inferenceSource': map['inferenceSource'], 'usage': map['usage']}, soFar);
-    } on Object catch (e) {
-      throw _failure(e);
+    } on Object catch (e, s) {
+      throw _failure(e, s);
     }
   }
 

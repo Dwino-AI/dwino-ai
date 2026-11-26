@@ -169,12 +169,12 @@ class ChannelHybridBridge implements HybridBridge {
                 done.completeError(e);
               }
             },
-            onError: (Object e) {
+            onError: (Object e, StackTrace s) {
               if (done.isCompleted) return;
               done.completeError(
                 e is MissingPluginException
-                    ? const HybridException(HybridFailure(kHybridNotReady))
-                    : HybridException(_failureOf(e)),
+                    ? HybridException(const HybridFailure(kHybridNotReady), cause: e, causeStack: s)
+                    : HybridException(_failureOf(e), cause: e, causeStack: s),
               );
             },
           ),
@@ -230,7 +230,7 @@ class ChannelHybridBridge implements HybridBridge {
                   finish(e);
                 }
               },
-              onError: (Object e) => finish(HybridException(_failureOf(e))),
+              onError: (Object e, StackTrace s) => finish(HybridException(_failureOf(e), cause: e, causeStack: s)),
               onDone: () => finish(const HybridException(HybridFailure(kHybridBadMessage))),
             );
       },

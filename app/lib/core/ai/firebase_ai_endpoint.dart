@@ -138,8 +138,8 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         audio: _audio(response),
         parts: answerParts(response),
       );
-    } catch (e) {
-      throw mapError(e);
+    } catch (e, s) {
+      throw mapError(e, s);
     }
   }
 
@@ -152,8 +152,8 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         final usage = chunk.usageMetadata;
         yield ai.ModelChunk(text: chunk.text ?? '', usage: usage == null ? null : usageOf(usage), audio: _audio(chunk));
       }
-    } catch (e) {
-      throw mapError(e);
+    } catch (e, s) {
+      throw mapError(e, s);
     }
   }
 
@@ -220,31 +220,44 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     );
   }
 
-  /// SDK and transport errors to categories. Messages are dropped; they can quote the prompt.
-  static ModelCallException mapError(Object e) {
+  /// SDK and transport errors to categories. The original error and stack travel on the [AppError] so logs show why
+  /// the call failed (beta: messages are not dropped).
+  static ModelCallException mapError(Object e, [StackTrace? s]) {
     if (e is ModelCallException) return e;
-    if (e is TimeoutException) return const ModelCallException(Timeout(), countsAsFailure: true);
-    if (e is QuotaExceeded) return const ModelCallException(RateLimited(), countsAsFailure: true);
+    ModelCallException wrap(AppError Function(String detail) build, String why, {bool failure = false, bool notFound = false}) =>
+        ModelCallException(build(why), countsAsFailure: failure, notFound: notFound);
+    if (e is TimeoutException) {
+      return wrap((d) => Timeout(detail: d, cause: e, causeStack: s), 'model call timed out', failure: true);
+    }
+    if (e is QuotaExceeded) {
+      return wrap((d) => RateLimited(detail: d, cause: e, causeStack: s), 'quota exceeded', failure: true);
+    }
     if (e is ServerException) {
       final m = e.message.toLowerCase();
       if (m.contains('not found') || m.contains('404') || m.contains('is not supported')) {
-        return const ModelCallException(ModelUnavailable(), notFound: true);
+        return wrap((d) => ModelUnavailable(detail: d, cause: e, causeStack: s), 'model not found or unsupported', notFound: true);
       }
       if (m.contains('429') || m.contains('resource exhausted') || m.contains('rate')) {
-        return const ModelCallException(RateLimited(), countsAsFailure: true);
+        return wrap((d) => RateLimited(detail: d, cause: e, causeStack: s), 'service rate limit', failure: true);
       }
       if (m.contains('too large') || m.contains('payload') || m.contains('413')) {
-        return const ModelCallException(PayloadTooLarge());
+        return wrap((d) => PayloadTooLarge(detail: d, cause: e, causeStack: s), 'payload too large');
       }
-      if (m.contains('app check') || m.contains('appcheck')) return const ModelCallException(ServerError());
-      return const ModelCallException(ServerError(), countsAsFailure: true);
+      if (m.contains('app check') || m.contains('appcheck')) {
+        return wrap((d) => ServerError(detail: d, cause: e, causeStack: s), 'App Check rejected the call');
+      }
+      return wrap((d) => ServerError(detail: d, cause: e, causeStack: s), 'service error', failure: true);
     }
     if (e is InvalidApiKey || e is ServiceApiNotEnabled || e is UnsupportedUserLocation) {
-      return const ModelCallException(ModelUnavailable());
+      return wrap((d) => ModelUnavailable(detail: d, cause: e, causeStack: s), 'API key, API enablement or location problem');
     }
     // The http package reports socket failures as ClientException on every platform.
-    if (e is http.ClientException) return const ModelCallException(NetworkUnavailable());
-    if (e is FirebaseException && e.code == 'unavailable') return const ModelCallException(NetworkUnavailable());
-    return const ModelCallException(Unknown());
+    if (e is http.ClientException) {
+      return wrap((d) => NetworkUnavailable(detail: d, cause: e, causeStack: s), 'http client exception');
+    }
+    if (e is FirebaseException && e.code == 'unavailable') {
+      return wrap((d) => NetworkUnavailable(detail: d, cause: e, causeStack: s), 'firebase unavailable');
+    }
+    return wrap((d) => Unknown(detail: d, cause: e, causeStack: s), 'unmapped error from the model call');
   }
 }

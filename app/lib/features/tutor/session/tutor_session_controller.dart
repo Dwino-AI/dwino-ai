@@ -229,7 +229,13 @@ class TutorSessionController {
     _chain = _chain.then((_) => _disposed ? null : job()).catchError((Object e, StackTrace s) {
       AppLog.error(LogCode.tutorTurnFailed, error: e, stackTrace: s);
       _calls = null;
-      if (!_disposed) state.value = const TutorTurnState(TutorPhase.failed, error: Unknown(), canRetry: true);
+      if (!_disposed) {
+        state.value = TutorTurnState(
+          TutorPhase.failed,
+          error: Unknown(detail: 'the tutor turn threw before it produced a result', cause: e, causeStack: s),
+          canRetry: true,
+        );
+      }
       _voice.turnDone();
     });
   }
@@ -270,7 +276,11 @@ class TutorSessionController {
           _calls = null;
           _voice.turnDone();
         case TutorDeclined():
-          state.value = const TutorTurnState(TutorPhase.failed, error: Unknown(), canRetry: true);
+          state.value = const TutorTurnState(
+            TutorPhase.failed,
+            error: Unknown(detail: 'TutorDeclined: the cost confirmation was declined or unavailable'),
+            canRetry: true,
+          );
           await calls.close();
           _calls = null;
           _voice.turnDone();
@@ -408,7 +418,7 @@ class TutorSessionController {
         break;
       }
       if (reply is InvalidReply) {
-        AppLog.warning(LogCode.tutorReplyInvalid);
+        AppLog.warning(LogCode.tutorReplyInvalid, detail: 'InvalidReply code=${reply.code}');
         await _append([EventPayload.system(code: reply.code)]);
         _suspended = null; // any other reply discards the suspended queue
         await _finishTurn(calls);
@@ -422,7 +432,7 @@ class TutorSessionController {
         results: results,
       );
       for (final r in reply.rejected) {
-        AppLog.warning(LogCode.tutorCallRejected);
+        AppLog.warning(LogCode.tutorCallRejected, detail: 'tool call rejected: code=${r.code}');
         _noteSkipped(r.code);
       }
       await _persistReply(stored, current, 'reply');
@@ -557,7 +567,7 @@ class TutorSessionController {
   }
 
   void _noteSkipped(String code) =>
-      AppLog.warning(LogCode.tutorActionSkipped, fields: {'reason': code.hashCode & 0xff});
+      AppLog.warning(LogCode.tutorActionSkipped, detail: 'reason=$code', fields: {'reason': code.hashCode & 0xff});
 
   /// A chunk was spoken or shown: journal it so Replay shows the same timeline.
   void noteSpoken(SpokenChunk chunk, int itemIndex) {

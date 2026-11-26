@@ -1,11 +1,9 @@
 import 'dart:developer' as dev;
 
 import 'package:dwino_ai/core/utils/error_description.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:logging/logging.dart';
 
-/// The fixed set of things the app may log. There is deliberately no API that accepts free text,
-/// so user content cannot reach a log by construction.
+/// The fixed set of things the app may log. There is no API that accepts free text for the event itself.
 enum LogCode {
   bootstrapStart,
   bootstrapDone,
@@ -31,17 +29,21 @@ enum LogCode {
   tutorReplyInvalid,
   tutorCallRejected,
   tutorTurnFailed,
+  aiCallFailed,
   voiceStartFailed,
+  microphoneFailed,
   tutorWriteRejected,
   localTtsOpenFailed,
   perfSample,
 }
 
-/// Redacting logger: event code, optional error type, code and safe-source message, and numeric fields only.
+/// Beta logger: event code, the full error (type, code, message, the whole cause chain) with stack traces, and numeric
+/// fields. Nothing is redacted while the beta runs; restore redaction (`describeError`) before the public release.
 abstract final class AppLog {
   static final Logger _logger = Logger('dwino');
 
-  /// Receives each emitted line (for example Crashlytics breadcrumbs). Lines contain codes and numbers only.
+  /// Receives the redacted form of each emitted line (for example Crashlytics breadcrumbs): the event code, the
+  /// error type and code, and numeric fields. Never the error text, detail or stack traces.
   static void Function(String line)? breadcrumbSink;
 
   static void init(Level level) {
@@ -49,55 +51,76 @@ abstract final class AppLog {
     Logger.root.onRecord.listen(_emit);
   }
 
-  static void debug(LogCode code, {Map<String, num> fields = const {}}) =>
-      _log(Level.FINE, code, fields: fields);
+  static void debug(LogCode code, {String? detail, Map<String, num> fields = const {}}) =>
+      _log(Level.FINE, code, detail: detail, fields: fields);
 
-  static void info(LogCode code, {Map<String, num> fields = const {}}) =>
-      _log(Level.INFO, code, fields: fields);
+  static void info(LogCode code, {String? detail, Map<String, num> fields = const {}}) =>
+      _log(Level.INFO, code, detail: detail, fields: fields);
 
   static void warning(
     LogCode code, {
     Object? error,
     StackTrace? stackTrace,
+    String? detail,
     Map<String, num> fields = const {},
-  }) => _log(
-    Level.WARNING,
-    code,
-    error: error,
-    stackTrace: stackTrace,
-    fields: fields,
-  );
+  }) => _log(Level.WARNING, code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
 
-  /// Lines and breadcrumbs hold type, code and the message of safe sources only (see `describeError`). Debug builds
-  /// also print the raw error and stack trace to the console.
+  /// Lines and breadcrumbs hold the full error, its cause chain and stack traces.
   static void error(
     LogCode code, {
     Object? error,
     StackTrace? stackTrace,
+    String? detail,
     Map<String, num> fields = const {},
-  }) => _log(
-    Level.SEVERE,
-    code,
-    error: error,
-    stackTrace: stackTrace,
-    fields: fields,
-  );
+  }) => _log(Level.SEVERE, code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
 
-  /// Formats a line the same way for every sink.
+  /// Longest stack (in lines) added to a line, so one error cannot flood the Crashlytics log buffer.
+  static const int _maxStackLines = 30;
+
+  /// Formats a line the same way for every sink: the code, the error type and code, the full error text with its
+  /// cause chain, the numeric fields, then the stack traces (the given one and those of the causes).
   static String format(
     LogCode code, {
     Object? error,
+    StackTrace? stackTrace,
+    String? detail,
     Map<String, num> fields = const {},
   }) {
     final buffer = StringBuffer(code.name);
+    if (detail != null) buffer.write(' detail="$detail"');
     if (error != null) {
       final d = describeError(error, includeMessage: true);
       buffer.write(' type=${d.type}');
       if (d.code != null) buffer.write(' code=${d.code}');
-      if (d.message != null) buffer.write(' | ${d.message}');
+      buffer.write(' | ${describeErrorFull(error)}');
+    }
+    fields.forEach((key, value) => buffer.write(' $key=$value'));
+    final stacks = <(String, StackTrace)>[
+      if (stackTrace != null) ('stack', stackTrace),
+      if (error != null) ...causeStacks(error),
+    ];
+    for (final (label, stack) in stacks) {
+      buffer.write('\n$label:\n${_trim(stack)}');
+    }
+    return buffer.toString();
+  }
+
+  /// The form that may leave the device (Crashlytics breadcrumbs): code, error type and code, numeric fields.
+  static String formatRedacted(LogCode code, {Object? error, Map<String, num> fields = const {}}) {
+    final buffer = StringBuffer(code.name);
+    if (error != null) {
+      final d = describeError(error);
+      buffer.write(' type=${d.type}');
+      if (d.code != null) buffer.write(' code=${d.code}');
     }
     fields.forEach((key, value) => buffer.write(' $key=$value'));
     return buffer.toString();
+  }
+
+  static String _trim(StackTrace stack) {
+    final lines = stack.toString().trimRight().split('\n');
+    if (lines.length <= _maxStackLines) return lines.join('\n');
+    return '${lines.take(_maxStackLines).join('\n')}\n... ${lines.length - _maxStackLines} more frames';
   }
 
   static void _log(
@@ -105,28 +128,28 @@ abstract final class AppLog {
     LogCode code, {
     Object? error,
     StackTrace? stackTrace,
+    String? detail,
     Map<String, num> fields = const {},
   }) {
-    // The raw error travels in the record for the debug console only; sinks use the formatted message.
+    // The breadcrumb sink gets the redacted line; the full line stays on the device console.
+    final sink = breadcrumbSink;
+    if (sink != null && _logger.isLoggable(level)) sink(formatRedacted(code, error: error, fields: fields));
     _logger.log(
       level,
-      format(code, error: error, fields: fields),
-      kDebugMode ? error : null,
+      format(code, error: error, stackTrace: stackTrace, detail: detail, fields: fields),
+      error,
       stackTrace,
     );
   }
 
   static void _emit(LogRecord record) {
-    breadcrumbSink?.call(record.message);
-    if (!kDebugMode) return;
+    // The message already holds the error and the stacks, so they are not passed again.
     dev.log(
       record.message,
       time: record.time,
       sequenceNumber: record.sequenceNumber,
       level: record.level.value,
       name: record.loggerName,
-      error: record.error,
-      stackTrace: record.stackTrace,
     );
   }
 }

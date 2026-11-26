@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/services/telemetry/error_scrubber.dart';
+import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
@@ -14,8 +15,8 @@ class _ContentError implements Exception {
 }
 
 void main() {
-  // Feature: dwino-ai-platform, Property 48: Logs and crash reports contain no content
-  property('Feature: dwino-ai-platform, Property 48: Log lines carry the error type and message', () {
+  // Beta: log lines carry the full error. Crash reports (ErrorScrubber) still drop content.
+  property('Feature: dwino-ai-platform, Property 48: Log lines carry the full error while the beta runs', () {
     forAll(
       combine3(
         string(minLength: 1, maxLength: 80),
@@ -29,7 +30,7 @@ void main() {
         final line = AppLog.format(code, error: _ContentError(secret), fields: {'count': number});
         expect(line, startsWith(code.name));
         expect(line, contains('type=_ContentError'));
-        expect(line.contains(secret), isFalse);
+        expect(line, contains(secret));
         expect(line, contains('count=$number'));
 
         final scrubbed = ErrorScrubber.scrub(_ContentError(secret));
@@ -37,25 +38,40 @@ void main() {
         expect(scrubbed.toString(), '_ContentError');
 
         // Safe sources keep code and message.
-        final safe = AppLog.format(code, error: PlatformException(code: 'mic-denied', message: 'no permission'));
-        expect(safe, contains('type=PlatformException code=mic-denied | no permission'));
+        final safe = AppLog.format(
+          code,
+          error: PlatformException(code: 'mic-denied', message: 'no permission'),
+        );
+        expect(
+          safe,
+          contains(
+            'type=PlatformException code=mic-denied | PlatformException: PlatformException(mic-denied, no permission',
+          ),
+        );
       },
     );
   });
 
-  test('emitted records and breadcrumbs carry the error type, never content or an error object', () {
-    const secret = 'SECRET-student-homework';
-    final lines = <String>[];
+  test('records and breadcrumbs carry the error, its cause chain, the detail and both stacks', () {
     final records = <LogRecord>[];
-    AppLog.breadcrumbSink = lines.add;
+    final crumbs = <String>[];
+    AppLog.breadcrumbSink = crumbs.add;
     Logger.root.level = Level.ALL;
     final sub = Logger.root.onRecord.listen(records.add);
-    AppLog.error(LogCode.unhandled, error: _ContentError(secret), stackTrace: StackTrace.current, fields: {'n': 4});
+    final original = StateError('boom-original');
+    final error = ServerError(detail: 'because of X', cause: original, causeStack: StackTrace.current);
+    AppLog.error(LogCode.unhandled, error: error, stackTrace: StackTrace.current, detail: 'extra', fields: {'n': 4});
     AppLog.info(LogCode.bootstrapDone);
-    // Tests run with kDebugMode, so the raw error may travel in the record for the console only.
-    expect(records.map((r) => r.message), contains('unhandled type=_ContentError n=4'));
-    expect(lines.any((l) => l.contains(secret)), isFalse);
-    expect(records.any((r) => r.message.contains(secret)), isFalse);
+    final line = records.first.message;
+    expect(line, startsWith('unhandled detail="extra" type=ServerError code=server_error'));
+    expect(line, contains('detail: because of X'));
+    expect(line, contains('cause: StateError: Bad state: boom-original'));
+    expect(line, contains(' n=4'));
+    expect(line, contains('\nstack:\n'));
+    expect(line, contains('cause stack (StateError):'));
+    expect(records.first.error, same(error));
+    // The Crashlytics breadcrumb is redacted: code, type, error code and numbers only.
+    expect(crumbs, ['unhandled type=ServerError code=server_error n=4', 'bootstrapDone']);
     sub.cancel();
     AppLog.breadcrumbSink = null;
   });

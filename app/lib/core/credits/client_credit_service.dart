@@ -364,7 +364,7 @@ class ClientCreditService implements CreditService, CreditMarkers {
       return result;
     } on FirebaseException catch (e, s) {
       if (isTransientFirestoreError(e)) {
-        AppLog.warning(LogCode.creditSettlementDeferred);
+        AppLog.warning(LogCode.creditSettlementDeferred, error: e, stackTrace: s);
         return null;
       }
       AppLog.error(LogCode.creditSettlementRejected, error: e, stackTrace: s);
