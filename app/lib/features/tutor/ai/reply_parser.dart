@@ -32,7 +32,10 @@ final class RejectedCall {
 
   /// A [ToolDecodeError] name, or `too_many_actions`.
   final String code;
-  const RejectedCall(this.call, this.code);
+
+  /// Which argument failed and how (no values), when known.
+  final String? detail;
+  const RejectedCall(this.call, this.code, [this.detail]);
 }
 
 sealed class ParsedReply {
@@ -87,7 +90,7 @@ abstract final class ReplyParser {
           final decoded = decodeToolCall(name, args);
           final action = decoded.action;
           if (action == null) {
-            rejected.add(RejectedCall(p, decoded.error!.name));
+            rejected.add(RejectedCall(p, decoded.error!.name, decoded.detail));
           } else if (action is BoardAction && boardActions >= kMaxBoardActionsPerReply) {
             rejected.add(RejectedCall(p, 'too_many_actions'));
           } else {

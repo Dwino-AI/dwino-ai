@@ -34,6 +34,9 @@ enum LogCode {
   microphoneFailed,
   tutorWriteRejected,
   localTtsOpenFailed,
+  speechSynthesisFailed,
+  turnJudged,
+  turnDetectorFailed,
   perfSample,
 }
 

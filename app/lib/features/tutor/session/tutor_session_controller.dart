@@ -86,6 +86,10 @@ class TutorSessionController {
   final ValueNotifier<TutorTurnState> state = ValueNotifier(const TutorTurnState(TutorPhase.idle));
   final List<_Entry> _log = [];
   final Map<int, Uint8List> _videos = {};
+
+  /// The files attached to each turn sent in this run, for its transcription. Lost on restart: a resumed session
+  /// transcribes from the video alone.
+  final Map<int, List<PromptPart>> _turnAttachments = {};
   late final TranscriptionScheduler _scheduler;
   final List<StreamSubscription<Object?>> _subs = [];
   String _observation;
@@ -216,7 +220,9 @@ class TutorSessionController {
       case TurnReady():
         _log.add(_Student(outcome.seq, outcome.durationMs, null, TranscriptStatus.none, outcome.extras.uploads));
         _videos[outcome.seq] = outcome.video;
-        _current = _Turn(outcome.seq, interruption: outcome.extras.interruption, attachments: _takeAttachments());
+        final attachments = _takeAttachments();
+        if (attachments.isNotEmpty) _turnAttachments[outcome.seq] = attachments;
+        _current = _Turn(outcome.seq, interruption: outcome.extras.interruption, attachments: attachments);
         _pendingSeq = outcome.seq;
         _queue(() => _runTurn(_current!));
       case TurnRejected():
@@ -384,11 +390,12 @@ class TutorSessionController {
       duration: Duration(milliseconds: student?.durationMs ?? 0),
     );
     final open = _calls;
-    if (open != null) return open.transcribe(video);
+    final attachments = _turnAttachments[seq] ?? const <PromptPart>[];
+    if (open != null) return open.transcribe(video, attachments: attachments);
     // No turn is running: the transcription settles as a bundle of its own.
     final own = _openCalls();
     try {
-      return await own.transcribe(video);
+      return await own.transcribe(video, attachments: attachments);
     } finally {
       await own.close();
     }
@@ -432,8 +439,13 @@ class TutorSessionController {
         results: results,
       );
       for (final r in reply.rejected) {
-        AppLog.warning(LogCode.tutorCallRejected, detail: 'tool call rejected: code=${r.code}');
-        _noteSkipped(r.code);
+        AppLog.warning(
+          LogCode.tutorCallRejected,
+          detail:
+              'Tutor tool call "${r.call.name}" was rejected and not applied: code=${r.code}'
+              '${r.detail == null ? '' : ', ${r.detail}'}; argument keys=${r.call.args.keys.toList()}',
+        );
+        _noteSkipped(r.code, tool: r.call.name);
       }
       await _persistReply(stored, current, 'reply');
       var search = false;
@@ -566,8 +578,11 @@ class TutorSessionController {
     if (identical(_calls, calls)) _calls = null;
   }
 
-  void _noteSkipped(String code) =>
-      AppLog.warning(LogCode.tutorActionSkipped, detail: 'reason=$code', fields: {'reason': code.hashCode & 0xff});
+  void _noteSkipped(String code, {String? tool}) => AppLog.warning(
+    LogCode.tutorActionSkipped,
+    detail: 'Tutor action${tool == null ? '' : ' "$tool"'} skipped: reason=$code',
+    fields: {'reason': code.hashCode & 0xff},
+  );
 
   /// A chunk was spoken or shown: journal it so Replay shows the same timeline.
   void noteSpoken(SpokenChunk chunk, int itemIndex) {

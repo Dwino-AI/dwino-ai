@@ -904,6 +904,9 @@ class Translations$capability$en {
   String get fallbackLocalTts =>
       'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.';
 
+  /// en: 'The tutor's voice isn't available right now, so replies show as captions only.'
+  String get speechUnavailable => 'The tutor\'s voice isn\'t available right now, so replies show as captions only.';
+
   /// en: 'Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.'
   String get fallbackVideoEncoder =>
       'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.';
@@ -2150,6 +2153,8 @@ extension on Translations {
         'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
       'capability.fallbackLocalTts' =>
         'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
+      'capability.speechUnavailable' =>
+        'The tutor\'s voice isn\'t available right now, so replies show as captions only.',
       'capability.fallbackVideoEncoder' => 'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.',
       'capability.fallbackHybrid' => 'On-device AI isn\'t available here, so Dwino uses the cloud instead.',
       'capability.videoEncoderInconclusive' => 'We couldn\'t check whether this browser can record tutor sessions. Try again, or go on and we\'ll see if it works.',

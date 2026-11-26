@@ -12,6 +12,7 @@ import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/core/widgets/floating_panel.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/features/models/model_setup.dart';
 import 'package:dwino_ai/features/session/session_controls.dart';
@@ -134,7 +135,11 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
           palette: BoardInkPalette.of(colors),
         ),
         playbackBoard: adapter,
-      )..confirmCost = (cost) => mounted ? confirmCost(context, cost) : Future.value(false);
+      )
+        ..confirmCost = ((cost) => mounted ? confirmCost(context, cost) : Future.value(false))
+        ..onSpeechUnavailable = () {
+          if (mounted) Toast.show(context, context.tr.capability.speechUnavailable, kind: StatusKind.warning);
+        };
       await runtime.start();
       if (!mounted) {
         await runtime.dispose();

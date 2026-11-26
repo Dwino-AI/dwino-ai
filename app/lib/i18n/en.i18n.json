@@ -312,6 +312,7 @@
     "vadChecking": "Checking that voice works on this device…",
     "fallbackTurnDetector": "Smart turn detection isn't available here, so the tutor waits for a short pause before it answers.",
     "fallbackLocalTts": "On-device voice isn't available here, so the tutor uses cloud voice, which costs credits.",
+    "speechUnavailable": "The tutor's voice isn't available right now, so replies show as captions only.",
     "fallbackVideoEncoder": "Tutor sessions record your voice and board as video, which this browser or device can't do. You can still draw on the board.",
     "fallbackHybrid": "On-device AI isn't available here, so Dwino uses the cloud instead.",
     "videoEncoderInconclusive": "We couldn't check whether this browser can record tutor sessions. Try again, or go on and we'll see if it works.",

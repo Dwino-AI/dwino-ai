@@ -3,6 +3,7 @@ import 'package:dwino_ai/features/tutor/board/board_painters.dart';
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/plot/plot_geometry.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -12,7 +13,24 @@ final PlotCache _plots = PlotCache();
 /// Renders one non-stroke element at its board position. Must be placed in a [Stack] sized to the board.
 class RichElementView extends StatelessWidget {
   final BoardElement element;
-  const RichElementView({super.key, required this.element});
+
+  /// Element id to opacity (0..1) while it is being revealed. The fade is applied inside the [Positioned], which
+  /// must stay a direct child of the board's [Stack].
+  final ValueListenable<Map<String, double>>? reveal;
+  const RichElementView({super.key, required this.element, this.reveal});
+
+  Widget _fade(Widget child) {
+    final reveal = this.reveal;
+    if (reveal == null) return child;
+    return ValueListenableBuilder<Map<String, double>>(
+      valueListenable: reveal,
+      child: child,
+      builder: (context, map, child) {
+        final opacity = map[element.id];
+        return opacity == null ? child! : Opacity(opacity: opacity.clamp(0.0, 1.0), child: child);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +67,11 @@ class RichElementView extends StatelessWidget {
               );
       case LandmarkElement():
         return Positioned.fill(
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: LandmarkPainter(e, resolveBoardColor(e.argb, palette), colors.boardInk),
+          child: _fade(
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: LandmarkPainter(e, resolveBoardColor(e.argb, palette), colors.boardInk),
+              ),
             ),
           ),
         );
@@ -64,7 +84,7 @@ class RichElementView extends StatelessWidget {
       top: r.top,
       width: r.width,
       height: r.height,
-      child: RepaintBoundary(child: ClipRect(child: child)),
+      child: _fade(RepaintBoundary(child: ClipRect(child: child))),
     );
   }
 }

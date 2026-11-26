@@ -49,6 +49,9 @@ class FakeCalls implements TutorTurnCalls {
   FakeCalls(this.script);
   @override
   AiBundle? get bundle => null;
+
+  @override
+  CostConfirmation? get confirm => null;
   @override
   Future<TutorResult> send(TutorPrompt prompt) async {
     prompts.add(prompt);
@@ -56,7 +59,7 @@ class FakeCalls implements TutorTurnCalls {
   }
 
   @override
-  Future<String?> transcribe(VideoPart video) async => null;
+  Future<String?> transcribe(VideoPart video, {List<PromptPart> attachments = const []}) async => null;
   @override
   Future<void> close() async => closed = true;
 }

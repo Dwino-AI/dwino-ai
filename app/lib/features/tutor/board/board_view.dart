@@ -221,16 +221,7 @@ class _BoardPaper extends StatelessWidget {
       } else {
         flush();
         final reveal = overlays?.reveal;
-        out.add(
-          reveal == null
-              ? RichElementView(key: ValueKey(e.id), element: e)
-              : _Revealed(
-                  key: ValueKey('reveal:${e.id}'),
-                  id: e.id,
-                  reveal: reveal,
-                  child: RichElementView(key: ValueKey(e.id), element: e),
-                ),
-        );
+        out.add(RichElementView(key: ValueKey(e.id), element: e, reveal: reveal));
       }
     }
     flush();
@@ -278,24 +269,6 @@ class _BoardPaper extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Fades an element in while it is listed in [reveal]. Only this wrapper rebuilds on each animation tick.
-class _Revealed extends StatelessWidget {
-  final String id;
-  final ValueListenable<Map<String, double>> reveal;
-  final Widget child;
-  const _Revealed({super.key, required this.id, required this.reveal, required this.child});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<Map<String, double>>(
-    valueListenable: reveal,
-    child: child,
-    builder: (context, map, child) {
-      final opacity = map[id];
-      return opacity == null ? child! : Opacity(opacity: opacity.clamp(0.0, 1.0), child: child);
-    },
-  );
 }
 
 /// The Tutor's pointer: a ring with an optional label, drawn over the elements and under the live stroke.

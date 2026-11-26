@@ -496,12 +496,17 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
 enum ToolDecodeError { unknownTool, missingArgument, badType, badValue, tooLong, badId }
 
 /// The result of decoding one call: an action, or why it was rejected.
-typedef DecodedCall = ({TutorAction? action, ToolDecodeError? error});
+typedef DecodedCall = ({TutorAction? action, ToolDecodeError? error, String? detail});
 
 final class _Reject implements Exception {
   final ToolDecodeError error;
-  const _Reject(this.error);
+
+  /// Which argument failed and how, e.g. `x: expected number, got String`. Never contains argument values.
+  final String? detail;
+  const _Reject(this.error, [this.detail]);
 }
+
+String _typeName(Object? v) => v == null ? 'null' : v.runtimeType.toString();
 
 /// Reads arguments strictly: wrong types are errors, never coerced, so a bad call cannot do something else.
 final class _Args {
@@ -512,10 +517,10 @@ final class _Args {
 
   String str(String key, {int max = ToolLimits.maxText, bool allowEmpty = false}) {
     final v = raw[key];
-    if (v == null) throw const _Reject(ToolDecodeError.missingArgument);
-    if (v is! String) throw const _Reject(ToolDecodeError.badType);
-    if (v.length > max) throw const _Reject(ToolDecodeError.tooLong);
-    if (!allowEmpty && v.trim().isEmpty) throw const _Reject(ToolDecodeError.badValue);
+    if (v == null) throw _Reject(ToolDecodeError.missingArgument, '$key: missing');
+    if (v is! String) throw _Reject(ToolDecodeError.badType, '$key: expected string, got ${_typeName(v)}');
+    if (v.length > max) throw _Reject(ToolDecodeError.tooLong, '$key: length ${v.length} > max $max');
+    if (!allowEmpty && v.trim().isEmpty) throw _Reject(ToolDecodeError.badValue, '$key: empty');
     return v;
   }
 
@@ -523,7 +528,7 @@ final class _Args {
 
   String id(String key) {
     final v = str(key, max: ToolLimits.maxIdLength);
-    if (!_idPattern.hasMatch(v)) throw const _Reject(ToolDecodeError.badId);
+    if (!_idPattern.hasMatch(v)) throw _Reject(ToolDecodeError.badId, '$key: does not match the id pattern (length ${v.length})');
     return v;
   }
 
@@ -531,10 +536,10 @@ final class _Args {
 
   double number(String key) {
     final v = raw[key];
-    if (v == null) throw const _Reject(ToolDecodeError.missingArgument);
-    if (v is! num) throw const _Reject(ToolDecodeError.badType);
+    if (v == null) throw _Reject(ToolDecodeError.missingArgument, '$key: missing');
+    if (v is! num) throw _Reject(ToolDecodeError.badType, '$key: expected number, got ${_typeName(v)}');
     final d = v.toDouble();
-    if (!d.isFinite) throw const _Reject(ToolDecodeError.badValue);
+    if (!d.isFinite) throw _Reject(ToolDecodeError.badValue, '$key: not finite');
     return d;
   }
 
@@ -543,7 +548,7 @@ final class _Args {
   /// A positive size; the board clamps position and extent later.
   double positive(String key) {
     final v = number(key);
-    if (v <= 0) throw const _Reject(ToolDecodeError.badValue);
+    if (v <= 0) throw _Reject(ToolDecodeError.badValue, '$key: must be > 0, got $v');
     return v;
   }
 
@@ -552,7 +557,7 @@ final class _Args {
   BoardColor color() {
     if (!has('color')) return BoardColor.ink;
     final c = BoardColor.fromWire(raw['color']);
-    if (c == null) throw const _Reject(ToolDecodeError.badValue);
+    if (c == null) throw _Reject(ToolDecodeError.badValue, 'color: unknown color (${_typeName(raw['color'])})');
     return c;
   }
 
@@ -571,9 +576,11 @@ final class _Args {
 
   List<Edit> edits() {
     final v = raw['edits'];
-    if (v == null) throw const _Reject(ToolDecodeError.missingArgument);
-    if (v is! List) throw const _Reject(ToolDecodeError.badType);
-    if (v.isEmpty || v.length > ToolLimits.maxEdits) throw const _Reject(ToolDecodeError.badValue);
+    if (v == null) throw const _Reject(ToolDecodeError.missingArgument, 'edits: missing');
+    if (v is! List) throw _Reject(ToolDecodeError.badType, 'edits: expected list, got ${_typeName(v)}');
+    if (v.isEmpty || v.length > ToolLimits.maxEdits) {
+      throw _Reject(ToolDecodeError.badValue, 'edits: length ${v.length} not in 1..${ToolLimits.maxEdits}');
+    }
     return [
       for (final e in v)
         if (e is Map)
@@ -582,7 +589,7 @@ final class _Args {
             newText: _Args(e.cast<String, Object?>()).str('new_text', max: ToolLimits.maxEditText, allowEmpty: true),
           )
         else
-          throw const _Reject(ToolDecodeError.badType),
+          throw _Reject(ToolDecodeError.badType, 'edits[]: expected object, got ${_typeName(e)}'),
     ];
   }
 
@@ -590,9 +597,11 @@ final class _Args {
     final s = optStr(key, max: 10);
     if (s == null) return null;
     final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
-    if (m == null) throw const _Reject(ToolDecodeError.badValue);
+    if (m == null) throw _Reject(ToolDecodeError.badValue, '$key: expected YYYY-MM-DD');
     final d = DateTime.utc(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
-    if (d.month != int.parse(m[2]!) || d.day != int.parse(m[3]!)) throw const _Reject(ToolDecodeError.badValue);
+    if (d.month != int.parse(m[2]!) || d.day != int.parse(m[3]!)) {
+      throw _Reject(ToolDecodeError.badValue, '$key: not a real date');
+    }
     return d;
   }
 }
@@ -635,20 +644,20 @@ DecodedCall decodeToolCall(String name, Map<String, Object?> args) {
       ToolNames.updateMemory => UpdateMemory(a.edits()),
       ToolNames.searchSessionObservations => _search(a),
       ToolNames.resumeExplanation => const ResumeExplanation(),
-      _ => throw const _Reject(ToolDecodeError.unknownTool),
+      _ => throw const _Reject(ToolDecodeError.unknownTool, 'no such tool'),
     };
-    return (action: action, error: null);
+    return (action: action, error: null, detail: null);
   } on _Reject catch (r) {
-    return (action: null, error: r.error);
+    return (action: null, error: r.error, detail: r.detail);
   }
 }
 
 PlotFunction _plot(_Args a) {
   final xMin = a.number('x_min'), xMax = a.number('x_max');
   final yMin = a.optNumber('y_min'), yMax = a.optNumber('y_max');
-  if (!(xMin < xMax)) throw const _Reject(ToolDecodeError.badValue);
+  if (!(xMin < xMax)) throw const _Reject(ToolDecodeError.badValue, 'x_min must be < x_max');
   if ((yMin == null) != (yMax == null) || (yMin != null && !(yMin < yMax!))) {
-    throw const _Reject(ToolDecodeError.badValue);
+    throw const _Reject(ToolDecodeError.badValue, 'y_min/y_max must be given together with y_min < y_max');
   }
   return PlotFunction(
     elementId: a.id('element_id'),
@@ -665,15 +674,19 @@ PlotFunction _plot(_Args a) {
 
 MarkLandmarks _landmarks(_Args a) {
   final v = a.raw['landmarks'];
-  if (v == null) throw const _Reject(ToolDecodeError.missingArgument);
-  if (v is! List || v.any((e) => e is! String)) throw const _Reject(ToolDecodeError.badType);
+  if (v == null) throw const _Reject(ToolDecodeError.missingArgument, 'landmarks: missing');
+  if (v is! List || v.any((e) => e is! String)) {
+    throw _Reject(ToolDecodeError.badType, 'landmarks: expected list of strings, got ${_typeName(v)}');
+  }
   final names = <String>[];
   for (final n in v.cast<String>()) {
     if (!names.contains(n)) names.add(n);
   }
-  if (names.isEmpty || names.length > 4) throw const _Reject(ToolDecodeError.badValue);
+  if (names.isEmpty || names.length > 4) {
+    throw _Reject(ToolDecodeError.badValue, 'landmarks: ${names.length} distinct names, expected 1..4');
+  }
   final action = MarkLandmarks(targetId: a.id('element_id'), landmarks: names, color: a.color(), speech: a.speech());
-  if (action.elementId.length > 200) throw const _Reject(ToolDecodeError.tooLong);
+  if (action.elementId.length > 200) throw const _Reject(ToolDecodeError.tooLong, 'element_id: longer than 200');
   return action;
 }
 
@@ -696,14 +709,16 @@ EditTutorElement _edit(_Args a) {
     color: a.optColor(),
     speech: a.speech(),
   );
-  if (!edit.changesGeometry && !edit.changesContent) throw const _Reject(ToolDecodeError.missingArgument);
+  if (!edit.changesGeometry && !edit.changesContent) {
+    throw const _Reject(ToolDecodeError.missingArgument, 'edit_element: nothing to change');
+  }
   return edit;
 }
 
 PointAt _point(_Args a) {
   final id = a.optId('element_id');
   final hasPoint = a.has('x') || a.has('y');
-  if (id == null && !hasPoint) throw const _Reject(ToolDecodeError.missingArgument);
+  if (id == null && !hasPoint) throw const _Reject(ToolDecodeError.missingArgument, 'point_at: needs element_id or x/y');
   return PointAt(
     at: hasPoint ? Pt(a.number('x'), a.number('y')) : null,
     elementId: id,
@@ -727,13 +742,15 @@ FocusViewport _focus(_Args a) {
   if (hasPoint) return FocusViewport(center: Pt(a.number('x'), a.number('y')), zoom: zoom);
   if (id != null) return FocusViewport(elementId: id, zoom: zoom);
   if (zoom != null) return FocusViewport(zoom: zoom);
-  throw const _Reject(ToolDecodeError.missingArgument);
+  throw const _Reject(ToolDecodeError.missingArgument, 'focus_viewport: needs rect, point, element_id or zoom');
 }
 
 SearchSessionObservations _search(_Args a) {
   final query = a.optStr('query', max: ToolLimits.maxQuery);
   final from = a.date('from'), to = a.date('to');
-  if (query == null && from == null && to == null) throw const _Reject(ToolDecodeError.missingArgument);
-  if (from != null && to != null && to.isBefore(from)) throw const _Reject(ToolDecodeError.badValue);
+  if (query == null && from == null && to == null) {
+    throw const _Reject(ToolDecodeError.missingArgument, 'search: needs query, from or to');
+  }
+  if (from != null && to != null && to.isBefore(from)) throw const _Reject(ToolDecodeError.badValue, 'to is before from');
   return SearchSessionObservations(query: query?.trim(), from: from, to: to);
 }

@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/features/tutor/voice/pre_roll_buffer.dart';
 import 'package:dwino_ai/features/tutor/voice/rechunker.dart';
 import 'package:dwino_ai/features/tutor/voice/silero_speech_gate.dart' as gate;
@@ -204,17 +205,37 @@ class VoiceTurnController implements TurnVoiceDriver {
     final id = ++_judgement;
     final open = openDetector;
     if (open == null) return _fallbackVerdict(id);
+    final watch = Stopwatch()..start();
     try {
       final detector = await open();
+      final openedMs = watch.elapsedMilliseconds;
       final pcm = _turnRing.snapshot();
       final audio = Float32List(pcm.length);
       for (var i = 0; i < pcm.length; i++) {
         audio[i] = pcm[i] / 32768.0;
       }
       final probability = await detector.probability(audio);
+      final complete = isTurnComplete(probability, threshold: timings.detectorThreshold);
+      AppLog.info(
+        LogCode.turnJudged,
+        detail:
+            'Turn detector judged the turn ${complete ? 'complete' : 'unfinished'} '
+            '(probability=${probability.toStringAsFixed(3)}, threshold=${timings.detectorThreshold}, '
+            'audio=${(audio.length / 16000).toStringAsFixed(1)} s, open=$openedMs ms, '
+            'total=${watch.elapsedMilliseconds} ms${id != _judgement ? ', stale: speech resumed' : ''}). '
+            'If unfinished, the turn is sent after ${timings.unfinishedTimeout.inMilliseconds} ms without speech.',
+      );
       if (id != _judgement) return;
-      _apply(DetectorVerdict(complete: isTurnComplete(probability, threshold: timings.detectorThreshold)));
-    } catch (_) {
+      _apply(DetectorVerdict(complete: complete));
+    } catch (e, s) {
+      AppLog.warning(
+        LogCode.turnDetectorFailed,
+        error: e,
+        stackTrace: s,
+        detail:
+            'Turn detector failed after ${watch.elapsedMilliseconds} ms; ending the turn after '
+            '${timings.fallbackSilence.inMilliseconds} ms of silence instead',
+      );
       onDetectorFailure?.call();
       if (id == _judgement) _fallbackVerdict(id);
     }

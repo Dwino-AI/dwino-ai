@@ -80,14 +80,33 @@ class _SwitchingSynthesizer implements SpeechSynthesizer {
   final SpeechEngine Function() _engine;
   final SpeechSynthesizer _local;
   final SpeechSynthesizer _cloud;
-  _SwitchingSynthesizer(this._engine, this._local, this._cloud);
+  final String Function() _inputs;
+  final void Function() _onFailure;
+  _SwitchingSynthesizer(this._engine, this._local, this._cloud, this._inputs, this._onFailure);
 
   @override
-  Future<SynthesizedChunk> synthesize(String chunk) => switch (_engine()) {
-    SpeechEngine.local => _local.synthesize(chunk),
-    SpeechEngine.cloud => _cloud.synthesize(chunk),
-    SpeechEngine.captionsOnly => Future.error(StateError('captions_only')),
-  };
+  Future<SynthesizedChunk> synthesize(String chunk) async {
+    final engine = _engine();
+    try {
+      return await switch (engine) {
+        SpeechEngine.local => _local.synthesize(chunk),
+        SpeechEngine.cloud => _cloud.synthesize(chunk),
+        SpeechEngine.captionsOnly => Future<SynthesizedChunk>.error(
+          StateError('no speech engine is usable, showing captions only'),
+        ),
+      };
+    } on Object catch (e, st) {
+      // The pipeline falls back to a caption; without this line the failure is invisible.
+      AppLog.warning(
+        LogCode.speechSynthesisFailed,
+        error: e,
+        stackTrace: st,
+        detail: 'Speech synthesis failed with engine=${engine.name} (${_inputs()}); showing a caption instead',
+      );
+      _onFailure();
+      rethrow;
+    }
+  }
 
   @override
   void cancel() {
@@ -138,6 +157,10 @@ class TutorSessionRuntime {
 
   /// Asked before a cloud call that costs more than the confirmation threshold (Requirement 13.3).
   Future<bool> Function(int maxCostMicro)? confirmCost;
+
+  /// Called once per session, the first time a reply cannot be spoken and shows as captions only.
+  void Function()? onSpeechUnavailable;
+  bool _speechNoticeShown = false;
 
   VoiceTurnController? _voiceController;
   TurnPipeline? _pipeline;
@@ -222,13 +245,14 @@ class TutorSessionRuntime {
 
     final cloud = CloudSpeech(
       bundle: () => tutor.currentCalls!.bundle!,
+      confirm: () => tutor.currentCalls?.confirm,
       workspaceId: workspaceId,
       actorId: _uid,
       sessionId: sessionId,
       languageCode: _locale,
     );
     speech = SpeechPipeline(
-      synthesizer: _SwitchingSynthesizer(_engineNow, _localSpeech, cloud),
+      synthesizer: _SwitchingSynthesizer(_engineNow, _localSpeech, cloud, _engineInputsDescription, _noteSpeechUnavailable),
       player: AudioplayersChunkPlayer(),
       onCaption: (c) => caption.value = c,
     );
@@ -286,19 +310,32 @@ class TutorSessionRuntime {
     );
   }
 
-  SpeechEngine _engineNow() {
+  SpeechEngineInputs _engineInputs() {
     final balance = _c.read(creditBalanceProvider(workspaceId)).value?.availableMicro;
-    return selectSpeechEngine(
-      SpeechEngineInputs(
-        localAvailable: _c.read(capabilityControllerProvider).resolution(Feature.localTts).usable,
-        localCoversLocale: localTtsCovers(_locale),
-        localEnabled:
-            _c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice,
-        cloudAvailable: _c.read(flagEnabledProvider(Flag.cloudTts)),
-        cloudAffordable: balance == null || balance > 0,
-      ),
+    return SpeechEngineInputs(
+      localAvailable: _c.read(capabilityControllerProvider).resolution(Feature.localTts).usable,
+      localCoversLocale: localTtsCovers(_locale),
+      localEnabled:
+          _c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice,
+      cloudAvailable: _c.read(flagEnabledProvider(Flag.cloudTts)),
+      cloudAffordable: balance == null || balance > 0,
     );
   }
+
+  String _engineInputsDescription() {
+    final i = _engineInputs();
+    return 'localAvailable=${i.localAvailable}, localCoversLocale=${i.localCoversLocale}, '
+        'localEnabled=${i.localEnabled}, cloudAvailable=${i.cloudAvailable}, '
+        'cloudAffordable=${i.cloudAffordable}, locale=$_locale';
+  }
+
+  void _noteSpeechUnavailable() {
+    if (_speechNoticeShown || _disposed) return;
+    _speechNoticeShown = true;
+    onSpeechUnavailable?.call();
+  }
+
+  SpeechEngine _engineNow() => selectSpeechEngine(_engineInputs());
 
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {

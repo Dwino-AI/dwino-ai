@@ -123,10 +123,14 @@ class TutorClient {
 
   /// Transcribes one Student_Turn video on the `transcription_llm` role, charged as its own request. Returns the
   /// transcript, or null on any failure (the Tutor turn never depends on it).
-  Future<String?> transcribe(VideoPart video, {required AiBundle bundle}) async {
+  Future<String?> transcribe(
+    VideoPart video, {
+    required AiBundle bundle,
+    List<PromptPart> attachments = const [],
+  }) async {
     final request = AiRequest(
       role: ModelRole.transcriptionLlm,
-      turns: transcriptionTurns(video),
+      turns: transcriptionTurns(video, attachments: attachments),
       systemInstruction: kTranscriptionInstruction,
       workspaceId: workspaceId,
       actorId: actorId,
