@@ -21,7 +21,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 3, 17, 34, 36, 41_
 
   - [x] 1.2 Implement core utilities
-    - Add `AppError` taxonomy mapped to Slang keys, `Result`, `ServerClock` (offset estimate), `Backoff` (jittered exponential), constants and `AppLog`, a redacting logger that accepts only event codes and numeric fields
+    - Add `AppError` taxonomy mapped to Slang keys, `Result`, `ServerClock` (offset estimate), `Backoff` (jittered exponential), constants and `AppLog`, a logger that accepts only event codes, numeric fields and a developer `detail`, with a redacted form for remote sinks and (during the beta) full errors on the device
     - Route the logging pipeline to `AppLog` and ban `print` and `debugPrint` outside it
     - _Requirements: 17, 19, 34_
 
@@ -30,9 +30,15 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 34**
 
   - [x] 1.4 Write property test for content-free logs
-    - **Property 48: Logs and crash reports contain no content**
+    - **Property 48: Remote error records contain no content**
     - **Validates: Requirements 17, 36**
 
+  - [x] 1.5 Log full errors during the beta
+    - Add `detail`, `cause` and `causeStack` to `AppError`, keep the original error through `mapError`, `HybridException`, `OnnxModelException`, `SelfTestFailure` and the Tutor turn, log full errors and stacks on the device, and send only the redacted form to the Crashlytics breadcrumbs
+    - _Requirements: 17, 36_
+  - [ ] 1.6 Restore redacted logging before the public release
+    - Make `AppLog.format` use the redacted form again (and `kDebugMode` for the console), remove the Requirement 17.12 beta exception, and keep the `detail` and `cause` fields for tests
+    - _Requirements: 17, 36_
 - [x] 2. Design system and shared components
   - [x] 2.1 Implement design tokens and themes
     - Add `DwinoTokens` as a theme extension (colour roles, spacing, radius, elevation, motion durations and curves, layout widths), light and dark themes, typography scale with tabular figures, component themes for buttons, inputs, cards, dialogs, sheets and navigation, and reduced-motion handling

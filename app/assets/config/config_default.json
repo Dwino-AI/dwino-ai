@@ -18,7 +18,7 @@
         "streaming": true
       },
       "transcription_llm": {
-        "modelId": "gemini-4-hydrogen",
+        "modelId": "gemini-3.5-flash-lite",
         "enabled": true,
         "maxOutputTokens": 1024,
         "timeoutMs": 30000,
@@ -30,7 +30,7 @@
         "streaming": false
       },
       "summary_llm": {
-        "modelId": "gemini-4-hydrogen",
+        "modelId": "gemini-3.5-flash-lite",
         "enabled": true,
         "maxOutputTokens": 2048,
         "timeoutMs": 30000,
@@ -41,7 +41,7 @@
         "streaming": false
       },
       "companion_llm": {
-        "modelId": "gemini-4-hydrogen",
+        "modelId": "gemini-3.5-flash-lite",
         "enabled": true,
         "maxOutputTokens": 2048,
         "timeoutMs": 30000,
@@ -74,35 +74,35 @@
         "rates": {
           "textIn": {
             "unit": "per_million_tokens",
-            "microCredits": 500000
+            "microCredits": 1500000
           },
           "imageIn": {
             "unit": "per_million_tokens",
-            "microCredits": 500000
+            "microCredits": 1500000
           },
           "audioIn": {
             "unit": "per_million_tokens",
-            "microCredits": 1000000
+            "microCredits": 1500000
           },
           "videoIn": {
             "unit": "per_million_tokens",
-            "microCredits": 500000
+            "microCredits": 1500000
           },
           "cachedIn": {
             "unit": "per_million_tokens",
-            "microCredits": 125000
+            "microCredits": 700000
           },
           "textOut": {
             "unit": "per_million_tokens",
-            "microCredits": 3000000
+            "microCredits": 7500000
           },
           "audioOut": {
             "unit": "per_million_tokens",
-            "microCredits": 3000000
+            "microCredits": 7500000
           },
           "reasoningOut": {
             "unit": "per_million_tokens",
-            "microCredits": 3000000
+            "microCredits": 7500000
           }
         }
       },
@@ -112,7 +112,7 @@
         "rates": {
           "textIn": {
             "unit": "per_thousand_characters",
-            "microCredits": 10000
+            "microCredits": 500000
           },
           "imageIn": {
             "unit": "per_million_tokens",
@@ -136,7 +136,7 @@
           },
           "audioOut": {
             "unit": "per_second_audio",
-            "microCredits": 25000
+            "microCredits": 6000000
           },
           "reasoningOut": {
             "unit": "per_million_tokens",
