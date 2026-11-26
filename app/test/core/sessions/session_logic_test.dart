@@ -4,7 +4,7 @@ import 'package:dwino_ai/core/data/converters/versioned.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/sessions/session_config.dart';
-import 'package:dwino_ai/features/home/session_list_logic.dart';
+import 'package:dwino_ai/core/sessions/session_list_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/config_fixtures.dart';

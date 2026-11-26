@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/ai/ai_types.dart';
-import 'package:dwino_ai/features/tutor/upload/upload_sniffer.dart';
-import 'package:dwino_ai/features/tutor/upload/upload_types.dart';
+import 'package:dwino_ai/core/upload/upload_sniffer.dart';
+import 'package:dwino_ai/core/upload/upload_types.dart';
 
 /// An image scaled down by [ImageResizer].
 class ResizedImage {

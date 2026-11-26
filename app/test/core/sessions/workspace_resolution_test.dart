@@ -1,5 +1,5 @@
 import 'package:dwino_ai/core/data/models/enums.dart';
-import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
+import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
 

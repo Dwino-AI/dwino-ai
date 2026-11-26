@@ -69,6 +69,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
   late final Translations$settings$en settings = Translations$settings$en.internal(_root);
   late final Translations$search$en search = Translations$search$en.internal(_root);
+  late final Translations$companion$en companion = Translations$companion$en.internal(_root);
 }
 
 // Path: common
@@ -301,9 +302,9 @@ class Translations$onboarding$en {
   /// en: 'On this device first'
   String get onDeviceTitle => 'On this device first';
 
-  /// en: 'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.'
+  /// en: 'Companion tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.'
   String get onDeviceDescription =>
-      'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.';
+      'Companion tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.';
 
   /// en: 'Language'
   String get language => 'Language';
@@ -348,9 +349,9 @@ class Translations$onboarding$en {
   /// en: 'A parent or guardian must agree'
   String get parentalTitle => 'A parent or guardian must agree';
 
-  /// en: 'You are under {age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.'
+  /// en: 'You are under {age}. Until a parent or guardian agrees, the tutor, companion tools and credit requests stay locked.'
   String parentalDescription({required Object age}) =>
-      'You are under ${age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.';
+      'You are under ${age}. Until a parent or guardian agrees, the tutor, companion tools and credit requests stay locked.';
 
   /// en: 'Parent or guardian name'
   String get guardianName => 'Parent or guardian name';
@@ -534,6 +535,9 @@ class Translations$home$en {
 
   /// en: 'Untitled session'
   String get untitled => 'Untitled session';
+
+  /// en: 'Sessions'
+  String get sessionsLabel => 'Sessions';
 
   /// en: 'Rename'
   String get rename => 'Rename';
@@ -1439,8 +1443,8 @@ class Translations$settings$en {
 
   // Translations
 
-  /// en: 'The tutor always runs in the cloud. This choice is for study tools and summaries.'
-  String get inferenceIntro => 'The tutor always runs in the cloud. This choice is for study tools and summaries.';
+  /// en: 'The tutor always runs in the cloud. This choice is for companion tools and summaries.'
+  String get inferenceIntro => 'The tutor always runs in the cloud. This choice is for companion tools and summaries.';
 
   /// en: 'Your choice couldn't be saved. Please try again.'
   String get inferenceSaveFailed => 'Your choice couldn\'t be saved. Please try again.';
@@ -1448,9 +1452,9 @@ class Translations$settings$en {
   /// en: 'On-device language model'
   String get onDeviceModelTitle => 'On-device language model';
 
-  /// en: 'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.'
+  /// en: 'This is the on-device language model for companion tools and summaries. It is separate from the voice and search models.'
   String get onDeviceModelDescription =>
-      'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.';
+      'This is the on-device language model for companion tools and summaries. It is separate from the voice and search models.';
 
   /// en: 'Checking the on-device language model…'
   String get onDeviceChecking => 'Checking the on-device language model…';
@@ -1590,6 +1594,62 @@ class Translations$search$en {
   /// en: 'Search by meaning is not available in this browser, so search finds the words you type.'
   String get semanticUnavailableWebGpu =>
       'Search by meaning is not available in this browser, so search finds the words you type.';
+}
+
+// Path: companion
+class Translations$companion$en {
+  Translations$companion$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Companion tools and games'
+  String get toolsTitle => 'Companion tools and games';
+
+  /// en: 'Summarize'
+  String get summarize => 'Summarize';
+
+  /// en: 'Translate'
+  String get translate => 'Translate';
+
+  /// en: 'Quiz'
+  String get quiz => 'Quiz';
+
+  /// en: 'Paste your notes or choose a text file and get a short summary.'
+  String get summarizeHint => 'Paste your notes or choose a text file and get a short summary.';
+
+  /// en: 'Translate text, a text file or a photo of text into another language.'
+  String get translateHint => 'Translate text, a text file or a photo of text into another language.';
+
+  /// en: 'Practice with multiple-choice questions about a topic, your notes or a past session.'
+  String get quizHint => 'Practice with multiple-choice questions about a topic, your notes or a past session.';
+
+  /// en: 'True or False'
+  String get game => 'True or False';
+
+  /// en: 'Rounds of 10. Answer the Tutor's questions, or ask your own and catch the Tutor's wrong answers.'
+  String get gameHint =>
+      'Rounds of 10. Answer the Tutor\'s questions, or ask your own and catch the Tutor\'s wrong answers.';
+
+  /// en: 'More study games are on the way.'
+  String get moreGamesSoon => 'More study games are on the way.';
+
+  /// en: 'This tool is turned off right now.'
+  String get unavailableTitle => 'This tool is turned off right now.';
+
+  /// en: 'You are offline. This run needs the internet, so it can start again when you are back online.'
+  String get offlineCloud =>
+      'You are offline. This run needs the internet, so it can start again when you are back online.';
+
+  late final Translations$companion$input$en input = Translations$companion$input$en.internal(_root);
+  late final Translations$companion$summary$en summary = Translations$companion$summary$en.internal(_root);
+  late final Translations$companion$translation$en translation = Translations$companion$translation$en.internal(_root);
+  late final Translations$companion$quizTool$en quizTool = Translations$companion$quizTool$en.internal(_root);
+  late final Translations$companion$gameTool$en gameTool = Translations$companion$gameTool$en.internal(_root);
+  late final Translations$companion$result$en result = Translations$companion$result$en.internal(_root);
+  late final Translations$companion$saved$en saved = Translations$companion$saved$en.internal(_root);
+  late final Translations$companion$languages$en languages = Translations$companion$languages$en.internal(_root);
 }
 
 // Path: core.widgets
@@ -1821,6 +1881,435 @@ class Translations$search$reason$en {
   String get other => 'Search by meaning can\'t run on this device.';
 }
 
+// Path: companion.input
+class Translations$companion$input$en {
+  Translations$companion$input$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Your text'
+  String get textLabel => 'Your text';
+
+  /// en: 'Choose a file'
+  String get chooseFile => 'Choose a file';
+
+  /// en: 'Choose a text file'
+  String get chooseFileText => 'Choose a text file';
+
+  /// en: 'Choose a photo'
+  String get chooseImage => 'Choose a photo';
+
+  /// en: 'Remove {name}'
+  String removeFile({required Object name}) => 'Remove ${name}';
+
+  /// en: 'File: {name}'
+  String fileChosen({required Object name}) => 'File: ${name}';
+
+  /// en: 'Add some text first.'
+  String get empty => 'Add some text first.';
+
+  /// en: 'That is too long. Keep it under {limit} characters.'
+  String tooLong({required Object limit}) => 'That is too long. Keep it under ${limit} characters.';
+
+  /// en: '{name} has no content.'
+  String emptyFile({required Object name}) => '${name} has no content.';
+
+  /// en: '{name} is not a file this tool can read.'
+  String unsupportedFile({required Object name}) => '${name} is not a file this tool can read.';
+
+  /// en: '{name} is too large.'
+  String fileTooLarge({required Object name}) => '${name} is too large.';
+
+  /// en: 'This tool reads text only.'
+  String get imageNotAllowed => 'This tool reads text only.';
+
+  /// en: 'That file could not be read. Try another one.'
+  String get readFailed => 'That file could not be read. Try another one.';
+}
+
+// Path: companion.summary
+class Translations$companion$summary$en {
+  Translations$companion$summary$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Summarize'
+  String get run => 'Summarize';
+
+  /// en: 'Summary'
+  String get resultTitle => 'Summary';
+}
+
+// Path: companion.translation
+class Translations$companion$translation$en {
+  Translations$companion$translation$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Translate'
+  String get run => 'Translate';
+
+  /// en: 'Translate into'
+  String get targetLabel => 'Translate into';
+
+  /// en: 'Original'
+  String get sourceTitle => 'Original';
+
+  /// en: 'Translation'
+  String get resultTitle => 'Translation';
+
+  /// en: 'Photo'
+  String get imageSourceTitle => 'Photo';
+
+  /// en: 'Photos are read on this device when the on-device model is ready.'
+  String get imageOnDevice => 'Photos are read on this device when the on-device model is ready.';
+
+  /// en: 'Photos are read in the cloud on this device, which can use credits.'
+  String get imageCloud => 'Photos are read in the cloud on this device, which can use credits.';
+}
+
+// Path: companion.quizTool
+class Translations$companion$quizTool$en {
+  Translations$companion$quizTool$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Make quiz'
+  String get run => 'Make quiz';
+
+  /// en: 'Quiz about'
+  String get sourceLabel => 'Quiz about';
+
+  /// en: 'A topic'
+  String get sourceTopic => 'A topic';
+
+  /// en: 'My text'
+  String get sourceText => 'My text';
+
+  /// en: 'A past session'
+  String get sourceSummary => 'A past session';
+
+  /// en: 'Topic'
+  String get topicLabel => 'Topic';
+
+  /// en: 'Questions: {count}'
+  String countLabel({required Object count}) => 'Questions: ${count}';
+
+  /// en: 'Choose a session'
+  String get pickSession => 'Choose a session';
+
+  /// en: 'You have no sessions yet.'
+  String get noSessions => 'You have no sessions yet.';
+
+  /// en: 'This session has no summary yet.'
+  String get noSummary => 'This session has no summary yet.';
+
+  /// en: 'The summary could not be loaded.'
+  String get summaryFailed => 'The summary could not be loaded.';
+
+  /// en: 'Question {current} of {total}'
+  String questionOf({required Object current, required Object total}) => 'Question ${current} of ${total}';
+
+  /// en: 'Next question'
+  String get next => 'Next question';
+
+  /// en: 'See my score'
+  String get finish => 'See my score';
+
+  /// en: 'You got {score} of {total} right.'
+  String score({required Object score, required Object total}) => 'You got ${score} of ${total} right.';
+
+  /// en: 'Your answer'
+  String get yourAnswer => 'Your answer';
+
+  /// en: 'Correct answer'
+  String get correctAnswer => 'Correct answer';
+
+  /// en: 'Correct'
+  String get correct => 'Correct';
+
+  /// en: 'Not quite'
+  String get wrong => 'Not quite';
+
+  /// en: 'Why: {text}'
+  String explanation({required Object text}) => 'Why: ${text}';
+
+  /// en: 'Only {valid} of {asked} questions were usable, so the quiz is shorter.'
+  String shortQuiz({required Object valid, required Object asked}) =>
+      'Only ${valid} of ${asked} questions were usable, so the quiz is shorter.';
+
+  /// en: 'New quiz'
+  String get again => 'New quiz';
+
+  /// en: 'Try these again'
+  String get restart => 'Try these again';
+}
+
+// Path: companion.gameTool
+class Translations$companion$gameTool$en {
+  Translations$companion$gameTool$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Score: {score}'
+  String score({required Object score}) => 'Score: ${score}';
+
+  /// en: 'Question {current} of {total}'
+  String questionOf({required Object current, required Object total}) => 'Question ${current} of ${total}';
+
+  /// en: 'Who asks?'
+  String get modeLabel => 'Who asks?';
+
+  /// en: 'Tutor asks'
+  String get modeTutor => 'Tutor asks';
+
+  /// en: 'The Tutor asks you questions.'
+  String get modeTutorHint => 'The Tutor asks you questions.';
+
+  /// en: 'You ask'
+  String get modeStudent => 'You ask';
+
+  /// en: 'You ask, the Tutor answers (sometimes wrong on purpose) and you judge.'
+  String get modeStudentHint => 'You ask, the Tutor answers (sometimes wrong on purpose) and you judge.';
+
+  /// en: 'Subject (optional)'
+  String get subjectLabel => 'Subject (optional)';
+
+  /// en: 'Your question'
+  String get questionLabel => 'Your question';
+
+  /// en: 'Type a question first.'
+  String get questionEmpty => 'Type a question first.';
+
+  /// en: 'Start round'
+  String get startRound => 'Start round';
+
+  /// en: 'Next question'
+  String get nextQuestion => 'Next question';
+
+  /// en: 'Ask the Tutor'
+  String get ask => 'Ask the Tutor';
+
+  /// en: 'The Tutor is thinking…'
+  String get thinking => 'The Tutor is thinking…';
+
+  /// en: 'The Tutor asks'
+  String get tutorQuestionTitle => 'The Tutor asks';
+
+  /// en: 'The Tutor answers'
+  String get tutorAnswerTitle => 'The Tutor answers';
+
+  /// en: 'Your question'
+  String get yourQuestion => 'Your question';
+
+  /// en: 'Is this true or false?'
+  String get trueFalsePrompt => 'Is this true or false?';
+
+  /// en: 'Choose the answer you think is right.'
+  String get choicePrompt => 'Choose the answer you think is right.';
+
+  /// en: 'Is the Tutor's answer true or false?'
+  String get judgePrompt => 'Is the Tutor\'s answer true or false?';
+
+  /// en: 'True'
+  String get isTrue => 'True';
+
+  /// en: 'False'
+  String get isFalse => 'False';
+
+  /// en: 'Why is it false? (optional)'
+  String get reasonLabel => 'Why is it false? (optional)';
+
+  /// en: 'What is the correct answer? (optional)'
+  String get actualLabel => 'What is the correct answer? (optional)';
+
+  /// en: 'Submit'
+  String get submit => 'Submit';
+
+  /// en: 'Try again'
+  String get retry => 'Try again';
+
+  late final Translations$companion$gameTool$outcome$en outcome = Translations$companion$gameTool$outcome$en.internal(
+    _root,
+  );
+
+  /// en: 'It was true.'
+  String get wasTrue => 'It was true.';
+
+  /// en: 'It was false.'
+  String get wasFalse => 'It was false.';
+
+  /// en: 'Your answer: {option}'
+  String yourChoice({required Object option}) => 'Your answer: ${option}';
+
+  /// en: 'Correct answer: {option}'
+  String correctOption({required Object option}) => 'Correct answer: ${option}';
+
+  /// en: '{points} points'
+  String points({required Object points}) => '${points} points';
+
+  /// en: 'Why: {text}'
+  String explanation({required Object text}) => 'Why: ${text}';
+
+  /// en: 'Round complete'
+  String get roundDone => 'Round complete';
+
+  /// en: 'You finished {total} questions. Your score is {score}.'
+  String roundSummary({required Object total, required Object score}) =>
+      'You finished ${total} questions. Your score is ${score}.';
+
+  /// en: 'New round'
+  String get newRound => 'New round';
+
+  /// en: 'The round could not be saved.'
+  String get saveFailed => 'The round could not be saved.';
+
+  /// en: 'Save again'
+  String get saveRetry => 'Save again';
+
+  /// en: 'Round review'
+  String get reviewTitle => 'Round review';
+
+  /// en: 'Score after this round: {score}'
+  String reviewSummary({required Object score}) => 'Score after this round: ${score}';
+}
+
+// Path: companion.result
+class Translations$companion$result$en {
+  Translations$companion$result$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Made on this device'
+  String get onDevice => 'Made on this device';
+
+  /// en: 'Made in the cloud by {model}'
+  String cloudModel({required Object model}) => 'Made in the cloud by ${model}';
+
+  /// en: 'Made in the cloud'
+  String get cloud => 'Made in the cloud';
+
+  /// en: 'Saved when you are back online.'
+  String get savePending => 'Saved when you are back online.';
+}
+
+// Path: companion.saved
+class Translations$companion$saved$en {
+  Translations$companion$saved$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Saved results'
+  String get title => 'Saved results';
+
+  /// en: 'Nothing saved yet.'
+  String get none => 'Nothing saved yet.';
+
+  /// en: 'Saved results could not be loaded.'
+  String get failed => 'Saved results could not be loaded.';
+
+  /// en: 'Open {input}'
+  String open({required Object input}) => 'Open ${input}';
+
+  /// en: 'This result cannot be shown in this version of the app.'
+  String get unreadable => 'This result cannot be shown in this version of the app.';
+
+  /// en: 'Back to the tool'
+  String get back => 'Back to the tool';
+}
+
+// Path: companion.languages
+class Translations$companion$languages$en {
+  Translations$companion$languages$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'English'
+  String get en => 'English';
+
+  /// en: 'Spanish'
+  String get es => 'Spanish';
+
+  /// en: 'French'
+  String get fr => 'French';
+
+  /// en: 'German'
+  String get de => 'German';
+
+  /// en: 'Italian'
+  String get it => 'Italian';
+
+  /// en: 'Portuguese'
+  String get pt => 'Portuguese';
+
+  /// en: 'Russian'
+  String get ru => 'Russian';
+
+  /// en: 'Chinese'
+  String get zh => 'Chinese';
+
+  /// en: 'Japanese'
+  String get ja => 'Japanese';
+
+  /// en: 'Korean'
+  String get ko => 'Korean';
+
+  /// en: 'Arabic'
+  String get ar => 'Arabic';
+
+  /// en: 'Hindi'
+  String get hi => 'Hindi';
+
+  /// en: 'Turkish'
+  String get tr => 'Turkish';
+
+  /// en: 'Swahili'
+  String get sw => 'Swahili';
+}
+
+// Path: companion.gameTool.outcome
+class Translations$companion$gameTool$outcome$en {
+  Translations$companion$gameTool$outcome$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Right!'
+  String get correctAnswer => 'Right!';
+
+  /// en: 'Not quite.'
+  String get wrongAnswer => 'Not quite.';
+
+  /// en: 'Well spotted. That answer was false.'
+  String get flaggedFalse => 'Well spotted. That answer was false.';
+
+  /// en: 'Well spotted, and your reason and answer are right.'
+  String get flaggedFalseWithReason => 'Well spotted, and your reason and answer are right.';
+
+  /// en: 'Right. That answer was true.'
+  String get confirmedTrue => 'Right. That answer was true.';
+
+  /// en: 'Not quite.'
+  String get wrongJudgement => 'Not quite.';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -1829,552 +2318,706 @@ class Translations$search$reason$en {
 extension on Translations {
   dynamic _flatMapFunction(String path) {
     return switch (path) {
-      'common.appName' => 'Dwino AI',
-      'common.and' => 'and',
-      'common.or' => 'or',
-      'common.retry' => 'Try again',
-      'common.cancel' => 'Cancel',
-      'common.close' => 'Close',
-      'common.dismiss' => 'Dismiss',
-      'common.loading' => 'Loading',
-      'common.offline' => 'You are offline. Some features are unavailable.',
-      'common.errorTitle' => 'Something went wrong',
-      'common.personalWorkspace' => 'Personal',
-      'common.teacherWorkspace' => 'Teacher',
-      'common.workspaceSwitcher' => 'Switch workspace',
-      'common.downloadReady' => 'Ready',
-      'common.downloadVerifying' => 'Verifying…',
-      'common.downloadFailed' => 'Download failed',
-      'common.creditsLow' => 'Low balance',
-      'common.minutesAgo' => ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
-        count,
-        one: '${count} minute ago',
-        other: '${count} minutes ago',
-      ),
-      'common.languageName' => 'English',
-      'core.widgets.networkImageLoading' => 'Loading image…',
-      'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
-      'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',
-      'auth.termsOfService' => 'Terms of Service',
-      'auth.privacyPolicy' => 'Privacy Policy',
-      'auth.successBannerConfirming' => 'Your email is verified.',
-      'auth.errorBannerDisplayed' => 'Verification was cancelled.',
-      'auth.welcome.title' => 'Welcome to Dwino AI',
-      'auth.welcome.tagline' => 'Your personal STEM tutor',
-      'auth.welcome.invitation' => 'Sign in to start learning',
-      'auth.welcomeBack' => ({required Object name}) => 'Welcome back, ${name}',
-      'auth.signedOutAccountDisabled' => 'You were signed out because this account is disabled or was deleted.',
-      'errors.networkUnavailable' => 'No connection. Check your network and try again.',
-      'errors.rateLimited' => 'Too many requests. Please wait a moment and try again.',
-      'errors.timeout' => 'This is taking too long. Please try again.',
-      'errors.serverError' => 'Something went wrong on our side. Please try again.',
-      'errors.insufficientCredits' => 'You do not have enough credits for this request.',
-      'errors.dailyCapReached' => 'You reached today\'s usage limit. It resets soon.',
-      'errors.limitExceeded' => 'A usage limit was reached for now.',
-      'errors.featureUnavailable' => 'This feature is temporarily unavailable.',
-      'errors.payloadTooLarge' => 'This file or recording is too large to send.',
-      'errors.unsupportedFeature' => 'This feature is not supported on your device.',
-      'errors.modelUnavailable' => 'The tutor is temporarily unavailable. Other features still work.',
-      'errors.updateRequired' => 'Please update the app to continue.',
-      'errors.validation' => 'Some of the information is not valid.',
-      'errors.unknown' => 'Something went wrong. Please try again.',
-      'errors.auth.invalidCredentials' => 'The email or password is incorrect.',
-      'errors.auth.accountExistsWithOtherProvider' => 'An account already exists with another sign-in method.',
-      'errors.auth.cancelled' => 'Sign-in was cancelled.',
-      'errors.auth.tooManyAttempts' => 'Too many attempts. Please try again later.',
-      'errors.auth.accountDisabled' => 'This account has been disabled.',
-      'errors.auth.other' => 'We could not sign you in. Please try again.',
-      'onboarding.progress' => ({required Object current, required Object total}) => 'Step ${current} of ${total}',
-      'onboarding.next' => 'Continue',
-      'onboarding.back' => 'Back',
-      'onboarding.finish' => 'Start learning',
-      'onboarding.profileTitle' => 'Tell us about you',
-      'onboarding.displayName' => 'Your name',
-      'onboarding.displayNameHelp' => 'Shown to you and, later, to your teachers.',
-      'onboarding.displayNameInvalid' => 'Enter a name of 1 to 80 characters.',
-      'onboarding.birthYear' => 'Year of birth',
-      'onboarding.birthMonth' => 'Month of birth',
-      'onboarding.birthDateHelp' => 'We only ask for the month and year, to apply the right privacy rules.',
-      'onboarding.tooYoungTitle' => 'You are too young for Dwino AI',
-      'onboarding.tooYoungMessage' => ({
-        required Object age,
-      }) => 'You must be at least ${age} years old to create an account.',
-      'onboarding.tooYoungAction' => 'Delete my sign-in and leave',
-      'onboarding.preferencesTitle' => 'How should the tutor run?',
-      'onboarding.cloudOnlyTitle' => 'Cloud only',
-      'onboarding.cloudOnlyDescription' => 'Every request runs on our servers. Works on every device.',
-      'onboarding.onDeviceTitle' => 'On this device first',
-      'onboarding.onDeviceDescription' => 'Study tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.',
-      'onboarding.language' => 'Language',
-      'onboarding.consentTitle' => 'Your privacy',
-      'onboarding.acceptLegal' => 'I accept the Terms of Service and the Privacy Policy',
-      'onboarding.readTerms' => 'Read the Terms of Service',
-      'onboarding.readPrivacy' => 'Read the Privacy Policy',
-      'onboarding.analyticsTitle' => 'Help us improve Dwino AI',
-      'onboarding.analyticsDescription' => 'Choose what you share. Neither ever contains your work, voice or name, and you can change your mind in settings.',
-      'onboarding.usageDataTitle' => 'Usage statistics',
-      'onboarding.usageDataDescription' => 'Which screens and features are used, so we know what to improve.',
-      'onboarding.crashReportsTitle' => 'Crash reports',
-      'onboarding.crashReportsDescription' => 'Technical details when the app crashes or fails, so we can fix it.',
-      'onboarding.analyticsYes' => 'Share',
-      'onboarding.analyticsNo' => 'Don\'t share',
-      'onboarding.parentalTitle' => 'A parent or guardian must agree',
-      'onboarding.parentalDescription' => ({
-        required Object age,
-      }) => 'You are under ${age}. Until a parent or guardian agrees, the tutor, study tools and credit requests stay locked.',
-      'onboarding.guardianName' => 'Parent or guardian name',
-      'onboarding.guardianEmail' => 'Parent or guardian email',
-      'onboarding.guardianEmailInvalid' => 'Enter a valid email address.',
-      'onboarding.guardianConfirm' =>
-        'I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child',
-      'onboarding.parentalLater' => 'Leave this for later',
-      'onboarding.newVersionTitle' => 'We updated our terms',
-      'onboarding.newVersionMessage' =>
-        'Please review and accept the updated Terms of Service and Privacy Policy to continue.',
-      'onboarding.saveFailed' => 'We could not save your answers. Check your connection and try again.',
-      'system.updateRequiredTitle' => 'Update required',
-      'system.updateRequiredMessage' =>
-        'This version of Dwino AI is no longer supported. Please update the app to continue.',
-      'system.maintenanceTitle' => 'Down for maintenance',
-      'system.maintenanceMessage' => 'Dwino AI is being updated. Please try again in a little while.',
-      'system.unsupportedBrowserTitle' => 'Browser not supported',
-      'system.unsupportedBrowserMessage' =>
-        'Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.',
-      'system.noAccessMessage' => 'You don\'t have access to this page.',
-      'system.notFoundMessage' => 'This page does not exist.',
-      'system.goHome' => 'Go to home',
-      'system.reload' => 'Reload',
-      'system.notAvailableYet' => 'This part of Dwino AI is not available yet.',
-      'system.workspaceFallbackNotice' =>
-        'Your last workspace is no longer available, so we opened your personal workspace.',
-      'system.detectedBrowser' => ({
-        required Object browser,
-        required Object version,
-      }) => 'Your browser: ${browser} ${version}',
-      'system.minimumVersionsTitle' => 'Supported browsers',
-      'system.minimumVersion' => ({
-        required Object browser,
-        required Object version,
-      }) => '${browser} ${version} or newer',
-      'system.unknownBrowserWarning' => ({
-        required Object browsers,
-      }) => 'Dwino AI does not recognize this browser and may not work properly. For the best experience use ${browsers}, or the Dwino AI app for Android, iOS or macOS.',
-      'system.updateRecommended' => 'A newer version of Dwino AI is available. Update when you can.',
-      'system.newBuildAvailable' => 'A new version of Dwino AI is ready. Reload to use it.',
-      'nav.home' => 'Home',
-      'nav.search' => 'Search',
-      'nav.credits' => 'Credits',
-      'nav.settings' => 'Settings',
-      'nav.collapse' => 'Fold the menu',
-      'nav.expand' => 'Unfold the menu',
-      'nav.signOut' => 'Sign out',
-      'nav.account' => 'Account',
-      'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
-      'nav.inference' => 'Where AI runs',
-      'nav.inferenceDescription' => 'Cloud only, or on this device first',
-      'nav.models' => 'Voice and downloads',
-      'nav.modelsDescription' => 'Voice files, on-device voice and search',
-      'nav.memory' => 'Tutor memory',
-      'nav.memoryDescription' => 'What the tutor remembers about you, which you can change or clear',
-      'nav.back' => 'Back to settings',
-      'home.emptyMessage' => 'Your tutor sessions will appear here.',
-      'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
-      'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
-      'home.newSession' => 'New session',
-      'home.newSessionTitle' => 'New session',
-      'home.today' => ({required Object time}) => 'Today ${time}',
-      'home.yesterday' => ({required Object time}) => 'Yesterday ${time}',
-      'home.untitled' => 'Untitled session',
-      'home.rename' => 'Rename',
-      'home.renameTitle' => 'Rename session',
-      'home.renameLabel' => 'Session name',
-      'home.renameInvalid' => 'Use 1 to 120 characters.',
-      'home.renameFailed' => 'The name couldn\'t be saved. Try again.',
-      'home.delete' => 'Delete',
-      'home.deleteTitle' => 'Delete this session?',
-      'home.deleteMessage' => 'The session and everything in it will be deleted. This can\'t be undone.',
-      'home.deleting' => ({required Object count}) => 'Deleting… ${count} items removed',
-      'home.deleteFailed' =>
-        'The session couldn\'t be deleted completely. Deletion continues the next time you open Dwino AI.',
-      'home.loadFailed' => 'Your sessions couldn\'t be loaded.',
-      'home.loadMore' => 'Show more',
-      'home.createFailed' => 'The session couldn\'t be started. Try again.',
-      'home.needsUpdate' => 'Made with a newer version. Update the app to open it.',
-      'home.sessionActions' => 'Session actions',
-      'account.title' => 'Account',
-      'account.signInMethods' => 'Sign-in methods',
-      'account.methodPassword' => 'Email and password',
-      'account.methodGoogle' => 'Google',
-      'account.methodApple' => 'Apple',
-      'account.link' => 'Link',
-      'account.unlink' => 'Unlink',
-      'account.linked' => 'Linked',
-      'account.linkedSuccess' => 'Sign-in method linked.',
-      'account.unlinkedSuccess' => 'Sign-in method removed.',
-      'account.lastMethod' =>
-        'This is your only sign-in method. Link another one before you remove it, or you could not sign in again.',
-      'account.unlinkTitle' => 'Remove this sign-in method?',
-      'account.unlinkMessage' => 'You will no longer be able to sign in with it.',
-      'account.setPasswordTitle' => 'Sign in with email and password',
-      'account.newPassword' => 'Password',
-      'account.confirmPassword' => 'Repeat the password',
-      'account.passwordTooShort' => ({required Object count}) => 'Use at least ${count} characters.',
-      'account.passwordsDiffer' => 'The passwords do not match.',
-      'account.email' => 'Email',
-      'account.changeEmail' => 'Change email',
-      'account.newEmail' => 'New email address',
-      'account.emailInvalid' => 'Enter a valid email address.',
-      'account.changeEmailHelp' =>
-        'We send a link to the new address. Your current address keeps working until you open it.',
-      'account.changeEmailSent' => 'Check your new inbox and open the link to finish the change.',
-      'account.changeEmailProviderOnly' =>
-        'Your email comes from your Google or Apple account. Link email and password to change it here.',
-      'account.send' => 'Send link',
-      'account.save' => 'Save',
-      'account.reauthTitle' => 'Confirm it is you',
-      'account.reauthMessage' => 'For your security, sign in again to continue. What you entered is kept.',
-      'account.reauthPassword' => 'Your password',
-      'account.reauthWithPassword' => 'Continue with password',
-      'account.reauthWithGoogle' => 'Continue with Google',
-      'account.reauthWithApple' => 'Continue with Apple',
-      'account.dataSection' => 'Your data',
-      'account.privacyTitle' => 'Usage and crash reports',
-      'account.privacyDescription' => 'Choose what you share to help us improve Dwino AI.',
-      'account.privacyMinor' =>
-        'A parent or guardian must agree before anything is shared. Until then nothing is collected.',
-      'account.privacySaveFailed' =>
-        'Your choice applies on this device. We will save it to your account when you are back online.',
-      'account.exportData' => 'Export my data',
-      'account.exportDescription' =>
-        'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.',
-      'account.includeRecordings' => 'Include recordings',
-      'account.exportPreparing' => 'Preparing your archive…',
-      'account.exportReady' => 'Your archive is ready.',
-      'account.exportFailed' => 'We could not build the archive. Try again.',
-      'account.clearMemory' => 'Clear tutor memory',
-      'account.clearMemoryDescription' => 'The tutor forgets what it noted about you across sessions.',
-      'account.clearMemoryTitle' => 'Clear the tutor memory?',
-      'account.clearMemoryMessage' => 'This cannot be undone. Your sessions are not affected.',
-      'account.memoryCleared' => 'Tutor memory cleared.',
-      'account.clear' => 'Clear',
-      'account.dangerSection' => 'Delete account',
-      'account.deleteAccount' => 'Delete my account',
-      'account.deleteDescription' =>
-        'Permanently deletes your profile, sessions, memory, study results, workspace and credits.',
-      'account.deleteTitle' => 'Delete your account?',
-      'account.deleteMessage' =>
-        'This cannot be undone. All your data and remaining credits are deleted and you are signed out everywhere.',
-      'account.deleteConfirm' => 'Delete everything',
-      'account.deletingTitle' => 'Deleting your account',
-      'account.deletingMessage' => 'Keep the app open. If it stops, deletion continues the next time you open it.',
-      'account.deleteFailed' => 'Deletion did not finish. It will continue when you open the app again.',
-      'account.operationFailed' => 'That did not work. Try again.',
-      'credits.title' => 'Credits',
-      'credits.available' => 'Available balance',
-      'credits.creditsAmount' => ({required Object amount}) => '${amount} credits',
-      'credits.low' => ({
-        required Object amount,
-      }) => 'Your balance is low: ${amount} credits left. Ask for more before it runs out.',
-      'credits.exhausted' => 'You have no credits left. The tutor stops answering until credits arrive. Drawing, your sessions and settings keep working.',
-      'credits.topUpTitle' => 'Buy credits',
-      'credits.topUpUnavailable' => 'Buying credits is not available yet. Send a credit request instead.',
-      'credits.spendingTitle' => 'Your spending',
-      'credits.today' => 'Today',
-      'credits.thisWeek' => 'This week',
-      'credits.thisMonth' => 'This month',
-      'credits.byReason' => 'By activity',
-      'credits.bySession' => 'By session',
-      'credits.outsideSessions' => 'Outside sessions',
-      'credits.sessionLabel' => ({required Object id}) => 'Session ${id}',
-      'credits.noSpending' => 'Nothing spent yet.',
-      'credits.historyTitle' => 'History',
-      'credits.historyEmpty' => 'No credit activity yet.',
-      'credits.loadMore' => 'Load more',
-      'credits.loadFailed' => 'We could not load your credit history.',
-      'credits.reasons.grantRequest' => 'Credits granted',
-      'credits.reasons.grantPurchase' => 'Purchase',
-      'credits.reasons.grantTeacher' => 'From your teacher',
-      'credits.reasons.grantPromo' => 'Promotion',
-      'credits.reasons.grantAdjustment' => 'Adjustment',
-      'credits.reasons.tutorTurn' => 'Tutor reply',
-      'credits.reasons.transcription' => 'Transcription',
-      'credits.reasons.summary' => 'Session summary',
-      'credits.reasons.tts' => 'Tutor voice',
-      'credits.reasons.companionSummarize' => 'Summarize',
-      'credits.reasons.companionTranslate' => 'Translate',
-      'credits.reasons.companionQuiz' => 'Quiz',
-      'credits.reasons.companionGame' => 'True or false game',
-      'credits.reasons.release' => 'Released',
-      'credits.reasons.expiryCharge' => 'Unfinished request',
-      'credits.reasons.lateAdjustment' => 'Correction',
-      'credits.reasons.unknown' => 'Other',
-      'credits.confirmTitle' => 'Use credits?',
-      'credits.confirmMessage' => ({
-        required Object amount,
-      }) => 'This request can cost up to ${amount} credits. You pay only for what it actually uses.',
-      'credits.confirmAction' => 'Continue',
-      'credits.insufficient' => ({
-        required Object name,
-        required Object required,
-        required Object available,
-      }) => '${name} does not have enough credits for this request. It needs up to ${required} credits and ${available} are left.',
-      'credits.insufficientKept' => 'Your turn is kept. Send it when credits are available.',
-      'credits.send' => 'Send',
-      'credits.dailyCap' => ({required Object time}) => 'You reached today’s usage limit. It resets at ${time}.',
-      'credits.request.title' => 'Ask for credits',
-      'credits.request.intro' =>
-        'Dwino AI is free during the beta. Tell us how you will use it and we will add credits to your workspace.',
-      'credits.request.purpose' => 'What will you use Dwino AI for?',
-      'credits.request.purposeHelp' => 'For example: homework help in maths and physics.',
-      'credits.request.purposeInvalid' => 'Write 1 to 500 characters.',
-      'credits.request.organization' => 'School or organization (optional)',
-      'credits.request.organizationInvalid' => 'Use at most 120 characters.',
-      'credits.request.submit' => 'Send request',
-      'credits.request.later' => 'Not now',
-      'credits.request.submitted' => 'Request sent. Credits appear here as soon as it is approved.',
-      'credits.request.failed' => 'We could not send the request. Try again.',
-      'credits.request.pending' => 'Your credit request is being reviewed.',
-      'credits.request.approved' => ({
-        required Object amount,
-      }) => 'Your request was approved and ${amount} credits were added.',
-      'credits.request.rejected' => 'Your last request was not approved.',
-      'credits.request.rejectedNote' => ({required Object note}) => 'Note from our team: ${note}',
-      'credits.request.requestAgain' => 'Send a new request',
-      'credits.request.needsConsent' => 'A parent or guardian must agree before you can ask for credits.',
-      'credits.request.unavailable' => 'Credit requests are paused right now. Please try again later.',
-      'credits.request.offline' => 'You are offline. Connect to the internet to send a request.',
-      'credits.request.open' => 'Ask for credits',
-      'capability.fallbackVad' =>
-        'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.',
-      'capability.vadInconclusive' =>
-        'We couldn\'t check whether voice works here. Try again; you can keep drawing meanwhile.',
-      'capability.vadChecking' => 'Checking that voice works on this device…',
-      'capability.fallbackTurnDetector' =>
-        'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
-      'capability.fallbackLocalTts' =>
-        'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
-      'capability.speechUnavailable' =>
-        'The tutor\'s voice isn\'t available right now, so replies show as captions only.',
-      'capability.fallbackVideoEncoder' => 'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.',
-      'capability.fallbackHybrid' => 'On-device AI isn\'t available here, so Dwino uses the cloud instead.',
-      'capability.videoEncoderInconclusive' => 'We couldn\'t check whether this browser can record tutor sessions. Try again, or go on and we\'ll see if it works.',
-      'capability.hybridInconclusive' =>
-        'We couldn\'t check whether on-device AI works here. Try again, or go on and we\'ll see if it works.',
-      'capability.retry' => 'Try again',
-      'capability.localTtsCouldNotVerify' => 'We couldn\'t check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn\'t.',
-      'capability.localTtsChecking' => 'Checking that on-device voice works on this device…',
-      'capability.couldNotVerify' => 'We couldn\'t finish the check. Try again.',
-      'capability.retryResult' => ({required Object reason}) => 'Check finished: ${reason}',
-      'capability.retryNowReady' => 'Check finished. This now works.',
-      'capability.reason.failed' => 'the test did not pass',
-      'capability.reason.error' => 'the test hit an error',
-      'capability.reason.timedOut' => 'the test took too long',
-      'capability.reason.skipped' => 'the test was skipped',
-      'capability.reason.unavailable' => 'this device does not support it',
-      'capability.tutorUnavailableIos' => 'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.',
-      'capability.tutorUnavailableMacos' => 'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.',
-      'models.setupTitle' => 'Set up voice',
-      'models.setupMessage' =>
-        'Voice needs two small files that are stored on your device. Drawing on the board works without them.',
-      'models.setupPrompt' => 'Voice isn\'t set up yet.',
-      'models.setupAction' => 'Set up',
-      'models.download' => 'Download',
-      'models.downloadTotal' => ({required Object size}) => '${size} to download',
-      'models.allReady' => 'Voice is ready.',
-      'models.notPersistent' =>
-        'Your browser can\'t keep these files, so they download again next time you open Dwino AI.',
-      'models.insufficientSpace' => ({required Object size}) => 'Not enough free storage. You need ${size} free.',
-      'models.meteredTitle' => 'Use mobile data?',
-      'models.meteredMessage' => ({required Object size}) => 'This download is ${size} and you are on mobile data.',
-      'models.meteredConfirm' => 'Download anyway',
-      'models.sizeOfTotal' => ({required Object received, required Object total}) => '${received} of ${total}',
-      'models.speed' => ({required Object speed}) => '${speed}/s',
-      'models.remaining' => ({required Object time}) => '${time} left',
-      'models.optionalTitle' => 'Optional downloads',
-      'models.localVoiceName' => 'On-device voice',
-      'models.localVoiceOption' => ({
-        required Object size,
-      }) => 'The tutor speaks without using credits (English). ${size}',
-      'models.embeddingName' => 'Search by meaning',
-      'models.embeddingOption' => ({required Object size}) => 'Find past sessions by what they mean. ${size}',
-      'turn.listening' => 'Listening',
-      'turn.capturing' => 'Hearing you',
-      'turn.sending' => 'Sending',
-      'turn.thinking' => 'Thinking',
-      'turn.muted' => 'Microphone off',
-      'turn.voiceOff' => 'Voice off',
-      'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
-      'turn.permissionAction' => 'Turn on',
-      'turn.micNoInputDevice' => 'No microphone found. Connect one and try again. You can keep drawing.',
-      'turn.micInsecureContext' => 'The microphone needs a secure connection (HTTPS). You can keep drawing.',
-      'turn.micOther' => 'The microphone couldn\'t start. You can keep drawing.',
-      'turn.micRetry' => 'Try again',
-      'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
-      'turn.voiceStartFailed' => 'Voice couldn\'t start, so the tutor can\'t hear you. You can keep drawing.',
-      'session.heldByOther' => 'This session is open on another device, so you can read it here but not change it.',
-      'session.takeOver' => 'Take over',
-      'session.takenOver' => 'Another device took over this session. You can still read it here.',
-      'session.unreachable' => 'You are offline, so this session is read-only.',
-      'session.retry' => 'Try again',
-      'session.needsUpdate' => 'This session was made with a newer version of Dwino AI. Update the app to open it.',
-      'session.loadFailed' => 'This session couldn\'t be loaded.',
-      'session.readOnly' => 'Read-only',
-      'session.mute' => 'Turn the microphone off',
-      'session.unmute' => 'Turn the microphone on',
-      'session.captionsOn' => 'Show captions',
-      'session.captionsOff' => 'Hide captions',
-      'session.upload' => 'Add files',
-      'session.more' => 'More',
-      'session.endSession' => 'End session',
-      'session.leave' => 'Leave the session',
-      'session.controls' => 'Session controls',
-      'session.fullscreen' => 'Full screen',
-      'session.exitFullscreen' => 'Exit full screen',
-      'session.stop' => 'Stop the tutor',
-      'session.sendAgain' => 'Send again',
-      'session.unanswered' => 'Your last message wasn\'t answered yet.',
-      'session.rejectedTooLarge' => 'That turn was too long to send. Try saying less at a time.',
-      'session.rejectedEncoder' => 'That turn couldn\'t be recorded. Please try again.',
-      'session.rejectedPersist' => 'That turn couldn\'t be saved. Please try again.',
-      'session.uploadTitle' => 'Files for your next message',
-      'session.uploadHint' => 'They are sent with your next message and then removed.',
-      'session.uploadChoose' => 'Choose files',
-      'session.uploadRemove' => ({required Object name}) => 'Remove ${name}',
-      'session.uploadEmpty' => 'No files chosen yet.',
-      'session.uploadSentTitle' => 'Sent in this session',
-      'session.uploadTooLarge' => ({required Object name}) => '${name} is too large to add.',
-      'session.uploadTooMany' => 'You can add up to 5 files to one message.',
-      'session.uploadUnsupported' => ({
-        required Object name,
-      }) => '${name} can\'t be used. Use a PDF, plain text, PNG, JPEG, WebP or HEIC file.',
-      'session.uploadEmptyFile' => ({required Object name}) => '${name} has no content.',
-      'session.uploadOverBudget' => ({
-        required Object name,
-      }) => '${name} is too big to send with your recording, even after making it smaller.',
-      'session.uploadFailed' => 'The file couldn\'t be added. Please try another one.',
-      'session.retrying' => 'Sending again',
-      'theme.title' => 'Theme',
-      'theme.light' => 'Light',
-      'theme.dark' => 'Dark',
-      'theme.system' => 'System',
-      'theme.systemDarkSuffix' => '(dark now)',
-      'theme.systemLightSuffix' => '(light now)',
-      'history.open' => 'Session history',
-      'history.title' => 'Session history',
-      'history.empty' => 'Nothing has been said in this session yet.',
-      'history.loadFailed' => 'The session history couldn\'t be loaded.',
-      'history.you' => 'You',
-      'history.tutor' => 'Tutor',
-      'history.transcriptPending' => 'Transcript not ready yet',
-      'history.transcriptMissing' => 'No transcript',
-      'history.drawingOnly' => 'Drawing only, nothing said',
-      'history.playVideo' => 'Play the recording',
-      'history.play' => 'Play',
-      'history.pause' => 'Pause',
-      'history.videoFailed' => 'This recording can\'t be played.',
-      'history.failed' => 'This didn\'t work',
-      'history.said' => 'Said while drawing',
-      'history.enlargePlot' => 'Show the plot larger',
-      'history.wroteText' => 'Wrote text',
-      'history.wroteMath' => 'Wrote a formula',
-      'history.drewDiagram' => 'Drew a diagram',
-      'history.plottedFunction' => 'Plotted a function',
-      'history.markedLandmarks' => 'Marked points on a plot',
-      'history.editedElement' => 'Changed something on the board',
-      'history.removedElement' => 'Removed something from the board',
-      'history.pointedAt' => 'Pointed at the board',
-      'history.movedView' => 'Moved the view',
-      'history.otherAction' => 'Did something on the board',
-      'board.canvasLabel' => 'Whiteboard',
-      'board.toolPen' => 'Pen',
-      'board.toolLine' => 'Straight line',
-      'board.toolEraser' => 'Eraser',
-      'board.toolPan' => 'Move the board',
-      'board.color' => 'Pen colour',
-      'board.colorInk' => 'Black or white, matching the theme',
-      'board.colorBlue' => 'Blue',
-      'board.colorRed' => 'Red',
-      'board.colorGreen' => 'Green',
-      'board.colorOrange' => 'Orange',
-      'board.undo' => 'Undo',
-      'board.redo' => 'Redo',
-      'board.clear' => 'Clear the board',
-      'board.clearTitle' => 'Clear the whiteboard?',
-      'board.clearMessage' => 'Everything on the board is removed. You can undo this right after.',
-      'board.clearConfirm' => 'Clear',
-      'board.toolbar' => 'Whiteboard tools',
-      'board.penWidth' => 'Pen width',
-      'board.eraserWidth' => 'Eraser size',
-      'board.moreTools' => 'More tools',
-      'board.readOnly' => 'The board is read-only right now.',
-      'memory.title' => 'Tutor memory',
-      'memory.explanation' => 'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.',
-      'memory.empty' => 'The tutor hasn\'t noted anything about you yet.',
-      'memory.clear' => 'Clear memory',
-      'memory.loadFailed' => 'Your tutor memory couldn\'t be loaded.',
-      'memory.updated' => ({required Object date}) => 'Last updated ${date}',
-      'memory.save' => 'Save',
-      'memory.discard' => 'Undo changes',
-      'memory.saved' => 'Tutor memory saved.',
-      'memory.saveFailed' => 'Your changes to the tutor memory couldn\'t be saved.',
-      'memory.tooLong' => ({required Object limit}) => 'Keep it under ${limit} characters.',
-      'settings.inferenceIntro' => 'The tutor always runs in the cloud. This choice is for study tools and summaries.',
-      'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
-      'settings.onDeviceModelTitle' => 'On-device language model',
-      'settings.onDeviceModelDescription' => 'This is the on-device language model for study tools and summaries. It is separate from the voice and search models.',
-      'settings.onDeviceChecking' => 'Checking the on-device language model…',
-      'settings.onDeviceUnsupported' => 'This device or browser has no on-device model, so the cloud is used.',
-      'settings.onDeviceNoPromptApi' =>
-        'This browser doesn\'t offer an on-device language model, so the cloud is used.',
-      'settings.onDeviceNotEligible' => 'This device can\'t run the on-device language model, so the cloud is used.',
-      'settings.onDeviceNoSdk' =>
-        'This app build has no on-device language model for this platform, so the cloud is used.',
-      'settings.onDeviceDownloadable' =>
-        'The on-device model isn\'t on this device yet. Download it so the first request doesn\'t wait.',
-      'settings.onDeviceDownloading' => 'Downloading the on-device model…',
-      'settings.onDeviceReady' => 'The on-device model is ready.',
-      'settings.onDeviceFailed' => 'The on-device model couldn\'t be prepared. Try again.',
-      'settings.onDevicePrepare' => 'Download',
-      'settings.voiceFilesTitle' => 'Voice files',
-      'settings.localVoiceTitle' => 'On-device voice',
-      'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
-      'settings.localVoiceToggle' => 'Use on-device voice',
-      'settings.localVoiceDownload' => 'Download the voice',
-      'settings.searchTitle' => 'Search by meaning',
-      'settings.searchDescription' => ({
-        required Object size,
-      }) => 'Find past sessions by what they mean, not only by their words. Needs a ${size} download.',
-      'settings.searchToggle' => 'Use search by meaning',
-      'settings.onDeviceAppleIntelligence' =>
-        'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.',
-      'settings.searchVerifying' => 'Checking that the search model works on this device…',
-      'settings.searchUnavailable' =>
-        'Search by meaning isn\'t available on this device. Search by words works everywhere.',
-      'search.title' => 'Search',
-      'search.fieldLabel' => 'Search your sessions',
-      'search.clear' => 'Clear search',
-      'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
-      'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
-      'search.failed' => 'Search didn\'t work. Try again.',
-      'search.kindObservation' => 'Session notes',
-      'search.kindSummary' => 'Summaries',
-      'search.kindCompanion' => 'Tool results',
-      'search.matchSemantic' => 'By meaning',
-      'search.matchKeyword' => 'By words',
-      'search.offerTitle' => 'Search by meaning',
-      'search.offerMessage' =>
-        'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
-      'search.optedOut' => 'Search by meaning is turned off.',
-      'search.turnOn' => 'Turn on',
-      'search.checking' => 'Checking whether this device can search by meaning…',
-      'search.couldNotVerify' => 'We couldn\'t check that search by meaning works here. Search by words keeps working.',
-      'search.reason.noHardwareWebGpu' => 'This browser has no hardware graphics acceleration for it.',
-      'search.reason.qualityFailed' => 'The search model did not pass its test on this device.',
-      'search.reason.other' => 'Search by meaning can\'t run on this device.',
-      'search.nativeAppHint' => 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.',
-      'search.semanticUnavailableWebGpu' =>
-        'Search by meaning is not available in this browser, so search finds the words you type.',
-      _ => null,
-    };
+          'common.appName' => 'Dwino AI',
+          'common.and' => 'and',
+          'common.or' => 'or',
+          'common.retry' => 'Try again',
+          'common.cancel' => 'Cancel',
+          'common.close' => 'Close',
+          'common.dismiss' => 'Dismiss',
+          'common.loading' => 'Loading',
+          'common.offline' => 'You are offline. Some features are unavailable.',
+          'common.errorTitle' => 'Something went wrong',
+          'common.personalWorkspace' => 'Personal',
+          'common.teacherWorkspace' => 'Teacher',
+          'common.workspaceSwitcher' => 'Switch workspace',
+          'common.downloadReady' => 'Ready',
+          'common.downloadVerifying' => 'Verifying…',
+          'common.downloadFailed' => 'Download failed',
+          'common.creditsLow' => 'Low balance',
+          'common.minutesAgo' =>
+            ({required num count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+              count,
+              one: '${count} minute ago',
+              other: '${count} minutes ago',
+            ),
+          'common.languageName' => 'English',
+          'core.widgets.networkImageLoading' => 'Loading image…',
+          'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
+          'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',
+          'auth.termsOfService' => 'Terms of Service',
+          'auth.privacyPolicy' => 'Privacy Policy',
+          'auth.successBannerConfirming' => 'Your email is verified.',
+          'auth.errorBannerDisplayed' => 'Verification was cancelled.',
+          'auth.welcome.title' => 'Welcome to Dwino AI',
+          'auth.welcome.tagline' => 'Your personal STEM tutor',
+          'auth.welcome.invitation' => 'Sign in to start learning',
+          'auth.welcomeBack' => ({required Object name}) => 'Welcome back, ${name}',
+          'auth.signedOutAccountDisabled' => 'You were signed out because this account is disabled or was deleted.',
+          'errors.networkUnavailable' => 'No connection. Check your network and try again.',
+          'errors.rateLimited' => 'Too many requests. Please wait a moment and try again.',
+          'errors.timeout' => 'This is taking too long. Please try again.',
+          'errors.serverError' => 'Something went wrong on our side. Please try again.',
+          'errors.insufficientCredits' => 'You do not have enough credits for this request.',
+          'errors.dailyCapReached' => 'You reached today\'s usage limit. It resets soon.',
+          'errors.limitExceeded' => 'A usage limit was reached for now.',
+          'errors.featureUnavailable' => 'This feature is temporarily unavailable.',
+          'errors.payloadTooLarge' => 'This file or recording is too large to send.',
+          'errors.unsupportedFeature' => 'This feature is not supported on your device.',
+          'errors.modelUnavailable' => 'The tutor is temporarily unavailable. Other features still work.',
+          'errors.updateRequired' => 'Please update the app to continue.',
+          'errors.validation' => 'Some of the information is not valid.',
+          'errors.unknown' => 'Something went wrong. Please try again.',
+          'errors.auth.invalidCredentials' => 'The email or password is incorrect.',
+          'errors.auth.accountExistsWithOtherProvider' => 'An account already exists with another sign-in method.',
+          'errors.auth.cancelled' => 'Sign-in was cancelled.',
+          'errors.auth.tooManyAttempts' => 'Too many attempts. Please try again later.',
+          'errors.auth.accountDisabled' => 'This account has been disabled.',
+          'errors.auth.other' => 'We could not sign you in. Please try again.',
+          'onboarding.progress' => ({required Object current, required Object total}) => 'Step ${current} of ${total}',
+          'onboarding.next' => 'Continue',
+          'onboarding.back' => 'Back',
+          'onboarding.finish' => 'Start learning',
+          'onboarding.profileTitle' => 'Tell us about you',
+          'onboarding.displayName' => 'Your name',
+          'onboarding.displayNameHelp' => 'Shown to you and, later, to your teachers.',
+          'onboarding.displayNameInvalid' => 'Enter a name of 1 to 80 characters.',
+          'onboarding.birthYear' => 'Year of birth',
+          'onboarding.birthMonth' => 'Month of birth',
+          'onboarding.birthDateHelp' => 'We only ask for the month and year, to apply the right privacy rules.',
+          'onboarding.tooYoungTitle' => 'You are too young for Dwino AI',
+          'onboarding.tooYoungMessage' => ({
+            required Object age,
+          }) => 'You must be at least ${age} years old to create an account.',
+          'onboarding.tooYoungAction' => 'Delete my sign-in and leave',
+          'onboarding.preferencesTitle' => 'How should the tutor run?',
+          'onboarding.cloudOnlyTitle' => 'Cloud only',
+          'onboarding.cloudOnlyDescription' => 'Every request runs on our servers. Works on every device.',
+          'onboarding.onDeviceTitle' => 'On this device first',
+          'onboarding.onDeviceDescription' => 'Companion tools run on your device when possible, and use the cloud otherwise. On-device AI models are completely free but less powerful than cloud models.',
+          'onboarding.language' => 'Language',
+          'onboarding.consentTitle' => 'Your privacy',
+          'onboarding.acceptLegal' => 'I accept the Terms of Service and the Privacy Policy',
+          'onboarding.readTerms' => 'Read the Terms of Service',
+          'onboarding.readPrivacy' => 'Read the Privacy Policy',
+          'onboarding.analyticsTitle' => 'Help us improve Dwino AI',
+          'onboarding.analyticsDescription' => 'Choose what you share. Neither ever contains your work, voice or name, and you can change your mind in settings.',
+          'onboarding.usageDataTitle' => 'Usage statistics',
+          'onboarding.usageDataDescription' => 'Which screens and features are used, so we know what to improve.',
+          'onboarding.crashReportsTitle' => 'Crash reports',
+          'onboarding.crashReportsDescription' => 'Technical details when the app crashes or fails, so we can fix it.',
+          'onboarding.analyticsYes' => 'Share',
+          'onboarding.analyticsNo' => 'Don\'t share',
+          'onboarding.parentalTitle' => 'A parent or guardian must agree',
+          'onboarding.parentalDescription' => ({
+            required Object age,
+          }) => 'You are under ${age}. Until a parent or guardian agrees, the tutor, companion tools and credit requests stay locked.',
+          'onboarding.guardianName' => 'Parent or guardian name',
+          'onboarding.guardianEmail' => 'Parent or guardian email',
+          'onboarding.guardianEmailInvalid' => 'Enter a valid email address.',
+          'onboarding.guardianConfirm' =>
+            'I am the parent or guardian and I agree to the Terms of Service and Privacy Policy for this child',
+          'onboarding.parentalLater' => 'Leave this for later',
+          'onboarding.newVersionTitle' => 'We updated our terms',
+          'onboarding.newVersionMessage' =>
+            'Please review and accept the updated Terms of Service and Privacy Policy to continue.',
+          'onboarding.saveFailed' => 'We could not save your answers. Check your connection and try again.',
+          'system.updateRequiredTitle' => 'Update required',
+          'system.updateRequiredMessage' =>
+            'This version of Dwino AI is no longer supported. Please update the app to continue.',
+          'system.maintenanceTitle' => 'Down for maintenance',
+          'system.maintenanceMessage' => 'Dwino AI is being updated. Please try again in a little while.',
+          'system.unsupportedBrowserTitle' => 'Browser not supported',
+          'system.unsupportedBrowserMessage' =>
+            'Please open Dwino AI in a recent version of Chrome, Edge, Firefox or Safari.',
+          'system.noAccessMessage' => 'You don\'t have access to this page.',
+          'system.notFoundMessage' => 'This page does not exist.',
+          'system.goHome' => 'Go to home',
+          'system.reload' => 'Reload',
+          'system.notAvailableYet' => 'This part of Dwino AI is not available yet.',
+          'system.workspaceFallbackNotice' =>
+            'Your last workspace is no longer available, so we opened your personal workspace.',
+          'system.detectedBrowser' => ({
+            required Object browser,
+            required Object version,
+          }) => 'Your browser: ${browser} ${version}',
+          'system.minimumVersionsTitle' => 'Supported browsers',
+          'system.minimumVersion' => ({
+            required Object browser,
+            required Object version,
+          }) => '${browser} ${version} or newer',
+          'system.unknownBrowserWarning' => ({
+            required Object browsers,
+          }) => 'Dwino AI does not recognize this browser and may not work properly. For the best experience use ${browsers}, or the Dwino AI app for Android, iOS or macOS.',
+          'system.updateRecommended' => 'A newer version of Dwino AI is available. Update when you can.',
+          'system.newBuildAvailable' => 'A new version of Dwino AI is ready. Reload to use it.',
+          'nav.home' => 'Home',
+          'nav.search' => 'Search',
+          'nav.credits' => 'Credits',
+          'nav.settings' => 'Settings',
+          'nav.collapse' => 'Fold the menu',
+          'nav.expand' => 'Unfold the menu',
+          'nav.signOut' => 'Sign out',
+          'nav.account' => 'Account',
+          'nav.accountDescription' => 'Sign-in methods, email, your data and deleting your account',
+          'nav.inference' => 'Where AI runs',
+          'nav.inferenceDescription' => 'Cloud only, or on this device first',
+          'nav.models' => 'Voice and downloads',
+          'nav.modelsDescription' => 'Voice files, on-device voice and search',
+          'nav.memory' => 'Tutor memory',
+          'nav.memoryDescription' => 'What the tutor remembers about you, which you can change or clear',
+          'nav.back' => 'Back to settings',
+          'home.emptyMessage' => 'Your tutor sessions will appear here.',
+          'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
+          'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
+          'home.newSession' => 'New session',
+          'home.newSessionTitle' => 'New session',
+          'home.today' => ({required Object time}) => 'Today ${time}',
+          'home.yesterday' => ({required Object time}) => 'Yesterday ${time}',
+          'home.untitled' => 'Untitled session',
+          'home.sessionsLabel' => 'Sessions',
+          'home.rename' => 'Rename',
+          'home.renameTitle' => 'Rename session',
+          'home.renameLabel' => 'Session name',
+          'home.renameInvalid' => 'Use 1 to 120 characters.',
+          'home.renameFailed' => 'The name couldn\'t be saved. Try again.',
+          'home.delete' => 'Delete',
+          'home.deleteTitle' => 'Delete this session?',
+          'home.deleteMessage' => 'The session and everything in it will be deleted. This can\'t be undone.',
+          'home.deleting' => ({required Object count}) => 'Deleting… ${count} items removed',
+          'home.deleteFailed' =>
+            'The session couldn\'t be deleted completely. Deletion continues the next time you open Dwino AI.',
+          'home.loadFailed' => 'Your sessions couldn\'t be loaded.',
+          'home.loadMore' => 'Show more',
+          'home.createFailed' => 'The session couldn\'t be started. Try again.',
+          'home.needsUpdate' => 'Made with a newer version. Update the app to open it.',
+          'home.sessionActions' => 'Session actions',
+          'account.title' => 'Account',
+          'account.signInMethods' => 'Sign-in methods',
+          'account.methodPassword' => 'Email and password',
+          'account.methodGoogle' => 'Google',
+          'account.methodApple' => 'Apple',
+          'account.link' => 'Link',
+          'account.unlink' => 'Unlink',
+          'account.linked' => 'Linked',
+          'account.linkedSuccess' => 'Sign-in method linked.',
+          'account.unlinkedSuccess' => 'Sign-in method removed.',
+          'account.lastMethod' =>
+            'This is your only sign-in method. Link another one before you remove it, or you could not sign in again.',
+          'account.unlinkTitle' => 'Remove this sign-in method?',
+          'account.unlinkMessage' => 'You will no longer be able to sign in with it.',
+          'account.setPasswordTitle' => 'Sign in with email and password',
+          'account.newPassword' => 'Password',
+          'account.confirmPassword' => 'Repeat the password',
+          'account.passwordTooShort' => ({required Object count}) => 'Use at least ${count} characters.',
+          'account.passwordsDiffer' => 'The passwords do not match.',
+          'account.email' => 'Email',
+          'account.changeEmail' => 'Change email',
+          'account.newEmail' => 'New email address',
+          'account.emailInvalid' => 'Enter a valid email address.',
+          'account.changeEmailHelp' =>
+            'We send a link to the new address. Your current address keeps working until you open it.',
+          'account.changeEmailSent' => 'Check your new inbox and open the link to finish the change.',
+          'account.changeEmailProviderOnly' =>
+            'Your email comes from your Google or Apple account. Link email and password to change it here.',
+          'account.send' => 'Send link',
+          'account.save' => 'Save',
+          'account.reauthTitle' => 'Confirm it is you',
+          'account.reauthMessage' => 'For your security, sign in again to continue. What you entered is kept.',
+          'account.reauthPassword' => 'Your password',
+          'account.reauthWithPassword' => 'Continue with password',
+          'account.reauthWithGoogle' => 'Continue with Google',
+          'account.reauthWithApple' => 'Continue with Apple',
+          'account.dataSection' => 'Your data',
+          'account.privacyTitle' => 'Usage and crash reports',
+          'account.privacyDescription' => 'Choose what you share to help us improve Dwino AI.',
+          'account.privacyMinor' =>
+            'A parent or guardian must agree before anything is shared. Until then nothing is collected.',
+          'account.privacySaveFailed' =>
+            'Your choice applies on this device. We will save it to your account when you are back online.',
+          'account.exportData' => 'Export my data',
+          'account.exportDescription' =>
+            'Download a machine-readable archive of your profile, sessions, memory, study results and credit history.',
+          'account.includeRecordings' => 'Include recordings',
+          'account.exportPreparing' => 'Preparing your archive…',
+          'account.exportReady' => 'Your archive is ready.',
+          'account.exportFailed' => 'We could not build the archive. Try again.',
+          'account.clearMemory' => 'Clear tutor memory',
+          'account.clearMemoryDescription' => 'The tutor forgets what it noted about you across sessions.',
+          'account.clearMemoryTitle' => 'Clear the tutor memory?',
+          'account.clearMemoryMessage' => 'This cannot be undone. Your sessions are not affected.',
+          'account.memoryCleared' => 'Tutor memory cleared.',
+          'account.clear' => 'Clear',
+          'account.dangerSection' => 'Delete account',
+          'account.deleteAccount' => 'Delete my account',
+          'account.deleteDescription' =>
+            'Permanently deletes your profile, sessions, memory, study results, workspace and credits.',
+          'account.deleteTitle' => 'Delete your account?',
+          'account.deleteMessage' =>
+            'This cannot be undone. All your data and remaining credits are deleted and you are signed out everywhere.',
+          'account.deleteConfirm' => 'Delete everything',
+          'account.deletingTitle' => 'Deleting your account',
+          'account.deletingMessage' => 'Keep the app open. If it stops, deletion continues the next time you open it.',
+          'account.deleteFailed' => 'Deletion did not finish. It will continue when you open the app again.',
+          'account.operationFailed' => 'That did not work. Try again.',
+          'credits.title' => 'Credits',
+          'credits.available' => 'Available balance',
+          'credits.creditsAmount' => ({required Object amount}) => '${amount} credits',
+          'credits.low' => ({
+            required Object amount,
+          }) => 'Your balance is low: ${amount} credits left. Ask for more before it runs out.',
+          'credits.exhausted' => 'You have no credits left. The tutor stops answering until credits arrive. Drawing, your sessions and settings keep working.',
+          'credits.topUpTitle' => 'Buy credits',
+          'credits.topUpUnavailable' => 'Buying credits is not available yet. Send a credit request instead.',
+          'credits.spendingTitle' => 'Your spending',
+          'credits.today' => 'Today',
+          'credits.thisWeek' => 'This week',
+          'credits.thisMonth' => 'This month',
+          'credits.byReason' => 'By activity',
+          'credits.bySession' => 'By session',
+          'credits.outsideSessions' => 'Outside sessions',
+          'credits.sessionLabel' => ({required Object id}) => 'Session ${id}',
+          'credits.noSpending' => 'Nothing spent yet.',
+          'credits.historyTitle' => 'History',
+          'credits.historyEmpty' => 'No credit activity yet.',
+          'credits.loadMore' => 'Load more',
+          'credits.loadFailed' => 'We could not load your credit history.',
+          'credits.reasons.grantRequest' => 'Credits granted',
+          'credits.reasons.grantPurchase' => 'Purchase',
+          'credits.reasons.grantTeacher' => 'From your teacher',
+          'credits.reasons.grantPromo' => 'Promotion',
+          'credits.reasons.grantAdjustment' => 'Adjustment',
+          'credits.reasons.tutorTurn' => 'Tutor reply',
+          'credits.reasons.transcription' => 'Transcription',
+          'credits.reasons.summary' => 'Session summary',
+          'credits.reasons.tts' => 'Tutor voice',
+          'credits.reasons.companionSummarize' => 'Summarize',
+          'credits.reasons.companionTranslate' => 'Translate',
+          'credits.reasons.companionQuiz' => 'Quiz',
+          'credits.reasons.companionGame' => 'True or false game',
+          'credits.reasons.release' => 'Released',
+          'credits.reasons.expiryCharge' => 'Unfinished request',
+          'credits.reasons.lateAdjustment' => 'Correction',
+          'credits.reasons.unknown' => 'Other',
+          'credits.confirmTitle' => 'Use credits?',
+          'credits.confirmMessage' => ({
+            required Object amount,
+          }) => 'This request can cost up to ${amount} credits. You pay only for what it actually uses.',
+          'credits.confirmAction' => 'Continue',
+          'credits.insufficient' => ({
+            required Object name,
+            required Object required,
+            required Object available,
+          }) => '${name} does not have enough credits for this request. It needs up to ${required} credits and ${available} are left.',
+          'credits.insufficientKept' => 'Your turn is kept. Send it when credits are available.',
+          'credits.send' => 'Send',
+          'credits.dailyCap' => ({required Object time}) => 'You reached today’s usage limit. It resets at ${time}.',
+          'credits.request.title' => 'Ask for credits',
+          'credits.request.intro' =>
+            'Dwino AI is free during the beta. Tell us how you will use it and we will add credits to your workspace.',
+          'credits.request.purpose' => 'What will you use Dwino AI for?',
+          'credits.request.purposeHelp' => 'For example: homework help in maths and physics.',
+          'credits.request.purposeInvalid' => 'Write 1 to 500 characters.',
+          'credits.request.organization' => 'School or organization (optional)',
+          'credits.request.organizationInvalid' => 'Use at most 120 characters.',
+          'credits.request.submit' => 'Send request',
+          'credits.request.later' => 'Not now',
+          'credits.request.submitted' => 'Request sent. Credits appear here as soon as it is approved.',
+          'credits.request.failed' => 'We could not send the request. Try again.',
+          'credits.request.pending' => 'Your credit request is being reviewed.',
+          'credits.request.approved' => ({
+            required Object amount,
+          }) => 'Your request was approved and ${amount} credits were added.',
+          'credits.request.rejected' => 'Your last request was not approved.',
+          'credits.request.rejectedNote' => ({required Object note}) => 'Note from our team: ${note}',
+          'credits.request.requestAgain' => 'Send a new request',
+          'credits.request.needsConsent' => 'A parent or guardian must agree before you can ask for credits.',
+          'credits.request.unavailable' => 'Credit requests are paused right now. Please try again later.',
+          'credits.request.offline' => 'You are offline. Connect to the internet to send a request.',
+          'credits.request.open' => 'Ask for credits',
+          'capability.fallbackVad' =>
+            'Voice isn\'t available on this device, so you can draw on the board but the tutor can\'t hear you.',
+          'capability.vadInconclusive' =>
+            'We couldn\'t check whether voice works here. Try again; you can keep drawing meanwhile.',
+          'capability.vadChecking' => 'Checking that voice works on this device…',
+          'capability.fallbackTurnDetector' =>
+            'Smart turn detection isn\'t available here, so the tutor waits for a short pause before it answers.',
+          'capability.fallbackLocalTts' =>
+            'On-device voice isn\'t available here, so the tutor uses cloud voice, which costs credits.',
+          'capability.speechUnavailable' =>
+            'The tutor\'s voice isn\'t available right now, so replies show as captions only.',
+          'capability.fallbackVideoEncoder' => 'Tutor sessions record your voice and board as video, which this browser or device can\'t do. You can still draw on the board.',
+          'capability.fallbackHybrid' => 'On-device AI isn\'t available here, so Dwino uses the cloud instead.',
+          'capability.videoEncoderInconclusive' => 'We couldn\'t check whether this browser can record tutor sessions. Try again, or go on and we\'ll see if it works.',
+          'capability.hybridInconclusive' =>
+            'We couldn\'t check whether on-device AI works here. Try again, or go on and we\'ll see if it works.',
+          'capability.retry' => 'Try again',
+          'capability.localTtsCouldNotVerify' => 'We couldn\'t check whether on-device voice works here. Try again, or go on and the tutor uses cloud voice if it doesn\'t.',
+          'capability.localTtsChecking' => 'Checking that on-device voice works on this device…',
+          'capability.couldNotVerify' => 'We couldn\'t finish the check. Try again.',
+          'capability.retryResult' => ({required Object reason}) => 'Check finished: ${reason}',
+          'capability.retryNowReady' => 'Check finished. This now works.',
+          'capability.reason.failed' => 'the test did not pass',
+          'capability.reason.error' => 'the test hit an error',
+          'capability.reason.timedOut' => 'the test took too long',
+          'capability.reason.skipped' => 'the test was skipped',
+          'capability.reason.unavailable' => 'this device does not support it',
+          'capability.tutorUnavailableIos' => 'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.',
+          'capability.tutorUnavailableMacos' => 'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.',
+          'models.setupTitle' => 'Set up voice',
+          'models.setupMessage' =>
+            'Voice needs two small files that are stored on your device. Drawing on the board works without them.',
+          'models.setupPrompt' => 'Voice isn\'t set up yet.',
+          'models.setupAction' => 'Set up',
+          'models.download' => 'Download',
+          'models.downloadTotal' => ({required Object size}) => '${size} to download',
+          'models.allReady' => 'Voice is ready.',
+          'models.notPersistent' =>
+            'Your browser can\'t keep these files, so they download again next time you open Dwino AI.',
+          'models.insufficientSpace' => ({required Object size}) => 'Not enough free storage. You need ${size} free.',
+          'models.meteredTitle' => 'Use mobile data?',
+          'models.meteredMessage' => ({required Object size}) => 'This download is ${size} and you are on mobile data.',
+          'models.meteredConfirm' => 'Download anyway',
+          'models.sizeOfTotal' => ({required Object received, required Object total}) => '${received} of ${total}',
+          'models.speed' => ({required Object speed}) => '${speed}/s',
+          'models.remaining' => ({required Object time}) => '${time} left',
+          'models.optionalTitle' => 'Optional downloads',
+          'models.localVoiceName' => 'On-device voice',
+          'models.localVoiceOption' => ({
+            required Object size,
+          }) => 'The tutor speaks without using credits (English). ${size}',
+          'models.embeddingName' => 'Search by meaning',
+          'models.embeddingOption' => ({required Object size}) => 'Find past sessions by what they mean. ${size}',
+          'turn.listening' => 'Listening',
+          'turn.capturing' => 'Hearing you',
+          'turn.sending' => 'Sending',
+          'turn.thinking' => 'Thinking',
+          'turn.muted' => 'Microphone off',
+          'turn.voiceOff' => 'Voice off',
+          'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
+          'turn.permissionAction' => 'Turn on',
+          'turn.micNoInputDevice' => 'No microphone found. Connect one and try again. You can keep drawing.',
+          'turn.micInsecureContext' => 'The microphone needs a secure connection (HTTPS). You can keep drawing.',
+          'turn.micOther' => 'The microphone couldn\'t start. You can keep drawing.',
+          'turn.micRetry' => 'Try again',
+          'turn.voiceUnavailable' => 'Voice isn\'t set up yet.',
+          'turn.voiceStartFailed' => 'Voice couldn\'t start, so the tutor can\'t hear you. You can keep drawing.',
+          'session.heldByOther' => 'This session is open on another device, so you can read it here but not change it.',
+          'session.takeOver' => 'Take over',
+          'session.takenOver' => 'Another device took over this session. You can still read it here.',
+          'session.unreachable' => 'You are offline, so this session is read-only.',
+          'session.retry' => 'Try again',
+          'session.needsUpdate' => 'This session was made with a newer version of Dwino AI. Update the app to open it.',
+          'session.loadFailed' => 'This session couldn\'t be loaded.',
+          'session.readOnly' => 'Read-only',
+          'session.mute' => 'Turn the microphone off',
+          'session.unmute' => 'Turn the microphone on',
+          'session.captionsOn' => 'Show captions',
+          'session.captionsOff' => 'Hide captions',
+          'session.upload' => 'Add files',
+          'session.more' => 'More',
+          'session.endSession' => 'End session',
+          'session.leave' => 'Leave the session',
+          'session.controls' => 'Session controls',
+          'session.fullscreen' => 'Full screen',
+          'session.exitFullscreen' => 'Exit full screen',
+          'session.stop' => 'Stop the tutor',
+          'session.sendAgain' => 'Send again',
+          'session.unanswered' => 'Your last message wasn\'t answered yet.',
+          'session.rejectedTooLarge' => 'That turn was too long to send. Try saying less at a time.',
+          'session.rejectedEncoder' => 'That turn couldn\'t be recorded. Please try again.',
+          'session.rejectedPersist' => 'That turn couldn\'t be saved. Please try again.',
+          'session.uploadTitle' => 'Files for your next message',
+          'session.uploadHint' => 'They are sent with your next message and then removed.',
+          'session.uploadChoose' => 'Choose files',
+          'session.uploadRemove' => ({required Object name}) => 'Remove ${name}',
+          'session.uploadEmpty' => 'No files chosen yet.',
+          'session.uploadSentTitle' => 'Sent in this session',
+          'session.uploadTooLarge' => ({required Object name}) => '${name} is too large to add.',
+          'session.uploadTooMany' => 'You can add up to 5 files to one message.',
+          'session.uploadUnsupported' => ({
+            required Object name,
+          }) => '${name} can\'t be used. Use a PDF, plain text, PNG, JPEG, WebP or HEIC file.',
+          'session.uploadEmptyFile' => ({required Object name}) => '${name} has no content.',
+          'session.uploadOverBudget' => ({
+            required Object name,
+          }) => '${name} is too big to send with your recording, even after making it smaller.',
+          'session.uploadFailed' => 'The file couldn\'t be added. Please try another one.',
+          'session.retrying' => 'Sending again',
+          'theme.title' => 'Theme',
+          'theme.light' => 'Light',
+          'theme.dark' => 'Dark',
+          'theme.system' => 'System',
+          'theme.systemDarkSuffix' => '(dark now)',
+          'theme.systemLightSuffix' => '(light now)',
+          'history.open' => 'Session history',
+          'history.title' => 'Session history',
+          'history.empty' => 'Nothing has been said in this session yet.',
+          'history.loadFailed' => 'The session history couldn\'t be loaded.',
+          'history.you' => 'You',
+          'history.tutor' => 'Tutor',
+          'history.transcriptPending' => 'Transcript not ready yet',
+          'history.transcriptMissing' => 'No transcript',
+          'history.drawingOnly' => 'Drawing only, nothing said',
+          'history.playVideo' => 'Play the recording',
+          'history.play' => 'Play',
+          'history.pause' => 'Pause',
+          'history.videoFailed' => 'This recording can\'t be played.',
+          'history.failed' => 'This didn\'t work',
+          'history.said' => 'Said while drawing',
+          'history.enlargePlot' => 'Show the plot larger',
+          'history.wroteText' => 'Wrote text',
+          'history.wroteMath' => 'Wrote a formula',
+          'history.drewDiagram' => 'Drew a diagram',
+          'history.plottedFunction' => 'Plotted a function',
+          'history.markedLandmarks' => 'Marked points on a plot',
+          'history.editedElement' => 'Changed something on the board',
+          'history.removedElement' => 'Removed something from the board',
+          'history.pointedAt' => 'Pointed at the board',
+          'history.movedView' => 'Moved the view',
+          'history.otherAction' => 'Did something on the board',
+          'board.canvasLabel' => 'Whiteboard',
+          'board.toolPen' => 'Pen',
+          'board.toolLine' => 'Straight line',
+          'board.toolEraser' => 'Eraser',
+          'board.toolPan' => 'Move the board',
+          'board.color' => 'Pen colour',
+          'board.colorInk' => 'Black or white, matching the theme',
+          'board.colorBlue' => 'Blue',
+          'board.colorRed' => 'Red',
+          'board.colorGreen' => 'Green',
+          'board.colorOrange' => 'Orange',
+          'board.undo' => 'Undo',
+          'board.redo' => 'Redo',
+          'board.clear' => 'Clear the board',
+          'board.clearTitle' => 'Clear the whiteboard?',
+          'board.clearMessage' => 'Everything on the board is removed. You can undo this right after.',
+          'board.clearConfirm' => 'Clear',
+          'board.toolbar' => 'Whiteboard tools',
+          'board.penWidth' => 'Pen width',
+          'board.eraserWidth' => 'Eraser size',
+          'board.moreTools' => 'More tools',
+          'board.readOnly' => 'The board is read-only right now.',
+          'memory.title' => 'Tutor memory',
+          'memory.explanation' => 'The tutor keeps one short note about how you learn: your level, goals, preferences and what confused you. It uses the note in your personal sessions only, and nobody else can read it.',
+          'memory.empty' => 'The tutor hasn\'t noted anything about you yet.',
+          'memory.clear' => 'Clear memory',
+          'memory.loadFailed' => 'Your tutor memory couldn\'t be loaded.',
+          'memory.updated' => ({required Object date}) => 'Last updated ${date}',
+          'memory.save' => 'Save',
+          'memory.discard' => 'Undo changes',
+          'memory.saved' => 'Tutor memory saved.',
+          'memory.saveFailed' => 'Your changes to the tutor memory couldn\'t be saved.',
+          'memory.tooLong' => ({required Object limit}) => 'Keep it under ${limit} characters.',
+          'settings.inferenceIntro' =>
+            'The tutor always runs in the cloud. This choice is for companion tools and summaries.',
+          'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
+          'settings.onDeviceModelTitle' => 'On-device language model',
+          'settings.onDeviceModelDescription' => 'This is the on-device language model for companion tools and summaries. It is separate from the voice and search models.',
+          'settings.onDeviceChecking' => 'Checking the on-device language model…',
+          'settings.onDeviceUnsupported' => 'This device or browser has no on-device model, so the cloud is used.',
+          'settings.onDeviceNoPromptApi' =>
+            'This browser doesn\'t offer an on-device language model, so the cloud is used.',
+          'settings.onDeviceNotEligible' =>
+            'This device can\'t run the on-device language model, so the cloud is used.',
+          'settings.onDeviceNoSdk' =>
+            'This app build has no on-device language model for this platform, so the cloud is used.',
+          'settings.onDeviceDownloadable' =>
+            'The on-device model isn\'t on this device yet. Download it so the first request doesn\'t wait.',
+          'settings.onDeviceDownloading' => 'Downloading the on-device model…',
+          'settings.onDeviceReady' => 'The on-device model is ready.',
+          'settings.onDeviceFailed' => 'The on-device model couldn\'t be prepared. Try again.',
+          'settings.onDevicePrepare' => 'Download',
+          'settings.voiceFilesTitle' => 'Voice files',
+          'settings.localVoiceTitle' => 'On-device voice',
+          'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
+          'settings.localVoiceToggle' => 'Use on-device voice',
+          'settings.localVoiceDownload' => 'Download the voice',
+          'settings.searchTitle' => 'Search by meaning',
+          'settings.searchDescription' => ({
+            required Object size,
+          }) => 'Find past sessions by what they mean, not only by their words. Needs a ${size} download.',
+          'settings.searchToggle' => 'Use search by meaning',
+          'settings.onDeviceAppleIntelligence' =>
+            'Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.',
+          'settings.searchVerifying' => 'Checking that the search model works on this device…',
+          'settings.searchUnavailable' =>
+            'Search by meaning isn\'t available on this device. Search by words works everywhere.',
+          'search.title' => 'Search',
+          'search.fieldLabel' => 'Search your sessions',
+          'search.clear' => 'Clear search',
+          'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
+          'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
+          'search.failed' => 'Search didn\'t work. Try again.',
+          'search.kindObservation' => 'Session notes',
+          'search.kindSummary' => 'Summaries',
+          'search.kindCompanion' => 'Tool results',
+          'search.matchSemantic' => 'By meaning',
+          'search.matchKeyword' => 'By words',
+          'search.offerTitle' => 'Search by meaning',
+          'search.offerMessage' => 'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
+          'search.optedOut' => 'Search by meaning is turned off.',
+          'search.turnOn' => 'Turn on',
+          'search.checking' => 'Checking whether this device can search by meaning…',
+          'search.couldNotVerify' =>
+            'We couldn\'t check that search by meaning works here. Search by words keeps working.',
+          'search.reason.noHardwareWebGpu' => 'This browser has no hardware graphics acceleration for it.',
+          'search.reason.qualityFailed' => 'The search model did not pass its test on this device.',
+          'search.reason.other' => 'Search by meaning can\'t run on this device.',
+          'search.nativeAppHint' => 'Search by meaning works in the Dwino AI app for iPhone, iPad and Mac. In the browser, search finds the words you type.',
+          'search.semanticUnavailableWebGpu' =>
+            'Search by meaning is not available in this browser, so search finds the words you type.',
+          'companion.toolsTitle' => 'Companion tools and games',
+          'companion.summarize' => 'Summarize',
+          'companion.translate' => 'Translate',
+          'companion.quiz' => 'Quiz',
+          'companion.summarizeHint' => 'Paste your notes or choose a text file and get a short summary.',
+          'companion.translateHint' => 'Translate text, a text file or a photo of text into another language.',
+          'companion.quizHint' =>
+            'Practice with multiple-choice questions about a topic, your notes or a past session.',
+          'companion.game' => 'True or False',
+          'companion.gameHint' =>
+            'Rounds of 10. Answer the Tutor\'s questions, or ask your own and catch the Tutor\'s wrong answers.',
+          'companion.moreGamesSoon' => 'More study games are on the way.',
+          'companion.unavailableTitle' => 'This tool is turned off right now.',
+          'companion.offlineCloud' =>
+            'You are offline. This run needs the internet, so it can start again when you are back online.',
+          'companion.input.textLabel' => 'Your text',
+          'companion.input.chooseFile' => 'Choose a file',
+          'companion.input.chooseFileText' => 'Choose a text file',
+          'companion.input.chooseImage' => 'Choose a photo',
+          'companion.input.removeFile' => ({required Object name}) => 'Remove ${name}',
+          'companion.input.fileChosen' => ({required Object name}) => 'File: ${name}',
+          'companion.input.empty' => 'Add some text first.',
+          'companion.input.tooLong' => ({
+            required Object limit,
+          }) => 'That is too long. Keep it under ${limit} characters.',
+          'companion.input.emptyFile' => ({required Object name}) => '${name} has no content.',
+          'companion.input.unsupportedFile' => ({required Object name}) => '${name} is not a file this tool can read.',
+          'companion.input.fileTooLarge' => ({required Object name}) => '${name} is too large.',
+          'companion.input.imageNotAllowed' => 'This tool reads text only.',
+          'companion.input.readFailed' => 'That file could not be read. Try another one.',
+          'companion.summary.run' => 'Summarize',
+          'companion.summary.resultTitle' => 'Summary',
+          'companion.translation.run' => 'Translate',
+          'companion.translation.targetLabel' => 'Translate into',
+          'companion.translation.sourceTitle' => 'Original',
+          _ => null,
+        } ??
+        switch (path) {
+          'companion.translation.resultTitle' => 'Translation',
+          'companion.translation.imageSourceTitle' => 'Photo',
+          'companion.translation.imageOnDevice' => 'Photos are read on this device when the on-device model is ready.',
+          'companion.translation.imageCloud' => 'Photos are read in the cloud on this device, which can use credits.',
+          'companion.quizTool.run' => 'Make quiz',
+          'companion.quizTool.sourceLabel' => 'Quiz about',
+          'companion.quizTool.sourceTopic' => 'A topic',
+          'companion.quizTool.sourceText' => 'My text',
+          'companion.quizTool.sourceSummary' => 'A past session',
+          'companion.quizTool.topicLabel' => 'Topic',
+          'companion.quizTool.countLabel' => ({required Object count}) => 'Questions: ${count}',
+          'companion.quizTool.pickSession' => 'Choose a session',
+          'companion.quizTool.noSessions' => 'You have no sessions yet.',
+          'companion.quizTool.noSummary' => 'This session has no summary yet.',
+          'companion.quizTool.summaryFailed' => 'The summary could not be loaded.',
+          'companion.quizTool.questionOf' => ({
+            required Object current,
+            required Object total,
+          }) => 'Question ${current} of ${total}',
+          'companion.quizTool.next' => 'Next question',
+          'companion.quizTool.finish' => 'See my score',
+          'companion.quizTool.score' => ({
+            required Object score,
+            required Object total,
+          }) => 'You got ${score} of ${total} right.',
+          'companion.quizTool.yourAnswer' => 'Your answer',
+          'companion.quizTool.correctAnswer' => 'Correct answer',
+          'companion.quizTool.correct' => 'Correct',
+          'companion.quizTool.wrong' => 'Not quite',
+          'companion.quizTool.explanation' => ({required Object text}) => 'Why: ${text}',
+          'companion.quizTool.shortQuiz' => ({
+            required Object valid,
+            required Object asked,
+          }) => 'Only ${valid} of ${asked} questions were usable, so the quiz is shorter.',
+          'companion.quizTool.again' => 'New quiz',
+          'companion.quizTool.restart' => 'Try these again',
+          'companion.gameTool.score' => ({required Object score}) => 'Score: ${score}',
+          'companion.gameTool.questionOf' => ({
+            required Object current,
+            required Object total,
+          }) => 'Question ${current} of ${total}',
+          'companion.gameTool.modeLabel' => 'Who asks?',
+          'companion.gameTool.modeTutor' => 'Tutor asks',
+          'companion.gameTool.modeTutorHint' => 'The Tutor asks you questions.',
+          'companion.gameTool.modeStudent' => 'You ask',
+          'companion.gameTool.modeStudentHint' =>
+            'You ask, the Tutor answers (sometimes wrong on purpose) and you judge.',
+          'companion.gameTool.subjectLabel' => 'Subject (optional)',
+          'companion.gameTool.questionLabel' => 'Your question',
+          'companion.gameTool.questionEmpty' => 'Type a question first.',
+          'companion.gameTool.startRound' => 'Start round',
+          'companion.gameTool.nextQuestion' => 'Next question',
+          'companion.gameTool.ask' => 'Ask the Tutor',
+          'companion.gameTool.thinking' => 'The Tutor is thinking…',
+          'companion.gameTool.tutorQuestionTitle' => 'The Tutor asks',
+          'companion.gameTool.tutorAnswerTitle' => 'The Tutor answers',
+          'companion.gameTool.yourQuestion' => 'Your question',
+          'companion.gameTool.trueFalsePrompt' => 'Is this true or false?',
+          'companion.gameTool.choicePrompt' => 'Choose the answer you think is right.',
+          'companion.gameTool.judgePrompt' => 'Is the Tutor\'s answer true or false?',
+          'companion.gameTool.isTrue' => 'True',
+          'companion.gameTool.isFalse' => 'False',
+          'companion.gameTool.reasonLabel' => 'Why is it false? (optional)',
+          'companion.gameTool.actualLabel' => 'What is the correct answer? (optional)',
+          'companion.gameTool.submit' => 'Submit',
+          'companion.gameTool.retry' => 'Try again',
+          'companion.gameTool.outcome.correctAnswer' => 'Right!',
+          'companion.gameTool.outcome.wrongAnswer' => 'Not quite.',
+          'companion.gameTool.outcome.flaggedFalse' => 'Well spotted. That answer was false.',
+          'companion.gameTool.outcome.flaggedFalseWithReason' => 'Well spotted, and your reason and answer are right.',
+          'companion.gameTool.outcome.confirmedTrue' => 'Right. That answer was true.',
+          'companion.gameTool.outcome.wrongJudgement' => 'Not quite.',
+          'companion.gameTool.wasTrue' => 'It was true.',
+          'companion.gameTool.wasFalse' => 'It was false.',
+          'companion.gameTool.yourChoice' => ({required Object option}) => 'Your answer: ${option}',
+          'companion.gameTool.correctOption' => ({required Object option}) => 'Correct answer: ${option}',
+          'companion.gameTool.points' => ({required Object points}) => '${points} points',
+          'companion.gameTool.explanation' => ({required Object text}) => 'Why: ${text}',
+          'companion.gameTool.roundDone' => 'Round complete',
+          'companion.gameTool.roundSummary' => ({
+            required Object total,
+            required Object score,
+          }) => 'You finished ${total} questions. Your score is ${score}.',
+          'companion.gameTool.newRound' => 'New round',
+          'companion.gameTool.saveFailed' => 'The round could not be saved.',
+          'companion.gameTool.saveRetry' => 'Save again',
+          'companion.gameTool.reviewTitle' => 'Round review',
+          'companion.gameTool.reviewSummary' => ({required Object score}) => 'Score after this round: ${score}',
+          'companion.result.onDevice' => 'Made on this device',
+          'companion.result.cloudModel' => ({required Object model}) => 'Made in the cloud by ${model}',
+          'companion.result.cloud' => 'Made in the cloud',
+          'companion.result.savePending' => 'Saved when you are back online.',
+          'companion.saved.title' => 'Saved results',
+          'companion.saved.none' => 'Nothing saved yet.',
+          'companion.saved.failed' => 'Saved results could not be loaded.',
+          'companion.saved.open' => ({required Object input}) => 'Open ${input}',
+          'companion.saved.unreadable' => 'This result cannot be shown in this version of the app.',
+          'companion.saved.back' => 'Back to the tool',
+          'companion.languages.en' => 'English',
+          'companion.languages.es' => 'Spanish',
+          'companion.languages.fr' => 'French',
+          'companion.languages.de' => 'German',
+          'companion.languages.it' => 'Italian',
+          'companion.languages.pt' => 'Portuguese',
+          'companion.languages.ru' => 'Russian',
+          'companion.languages.zh' => 'Chinese',
+          'companion.languages.ja' => 'Japanese',
+          'companion.languages.ko' => 'Korean',
+          'companion.languages.ar' => 'Arabic',
+          'companion.languages.hi' => 'Hindi',
+          'companion.languages.tr' => 'Turkish',
+          'companion.languages.sw' => 'Swahili',
+          _ => null,
+        };
   }
 }

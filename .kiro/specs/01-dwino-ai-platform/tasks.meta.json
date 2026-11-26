@@ -1,0 +1,106 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "27.1 Implement the Companion controller and result storage": [
+      {
+        "executionId": "170d9289-4f42-47c7-b763-bfd7ae8e4a3f",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795717489898
+      },
+      {
+        "executionId": "170d9289-4f42-47c7-b763-bfd7ae8e4a3f",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795717977846
+      }
+    ],
+    "27.2 Build Summarize, Translate and Quiz screens": [
+      {
+        "executionId": "170d9289-4f42-47c7-b763-bfd7ae8e4a3f",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795717986915
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795721614909
+      }
+    ],
+    "27.3 Implement True_False_Game logic": [
+      {
+        "executionId": "170d9289-4f42-47c7-b763-bfd7ae8e4a3f",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795717987011
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795719206580
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795719943579
+      }
+    ],
+    "27.4 Build the True_False_Game screen": [
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795719952074
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795720680313
+      },
+      {
+        "executionId": "a8685a2c-67e2-4b91-b350-0beeeddde4b2",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795725970376
+      }
+    ],
+    "27.5 Write property test for game scoring": [
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795719952233
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795720681372
+      }
+    ],
+    "27.6 Index Companion_Tool results": [
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795720682868
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795721055451
+      }
+    ],
+    "27.7 Write unit tests for Companion prompts and parsers": [
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795721112463
+      },
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795721615066
+      }
+    ],
+    "27. Companion tools": [
+      {
+        "executionId": "aea95255-55da-4f7e-9adc-ecc2e651ce43",
+        "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
+        "timestamp": 1795721615133
+      }
+    ]
+  }
+}

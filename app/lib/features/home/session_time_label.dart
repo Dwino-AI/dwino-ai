@@ -1,4 +1,4 @@
-import 'package:dwino_ai/features/home/session_list_logic.dart';
+import 'package:dwino_ai/core/sessions/session_list_logic.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:intl/intl.dart';
 

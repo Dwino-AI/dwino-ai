@@ -1,7 +1,7 @@
 // Judges a file's type from its content, not its name (Requirement 28.5). Pure Dart.
 import 'dart:typed_data';
 
-import 'package:dwino_ai/features/tutor/upload/upload_types.dart';
+import 'package:dwino_ai/core/upload/upload_types.dart';
 
 abstract final class UploadSniffer {
   static UploadKind? detect(Uint8List b) {

@@ -660,32 +660,32 @@ Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-mod
 
 ## Release 1, Step 2: Companion tools (Student perspective only)
 
-- [ ] 27. Companion tools
-  - [ ] 27.1 Implement the Companion controller and result storage
+- [x] 27. Companion tools
+  - [x] 27.1 Implement the Companion controller and result storage
     - Shared prompt builders and tolerant JSON parsers, result storage (20 KB limit) with the producing model class, routing through `InferenceRouter`, estimated-cost confirmation above the threshold for cloud runs, per-tool kill switches, and offline viewing of stored results
     - _Requirements: 31, 42_
 
-  - [ ] 27.2 Build Summarize, Translate and Quiz screens
+  - [x] 27.2 Build Summarize, Translate and Quiz screens
     - Text and file input, translation language list, image translation on-device on Android and web and cloud on Apple devices, quiz generation from a topic, text or past summary with validation of generated items, a producing-model indicator, and disabled cloud runs while offline
     - _Requirements: 42, 37_
 
-  - [ ] 27.3 Implement True_False_Game logic
-    - Pure state machine for Tutor-asks and Student-asks rounds, truth sealed before the model is called, score deltas from Remote_Config with defaults and a floor of zero, and at most 6 recent rounds in the prompt
+  - [x] 27.3 Implement True_False_Game logic
+    - Pure state machine for Tutor-asks and Student-asks rounds, Tutor questions that are true/false or multiple choice with 4 options (type chosen at random through an injectable source), the correct answer (truth value or option index) sealed before the model is called, score deltas from Remote_Config with defaults and a floor of zero, and at most 6 recent items in the prompt (a round is 10 items)
     - _Requirements: 42_
 
-  - [ ] 27.4 Build the True_False_Game screen
-    - Round UI, judgement with optional reason and actual answer, score display and result storage
+  - [x] 27.4 Build the True_False_Game screen
+    - Round UI (Tutor questions answered by true/false buttons or by choosing an option, scored by the app), judgement of the Tutor's answers with optional reason and actual answer, score display, result storage with the question type, options and the student's choice, and a note on the home page that more study games are coming
     - _Requirements: 42, 37_
 
-  - [ ] 27.5 Write property test for game scoring
+  - [x] 27.5 Write property test for game scoring
     - **Property 37: True_False_Game scoring and sealing**
     - **Validates: Requirements 42**
 
-  - [ ] 27.6 Index Companion_Tool results
+  - [x] 27.6 Index Companion_Tool results
     - Extend `IndexChunker` and `IndexSyncService` with the companion results collection
     - _Requirements: 33, 42_
 
-  - [ ] 27.7 Write unit tests for Companion prompts and parsers
+  - [x] 27.7 Write unit tests for Companion prompts and parsers
     - Cover malformed model output, the 20 KB limit, on-device to cloud fallback billing, and image input restrictions per platform
     - _Requirements: 42_
 

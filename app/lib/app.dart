@@ -4,7 +4,7 @@ import 'package:dwino_ai/core/search/index_sync_providers.dart';
 import 'package:dwino_ai/features/system/browser_warning_banner.dart';
 import 'package:dwino_ai/features/system/semantic_fallback_banner.dart';
 import 'package:dwino_ai/features/system/update_banner.dart';
-import 'package:dwino_ai/features/home/session_providers.dart';
+import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';

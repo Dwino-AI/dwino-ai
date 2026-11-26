@@ -50,26 +50,6 @@ String creditReasonLabel(Translations t, LedgerReason r) {
   };
 }
 
-/// Asks the user to confirm an estimated cost above the threshold (Requirement 13.3). Pass it to the AI gateway.
-Future<bool> confirmCost(BuildContext context, int maxCostMicro) async {
-  final t = context.tr.credits;
-  return await AdaptiveSheet.show<bool>(
-        context: context,
-        title: t.confirmTitle,
-        builder: (ctx) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(t.confirmMessage(amount: costText(maxCostMicro))),
-            const SizedBox(height: DwinoSpacing.xl),
-            PrimaryButton(label: t.confirmAction, onPressed: () => Navigator.of(ctx).pop(true)),
-            const SizedBox(height: DwinoSpacing.sm),
-            TextAction(label: ctx.tr.common.cancel, onPressed: () => Navigator.of(ctx).pop(false)),
-          ],
-        ),
-      ) ??
-      false;
-}
-
 /// Opens the credit request form for [workspaceId].
 Future<void> showCreditRequestForm(BuildContext context, String workspaceId) => AdaptiveSheet.show<void>(
   context: context,

@@ -3,7 +3,7 @@ import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
 import 'package:dwino_ai/core/data/repositories/firestore/firestore_session_repository.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
 import 'package:dwino_ai/core/utils/server_clock.dart';
-import 'package:dwino_ai/features/home/session_deletion.dart';
+import 'package:dwino_ai/core/sessions/session_deletion.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';

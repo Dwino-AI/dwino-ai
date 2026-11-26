@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:dwino_ai/core/data/converters/timestamp_converters.dart';
 import 'package:dwino_ai/core/data/converters/versioned.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
+import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/data/repositories/index_source_repository.dart';
@@ -17,9 +18,14 @@ String sessionDocId(String id) => 'sessions/$id';
 String summaryDocId(String id) => 'sessionSummaries/$id';
 String companionDocId(String id) => 'companionResults/$id';
 
-/// The text of a Companion_Tool result: every string of its JSON output, in order. Output that is not JSON is used
-/// as it is.
-String plainTextOf(String output) {
+/// Keys of a stored True_False_Game round that hold enum names (round kind, question type, outcome), not text a
+/// Student reads. Questions, options, answers and explanations are indexed.
+const Set<String> _gameLabelKeys = {'mode', 'type', 'outcome'};
+
+/// The text of a Companion_Tool result: every string of its JSON output, in order (summary, translation, quiz
+/// questions, options and explanations, game claims and explanations), never the keys. For a game round the enum
+/// labels are left out. Output that is not JSON is used as it is.
+String plainTextOf(String output, {Set<String> skipKeys = const {}}) {
   try {
     final out = <String>[];
     void walk(Object? node) {
@@ -29,7 +35,11 @@ String plainTextOf(String output) {
         case List<Object?> l:
           l.forEach(walk);
         case Map<String, Object?> m:
-          m.values.forEach(walk);
+          for (final e in m.entries) {
+            if (!skipKeys.contains(e.key)) {
+              walk(e.value);
+            }
+          }
         default:
       }
     }
@@ -49,7 +59,8 @@ SyncChange? sessionChange(Versioned<TutorSession> item) {
       return at == null ? null : SyncChange(updatedAt: at);
     case Current<TutorSession>(:final value):
       final at = value.updatedAt;
-      if (at == null) return null; // A local write whose server time is not known yet.
+      // A local write whose server time is not known yet is skipped.
+      if (at == null) return null;
       final text = value.observation.trim();
       final id = sessionDocId(value.id);
       if (text.isEmpty) return SyncChange(updatedAt: at, remove: [id]);
@@ -91,7 +102,10 @@ SyncChange? summaryChange(SessionSummary s) {
 SyncChange? companionChange(String uid, CompanionResult r) {
   final at = r.updatedAt;
   if (at == null) return null;
-  final text = [r.input, plainTextOf(r.output)].where((t) => t.trim().isNotEmpty).join('\n');
+  final text = [
+    r.input,
+    plainTextOf(r.output, skipKeys: r.tool == CompanionTool.game ? _gameLabelKeys : const {}),
+  ].where((t) => t.trim().isNotEmpty).join('\n');
   final id = companionDocId(r.id);
   if (text.trim().isEmpty) return SyncChange(updatedAt: at, remove: [id]);
   return SyncChange(

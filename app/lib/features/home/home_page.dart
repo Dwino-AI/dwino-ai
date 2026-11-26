@@ -1,5 +1,9 @@
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
+import 'package:dwino_ai/features/companion/companion_widgets.dart'
+    show CompanionToolsBar;
+import 'package:go_router/go_router.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/credits/credit_request_policy.dart';
@@ -7,7 +11,7 @@ import 'package:dwino_ai/features/credits/credit_request_providers.dart';
 import 'package:dwino_ai/features/credits/credit_view_logic.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/features/home/session_list_view.dart';
-import 'package:dwino_ai/features/home/session_providers.dart';
+import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +32,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _maybeOfferRequest(CreditRequestInputs? inputs) {
     if (_dialogScheduled || inputs == null) return;
     final shown = ref.read(creditRequestDialogShownProvider);
-    if (!CreditRequestPolicy.offerAfterOnboarding(inputs, alreadyShown: shown)) return;
+    if (!CreditRequestPolicy.offerAfterOnboarding(
+      inputs,
+      alreadyShown: shown,
+    )) {
+      return;
+    }
     _dialogScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -43,15 +52,21 @@ class _HomePageState extends ConsumerState<HomePage> {
     _maybeOfferRequest(inputs);
     final balance = ref.watch(creditBalanceProvider(widget.workspaceId)).value;
     final low = ref.watch(creditsConfigProvider).lowBalanceMicro;
-    final state = balance == null ? null : balanceState(balance.availableMicro, low);
-    final entry = inputs == null ? CreditRequestEntry.hidden : CreditRequestPolicy.entry(inputs);
+    final state = balance == null
+        ? null
+        : balanceState(balance.availableMicro, low);
+    final entry = inputs == null
+        ? CreditRequestEntry.hidden
+        : CreditRequestPolicy.entry(inputs);
     final t = context.tr;
     final sessions = ref.watch(sessionListProvider(widget.workspaceId));
     final offerForm =
         entry == CreditRequestEntry.available ||
         entry == CreditRequestEntry.rejected ||
         entry == CreditRequestEntry.approved;
-    return Column(
+    // The banners, tools and section label scroll with the sessions, so at large text sizes they never take the
+    // whole screen (Requirement 37).
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (state == BalanceState.low)
@@ -59,40 +74,101 @@ class _HomePageState extends ConsumerState<HomePage> {
             padding: const EdgeInsets.all(DwinoSpacing.lg),
             child: StatusBanner(
               kind: StatusKind.warning,
-              message: t.credits.low(amount: balanceText(balance!.availableMicro)),
+              message: t.credits.low(
+                amount: balanceText(balance!.availableMicro),
+              ),
             ),
           ),
-        if (state == BalanceState.exhausted && !offerForm && entry != CreditRequestEntry.hidden)
+        if (state == BalanceState.exhausted &&
+            !offerForm &&
+            entry != CreditRequestEntry.hidden)
           Padding(
             padding: const EdgeInsets.all(DwinoSpacing.lg),
             child: CreditRequestStatusView(workspaceId: widget.workspaceId),
           ),
-        Expanded(
-          child: sessions.when(
-            loading: () => const Padding(padding: EdgeInsets.all(DwinoSpacing.lg), child: SkeletonList()),
-            error: (_, _) => ErrorState(
-              message: t.home.loadFailed,
-              onRetry: () => ref.invalidate(sessionListProvider(widget.workspaceId)),
-            ),
-            data: (data) => data.items.isNotEmpty
-                ? SessionListView(workspaceId: widget.workspaceId, data: data)
-                : Center(
-                    child: state == BalanceState.exhausted && offerForm
-                        ? EmptyState(
-                            icon: Icons.bolt_outlined,
-                            message: t.home.noCredits,
-                            actionLabel: t.credits.request.open,
-                            onAction: () => showCreditRequestForm(context, widget.workspaceId),
-                          )
-                        : EmptyState(
-                            icon: Icons.draw_outlined,
-                            message: t.home.emptyMessage,
-                            actionLabel: t.home.newSession,
-                            onAction: () => startSession(context, ref, widget.workspaceId),
-                          ),
-                  ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            DwinoSpacing.lg,
+            DwinoSpacing.lg,
+            DwinoSpacing.lg,
+            0,
+          ),
+          child: CompanionToolsBar(
+            onOpen: (tool) =>
+                context.go(AppPaths.tool(widget.workspaceId, tool.name)),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            DwinoSpacing.lg,
+            DwinoSpacing.sm,
+            DwinoSpacing.lg,
+            0,
+          ),
+          child: Text(
+            t.companion.moreGamesSoon,
+            key: const ValueKey('home-more-games-note'),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.colors.textSecondary),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            DwinoSpacing.lg,
+            DwinoSpacing.lg,
+            DwinoSpacing.lg,
+            0,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              t.home.sessionsLabel,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ),
+      ],
+    );
+    final list = sessions.whenOrNull(
+      data: (data) => data.items.isEmpty
+          ? null
+          : SessionListView(
+              workspaceId: widget.workspaceId,
+              data: data,
+              header: header,
+            ),
+    );
+    if (list != null) return list;
+    final Widget body = sessions.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(DwinoSpacing.lg),
+        child: SkeletonList(),
+      ),
+      error: (_, _) => ErrorState(
+        message: t.home.loadFailed,
+        onRetry: () => ref.invalidate(sessionListProvider(widget.workspaceId)),
+      ),
+      data: (_) => Center(
+        child: state == BalanceState.exhausted && offerForm
+            ? EmptyState(
+                icon: Icons.bolt_outlined,
+                message: t.home.noCredits,
+                actionLabel: t.credits.request.open,
+                onAction: () =>
+                    showCreditRequestForm(context, widget.workspaceId),
+              )
+            : EmptyState(
+                icon: Icons.draw_outlined,
+                message: t.home.emptyMessage,
+                actionLabel: t.home.newSession,
+                onAction: () => startSession(context, ref, widget.workspaceId),
+              ),
+      ),
+    );
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        SliverFillRemaining(hasScrollBody: false, child: body),
       ],
     );
   }

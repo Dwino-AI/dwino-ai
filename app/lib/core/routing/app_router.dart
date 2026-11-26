@@ -6,6 +6,8 @@ import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
+import 'package:dwino_ai/core/data/models/enums.dart' show CompanionTool;
+import 'package:dwino_ai/features/companion/companion_pages.dart';
 import 'package:dwino_ai/features/search/search_page.dart';
 import 'package:dwino_ai/features/account/account_deleting_page.dart';
 import 'package:dwino_ai/features/auth/login_page.dart';
@@ -86,6 +88,10 @@ RouteScreens routeScreens(Ref ref) => RouteScreens(
   workspaceScreen: (id, name) => switch (name) {
     'credits' => CreditsPage(workspaceId: id),
     'search' => SearchPage(workspaceId: id),
+    'tools/summarize' => CompanionToolPage(workspaceId: id, tool: CompanionTool.summarize),
+    'tools/translate' => CompanionToolPage(workspaceId: id, tool: CompanionTool.translate),
+    'tools/quiz' => CompanionToolPage(workspaceId: id, tool: CompanionTool.quiz),
+    'tools/game' => CompanionToolPage(workspaceId: id, tool: CompanionTool.game),
     _ => const NotAvailableYet(),
   },
 );

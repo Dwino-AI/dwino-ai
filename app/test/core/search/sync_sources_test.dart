@@ -85,6 +85,46 @@ void main() {
       expect(doc.text, 'Photosynthesis\nWhat do plants make?\nSugar\nSalt');
       expect(doc.text, isNot(contains('questions')));
     });
+    test('a game round indexes questions, options and explanations but not the mode, type or outcome labels', () {
+      final change = companionChange(
+        'u',
+        CompanionResult(
+          id: 'c2',
+          workspaceId: 'p-u',
+          tool: CompanionTool.game,
+          output:
+              '{"mode":"tutorAsks","score":3,"claims":[{"mode":"tutorAsks","type":"trueFalse","text":"Water boils at 100C",'
+              '"truth":true,"studentSaysTrue":true,"explanation":"At sea level.","outcome":"correctAnswer","delta":1},'
+              '{"mode":"tutorAsks","type":"multipleChoice","text":"Which gas?","options":["Oxygen","Carbon dioxide"],'
+              '"correctIndex":1,"studentChoice":0,"explanation":"Plants take it in.","outcome":"wrongAnswer","delta":-5}]}',
+          producedBy: ProducedBy.cloud,
+          updatedAt: t,
+        ),
+      )!;
+      expect(
+        change.upsert!.text,
+        'Water boils at 100C\nAt sea level.\nWhich gas?\nOxygen\nCarbon dioxide\nPlants take it in.',
+      );
+    });
+    test('summaries and translations are indexed by their text', () {
+      for (final (tool, out) in [
+        (CompanionTool.summarize, '{"summary":"Plants make sugar."}'),
+        (CompanionTool.translate, '{"translation":"Les plantes font du sucre."}'),
+      ]) {
+        final doc = companionChange(
+          'u',
+          CompanionResult(
+            id: 'c3',
+            workspaceId: 'p-u',
+            tool: tool,
+            output: out,
+            producedBy: ProducedBy.cloud,
+            updatedAt: t,
+          ),
+        )!.upsert!;
+        expect(doc.text, out.split('"')[3]);
+      }
+    });
     test('output that is not JSON is used as it is', () => expect(plainTextOf('plain words'), 'plain words'));
   });
 

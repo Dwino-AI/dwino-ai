@@ -1,6 +1,8 @@
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
+import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/features/companion/companion_widgets.dart' show CompanionToolsBar;
 import 'package:dwino_ai/core/remote_config/last_valid_store.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_service.dart';
@@ -101,6 +103,19 @@ void main() {
     expect(find.textContaining('Today'), findsOneWidget);
     // New session is the shell's floating button, not part of the list.
     expect(find.text('New session'), findsNothing);
+  });
+
+  testWidgets('the tools section is followed by a muted note about more games', (tester) async {
+    await pump(tester);
+    final note = find.byKey(const ValueKey('home-more-games-note'));
+    expect(find.text('More study games are on the way.'), findsOneWidget);
+    final style = tester.widget<Text>(note).style!;
+    final context = tester.element(note);
+    expect(style.color, context.colors.textSecondary);
+    expect(style.fontSize, lessThanOrEqualTo(13));
+    // Below the tools bar and above the sessions label.
+    expect(tester.getTopLeft(note).dy, greaterThan(tester.getBottomLeft(find.byType(CompanionToolsBar)).dy));
+    expect(tester.getBottomLeft(note).dy, lessThan(tester.getTopLeft(find.text('Sessions')).dy));
   });
 
   testWidgets('an empty list shows the empty state with one New session action', (tester) async {

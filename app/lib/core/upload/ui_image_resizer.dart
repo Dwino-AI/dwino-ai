@@ -2,7 +2,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:dwino_ai/features/tutor/upload/upload_processor.dart';
+import 'package:dwino_ai/core/upload/upload_processor.dart';
 
 class UiImageResizer implements ImageResizer {
   const UiImageResizer();

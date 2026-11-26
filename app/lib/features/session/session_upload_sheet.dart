@@ -6,7 +6,7 @@ import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_session_runtime.dart';
-import 'package:dwino_ai/features/tutor/upload/upload_types.dart';
+import 'package:dwino_ai/core/upload/upload_types.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';

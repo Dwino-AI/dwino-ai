@@ -1,6 +1,6 @@
 import 'package:dwino_ai/features/session/session_controls.dart';
 import 'package:dwino_ai/features/session/session_upload_sheet.dart';
-import 'package:dwino_ai/features/tutor/upload/upload_types.dart';
+import 'package:dwino_ai/core/upload/upload_types.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

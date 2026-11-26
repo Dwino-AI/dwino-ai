@@ -4,7 +4,7 @@ import 'package:dwino_ai/core/data/models/workspace_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
-import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
+import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

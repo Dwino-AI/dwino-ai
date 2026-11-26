@@ -18,6 +18,7 @@ abstract final class AppPaths {
   static String workspace(String workspaceId) => '/w/$workspaceId';
   static String home(String workspaceId) => '/w/$workspaceId/home';
   static String credits(String workspaceId) => '/w/$workspaceId/credits';
+  static String tool(String workspaceId, String tool) => '/w/$workspaceId/tools/$tool';
   static String session(String workspaceId, String sessionId) => '/w/$workspaceId/sessions/$sessionId';
 
   /// Screens shown for a blocking state.

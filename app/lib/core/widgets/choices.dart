@@ -90,8 +90,10 @@ class OptionCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: theme.textTheme.titleSmall),
-                    const SizedBox(height: DwinoSpacing.xs),
-                    Text(description, style: theme.textTheme.bodySmall),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: DwinoSpacing.xs),
+                      Text(description, style: theme.textTheme.bodySmall),
+                    ],
                   ],
                 ),
               ),

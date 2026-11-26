@@ -16,7 +16,7 @@ import 'package:dwino_ai/features/credits/credit_request_policy.dart';
 import 'package:dwino_ai/features/credits/credit_request_providers.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
-import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
+import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

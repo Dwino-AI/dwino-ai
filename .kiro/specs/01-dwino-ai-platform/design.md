@@ -940,14 +940,25 @@ on failure: keep the checkpoint, serve the existing index, retry with backoff (1
 **True_False_Game state machine (pure Dart).**
 
 ```
+Terms: an item is one question with its answer; a round is 10 items of one kind. A Tutor-asks question is either
+true/false or multiple choice with 4 options (the same count as the Quiz).
 Round kinds: TutorAsks | StudentAsks
-TutorAsks:   question shown → student answers → model scores {correct: bool} → delta
-StudentAsks:  student question → app picks truth = Random.nextBool() → persists round {truth} BEFORE calling the model
-              → model answers consistent with `truth` → answer shown → student judges {true|false, reason?, actualAnswer?}
-              → model validates reason and answer {reasonValid: bool} → delta
+TutorAsks:   app picks the question type at random and seals the correct answer BEFORE calling the model:
+                true/false      → truth = true|false
+                multiple choice → correctIndex = 0..3 (the prompt tells the model to put the one correct option there)
+              → model writes a question that matches the sealed answer {question, options? (4, multiple choice only),
+                explanation}; a multiple-choice response with the wrong option count or a blank or duplicate option is
+                rejected like a failed call (pending item discarded, the student can ask again)
+              → question shown → student answers true|false, or picks an option
+              → the app scores the answer against the sealed value (the model returns no verdict) → delta
+StudentAsks:  student question → app picks truth = Random.nextBool() → seals {truth} for the item BEFORE calling the model
+              → model answers consistent with `truth` (false on purpose when truth is false) → answer shown
+              → student judges {true|false, reason?, actualAnswer?}
+              → only when the judgement is "false", the truth is false and both a reason and an actual answer were given,
+                the model validates them {reasonValid: bool} → delta
 ```
 
-Scoring constants live in `thresholds.game` of Remote_Config with in-app defaults: flag a false answer `+10`, flag it with a valid reason and the actual answer `+15`, confirm a true answer `+5`, wrong judgement `−5`, wrong answer to the Tutor `−5`, correct answer to the Tutor `+5`. `score = max(0, score + delta)`. The truth value is stored before the model is called so a model that misreports it cannot change the scoring. Each round is one on-device or cloud call; the game keeps no hidden model state, and the prompt carries the recent rounds (at most 6) as text.
+Scoring constants live in `thresholds.game` of Remote_Config with in-app defaults: flag a false answer `+10`, flag it with a valid reason and the actual answer `+15`, confirm a true answer `+5`, wrong judgement `−5`, wrong answer to the Tutor `−5`, correct answer to the Tutor `+5`. `score = max(0, score + delta)`. The truth value is sealed before the model is called so a model that misreports it cannot change the scoring. Each item takes one or two on-device or cloud calls; the game keeps no hidden model state, and the prompt carries the recent items (at most 6) as text. The random source (question type, truth values, correct option index) is injectable so tests control it. A stored round keeps, per item, the question type, the options, the sealed answer and the student's answer or choice; rounds stored before multiple choice existed (a claim with a true/false answer) still read as true/false items.
 
 A result document records the producing model class and is limited to 20 KB. Results are viewable offline from the Firestore cache.
 
@@ -1660,7 +1671,7 @@ For any Local_TTS availability and user setting, Tutor speech uses Local_TTS exa
 
 ### Property 37: True_False_Game scoring and sealing
 
-For any sequence of rounds, judgements and reasons, each round applies exactly the delta defined for its outcome, the score never falls below zero, and in a Student-asks round the truth choice is recorded before the answer is revealed.
+For any sequence of items, answers, choices, judgements and reasons, each item applies exactly the delta defined for its outcome, the score never falls below zero, and in both round kinds the correct answer (the truth value, or the index of the correct option of a multiple-choice question) is sealed before the model is called and never changes afterwards.
 
 **Validates: Requirements 42**
 

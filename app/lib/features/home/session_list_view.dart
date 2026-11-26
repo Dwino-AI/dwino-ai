@@ -5,8 +5,8 @@ import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart' show StatusKind;
 import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/core/widgets/toast.dart';
-import 'package:dwino_ai/features/home/session_list_logic.dart';
-import 'package:dwino_ai/features/home/session_providers.dart';
+import 'package:dwino_ai/core/sessions/session_list_logic.dart';
+import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/features/home/session_time_label.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -56,7 +56,10 @@ class NewSessionButton extends ConsumerWidget {
 class SessionListView extends ConsumerWidget {
   final String workspaceId;
   final SessionListState data;
-  const SessionListView({super.key, required this.workspaceId, required this.data});
+
+  /// Shown above the first row and scrolled with the list, so a tall header at large text sizes never squeezes it.
+  final Widget? header;
+  const SessionListView({super.key, required this.workspaceId, required this.data, this.header});
 
   Future<void> _rename(BuildContext context, WidgetRef ref, SessionItem item) async {
     final t = context.tr.home;
@@ -112,8 +115,10 @@ class SessionListView extends ConsumerWidget {
     final now = DateTime.now();
     return ListView(
       // Room at the end, so the floating New session button never covers the last row.
-      padding: const EdgeInsets.only(top: DwinoSpacing.sm, bottom: DwinoSpacing.huge + DwinoSpacing.huge),
+      padding: const EdgeInsets.only(bottom: DwinoSpacing.huge + DwinoSpacing.huge),
       children: [
+        ?header,
+        const SizedBox(height: DwinoSpacing.sm),
         for (final item in data.items)
           GestureDetector(
             // The row and its menu button carry the semantics; the wrapper would add an unlabelled tap target.

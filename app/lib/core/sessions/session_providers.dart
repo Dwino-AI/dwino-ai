@@ -11,12 +11,12 @@ import 'package:dwino_ai/core/services/device_id.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/sessions/session_config.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
-import 'package:dwino_ai/features/home/session_deletion.dart';
-import 'package:dwino_ai/features/home/session_list_logic.dart';
-import 'package:dwino_ai/features/workspace/workspace_resolution.dart';
+import 'package:dwino_ai/core/sessions/session_deletion.dart';
+import 'package:dwino_ai/core/sessions/session_list_logic.dart';
+import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part '../../generated/features/home/session_providers.g.dart';
+part '../../generated/core/sessions/session_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 SessionDeletionService? sessionDeletionService(Ref ref) {

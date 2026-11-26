@@ -226,7 +226,10 @@ class InferenceRouter {
       throw ArgumentError('Cloud speech runs through CloudSpeech, not the router.');
     }
     if (_bridge.available && !job.task.partOfTutorTurn) await _ensureHybrid?.call();
-    final plan = _plan(job.task, checkPassed: true);
+    // An image the on-device model cannot read (Apple devices, or no ready model) goes to the cloud (design A7).
+    final plan = job.image != null && !_bridge.capabilities.supportsImage
+        ? const CloudClientPlan()
+        : _plan(job.task, checkPassed: true);
     if (plan is CloudClientPlan) return _result(await _generateCloud(_request(job), confirm: confirm));
     final mode = (plan as BridgePlan).mode;
     final outcome = await _generateHybrid(

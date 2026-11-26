@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of '../../../features/home/session_providers.dart';
+part of '../../../core/sessions/session_providers.dart';
 
 // **************************************************************************
 // RiverpodGenerator

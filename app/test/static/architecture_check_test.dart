@@ -176,6 +176,7 @@ void main() {
       'account>onboarding',
       'credits>onboarding',
       'credits>workspace',
+      'home>companion',
       'home>credits',
       'home>workspace',
       'memory>workspace',
