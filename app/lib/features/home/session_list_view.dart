@@ -137,38 +137,41 @@ class SessionListView extends ConsumerWidget {
               excludeFromSemantics: true,
               // Right click on web and macOS opens the same actions as the row menu.
               onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
-              child: ListRow(
-                key: ValueKey(item.id),
-                leading: _Thumbnail(item),
-                title: item.title.isEmpty ? t.untitled : item.title,
-                subtitle: data.deleting.containsKey(item.id)
-                    ? t.deleting(count: data.deleting[item.id]!)
-                    : item.needsUpdate
-                    ? t.needsUpdate
-                    : item.updatedAt == null
-                    ? null
-                    : formatSessionTime(item.updatedAt!, now, context.tr, locale),
-                onTap: data.deleting.containsKey(item.id)
-                    ? null
-                    : () async {
-                        final unavailable = tutorUnavailableMessage(ref, context.tr);
-                        if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
-                        await context.push(AppPaths.session(workspaceId, item.id));
-                        ref.invalidate(sessionListProvider(workspaceId));
-                      },
-                trailing: data.deleting.containsKey(item.id)
-                    ? const ProgressRing(size: 24)
-                    : Builder(
-                        builder: (ctx) => IconAction(
-                          icon: Icons.more_vert,
-                          tooltip: t.sessionActions,
-                          onPressed: () {
-                            final box = ctx.findRenderObject()! as RenderBox;
-                            final position = box.localToGlobal(box.size.bottomLeft(Offset.zero));
-                            _menu(context, ref, item, position);
-                          },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ListRow(
+                  key: ValueKey(item.id),
+                  leading: _Thumbnail(item),
+                  title: item.title.isEmpty ? t.untitled : item.title,
+                  subtitle: data.deleting.containsKey(item.id)
+                      ? t.deleting(count: data.deleting[item.id]!)
+                      : item.needsUpdate
+                      ? t.needsUpdate
+                      : item.updatedAt == null
+                      ? null
+                      : formatSessionTime(item.updatedAt!, now, context.tr, locale),
+                  onTap: data.deleting.containsKey(item.id)
+                      ? null
+                      : () async {
+                          final unavailable = tutorUnavailableMessage(ref, context.tr);
+                          if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
+                          await context.push(AppPaths.session(workspaceId, item.id));
+                          ref.invalidate(sessionListProvider(workspaceId));
+                        },
+                  trailing: data.deleting.containsKey(item.id)
+                      ? const ProgressRing(size: 24)
+                      : Builder(
+                          builder: (ctx) => IconAction(
+                            icon: Icons.more_vert,
+                            tooltip: t.sessionActions,
+                            onPressed: () {
+                              final box = ctx.findRenderObject()! as RenderBox;
+                              final position = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                              _menu(context, ref, item, position);
+                            },
+                          ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),
@@ -205,7 +208,7 @@ class _Thumbnail extends StatelessWidget {
             ? ColoredBox(
                 color: c.surfaceSunken,
                 child: Icon(
-                  context.isSpooky ? Symbols.nightlight : Icons.draw_outlined,
+                   Symbols.draw,
                   color: c.textSecondary,
                   size: 20,
                 ),

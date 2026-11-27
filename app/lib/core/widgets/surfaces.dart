@@ -98,6 +98,7 @@ class ListRow extends StatelessWidget {
       trailing: trailing,
       onTap: onTap,
       selected: selected,
+      tileColor: colors.surfaceRaised,
       selectedTileColor: colors.brand.withValues(alpha: 0.10),
       selectedColor: colors.textPrimary,
       minTileHeight: DwinoLayout.minTarget,

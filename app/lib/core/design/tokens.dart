@@ -228,7 +228,7 @@ abstract final class DwinoLayout {
   static const double mediumMax = 840;
   static const double expandedMax = 1200;
 
-  static const double readingMaxWidth = 1040;
+  static const double readingMaxWidth = 850;
   static const double dashboardMaxWidth = 1280;
 
   /// Width of the side navigation panel, expanded and folded.
