@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
 import 'package:dwino_ai/features/tutor/voice/turn_state_machine.dart';
@@ -52,11 +53,22 @@ class TurnStatusIndicator extends StatelessWidget {
       label: label,
       child: ExcludeSemantics(
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surfaceRaised,
-            borderRadius: BorderRadius.circular(DwinoRadius.pill),
-            border: Border.all(color: c.hairline),
-          ),
+          // Only the container is spooky; the icon, the label and the live state are untouched.
+          decoration: context.isSpooky
+              ? ShapeDecoration(
+                  color: c.surfaceRaised,
+                  shape: JaggedBorder(
+                    side: BorderSide(color: c.brand.withValues(alpha: 0.6)),
+                    chamfer: 6,
+                    toothDepth: 4,
+                    toothWidth: 12,
+                  ),
+                )
+              : BoxDecoration(
+                  color: c.surfaceRaised,
+                  borderRadius: BorderRadius.circular(DwinoRadius.pill),
+                  border: Border.all(color: c.hairline),
+                ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.md, vertical: DwinoSpacing.xs),
             child: Row(

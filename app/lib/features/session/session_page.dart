@@ -1,5 +1,6 @@
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
@@ -120,7 +121,14 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                     ),
                   const SizedBox(width: DwinoSpacing.xs),
                 ],
-                shape: Border(bottom: BorderSide(color: context.colors.hairline)),
+                shape: context.isSpooky
+                    ? JaggedBorder(
+                        side: BorderSide(color: context.colors.brand.withValues(alpha: 0.6)),
+                        chamfer: 0,
+                        toothDepth: 5,
+                        toothWidth: 24,
+                      )
+                    : Border(bottom: BorderSide(color: context.colors.hairline)),
                 title: Semantics(
                   header: true,
                   child: Column(

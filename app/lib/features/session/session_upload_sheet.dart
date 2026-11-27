@@ -1,5 +1,6 @@
 // The upload sheet: a grid of the files chosen for the next turn, with preview, remove and a picker (Requirement 28).
 import 'package:dwino_ai/core/data/models/session_event.dart' show UploadInfo;
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/utils/byte_format.dart';
 import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
@@ -144,8 +145,12 @@ class _FileTile extends StatelessWidget {
         children: [
           Stack(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(DwinoRadius.sm),
+              ClipPath(
+                clipper: context.isSpooky
+                    ? const ShapeBorderClipper(shape: JaggedBorder(chamfer: 8, toothDepth: 5, toothWidth: 16))
+                    : ShapeBorderClipper(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.sm)),
+                      ),
                 child: Container(
                   width: _size,
                   height: _size,
@@ -201,11 +206,21 @@ class SentFileChip extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 240),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: c.surfaceSunken,
-          borderRadius: BorderRadius.circular(DwinoRadius.sm),
-          border: Border.all(color: c.hairline),
-        ),
+        decoration: context.isSpooky
+            ? ShapeDecoration(
+                color: c.surfaceSunken,
+                shape: JaggedBorder(
+                  side: BorderSide(color: c.brand.withValues(alpha: 0.6)),
+                  chamfer: 6,
+                  toothDepth: 4,
+                  toothWidth: 12,
+                ),
+              )
+            : BoxDecoration(
+                color: c.surfaceSunken,
+                borderRadius: BorderRadius.circular(DwinoRadius.sm),
+                border: Border.all(color: c.hairline),
+              ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm, vertical: DwinoSpacing.xs),
           child: Row(

@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/services/connectivity_provider.dart';
@@ -126,21 +127,22 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
         reducedMotion: () => _reduced,
       );
       final colors = context.colors;
-      final runtime = TutorSessionRuntime.create(
-        container: ProviderScope.containerOf(context),
-        session: widget.session,
-        board: board,
-        capture: BoardCapture(
-          source: () => board.committedState,
-          paper: colors.boardPaper,
-          palette: BoardInkPalette.of(colors),
-        ),
-        playbackBoard: adapter,
-      )
-        ..confirmCost = ((cost) => mounted ? confirmCost(context, cost) : Future.value(false))
-        ..onSpeechUnavailable = () {
-          if (mounted) Toast.show(context, context.tr.capability.speechUnavailable, kind: StatusKind.warning);
-        };
+      final runtime =
+          TutorSessionRuntime.create(
+              container: ProviderScope.containerOf(context),
+              session: widget.session,
+              board: board,
+              capture: BoardCapture(
+                source: () => board.committedState,
+                paper: colors.boardPaper,
+                palette: BoardInkPalette.of(colors),
+              ),
+              playbackBoard: adapter,
+            )
+            ..confirmCost = ((cost) => mounted ? confirmCost(context, cost) : Future.value(false))
+            ..onSpeechUnavailable = () {
+              if (mounted) Toast.show(context, context.tr.capability.speechUnavailable, kind: StatusKind.warning);
+            };
       await runtime.start();
       if (!mounted) {
         await runtime.dispose();
@@ -412,11 +414,16 @@ class _CaptionPill extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surfaceRaised.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(DwinoRadius.md),
-                border: Border.all(color: colors.hairline),
-              ),
+              decoration: context.isSpooky
+                  ? ShapeDecoration(
+                      color: colors.surfaceRaised.withValues(alpha: 0.92),
+                      shape: JaggedBorder(side: BorderSide(color: colors.brand.withValues(alpha: 0.6)), chamfer: 8),
+                    )
+                  : BoxDecoration(
+                      color: colors.surfaceRaised.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(DwinoRadius.md),
+                      border: Border.all(color: colors.hairline),
+                    ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.sm),
                 child: Text(caption.text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),

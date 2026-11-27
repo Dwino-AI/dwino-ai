@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -18,13 +19,23 @@ class FloatingPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // The spooky panel is a torn slab; it grows no taller, so the board and the tool layout stay as they are.
+    final ShapeBorder? slab = context.isSpooky
+        ? JaggedBorder(
+            side: BorderSide(color: c.brand.withValues(alpha: 0.6)),
+            chamfer: 8,
+            toothDepth: 4,
+            toothWidth: 14,
+          )
+        : null;
     // Opaque to pointers, so a touch in a gap of the panel never reaches the canvas underneath.
     return Listener(
       behavior: HitTestBehavior.opaque,
       child: Material(
         elevation: DwinoBoardChrome.elevation,
         color: c.surfaceRaised.withValues(alpha: DwinoBoardChrome.opacity),
-        borderRadius: BorderRadius.circular(radius),
+        shape: slab,
+        borderRadius: slab == null ? BorderRadius.circular(radius) : null,
         clipBehavior: Clip.antiAlias,
         child: Padding(padding: padding, child: child),
       ),
@@ -75,6 +86,11 @@ class PanelButton extends StatelessWidget {
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size.square(DwinoBoardChrome.buttonSize)),
         tapTargetSize: touch,
+        backgroundColor: context.isSpooky
+            ? WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected) ? c.brand.withValues(alpha: 0.18) : null,
+              )
+            : null,
         foregroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) return c.textSecondary.withValues(alpha: 0.38);
           if (states.contains(WidgetState.selected)) return c.brandText;

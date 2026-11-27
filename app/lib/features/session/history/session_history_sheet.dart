@@ -5,6 +5,7 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
@@ -124,12 +125,15 @@ class _EntryTile extends StatelessWidget {
   final IconData icon;
   final String who;
   final List<Widget> children;
-  const _EntryTile({required this.icon, required this.who, required this.children});
+
+  /// Tutor replies get the cut corner on the other side in the spooky look, so the two speakers read apart.
+  final bool tutor;
+  const _EntryTile({required this.icon, required this.who, required this.children, this.tutor = false});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -147,6 +151,22 @@ class _EntryTile extends StatelessWidget {
           ),
         ),
       ],
+    );
+    if (!context.isSpooky) return row;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: c.surfaceRaised,
+        shape: JaggedBorder(
+          side: BorderSide(color: c.hairline),
+          chamfer: 8,
+          toothDepth: 4,
+          cutRight: tutor,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(DwinoSpacing.md, DwinoSpacing.md, DwinoSpacing.md, DwinoSpacing.lg),
+        child: row,
+      ),
     );
   }
 }
@@ -211,6 +231,7 @@ class _TutorTile extends StatelessWidget {
     return _EntryTile(
       icon: Symbols.auto_awesome,
       who: t.tutor,
+      tutor: true,
       children: [
         for (final part in entry.parts)
           switch (part) {
