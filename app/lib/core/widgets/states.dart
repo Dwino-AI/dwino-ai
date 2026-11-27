@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -14,6 +16,9 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isSpooky) {
+      return SpookyEmptyState(icon: icon, message: message, actionLabel: actionLabel, onAction: onAction);
+    }
     final theme = Theme.of(context);
     return Center(
       child: Padding(
@@ -121,11 +126,21 @@ class StatusBanner extends StatelessWidget {
       container: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.sm),
-        decoration: BoxDecoration(
-          color: accent.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(DwinoRadius.md),
-          border: Border.all(color: accent.withValues(alpha: 0.5)),
-        ),
+        decoration: context.isSpooky
+            ? ShapeDecoration(
+                color: accent.withValues(alpha: 0.10),
+                shape: JaggedBorder(
+                  side: BorderSide(color: accent.withValues(alpha: 0.6)),
+                  chamfer: 8,
+                  toothDepth: 4,
+                  toothWidth: 14,
+                ),
+              )
+            : BoxDecoration(
+                color: accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(DwinoRadius.md),
+                border: Border.all(color: accent.withValues(alpha: 0.5)),
+              ),
         child: Row(
           children: [
             Icon(_icon, color: text, size: 22),

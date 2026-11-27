@@ -9,12 +9,7 @@ class SectionCard extends StatelessWidget {
   final String? title;
   final EdgeInsetsGeometry padding;
 
-  const SectionCard({
-    super.key,
-    required this.child,
-    this.title,
-    this.padding = const EdgeInsets.all(DwinoSpacing.lg),
-  });
+  const SectionCard({super.key, required this.child, this.title, this.padding = const EdgeInsets.all(DwinoSpacing.lg)});
 
   @override
   Widget build(BuildContext context) {
@@ -102,17 +97,26 @@ class Avatar extends StatelessWidget {
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: colors.surfaceSunken,
-          border: Border.all(color: colors.hairline),
-        ),
+        decoration: context.isSpooky
+            ? ShapeDecoration(
+                color: colors.surfaceSunken,
+                shape: BeveledRectangleBorder(
+                  borderRadius: BorderRadius.circular(size * 0.3),
+                  side: BorderSide(color: colors.outline),
+                ),
+              )
+            : BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.surfaceSunken,
+                border: Border.all(color: colors.hairline),
+              ),
         alignment: Alignment.center,
         child: imageBytes != null
             ? Image.memory(imageBytes!, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true)
             : Text(
                 initials,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: size * 0.36, color: colors.textPrimary),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(fontSize: size * 0.36, color: colors.textPrimary),
               ),
       ),
     );

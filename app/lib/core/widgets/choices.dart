@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -81,23 +82,29 @@ class OptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final c = context.colors;
+    final spooky = context.isSpooky;
+    final side = BorderSide(color: selected ? c.brandText : c.outline, width: selected ? 2 : 1);
+    final shape = JaggedBorder(side: side, chamfer: 10, toothDepth: 5, toothWidth: 16);
     return Semantics(
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(DwinoRadius.md),
+        customBorder: spooky ? shape : null,
+        borderRadius: spooky ? null : BorderRadius.circular(DwinoRadius.md),
         child: AnimatedContainer(
           duration: DwinoMotion.resolve(context, DwinoMotion.fast),
           curve: DwinoMotion.standard,
           constraints: const BoxConstraints(minHeight: DwinoLayout.minTarget),
           padding: const EdgeInsets.all(DwinoSpacing.lg),
-          decoration: BoxDecoration(
-            color: selected ? c.brand.withValues(alpha: 0.08) : c.surfaceRaised,
-            borderRadius: BorderRadius.circular(DwinoRadius.md),
-            border: Border.all(color: selected ? c.brandText : c.outline, width: selected ? 2 : 1),
-          ),
+          decoration: spooky
+              ? ShapeDecoration(color: selected ? c.brand.withValues(alpha: 0.08) : c.surfaceRaised, shape: shape)
+              : BoxDecoration(
+                  color: selected ? c.brand.withValues(alpha: 0.08) : c.surfaceRaised,
+                  borderRadius: BorderRadius.circular(DwinoRadius.md),
+                  border: Border.all(color: selected ? c.brandText : c.outline, width: selected ? 2 : 1),
+                ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

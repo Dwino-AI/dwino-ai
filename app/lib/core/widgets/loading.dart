@@ -18,7 +18,12 @@ class SkeletonBox extends StatelessWidget {
     final box = Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(color: c.surfaceSunken, borderRadius: BorderRadius.circular(radius)),
+      decoration: context.isSpooky
+          ? ShapeDecoration(
+              color: c.surfaceSunken,
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(radius * 0.6)),
+            )
+          : BoxDecoration(color: c.surfaceSunken, borderRadius: BorderRadius.circular(radius)),
     );
     if (DwinoMotion.reduced(context)) return ExcludeSemantics(child: box);
     return ExcludeSemantics(

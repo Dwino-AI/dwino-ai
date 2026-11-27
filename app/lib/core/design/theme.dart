@@ -204,10 +204,13 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       elevation: DwinoElevation.flat,
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DwinoRadius.md),
-        side: BorderSide(color: c.hairline),
-      ),
+      clipBehavior: spooky ? Clip.antiAlias : null,
+      shape: spooky
+          ? JaggedBorder(side: BorderSide(color: c.hairline), chamfer: 10, toothDepth: 5, toothWidth: 16)
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DwinoRadius.md),
+              side: BorderSide(color: c.hairline),
+            ),
     ),
     listTileTheme: ListTileThemeData(
       iconColor: c.textSecondary,
@@ -217,7 +220,9 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       titleTextStyle: spooky ? text.titleSmall : null,
       subtitleTextStyle: spooky ? text.bodyMedium?.copyWith(color: c.textSecondary) : null,
       minVerticalPadding: DwinoSpacing.sm,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.sm)),
+      shape: spooky
+          ? const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)))
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.sm)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -236,7 +241,9 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       backgroundColor: c.surfaceRaised,
       surfaceTintColor: Colors.transparent,
       elevation: DwinoElevation.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.lg)),
+      shape: spooky
+          ? JaggedBorder(side: BorderSide(color: c.brand.withValues(alpha: 0.6)), chamfer: 16, toothDepth: 8)
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.lg)),
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyMedium,
     ),
@@ -245,17 +252,29 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       surfaceTintColor: Colors.transparent,
       elevation: DwinoElevation.floating,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(DwinoRadius.lg))),
+      shape: spooky
+          ? BeveledRectangleBorder(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+              side: BorderSide(color: c.brand.withValues(alpha: 0.6)),
+            )
+          : const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(DwinoRadius.lg))),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.surfaceRaised,
       contentTextStyle: text.bodyMedium,
       elevation: DwinoElevation.floating,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DwinoRadius.md),
-        side: BorderSide(color: c.hairline),
-      ),
+      shape: spooky
+          ? JaggedBorder(
+              side: BorderSide(color: c.brand.withValues(alpha: 0.6)),
+              chamfer: 8,
+              toothDepth: 4,
+              toothWidth: 14,
+            )
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(DwinoRadius.md),
+              side: BorderSide(color: c.hairline),
+            ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       // The spooky bar is filled by its ragged-edged frame, so it is transparent here.
@@ -292,8 +311,79 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       linearTrackColor: c.surfaceSunken,
       circularTrackColor: c.surfaceSunken,
     ),
+    popupMenuTheme: spooky
+        ? PopupMenuThemeData(
+            color: c.surfaceRaised,
+            surfaceTintColor: Colors.transparent,
+            shape: JaggedBorder(side: BorderSide(color: c.brand.withValues(alpha: 0.6)), chamfer: 10, toothDepth: 5),
+            textStyle: text.bodyMedium,
+          )
+        : const PopupMenuThemeData(),
+    menuTheme: spooky
+        ? MenuThemeData(
+            style: MenuStyle(
+              backgroundColor: WidgetStatePropertyAll(c.surfaceRaised),
+              surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+              shape: WidgetStatePropertyAll(
+                JaggedBorder(side: BorderSide(color: c.brand.withValues(alpha: 0.6)), chamfer: 10, toothDepth: 5),
+              ),
+            ),
+          )
+        : const MenuThemeData(),
+    dropdownMenuTheme: spooky
+        ? DropdownMenuThemeData(
+            menuStyle: MenuStyle(
+              backgroundColor: WidgetStatePropertyAll(c.surfaceRaised),
+              surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+              shape: WidgetStatePropertyAll(
+                JaggedBorder(side: BorderSide(color: c.brand.withValues(alpha: 0.6)), chamfer: 10, toothDepth: 5),
+              ),
+            ),
+          )
+        : const DropdownMenuThemeData(),
+    chipTheme: spooky
+        ? ChipThemeData(
+            shape: BeveledRectangleBorder(
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
+              side: BorderSide(color: c.outline),
+            ),
+            backgroundColor: c.surfaceRaised,
+            selectedColor: c.brand.withValues(alpha: 0.24),
+            labelStyle: text.labelMedium?.copyWith(color: c.textPrimary),
+          )
+        : const ChipThemeData(),
+    switchTheme: spooky
+        ? SwitchThemeData(
+            thumbColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? c.onBrand : c.textSecondary,
+            ),
+            trackColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? c.brand : c.surfaceSunken,
+            ),
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? c.brand : c.outline,
+            ),
+          )
+        : const SwitchThemeData(),
+    segmentedButtonTheme: spooky
+        ? SegmentedButtonThemeData(
+            style: ButtonStyle(
+              shape: WidgetStatePropertyAll(
+                BeveledRectangleBorder(
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
+                  side: BorderSide(color: c.outline),
+                ),
+              ),
+            ),
+          )
+        : const SegmentedButtonThemeData(),
     tooltipTheme: TooltipThemeData(
-      decoration: BoxDecoration(color: c.textPrimary, borderRadius: BorderRadius.circular(DwinoRadius.sm)),
+      decoration: spooky
+          ? ShapeDecoration(
+              color: c.textPrimary,
+              shape: const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(6))),
+            )
+          : BoxDecoration(color: c.textPrimary, borderRadius: BorderRadius.circular(DwinoRadius.sm)),
       textStyle: text.labelMedium?.copyWith(color: c.surface),
     ),
     extensions: [
