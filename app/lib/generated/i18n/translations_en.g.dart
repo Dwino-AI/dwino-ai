@@ -64,6 +64,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
   late final Translations$theme$en theme = Translations$theme$en.internal(_root);
+  late final Translations$uiStyle$en uiStyle = Translations$uiStyle$en.internal(_root);
   late final Translations$history$en history = Translations$history$en.internal(_root);
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
@@ -1228,6 +1229,34 @@ class Translations$theme$en {
 
   /// en: '(light now)'
   String get systemLightSuffix => '(light now)';
+}
+
+// Path: uiStyle
+class Translations$uiStyle$en {
+  Translations$uiStyle$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Look'
+  String get title => 'Look';
+
+  /// en: 'Standard'
+  String get standard => 'Standard';
+
+  /// en: 'Spooky'
+  String get spooky => 'Spooky';
+
+  /// en: 'The clean, everyday look of the app.'
+  String get standardDescription => 'The clean, everyday look of the app.';
+
+  /// en: 'Gothic type, torn edges, drifting fog and flickering light. Always dark.'
+  String get spookyDescription => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.';
+
+  /// en: 'The spooky look is always dark, so the theme choice applies when you switch back to Standard.'
+  String get spookyThemeNote =>
+      'The spooky look is always dark, so the theme choice applies when you switch back to Standard.';
 }
 
 // Path: history
@@ -2750,6 +2779,13 @@ extension on Translations {
           'theme.system' => 'System',
           'theme.systemDarkSuffix' => '(dark now)',
           'theme.systemLightSuffix' => '(light now)',
+          'uiStyle.title' => 'Look',
+          'uiStyle.standard' => 'Standard',
+          'uiStyle.spooky' => 'Spooky',
+          'uiStyle.standardDescription' => 'The clean, everyday look of the app.',
+          'uiStyle.spookyDescription' => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.',
+          'uiStyle.spookyThemeNote' =>
+            'The spooky look is always dark, so the theme choice applies when you switch back to Standard.',
           'history.open' => 'Session history',
           'history.title' => 'Session history',
           'history.empty' => 'Nothing has been said in this session yet.',
@@ -2896,15 +2932,15 @@ extension on Translations {
           'companion.input.unsupportedFile' => ({required Object name}) => '${name} is not a file this tool can read.',
           'companion.input.fileTooLarge' => ({required Object name}) => '${name} is too large.',
           'companion.input.imageNotAllowed' => 'This tool reads text only.',
+          _ => null,
+        } ??
+        switch (path) {
           'companion.input.readFailed' => 'That file could not be read. Try another one.',
           'companion.summary.run' => 'Summarize',
           'companion.summary.resultTitle' => 'Summary',
           'companion.translation.run' => 'Translate',
           'companion.translation.targetLabel' => 'Translate into',
           'companion.translation.sourceTitle' => 'Original',
-          _ => null,
-        } ??
-        switch (path) {
           'companion.translation.resultTitle' => 'Translation',
           'companion.translation.imageSourceTitle' => 'Photo',
           'companion.translation.imageOnDevice' => 'Photos are read on this device when the on-device model is ready.',

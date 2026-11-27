@@ -133,6 +133,11 @@ flutter:
         - asset: assets/fonts/GoogleSansFlex-SemiBold.ttf
           weight: 600
 
+    # Gothic display face of the spooky style (variable weight axis). SIL OFL 1.1, see GrenzeGotisch-OFL.txt.
+    - family: GrenzeGotisch
+      fonts:
+        - asset: assets/fonts/GrenzeGotisch.ttf
+
 
 flutter_launcher_icons:
   android: true

@@ -12,7 +12,7 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  for (final entry in {'light': DwinoColors.light, 'dark': DwinoColors.dark}.entries) {
+  for (final entry in {'light': DwinoColors.light, 'dark': DwinoColors.dark, 'spooky': DwinoColors.spooky}.entries) {
     group('${entry.key} palette', () {
       final colors = entry.value;
 

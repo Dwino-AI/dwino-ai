@@ -1,4 +1,6 @@
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/features/companion/companion_widgets.dart'
@@ -59,6 +61,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ? CreditRequestEntry.hidden
         : CreditRequestPolicy.entry(inputs);
     final t = context.tr;
+    final spooky = context.isSpooky;
     final sessions = ref.watch(sessionListProvider(widget.workspaceId));
     final offerForm =
         entry == CreditRequestEntry.available ||
@@ -108,8 +111,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           child: Text(
             t.companion.moreGamesSoon,
             key: const ValueKey('home-more-games-note'),
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: context.colors.textSecondary),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: context.colors.textSecondary,
+              fontStyle: spooky ? FontStyle.italic : null,
+            ),
           ),
         ),
         Padding(
@@ -121,10 +126,12 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           child: Semantics(
             header: true,
-            child: Text(
-              t.home.sessionsLabel,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            child: spooky
+                ? SpookyHeading(t.home.sessionsLabel)
+                : Text(
+                    t.home.sessionsLabel,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
           ),
         ),
       ],
@@ -150,26 +157,52 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       data: (_) => Center(
         child: state == BalanceState.exhausted && offerForm
-            ? EmptyState(
+            ? _empty(
+                spooky,
                 icon: Icons.bolt_outlined,
+                spookyIcon: Symbols.local_fire_department,
                 message: t.home.noCredits,
                 actionLabel: t.credits.request.open,
                 onAction: () =>
                     showCreditRequestForm(context, widget.workspaceId),
               )
-            : EmptyState(
+            : _empty(
+                spooky,
                 icon: Icons.draw_outlined,
+                spookyIcon: Symbols.skeleton,
                 message: t.home.emptyMessage,
                 actionLabel: t.home.newSession,
                 onAction: () => startSession(context, ref, widget.workspaceId),
               ),
       ),
     );
-    return CustomScrollView(
+    final scroll = CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: header),
         SliverFillRemaining(hasScrollBody: false, child: body),
       ],
     );
+    return scroll;
   }
+
+  Widget _empty(
+    bool spooky, {
+    required IconData icon,
+    required IconData spookyIcon,
+    required String message,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) => spooky
+      ? SpookyEmptyState(
+          icon: spookyIcon,
+          message: message,
+          actionLabel: actionLabel,
+          onAction: onAction,
+        )
+      : EmptyState(
+          icon: icon,
+          message: message,
+          actionLabel: actionLabel,
+          onAction: onAction,
+        );
 }

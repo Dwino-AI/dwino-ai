@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/widgets/dwino_ai_logo.dart';
@@ -9,7 +11,10 @@ class AppDestination {
   final IconData icon;
   final IconData selectedIcon;
   final String label;
-  const AppDestination({required this.icon, required this.selectedIcon, required this.label});
+
+  /// Icon of the spooky style, for both the selected and unselected state. Null keeps the standard icons.
+  final IconData? spookyIcon;
+  const AppDestination({required this.icon, required this.selectedIcon, required this.label, this.spookyIcon});
 }
 
 /// A button of the navigation that is not a destination (for example settings). It opens its own screen, so it is
@@ -42,6 +47,9 @@ class AppScaffold extends StatefulWidget {
   final Widget? floatingAction;
   final double maxContentWidth;
 
+  /// Draws the spooky backdrop behind the whole page body (not only the centred content) when the style is spooky.
+  final bool backdrop;
+
   const AppScaffold({
     super.key,
     required this.destinations,
@@ -54,11 +62,15 @@ class AppScaffold extends StatefulWidget {
     this.panelActions = const [],
     this.floatingAction,
     this.maxContentWidth = DwinoLayout.readingMaxWidth,
+    this.backdrop = false,
   });
 
   @override
   State<AppScaffold> createState() => _AppScaffoldState();
 }
+
+/// The bottom bar of the spooky style sits in a frame with a torn top edge.
+Widget _frame(bool spooky, Widget bar) => spooky ? SpookyEdgeFrame(top: true, child: bar) : bar;
 
 class _AppScaffoldState extends State<AppScaffold> {
   /// Null until the user folds or unfolds the panel; then the window size decides.
@@ -68,7 +80,9 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget build(BuildContext context) {
     final size = context.windowSize;
     final c = context.colors;
+    final spooky = context.isSpooky;
     final content = ContentFrame(maxWidth: widget.maxContentWidth, child: widget.body);
+    Widget backdrop(Widget body) => spooky && widget.backdrop ? SpookyBackdrop(child: body) : body;
 
     if (size.isCompact) {
       final appBar = (widget.header != null || widget.actions.isNotEmpty)
@@ -85,20 +99,30 @@ class _AppScaffoldState extends State<AppScaffold> {
           : null;
       return Scaffold(
         appBar: appBar,
-        body: SafeArea(top: appBar == null, child: content),
+        body: backdrop(SafeArea(top: appBar == null, child: content)),
         floatingActionButton: widget.floatingAction,
         // The panel actions (for example Settings) follow the destinations in the bar.
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: widget.selectedIndex,
-          onDestinationSelected: (i) {
-            final n = widget.destinations.length;
-            i < n ? widget.onDestinationSelected(i) : widget.panelActions[i - n].onPressed();
-          },
-          destinations: [
-            for (final d in widget.destinations)
-              NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-            for (final a in widget.panelActions) NavigationDestination(icon: Icon(a.icon), label: a.label),
-          ],
+        bottomNavigationBar: _frame(
+          spooky,
+          NavigationBar(
+            selectedIndex: widget.selectedIndex,
+            onDestinationSelected: (i) {
+              final n = widget.destinations.length;
+              i < n ? widget.onDestinationSelected(i) : widget.panelActions[i - n].onPressed();
+            },
+            destinations: [
+              for (final d in widget.destinations)
+                NavigationDestination(
+                  icon: Icon(spooky ? d.spookyIcon ?? d.icon : d.icon),
+                  selectedIcon: Icon(
+                    spooky ? d.spookyIcon ?? d.selectedIcon : d.selectedIcon,
+                    shadows: spooky ? [Shadow(color: c.brand, blurRadius: 12)] : null,
+                  ),
+                  label: d.label,
+                ),
+              for (final a in widget.panelActions) NavigationDestination(icon: Icon(a.icon), label: a.label),
+            ],
+          ),
         ),
       );
     }
@@ -118,7 +142,7 @@ class _AppScaffoldState extends State<AppScaffold> {
             actions: widget.panelActions,
             onToggle: () => setState(() => _expanded = !expanded),
           ),
-          Expanded(child: SafeArea(left: false, child: content)),
+          Expanded(child: backdrop(SafeArea(left: false, child: content))),
         ],
       ),
     );
@@ -150,12 +174,18 @@ class NavigationPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final t = context.tr.nav;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        border: Border(right: BorderSide(color: c.hairline)),
-      ),
-      child: AnimatedSize(
+    final spooky = context.isSpooky;
+    Widget frame(Widget panel) => spooky
+        ? SpookyEdgeFrame(child: panel)
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.surfaceRaised,
+              border: Border(right: BorderSide(color: c.hairline)),
+            ),
+            child: panel,
+          );
+    return frame(
+      AnimatedSize(
         duration: DwinoMotion.resolve(context, DwinoMotion.fast),
         alignment: AlignmentDirectional.centerStart,
         child: SizedBox(
@@ -211,7 +241,11 @@ class NavigationPanel extends StatelessWidget {
                       for (var i = 0; i < destinations.length; i++)
                         NavigationItem(
                           label: destinations[i].label,
-                          icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
+                          icon: spooky && destinations[i].spookyIcon != null
+                              ? destinations[i].spookyIcon!
+                              : i == selectedIndex
+                              ? destinations[i].selectedIcon
+                              : destinations[i].icon,
                           expanded: expanded,
                           selected: i == selectedIndex,
                           onTap: () => onDestinationSelected(i),
@@ -261,7 +295,20 @@ class NavigationItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final foreground = selected ? c.brandText : c.textSecondary;
+    final spooky = context.isSpooky;
     final radius = BorderRadius.circular(DwinoRadius.md);
+    // Spooky: the current page is a torn slab with a flame and a glowing icon; the others are plain.
+    final ShapeBorder? shape = !spooky
+        ? null
+        : selected
+        ? JaggedBorder(
+            side: BorderSide(color: c.brand.withValues(alpha: 0.8)),
+            chamfer: 8,
+            toothDepth: 5,
+            toothWidth: 11,
+            seed: 4,
+          )
+        : const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)));
     final item = Semantics(
       selected: selected,
       button: true,
@@ -269,17 +316,25 @@ class NavigationItem extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: selected ? c.brand.withValues(alpha: 0.16) : Colors.transparent,
-        borderRadius: radius,
+        shape: shape,
+        borderRadius: shape == null ? radius : null,
+        clipBehavior: spooky ? Clip.antiAlias : Clip.none,
         child: InkWell(
           onTap: onTap,
-          borderRadius: radius,
+          customBorder: shape,
+          borderRadius: shape == null ? radius : null,
           child: SizedBox(
             height: DwinoLayout.minTarget,
             child: Row(
               mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
               children: [
                 if (expanded) const SizedBox(width: DwinoSpacing.md + 2),
-                Icon(icon, size: 22, color: foreground),
+                Icon(
+                  icon,
+                  size: 22,
+                  color: foreground,
+                  shadows: spooky && selected ? [Shadow(color: c.brand, blurRadius: 12)] : null,
+                ),
                 if (expanded) ...[
                   const SizedBox(width: DwinoSpacing.md),
                   Expanded(
@@ -291,8 +346,10 @@ class NavigationItem extends StatelessWidget {
                           ?.copyWith(color: foreground, fontWeight: selected ? FontWeight.w600 : null),
                     ),
                   ),
+                  if (spooky && selected) const SpookyFlame(size: 12),
                   const SizedBox(width: DwinoSpacing.md),
-                ],
+                ] else if (spooky && selected)
+                  const Padding(padding: EdgeInsets.only(left: 2), child: SpookyFlame(size: 9)),
               ],
             ),
           ),

@@ -19,6 +19,7 @@ import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -159,10 +160,25 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       selectedIndex: _selected,
       onDestinationSelected: (i) => context.go(i == _settingsIndex ? AppPaths.settings : '/w/$workspaceId/${_tabs[i]}'),
       destinations: [
-        AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: t.home),
-        AppDestination(icon: Icons.search_outlined, selectedIcon: Icons.search, label: t.search),
-        AppDestination(icon: Icons.bolt_outlined, selectedIcon: Icons.bolt, label: t.credits),
-        AppDestination(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: t.settings),
+        AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, spookyIcon: Symbols.castle, label: t.home),
+        AppDestination(
+          icon: Icons.search_outlined,
+          selectedIcon: Icons.search,
+          spookyIcon: Symbols.visibility,
+          label: t.search,
+        ),
+        AppDestination(
+          icon: Icons.bolt_outlined,
+          selectedIcon: Icons.bolt,
+          spookyIcon: Symbols.local_fire_department,
+          label: t.credits,
+        ),
+        AppDestination(
+          icon: Icons.settings_outlined,
+          selectedIcon: Icons.settings,
+          spookyIcon: Symbols.science,
+          label: t.settings,
+        ),
       ],
       header: switcher(compact: false),
       panelFooter: (expanded) => Column(
@@ -179,6 +195,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       ),
       // New session floats over the session list of the home tab.
       floatingAction: widget.floatingAction,
+      // The spooky backdrop fills the whole page body of the home tab, beyond the centred content.
+      backdrop: widget.location.endsWith('/home'),
       body: widget.child,
     );
   }

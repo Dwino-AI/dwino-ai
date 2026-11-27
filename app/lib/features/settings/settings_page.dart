@@ -115,6 +115,11 @@ class _SettingsList extends StatelessWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          title: context.tr.uiStyle.title,
+          child: const Align(alignment: AlignmentDirectional.centerStart, child: UiStyleSetting()),
+        ),
+        const SizedBox(height: DwinoSpacing.lg),
+        SectionCard(
           child: ListRow(
             leading: const Icon(Icons.logout),
             title: t.signOut,

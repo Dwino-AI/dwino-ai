@@ -126,6 +126,30 @@ class DwinoColors {
     boardInk: Color(0xFF111111),
   );
 
+  /// Spooky palette: ink-violet night, bone text and pumpkin-ember accents. Always dark.
+  static const spooky = DwinoColors(
+    brand: Color(0xFFFF8A2B),
+    onBrand: Color(0xFF1C0B00),
+    info: Color(0xFF8FD3FF),
+    warning: Color(0xFFFFC857),
+    danger: Color(0xFFFF6B7A),
+    success: Color(0xFF7CF2A8),
+    brandText: Color(0xFFFF9D4D),
+    infoText: Color(0xFFA9DEFF),
+    warningText: Color(0xFFFFD27A),
+    dangerText: Color(0xFFFF9AA5),
+    successText: Color(0xFF8DF5B5),
+    surface: Color(0xFF0E0A15),
+    surfaceRaised: Color(0xFF181122),
+    surfaceSunken: Color(0xFF09060F),
+    hairline: Color(0xFF33254A),
+    outline: Color(0xFF8E7FB0),
+    textPrimary: Color(0xFFF1EADB),
+    textSecondary: Color(0xFFB9ADCF),
+    boardPaper: Color(0xFF140F1C),
+    boardInk: Color(0xFFF1EADB),
+  );
+
   /// Tuned dark palette.
   static const dark = DwinoColors(
     brand: Color(0xFF34D399),
@@ -246,19 +270,24 @@ abstract final class DwinoBoardChrome {
   static const double sizeLabel = 10;
 }
 
+/// The look of the whole UI, chosen by the user: the standard design, or a spooky one where the shapes, type,
+/// icons and motion carry the mood, not pictures.
+enum UiStyle { standard, spooky }
+
 /// Everything a widget needs from the design system, as a [ThemeExtension] on the app theme.
 @immutable
 class DwinoTokens extends ThemeExtension<DwinoTokens> {
   final DwinoColors colors;
+  final UiStyle style;
 
   /// Tabular figures for credit amounts, so digits do not jump as values change.
   final TextStyle numeric;
 
-  const DwinoTokens({required this.colors, required this.numeric});
+  const DwinoTokens({required this.colors, required this.numeric, this.style = UiStyle.standard});
 
   @override
-  DwinoTokens copyWith({DwinoColors? colors, TextStyle? numeric}) =>
-      DwinoTokens(colors: colors ?? this.colors, numeric: numeric ?? this.numeric);
+  DwinoTokens copyWith({DwinoColors? colors, TextStyle? numeric, UiStyle? style}) =>
+      DwinoTokens(colors: colors ?? this.colors, numeric: numeric ?? this.numeric, style: style ?? this.style);
 
   @override
   DwinoTokens lerp(ThemeExtension<DwinoTokens>? other, double t) {
@@ -266,6 +295,7 @@ class DwinoTokens extends ThemeExtension<DwinoTokens> {
     return DwinoTokens(
       colors: DwinoColors.lerp(colors, other.colors, t),
       numeric: TextStyle.lerp(numeric, other.numeric, t)!,
+      style: t < 0.5 ? style : other.style,
     );
   }
 }
@@ -273,4 +303,5 @@ class DwinoTokens extends ThemeExtension<DwinoTokens> {
 extension DwinoTokensContext on BuildContext {
   DwinoTokens get tokens => Theme.of(this).extension<DwinoTokens>()!;
   DwinoColors get colors => tokens.colors;
+  bool get isSpooky => tokens.style == UiStyle.spooky;
 }

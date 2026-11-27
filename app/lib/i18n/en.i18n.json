@@ -420,6 +420,14 @@
     "systemDarkSuffix": "(dark now)",
     "systemLightSuffix": "(light now)"
   },
+  "uiStyle": {
+    "title": "Look",
+    "standard": "Standard",
+    "spooky": "Spooky",
+    "standardDescription": "The clean, everyday look of the app.",
+    "spookyDescription": "Gothic type, torn edges, drifting fog and flickering light. Always dark.",
+    "spookyThemeNote": "The spooky look is always dark, so the theme choice applies when you switch back to Standard."
+  },
   "history": {
     "open": "Session history",
     "title": "Session history",

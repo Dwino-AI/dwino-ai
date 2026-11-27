@@ -7,6 +7,8 @@ import 'package:dwino_ai/features/system/update_banner.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
+import 'package:dwino_ai/core/design/tokens.dart' show UiStyle;
+import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
@@ -37,13 +39,15 @@ class MainApp extends ConsumerWidget {
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
     final loading = ref.watch(guardInputsProvider.select((g) => g.loading));
+    final spooky = ref.watch(uiStyleChoiceProvider) == UiStyle.spooky;
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => context.tr.common.appName,
-      theme: lightTheme,
-      darkTheme: darkTheme,
-      themeMode: themeModeOf(ref.watch(themeChoiceProvider)),
+      // The spooky style is dark only, so the light/dark/system choice applies to the standard style.
+      theme: spooky ? spookyTheme : lightTheme,
+      darkTheme: spooky ? spookyTheme : darkTheme,
+      themeMode: spooky ? ThemeMode.dark : themeModeOf(ref.watch(themeChoiceProvider)),
       locale: TranslationProvider.of(context).flutterLocale,
       supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: [...GlobalMaterialLocalizations.delegates, FirebaseUILocalizations.delegate],

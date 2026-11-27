@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart' show SpookyKind;
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
@@ -113,7 +115,9 @@ class ResultHeader extends StatelessWidget {
             Expanded(
               child: Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
             ),
-            Flexible(child: ProducedByBadge(producedBy: result.producedBy, modelId: result.modelId)),
+            Flexible(
+              child: ProducedByBadge(producedBy: result.producedBy, modelId: result.modelId),
+            ),
           ],
         ),
         if (result.id.isEmpty) ...[
@@ -268,7 +272,9 @@ class SavedResultsSection extends ConsumerWidget {
                   for (final r in items)
                     ListRow(
                       title: r.input.isEmpty ? toolLabel(context.tr, tool) : r.input,
-                      subtitle: r.createdAt == null ? null : DateFormat.yMMMd(locale).add_Hm().format(r.createdAt!.toLocal()),
+                      subtitle: r.createdAt == null
+                          ? null
+                          : DateFormat.yMMMd(locale).add_Hm().format(r.createdAt!.toLocal()),
                       trailing: ProducedByBadge(producedBy: r.producedBy, modelId: r.modelId),
                       onTap: () => onOpen(r),
                     ),
@@ -304,7 +310,11 @@ class TranslationView extends StatelessWidget {
       builder: (context, size) => size.isCompact
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [original, const SizedBox(height: DwinoSpacing.lg), translated],
+              children: [
+                original,
+                const SizedBox(height: DwinoSpacing.lg),
+                translated,
+              ],
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,7 +368,10 @@ class _QuizPlayerState extends State<QuizPlayer> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(t.questionOf(current: _index + 1, total: _session.length), style: theme.textTheme.labelLarge),
+        Text(
+          t.questionOf(current: _index + 1, total: _session.length),
+          style: theme.textTheme.labelLarge,
+        ),
         const SizedBox(height: DwinoSpacing.sm),
         Text(q.question, style: theme.textTheme.titleMedium),
         const SizedBox(height: DwinoSpacing.lg),
@@ -398,7 +411,10 @@ class _QuizPlayerState extends State<QuizPlayer> {
         Semantics(
           liveRegion: true,
           header: true,
-          child: Text(t.score(score: _session.score, total: _session.length), style: theme.textTheme.titleLarge),
+          child: Text(
+            t.score(score: _session.score, total: _session.length),
+            style: theme.textTheme.titleLarge,
+          ),
         ),
         const SizedBox(height: DwinoSpacing.lg),
         for (var i = 0; i < _session.length; i++) ...[
@@ -448,7 +464,10 @@ class _ReviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(correct ? Symbols.check_circle : Symbols.cancel, color: correct ? colors.successText : colors.dangerText),
+              Icon(
+                correct ? Symbols.check_circle : Symbols.cancel,
+                color: correct ? colors.successText : colors.dangerText,
+              ),
               const SizedBox(width: DwinoSpacing.sm),
               Text(correct ? t.correct : t.wrong, style: theme.textTheme.labelLarge),
             ],
@@ -476,26 +495,33 @@ class CompanionToolsBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tr.companion;
+    final spooky = context.isSpooky;
+    final title = Text(t.toolsTitle, style: Theme.of(context).textTheme.titleSmall);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(header: true, child: Text(t.toolsTitle, style: Theme.of(context).textTheme.titleSmall)),
-        const SizedBox(height: DwinoSpacing.sm),
+        Semantics(header: true, child: spooky ? SpookyHeading(t.toolsTitle) : title),
+        SizedBox(height: spooky ? DwinoSpacing.md : DwinoSpacing.sm),
         Wrap(
-          spacing: DwinoSpacing.sm,
-          runSpacing: DwinoSpacing.sm,
+          spacing: spooky ? DwinoSpacing.md : DwinoSpacing.sm,
+          runSpacing: spooky ? DwinoSpacing.md : DwinoSpacing.sm,
           children: [
-            for (final (tool, icon) in [
-              (CompanionTool.quiz, Symbols.quiz),
-              (CompanionTool.game, Symbols.rule),
-              (CompanionTool.summarize, Symbols.notes),
-              (CompanionTool.translate, Symbols.translate),
-            ])
-              ActionChip(
-                avatar: Icon(icon),
-                label: Text(toolLabel(context.tr, tool)),
-                onPressed: () => onOpen(tool),
-              ),
+            for (final (i, (tool, icon, kind, spookyIcon)) in [
+              (CompanionTool.quiz, Symbols.quiz, SpookyKind.ghost, Symbols.question_mark),
+              (CompanionTool.game, Symbols.rule, SpookyKind.coffin, Symbols.skull),
+              (CompanionTool.summarize, Symbols.notes, SpookyKind.pumpkin, Symbols.candle),
+              (CompanionTool.translate, Symbols.translate, SpookyKind.bat, Symbols.translate),
+            ].indexed)
+              if (spooky)
+                SpookyToolChip(
+                  kind: kind,
+                  icon: spookyIcon,
+                  label: toolLabel(context.tr, tool),
+                  index: i,
+                  onTap: () => onOpen(tool),
+                )
+              else
+                ActionChip(avatar: Icon(icon), label: Text(toolLabel(context.tr, tool)), onPressed: () => onOpen(tool)),
           ],
         ),
       ],

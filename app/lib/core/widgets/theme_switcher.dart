@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -107,6 +108,34 @@ class ThemeSetting extends ConsumerWidget {
         ChoiceOption(value: ThemePreference.light, label: t.light, icon: Symbols.wb_sunny),
         ChoiceOption(value: ThemePreference.dark, label: t.dark, icon: Symbols.dark_mode),
         ChoiceOption(value: ThemePreference.system, label: t.system, icon: Symbols.contrast),
+      ],
+    );
+  }
+}
+
+/// Standard or spooky look as a segmented control, for the settings screen.
+class UiStyleSetting extends ConsumerWidget {
+  const UiStyleSetting({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tr.uiStyle;
+    final choice = ref.watch(uiStyleChoiceProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedChoice<UiStyle>(
+          value: choice,
+          onChanged: (v) => ref.read(uiStyleChoiceProvider.notifier).set(v),
+          options: [
+            ChoiceOption(value: UiStyle.standard, label: t.standard, icon: Symbols.palette),
+            ChoiceOption(value: UiStyle.spooky, label: t.spooky, icon: Symbols.skull),
+          ],
+        ),
+        if (choice == UiStyle.spooky) ...[
+          const SizedBox(height: DwinoSpacing.sm),
+          Text(t.spookyThemeNote, style: Theme.of(context).textTheme.bodySmall),
+        ],
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/design/page_transitions.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -12,8 +13,12 @@ const _fontFamily = 'GoogleSansFlex';
 
 ThemeData get lightTheme => buildTheme(DwinoColors.light, Brightness.light);
 ThemeData get darkTheme => buildTheme(DwinoColors.dark, Brightness.dark);
+ThemeData get spookyTheme => buildTheme(DwinoColors.spooky, Brightness.dark, style: UiStyle.spooky);
 
-TextTheme _textTheme(DwinoColors c) {
+/// Gothic face of the spooky style, used for every text role.
+const spookyDisplayFont = 'GrenzeGotisch';
+
+TextTheme _textTheme(DwinoColors c, UiStyle style) {
   TextStyle s(double size, FontWeight weight, {double height = 1.4, double letterSpacing = 0, Color? color}) =>
       TextStyle(
         fontFamily: _fontFamily,
@@ -23,6 +28,35 @@ TextTheme _textTheme(DwinoColors c) {
         letterSpacing: letterSpacing,
         color: color ?? c.textPrimary,
       );
+  if (style == UiStyle.spooky) {
+    // The gothic face has a small x-height and thin strokes, so every size is a step above the standard scale and
+    // body weights are heavier. All roles use it, so no text falls back to the plain face.
+    TextStyle g(double size, int weight, {double height = 1.25, double letterSpacing = 0.3, Color? color}) => TextStyle(
+      fontFamily: spookyDisplayFont,
+      fontSize: size,
+      fontWeight: FontWeight.values[(weight ~/ 100) - 1],
+      fontVariations: [FontVariation('wght', weight.toDouble())],
+      height: height,
+      letterSpacing: letterSpacing,
+      color: color ?? c.textPrimary,
+    );
+    return TextTheme(
+      displayLarge: g(52, 700, height: 1.1),
+      displayMedium: g(42, 700),
+      headlineLarge: g(36, 700),
+      headlineMedium: g(31, 700),
+      headlineSmall: g(27, 700),
+      titleLarge: g(25, 700),
+      titleMedium: g(21, 700),
+      titleSmall: g(19, 700),
+      bodyLarge: g(20, 500, height: 1.4),
+      bodyMedium: g(18, 500, height: 1.4),
+      bodySmall: g(16, 500, height: 1.3, color: c.textSecondary),
+      labelLarge: g(18, 600, height: 1.2),
+      labelMedium: g(16, 600, height: 1.2, color: c.textSecondary),
+      labelSmall: g(14, 600, height: 1.2, color: c.textSecondary),
+    );
+  }
   return TextTheme(
     displayLarge: s(44, FontWeight.w600, height: 1.15, letterSpacing: -0.5),
     displayMedium: s(36, FontWeight.w600, height: 1.2, letterSpacing: -0.4),
@@ -64,10 +98,14 @@ ColorScheme _scheme(DwinoColors c, Brightness brightness) {
 }
 
 /// Builds the app theme from a palette. Every component theme is derived from the palette and the token scales.
-ThemeData buildTheme(DwinoColors c, Brightness brightness) {
+ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiStyle.standard}) {
   final scheme = _scheme(c, brightness);
-  final text = _textTheme(c);
-  const buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(DwinoRadius.sm)));
+  final text = _textTheme(c, style);
+  final spooky = style == UiStyle.spooky;
+  // Spooky buttons have cut corners, like torn paper.
+  final OutlinedBorder buttonShape = spooky
+      ? const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10)))
+      : const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(DwinoRadius.sm)));
   const minSize = Size(DwinoLayout.minTarget, DwinoLayout.minTarget);
 
   WidgetStateProperty<BorderSide?> focusRing(BorderSide? Function(Set<WidgetState>) rest) =>
@@ -78,7 +116,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
 
   final filledStyle = ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(minSize),
-    shape: const WidgetStatePropertyAll(buttonShape),
+    shape: WidgetStatePropertyAll(buttonShape),
     elevation: const WidgetStatePropertyAll(DwinoElevation.flat),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.xl, vertical: DwinoSpacing.md)),
     textStyle: WidgetStatePropertyAll(text.labelLarge),
@@ -92,7 +130,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
   );
   final outlinedStyle = ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(minSize),
-    shape: const WidgetStatePropertyAll(buttonShape),
+    shape: WidgetStatePropertyAll(buttonShape),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.xl, vertical: DwinoSpacing.md)),
     textStyle: WidgetStatePropertyAll(text.labelLarge),
     foregroundColor: WidgetStatePropertyAll(c.textPrimary),
@@ -100,7 +138,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
   );
   final textStyle = ButtonStyle(
     minimumSize: const WidgetStatePropertyAll(minSize),
-    shape: const WidgetStatePropertyAll(buttonShape),
+    shape: WidgetStatePropertyAll(buttonShape),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.sm)),
     textStyle: WidgetStatePropertyAll(text.labelLarge),
     foregroundColor: WidgetStatePropertyAll(c.brandText),
@@ -115,7 +153,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    fontFamily: _fontFamily,
+    fontFamily: spooky ? spookyDisplayFont : _fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.surface,
     canvasColor: c.surface,
@@ -203,9 +241,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: DwinoElevation.floating,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(DwinoRadius.lg)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(DwinoRadius.lg))),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -218,10 +254,14 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surfaceRaised,
+      // The spooky bar is filled by its ragged-edged frame, so it is transparent here.
+      backgroundColor: spooky ? Colors.transparent : c.surfaceRaised,
       surfaceTintColor: Colors.transparent,
       elevation: DwinoElevation.flat,
       indicatorColor: c.brand.withValues(alpha: 0.16),
+      indicatorShape: spooky
+          ? JaggedBorder(side: BorderSide(color: c.brand), chamfer: 8, toothDepth: 4, toothWidth: 10)
+          : null,
       labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
     ),
     navigationRailTheme: NavigationRailThemeData(
@@ -255,6 +295,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness) {
     extensions: [
       DwinoTokens(
         colors: c,
+        style: style,
         numeric: text.titleLarge!.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
       ),
     ],

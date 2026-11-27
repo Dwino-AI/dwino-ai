@@ -1,4 +1,6 @@
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
@@ -39,14 +41,18 @@ class NewSessionButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final starting = ref.watch(sessionStarterProvider);
+    final onPressed = starting ? null : () => startSession(context, ref, workspaceId);
+    final spooky = context.isSpooky;
+    final icon = starting
+        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.onBrand))
+        : Icon(spooky ? Symbols.candle : Icons.add);
+    if (spooky) return SpookyFab(label: context.tr.home.newSession, icon: icon, onPressed: onPressed);
     return FloatingActionButton.extended(
       heroTag: null,
       backgroundColor: c.brand,
       foregroundColor: c.onBrand,
-      onPressed: starting ? null : () => startSession(context, ref, workspaceId),
-      icon: starting
-          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.onBrand))
-          : const Icon(Icons.add),
+      onPressed: onPressed,
+      icon: icon,
       label: Text(context.tr.home.newSession),
     );
   }
@@ -108,55 +114,62 @@ class SessionListView extends ConsumerWidget {
     }
   }
 
+  Widget _row(bool spooky, int index, Widget row) => spooky ? SpookyCard(index: index, child: row) : row;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.home;
     final locale = LocaleSettings.currentLocale.languageTag;
     final now = DateTime.now();
+    final spooky = context.isSpooky;
     return ListView(
       // Room at the end, so the floating New session button never covers the last row.
       padding: const EdgeInsets.only(bottom: DwinoSpacing.huge + DwinoSpacing.huge),
       children: [
         ?header,
         const SizedBox(height: DwinoSpacing.sm),
-        for (final item in data.items)
-          GestureDetector(
-            // The row and its menu button carry the semantics; the wrapper would add an unlabelled tap target.
-            excludeFromSemantics: true,
-            // Right click on web and macOS opens the same actions as the row menu.
-            onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
-            child: ListRow(
-              key: ValueKey(item.id),
-              leading: _Thumbnail(item),
-              title: item.title.isEmpty ? t.untitled : item.title,
-              subtitle: data.deleting.containsKey(item.id)
-                  ? t.deleting(count: data.deleting[item.id]!)
-                  : item.needsUpdate
-                  ? t.needsUpdate
-                  : item.updatedAt == null
-                  ? null
-                  : formatSessionTime(item.updatedAt!, now, context.tr, locale),
-              onTap: data.deleting.containsKey(item.id)
-                  ? null
-                  : () async {
-                      final unavailable = tutorUnavailableMessage(ref, context.tr);
-                      if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
-                      await context.push(AppPaths.session(workspaceId, item.id));
-                      ref.invalidate(sessionListProvider(workspaceId));
-                    },
-              trailing: data.deleting.containsKey(item.id)
-                  ? const ProgressRing(size: 24)
-                  : Builder(
-                      builder: (ctx) => IconAction(
-                        icon: Icons.more_vert,
-                        tooltip: t.sessionActions,
-                        onPressed: () {
-                          final box = ctx.findRenderObject()! as RenderBox;
-                          final position = box.localToGlobal(box.size.bottomLeft(Offset.zero));
-                          _menu(context, ref, item, position);
-                        },
+        for (final (index, item) in data.items.indexed)
+          _row(
+            spooky,
+            index,
+            GestureDetector(
+              // The row and its menu button carry the semantics; the wrapper would add an unlabelled tap target.
+              excludeFromSemantics: true,
+              // Right click on web and macOS opens the same actions as the row menu.
+              onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
+              child: ListRow(
+                key: ValueKey(item.id),
+                leading: _Thumbnail(item),
+                title: item.title.isEmpty ? t.untitled : item.title,
+                subtitle: data.deleting.containsKey(item.id)
+                    ? t.deleting(count: data.deleting[item.id]!)
+                    : item.needsUpdate
+                    ? t.needsUpdate
+                    : item.updatedAt == null
+                    ? null
+                    : formatSessionTime(item.updatedAt!, now, context.tr, locale),
+                onTap: data.deleting.containsKey(item.id)
+                    ? null
+                    : () async {
+                        final unavailable = tutorUnavailableMessage(ref, context.tr);
+                        if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
+                        await context.push(AppPaths.session(workspaceId, item.id));
+                        ref.invalidate(sessionListProvider(workspaceId));
+                      },
+                trailing: data.deleting.containsKey(item.id)
+                    ? const ProgressRing(size: 24)
+                    : Builder(
+                        builder: (ctx) => IconAction(
+                          icon: Icons.more_vert,
+                          tooltip: t.sessionActions,
+                          onPressed: () {
+                            final box = ctx.findRenderObject()! as RenderBox;
+                            final position = box.localToGlobal(box.size.bottomLeft(Offset.zero));
+                            _menu(context, ref, item, position);
+                          },
+                        ),
                       ),
-                    ),
+              ),
             ),
           ),
         if (data.hasMore)
@@ -191,7 +204,11 @@ class _Thumbnail extends StatelessWidget {
         child: item.thumbnail == null
             ? ColoredBox(
                 color: c.surfaceSunken,
-                child: Icon(Icons.draw_outlined, color: c.textSecondary, size: 20),
+                child: Icon(
+                  context.isSpooky ? Symbols.nightlight : Icons.draw_outlined,
+                  color: c.textSecondary,
+                  size: 20,
+                ),
               )
             : ExcludeSemantics(child: Image.memory(item.thumbnail!, fit: BoxFit.cover, gaplessPlayback: true)),
       ),

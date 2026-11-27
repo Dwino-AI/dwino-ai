@@ -5,6 +5,7 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
+import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
@@ -19,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Three steps: who you are, how the tutor runs, consent. A user who only has to accept a newer terms or privacy
@@ -212,14 +214,15 @@ class _ProfileStep extends StatelessWidget {
   }
 }
 
-class _PreferencesStep extends StatelessWidget {
+class _PreferencesStep extends ConsumerWidget {
   final OnboardingDraft draft;
   final OnboardingController controller;
   const _PreferencesStep({required this.draft, required this.controller});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.onboarding;
+    final style = ref.watch(uiStyleChoiceProvider);
     final pref = draft.inferencePreference;
     final current = draft.locale ?? LocaleSettings.currentLocale.languageTag;
     return Column(
@@ -242,6 +245,26 @@ class _PreferencesStep extends StatelessWidget {
           selected: pref == InferencePreference.onDeviceWithCloudFallback,
           onTap: () =>
               controller.update((d) => d.copyWith(inferencePreference: InferencePreference.onDeviceWithCloudFallback)),
+        ),
+        const SizedBox(height: DwinoSpacing.xl),
+        // The look applies at once, so the choice can be judged on the screen it is made on. It is a device
+        // preference and is not part of the profile that onboarding saves.
+        Semantics(header: true, child: Text(context.tr.uiStyle.title, style: Theme.of(context).textTheme.titleMedium)),
+        const SizedBox(height: DwinoSpacing.md),
+        OptionCard(
+          icon: Symbols.palette,
+          title: context.tr.uiStyle.standard,
+          description: context.tr.uiStyle.standardDescription,
+          selected: style == UiStyle.standard,
+          onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
+        ),
+        const SizedBox(height: DwinoSpacing.md),
+        OptionCard(
+          icon: Symbols.skull,
+          title: context.tr.uiStyle.spooky,
+          description: context.tr.uiStyle.spookyDescription,
+          selected: style == UiStyle.spooky,
+          onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
         ),
         const SizedBox(height: DwinoSpacing.xl),
         DropdownButtonFormField<String>(
