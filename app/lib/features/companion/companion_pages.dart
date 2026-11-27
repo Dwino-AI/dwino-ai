@@ -94,7 +94,11 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
     });
     final outcome = await ref
         .read(companionControllerProvider)
-        .run(spec, workspaceId: workspaceId, confirm: (cost) => mounted ? confirmCost(context, cost) : Future.value(false));
+        .run(
+          spec,
+          workspaceId: workspaceId,
+          confirm: (cost) => mounted ? confirmCost(context, cost) : Future.value(false),
+        );
     if (!mounted) return;
     setState(() {
       running = false;
@@ -189,6 +193,7 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
   Widget resultCard(String title, Widget body) {
     final s = shown!;
     return SectionCard(
+      spookyIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -372,8 +377,7 @@ class _TranslatePageState extends _ToolState<TranslatePage> {
           enabled: !running,
           requestFocusOnTap: false,
           dropdownMenuEntries: [
-            for (final l in CompanionLanguage.values)
-              DropdownMenuEntry(value: l, label: languageLabel(context.tr, l)),
+            for (final l in CompanionLanguage.values) DropdownMenuEntry(value: l, label: languageLabel(context.tr, l)),
           ],
           onSelected: (l) {
             if (l != null) unawaited(ref.read(translateTargetProvider.notifier).set(l));

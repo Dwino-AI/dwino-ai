@@ -71,7 +71,12 @@ class ToolHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(header: true, child: Text(title, style: theme.textTheme.headlineSmall)),
+        Semantics(
+          header: true,
+          child: context.isSpooky
+              ? SpookyHeading(title, style: theme.textTheme.headlineSmall)
+              : Text(title, style: theme.textTheme.headlineSmall),
+        ),
         const SizedBox(height: DwinoSpacing.xs),
         Text(hint, style: theme.textTheme.bodyMedium),
       ],
@@ -260,6 +265,7 @@ class SavedResultsSection extends ConsumerWidget {
     final results = ref.watch(companionResultsProvider(workspaceId, tool));
     final locale = Localizations.localeOf(context).toString();
     return SectionCard(
+      spookyIndex: 2,
       title: t.title,
       child: results.when(
         loading: () => const SkeletonList(itemCount: 2),
@@ -460,6 +466,7 @@ class _ReviewCard extends StatelessWidget {
     final t = context.tr.companion.quizTool;
     final theme = Theme.of(context);
     return SectionCard(
+      spookyIndex: number % 8,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

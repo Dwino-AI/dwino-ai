@@ -97,7 +97,12 @@ class _GamePageState extends ConsumerState<GamePage> {
   }
 
   /// Runs one model call. Returns the value, or null after the failure was shown or the Student declined.
-  Future<T?> _call<T>(String prompt, Map<String, Object?> schema, T? Function(String) parse, {bool showError = true}) async {
+  Future<T?> _call<T>(
+    String prompt,
+    Map<String, Object?> schema,
+    T? Function(String) parse, {
+    bool showError = true,
+  }) async {
     final t = context.tr;
     final call = await _controller.askGame<T>(
       prompt: prompt,
@@ -167,7 +172,9 @@ class _GamePageState extends ConsumerState<GamePage> {
         parseTutorAnswer,
       );
       if (!mounted) return;
-      next = out == null ? _game.discardPending() : _game.receiveTutorAnswer(answer: out.answer, explanation: out.explanation);
+      next = out == null
+          ? _game.discardPending()
+          : _game.receiveTutorAnswer(answer: out.answer, explanation: out.explanation);
     }
     setState(() {
       _busy = false;
@@ -313,6 +320,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final theme = Theme.of(context);
     final inRound = _game.roundOver ? kClaimsPerRound : (_game.claimsInRound + 1).clamp(1, kClaimsPerRound);
     return SectionCard(
+      spookyIndex: 0,
       child: Row(
         children: [
           Expanded(
@@ -321,7 +329,10 @@ class _GamePageState extends ConsumerState<GamePage> {
               child: Text(g.score(score: _game.score), style: theme.textTheme.titleLarge),
             ),
           ),
-          Text(g.questionOf(current: inRound, total: kClaimsPerRound), style: theme.textTheme.labelLarge),
+          Text(
+            g.questionOf(current: inRound, total: kClaimsPerRound),
+            style: theme.textTheme.labelLarge,
+          ),
         ],
       ),
     );
@@ -331,6 +342,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final g = context.tr.companion.gameTool;
     if (_busy) {
       return SectionCard(
+        spookyIndex: 1,
         child: Semantics(
           liveRegion: true,
           child: Row(
@@ -358,6 +370,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final label = _game.roundOver ? g.newRound : (_game.claimsInRound == 0 ? g.startRound : g.nextQuestion);
     final canStart = gate.canStart(imageInput: false) && !_saving;
     return SectionCard(
+      spookyIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -377,10 +390,7 @@ class _GamePageState extends ConsumerState<GamePage> {
               }),
             ),
             const SizedBox(height: DwinoSpacing.sm),
-            Text(
-              _mode == GameMode.tutorAsks ? g.modeTutorHint : g.modeStudentHint,
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(_mode == GameMode.tutorAsks ? g.modeTutorHint : g.modeStudentHint, style: theme.textTheme.bodySmall),
             const SizedBox(height: DwinoSpacing.lg),
           ],
           if (_mode == GameMode.studentAsks) ...[
@@ -399,10 +409,7 @@ class _GamePageState extends ConsumerState<GamePage> {
               decoration: InputDecoration(labelText: g.subjectLabel),
             ),
           const SizedBox(height: DwinoSpacing.md),
-          PrimaryButton(
-            label: _mode == GameMode.studentAsks ? g.ask : label,
-            onPressed: canStart ? _start : null,
-          ),
+          PrimaryButton(label: _mode == GameMode.studentAsks ? g.ask : label, onPressed: canStart ? _start : null),
         ],
       ),
     );
@@ -422,9 +429,7 @@ class _GamePageState extends ConsumerState<GamePage> {
         if (_saving) const LinearProgressIndicator(),
         if (saved != null) ...[
           Row(
-            children: [
-              ProducedByBadge(producedBy: saved.producedBy, modelId: saved.modelId),
-            ],
+            children: [ProducedByBadge(producedBy: saved.producedBy, modelId: saved.modelId)],
           ),
           if (saved.id.isEmpty) Text(context.tr.companion.result.savePending, style: theme.textTheme.bodySmall),
         ],
@@ -446,6 +451,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final p = _game.pending!;
     final choice = p.type == GameQuestionType.multipleChoice;
     return SectionCard(
+      spookyIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -469,9 +475,13 @@ class _GamePageState extends ConsumerState<GamePage> {
           else
             Row(
               children: [
-                Expanded(child: PrimaryButton(label: g.isTrue, onPressed: () => _answerTrueFalse(true))),
+                Expanded(
+                  child: PrimaryButton(label: g.isTrue, onPressed: () => _answerTrueFalse(true)),
+                ),
                 const SizedBox(width: DwinoSpacing.md),
-                Expanded(child: PrimaryButton(label: g.isFalse, onPressed: () => _answerTrueFalse(false))),
+                Expanded(
+                  child: PrimaryButton(label: g.isFalse, onPressed: () => _answerTrueFalse(false)),
+                ),
               ],
             ),
         ],
@@ -484,6 +494,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     final theme = Theme.of(context);
     final p = _game.pending!;
     return SectionCard(
+      spookyIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -541,6 +552,7 @@ class _GamePageState extends ConsumerState<GamePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionCard(
+          spookyIndex: 0,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -599,6 +611,7 @@ class _ClaimCard extends StatelessWidget {
     };
     final points = g.points(points: claim.delta > 0 ? '+${claim.delta}' : '${claim.delta}');
     return SectionCard(
+      spookyIndex: ((number ?? 0) + 2) % 8,
       child: Semantics(
         liveRegion: number == null,
         child: Column(
@@ -614,10 +627,7 @@ class _ClaimCard extends StatelessWidget {
             ),
             const SizedBox(height: DwinoSpacing.sm),
             Text(number == null ? claim.text : '$number. ${claim.text}', style: context.tokens.emphasisSmall),
-            if (claim.tutorAnswer != null) ...[
-              const SizedBox(height: DwinoSpacing.xs),
-              Text(claim.tutorAnswer!),
-            ],
+            if (claim.tutorAnswer != null) ...[const SizedBox(height: DwinoSpacing.xs), Text(claim.tutorAnswer!)],
             const SizedBox(height: DwinoSpacing.xs),
             if (claim.type == GameQuestionType.multipleChoice) ...[
               if (!_good) Text(g.yourChoice(option: _option(claim.studentChoice))),
