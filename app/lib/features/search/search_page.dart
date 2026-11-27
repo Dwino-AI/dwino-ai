@@ -3,6 +3,7 @@
 // each was found (Requirement 33.11).
 import 'dart:async';
 
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/search/index_types.dart';
@@ -119,7 +120,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       child: ListView(
         padding: const EdgeInsets.all(DwinoSpacing.lg),
         children: [
-          Semantics(header: true, child: Text(t.search.title, style: theme.textTheme.headlineSmall)),
+          Semantics(
+            header: true,
+            child: context.isSpooky
+                ? SpookyHeading(t.search.title, style: theme.textTheme.headlineSmall)
+                : Text(t.search.title, style: theme.textTheme.headlineSmall),
+          ),
           const SizedBox(height: DwinoSpacing.md),
           const NativeAppHint(),
           _SemanticOffer(status: status),
@@ -182,20 +188,22 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       );
     }
     final label = results.match == MatchKind.semantic ? t.search.matchSemantic : t.search.matchKeyword;
+    final spooky = context.isSpooky;
+    Widget row(SearchHit hit) => Semantics(
+      container: true,
+      child: ListRow(
+        title: hit.text.length > 160 ? '${hit.text.substring(0, 160)}…' : hit.text,
+        // The snippet is long text, so it stays in the plain face.
+        titleStyle: spooky ? Theme.of(context).textTheme.bodyLarge : null,
+        subtitle: '${_kindLabel(t, hit.kind)} · ${DateFormat.yMMMd(locale).format(hit.date.toLocal())}',
+        trailing: Chip(label: Text(label)),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final hit in results.hits)
-          SectionCard(
-            child: Semantics(
-              container: true,
-              child: ListRow(
-                title: hit.text.length > 160 ? '${hit.text.substring(0, 160)}…' : hit.text,
-                subtitle: '${_kindLabel(t, hit.kind)} · ${DateFormat.yMMMd(locale).format(hit.date.toLocal())}',
-                trailing: Chip(label: Text(label)),
-              ),
-            ),
-          ),
+        for (final (index, hit) in results.hits.indexed)
+          spooky ? SpookyCard(index: index, child: row(hit)) : SectionCard(child: row(hit)),
       ],
     );
   }

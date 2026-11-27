@@ -42,6 +42,9 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
 
+  /// Overrides the title style, for rows whose title is long text rather than a name.
+  final TextStyle? titleStyle;
+
   const ListRow({
     super.key,
     required this.title,
@@ -50,6 +53,7 @@ class ListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.selected = false,
+    this.titleStyle,
   });
 
   @override
@@ -57,7 +61,7 @@ class ListRow extends StatelessWidget {
     final colors = context.colors;
     return ListTile(
       leading: leading,
-      title: Text(title),
+      title: Text(title, style: titleStyle),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: trailing,
       onTap: onTap,
