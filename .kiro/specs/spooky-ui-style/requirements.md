@@ -61,6 +61,13 @@ Work on Requirement 7 exists in `app/lib/core/design/spooky/spooky_nav.dart` (`S
 - **Spooky_Widgets**: The widgets and painters in `app/lib/core/design/spooky/`.
 - **Translation_Files**: The slang source `app/lib/i18n/en.i18n.json` and the generated code under `app/lib/generated/`.
 - **App_Logger**: The application logger and error conventions in `app/lib/core/utils` (`AppLog`, `AppError`).
+- **Spider_Companion**: A small drawn spider, shown only in the Spooky_Style, that follows the pointer across the App.
+- **Spider_Preference**: The persisted on/off choice for the Spider_Companion. It is stored only as a Local_Copy in SharedPreferences, is not synced to the Profile, and is on by default.
+- **Spider_Toggle**: The switch for the Spider_Preference in Settings.
+- **Hold_Press**: A touch or stylus contact that stays down for at least 200 ms.
+- **Spider_Heading**: The direction the Spider_Companion faces.
+- **Spider_Settled**: The state in which the Spider_Companion has reached its target and its speed is zero.
+- **Tutor_Session_Screen**: The Tutor session screen, including the Live_Session.
 
 ## Requirements
 
@@ -346,6 +353,44 @@ Work on Requirement 7 exists in `app/lib/core/design/spooky/spooky_nav.dart` (`S
 20. THE test suite SHALL contain tests that assert, on the Last_Onboarding_Step in the Spooky_Style, that Long_Text uses the Plain_Font, that every checkbox, segmented Yes/No choice, text field and button has a touch target of at least 48 by 48 logical pixels, that the semantics labels equal those of the Standard_Style, and that every consent text pair meets a contrast ratio of at least 4.5:1.
 21. THE test suite SHALL contain tests that assert that the Last_Onboarding_Step shows no Back button in the First_Time_Flow and in the Reaccept_Flow, and that the platform back action on the Last_Onboarding_Step keeps the user on that step.
 22. THE test suite SHALL contain a test that, while the app-wide look is the Spooky_Style, opens a dialog, a dropdown menu, a date picker and a snackbar from a Standard_Only_Screen and asserts that each resolves the Standard theme (Standard palette, Standard fonts, `context.isSpooky` false).
+
+### Requirement 16: Spider companion
+
+**User Story:** As a user of the Spooky_Style, I want a small spider that follows my pointer, so that the interface feels alive without getting in my way.
+
+#### Acceptance Criteria
+
+1. WHILE the Spooky_Style is selected and the Spider_Companion is visible, THE App SHALL draw the Spider_Companion above the page content using only colours from the design tokens.
+2. WHILE the Standard_Style is selected, THE App SHALL NOT show the Spider_Companion, and THE Standard_Style rendering SHALL remain unchanged.
+3. THE Spider_Companion SHALL accelerate and decelerate smoothly towards its target position and SHALL NOT jump to the pointer position.
+4. THE Spider_Companion SHALL keep a trailing offset behind the pointer so that the Spider_Companion does not cover the pointer position.
+5. WHEN the Spider_Companion moves, THE Spider_Companion SHALL turn its Spider_Heading smoothly to face its movement direction, rotating along the shortest arc.
+6. WHILE the speed of the Spider_Companion is below a small threshold defined as a named constant, THE Spider_Companion SHALL hold its last Spider_Heading.
+7. THE Spider_Companion SHALL animate its legs in proportion to the distance travelled, so that the legs stop moving when the Spider_Companion stops moving.
+8. WHILE the pointer is a mouse and the pointer is over the App, THE Spider_Companion SHALL follow the pointer.
+9. WHEN the pointer is a mouse and leaves the App, THE Spider_Companion SHALL stop at its last position and then fade out.
+10. WHEN a touch or stylus contact is Hold_Press, THE Spider_Companion SHALL appear at the contact position and SHALL follow the contact while it moves.
+11. WHILE a touch or stylus contact is shorter than a Hold_Press, THE Spider_Companion SHALL stay hidden.
+12. WHEN a touch or stylus contact is released or cancelled, THE Spider_Companion SHALL fade out.
+13. THE Spider_Companion SHALL ignore all pointer input (`IgnorePointer`), so that every control below the Spider_Companion receives taps, drags and hover events as if the Spider_Companion were absent.
+14. THE Spider_Companion SHALL be excluded from the semantics tree (`ExcludeSemantics`).
+15. WHILE the Spider_Companion is Spider_Settled and hidden, THE Spider_Companion SHALL NOT tick its animation controller or ticker.
+16. WHILE the App is in the background, THE Spider_Companion SHALL NOT tick its animation controller or ticker.
+17. WHILE the Tutor_Session_Screen is shown, THE App SHALL NOT show the Spider_Companion and SHALL NOT tick its ticker.
+18. WHILE Reduced_Motion is on, THE App SHALL NOT show the Spider_Companion, whether the cause is the OS, the browser, or disabled animations.
+19. IF the Reduced_Motion setting cannot be determined, THEN THE App SHALL NOT show the Spider_Companion.
+20. WHILE the Spider_Preference is off, THE App SHALL NOT show the Spider_Companion.
+21. THE Spider_Preference SHALL default to on when no value is stored.
+22. WHEN the user changes the Spider_Toggle, THE App SHALL store the new value in the Local_Copy under a single key, not scoped to a user, SHALL apply it without requiring an App restart, and SHALL NOT write it to the Profile or any other remote store.
+23. IF the stored Spider_Preference cannot be read or is not a boolean, THEN THE App SHALL treat the Spider_Preference as on and SHALL NOT show an error to the user.
+24. IF saving the Spider_Preference fails, THEN THE App SHALL keep the new value applied for the current session and SHALL log the failure with the App_Logger.
+25. WHILE the Spooky_Style is selected, THE Settings screen SHALL show the Spider_Toggle inside the Look section of the Theme_Switcher or next to the Theme_Switcher.
+26. WHILE the Standard_Style is selected, THE Settings screen SHALL NOT show the Spider_Toggle.
+27. WHILE the Spooky_Style is selected and Reduced_Motion is on, THE Settings screen SHALL keep the Spider_Toggle visible and SHALL show a note that the spider will not be visible because animations are disabled in the OS or browser.
+28. WHEN the Spooky_Style is selected, or is about to be selected, in the Look section of the Theme_Switcher or on a look card of the Last_Onboarding_Step, and Reduced_Motion is on, THE App SHALL show a note that the look will change but the animations are disabled.
+29. THE movement and turning calculations of the Spider_Companion (position step, speed, trailing offset, shortest-arc heading, leg phase) SHALL be pure Dart functions that run without a device or widget tree.
+30. THE Spider_Companion drawing and logic SHALL live in `app/lib/core/design/spooky/`, THE Spider_Preference SHALL be exposed through a Riverpod provider in `app/lib/core/state/`, and every new user-facing string, including the notes of criteria 27 and 28 and the Spider_Toggle label, SHALL come from the Translation_Files with identical keys in every language file.
+31. THE test suite MAY contain a unit test of the movement and turning calculations of criterion 29, covering at least: no jump on the first step, shortest-arc turning across the 180 degree boundary, heading held below the speed threshold, and leg phase unchanged when the distance travelled is zero.
 
 ## Decisions and Assumptions
 

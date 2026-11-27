@@ -1261,6 +1261,20 @@ class Translations$uiStyle$en {
   /// en: 'Gothic type, torn edges, drifting fog and flickering light. Always dark.'
   String get spookyDescription => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.';
 
+  /// en: 'Spider companion'
+  String get spiderTitle => 'Spider companion';
+
+  /// en: 'A small spider follows your pointer. On a touch screen, press and hold to call it.'
+  String get spiderDescription => 'A small spider follows your pointer. On a touch screen, press and hold to call it.';
+
+  /// en: 'The spider won't be visible because animations are disabled in your system or browser.'
+  String get spiderReducedMotion =>
+      'The spider won\'t be visible because animations are disabled in your system or browser.';
+
+  /// en: 'The look will change, but animations are disabled in your system or browser, so the movement won't show.'
+  String get reducedMotionNote =>
+      'The look will change, but animations are disabled in your system or browser, so the movement won\'t show.';
+
   /// en: 'Your look changed, but we couldn't save your choice. It may go back to the previous look next time.'
   String get saveFailed =>
       'Your look changed, but we couldn\'t save your choice. It may go back to the previous look next time.';
@@ -2793,6 +2807,13 @@ extension on Translations {
           'uiStyle.spooky' => 'Spooky',
           'uiStyle.standardDescription' => 'The clean, everyday look of the app.',
           'uiStyle.spookyDescription' => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.',
+          'uiStyle.spiderTitle' => 'Spider companion',
+          'uiStyle.spiderDescription' =>
+            'A small spider follows your pointer. On a touch screen, press and hold to call it.',
+          'uiStyle.spiderReducedMotion' =>
+            'The spider won\'t be visible because animations are disabled in your system or browser.',
+          'uiStyle.reducedMotionNote' =>
+            'The look will change, but animations are disabled in your system or browser, so the movement won\'t show.',
           'uiStyle.saveFailed' =>
             'Your look changed, but we couldn\'t save your choice. It may go back to the previous look next time.',
           'history.open' => 'Session history',
@@ -2933,15 +2954,15 @@ extension on Translations {
           'companion.input.chooseImage' => 'Choose a photo',
           'companion.input.removeFile' => ({required Object name}) => 'Remove ${name}',
           'companion.input.fileChosen' => ({required Object name}) => 'File: ${name}',
+          _ => null,
+        } ??
+        switch (path) {
           'companion.input.empty' => 'Add some text first.',
           'companion.input.tooLong' => ({
             required Object limit,
           }) => 'That is too long. Keep it under ${limit} characters.',
           'companion.input.emptyFile' => ({required Object name}) => '${name} has no content.',
           'companion.input.unsupportedFile' => ({required Object name}) => '${name} is not a file this tool can read.',
-          _ => null,
-        } ??
-        switch (path) {
           'companion.input.fileTooLarge' => ({required Object name}) => '${name} is too large.',
           'companion.input.imageNotAllowed' => 'This tool reads text only.',
           'companion.input.readFailed' => 'That file could not be read. Try another one.',

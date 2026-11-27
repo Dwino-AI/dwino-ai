@@ -2,6 +2,7 @@ import 'package:dwino_ai/core/age/age.dart';
 import 'package:dwino_ai/core/age/age_providers.dart';
 import 'package:dwino_ai/core/constants.dart' show dwinoPrivacyPolicyUrl, dwinoTermsOfServiceUrl;
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_motion.dart' show spookyStill;
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -318,6 +319,10 @@ class _ConsentStep extends ConsumerWidget {
             selected: style == UiStyle.spooky,
             onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
           ),
+          if (spookyStill(context)) ...[
+            const SizedBox(height: DwinoSpacing.md),
+            Text(context.tr.uiStyle.reducedMotionNote, style: theme.textTheme.bodySmall),
+          ],
           const SizedBox(height: DwinoSpacing.xl),
         ],
         const SizedBox(height: DwinoSpacing.lg),

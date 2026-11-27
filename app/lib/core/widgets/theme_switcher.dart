@@ -1,4 +1,6 @@
+import 'package:dwino_ai/core/design/spooky/spooky_motion.dart' show spookyStill;
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/state/spider_providers.dart';
 import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
@@ -79,6 +81,14 @@ class _NavigationThemeButtonState extends ConsumerState<NavigationThemeButton> {
         sectionLabel(context.tr.uiStyle.title),
         lookItem(UiStyle.standard, context.tr.uiStyle.standard),
         lookItem(UiStyle.spooky, context.tr.uiStyle.spooky),
+        if (spookyStill(context))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(DwinoSpacing.lg, DwinoSpacing.xs, DwinoSpacing.lg, DwinoSpacing.sm),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 240),
+              child: Text(context.tr.uiStyle.reducedMotionNote, style: text.bodySmall),
+            ),
+          ),
         const Divider(height: DwinoSpacing.md),
         sectionLabel(t.brightness),
         brightness(ThemePreference.dark, t.dark),
@@ -137,6 +147,7 @@ class ThemeSwitcher extends ConsumerWidget {
     final t = context.tr;
     final text = Theme.of(context).textTheme;
     final spooky = ref.watch(uiStyleChoiceProvider) == UiStyle.spooky;
+    final still = spookyStill(context);
     Widget label(String s) => Semantics(header: true, child: Text(s, style: text.titleSmall));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,6 +155,20 @@ class ThemeSwitcher extends ConsumerWidget {
         label(t.uiStyle.title),
         const SizedBox(height: DwinoSpacing.sm),
         const UiStyleSetting(),
+        if (still) ...[
+          const SizedBox(height: DwinoSpacing.sm),
+          Text(t.uiStyle.reducedMotionNote, style: text.bodySmall),
+        ],
+        if (spooky) ...[
+          const SizedBox(height: DwinoSpacing.sm),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: ref.watch(spiderPreferenceProvider),
+            onChanged: ref.read(spiderPreferenceProvider.notifier).set,
+            title: Text(t.uiStyle.spiderTitle),
+            subtitle: Text(still ? t.uiStyle.spiderReducedMotion : t.uiStyle.spiderDescription),
+          ),
+        ],
         const SizedBox(height: DwinoSpacing.lg),
         label(t.theme.brightness),
         const SizedBox(height: DwinoSpacing.sm),

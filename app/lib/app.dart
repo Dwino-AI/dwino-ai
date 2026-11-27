@@ -8,6 +8,7 @@ import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/design/tokens.dart' show UiStyle;
+import 'package:dwino_ai/core/widgets/spider_host.dart';
 import 'package:dwino_ai/core/widgets/ui_style_toast.dart';
 import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/theme_providers.dart';
@@ -55,25 +56,27 @@ class MainApp extends ConsumerWidget {
       builder: (context, child) => UiStyleSaveFailureToast(
         child: FocusTraversalGroup(
           policy: ReadingOrderTraversalPolicy(),
-          child: Stack(
-            children: [
-              // The router (and its Navigator) is built either way, so the requested location is kept.
-              if (loading) const LoadingPage() else ?child,
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 800),
-                    child: const Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [BrowserWarningBanner(), SemanticFallbackBanner(), UpdateBanner()],
+          child: SpiderHost(
+            child: Stack(
+              children: [
+                // The router (and its Navigator) is built either way, so the requested location is kept.
+                if (loading) const LoadingPage() else ?child,
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 800),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [BrowserWarningBanner(), SemanticFallbackBanner(), UpdateBanner()],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
