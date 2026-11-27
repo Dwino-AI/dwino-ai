@@ -6,6 +6,7 @@ import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
+import 'package:dwino_ai/core/widgets/standard_only_scope.dart';
 import 'package:dwino_ai/core/data/models/enums.dart' show CompanionTool;
 import 'package:dwino_ai/features/companion/companion_pages.dart';
 import 'package:dwino_ai/features/search/search_page.dart';
@@ -137,8 +138,8 @@ GoRouter appRouter(Ref ref) {
     errorPageBuilder: (context, state) => _page(state, screens.noAccess(notFound: true)),
     routes: [
       _simple(AppPaths.root, (_) => screens.splash()),
-      _simple(AppPaths.signIn, (_) => screens.signIn()),
-      _simple(AppPaths.verifyEmail, (_) => screens.verifyEmail()),
+      _simple(AppPaths.signIn, (_) => StandardOnlyScope(child: screens.signIn())),
+      _simple(AppPaths.verifyEmail, (_) => StandardOnlyScope(child: screens.verifyEmail())),
       _simple(AppPaths.onboarding, (_) => screens.onboarding()),
       _simple(AppPaths.updateRequired, (_) => screens.blocking(BlockingKind.updateRequired)),
       _simple(AppPaths.maintenance, (_) => screens.blocking(BlockingKind.maintenance)),

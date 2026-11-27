@@ -6,6 +6,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/state/style_providers.dart';
+import 'package:dwino_ai/core/widgets/standard_only_scope.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
@@ -432,22 +433,24 @@ class _TooYoungState extends State<_TooYoung> {
   @override
   Widget build(BuildContext context) {
     final t = context.tr.onboarding;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ContentFrame(
-            maxWidth: 560,
-            padding: const EdgeInsets.all(DwinoSpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                EmptyState(
-                  icon: Icons.lock_outline,
-                  message: t.tooYoungMessage(age: widget.minimumAge),
-                ),
-                const SizedBox(height: DwinoSpacing.lg),
-                SecondaryButton(label: t.tooYoungAction, loading: _busy, onPressed: _busy ? null : _leave),
-              ],
+    return StandardOnlyScope(
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ContentFrame(
+              maxWidth: 560,
+              padding: const EdgeInsets.all(DwinoSpacing.xl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  EmptyState(
+                    icon: Icons.lock_outline,
+                    message: t.tooYoungMessage(age: widget.minimumAge),
+                  ),
+                  const SizedBox(height: DwinoSpacing.lg),
+                  SecondaryButton(label: t.tooYoungAction, loading: _busy, onPressed: _busy ? null : _leave),
+                ],
+              ),
             ),
           ),
         ),
