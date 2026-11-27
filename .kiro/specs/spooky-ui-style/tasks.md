@@ -9,7 +9,13 @@ Execution rules that apply to every task:
 - UI code must NEVER await a Firestore write (offline writes complete only after server acknowledgement). Fire and forget and handle errors on the future with `then`/`catchError`.
 - Every checkpoint sub-task means: STOP, ask the user, WAIT for the answer. Do not start the next Page before approval and the commit. One commit per Page, files staged by explicit path.
 - Use `AppLog`/`AppError` from `app/lib/core/utils` for logging (see `app_log.dart`, `app_error.dart`).
-- Ui_Style source of truth: while a user is signed in it comes from the Profile, never from the Local_Copy; the Local_Copy applies only before sign-in (first frame, loading, sign-in, email verification). Standard-style golden updates are allowed only for Settings and the theme switcher overlay.
+- Ui_Style source of truth (Requirement 2.11): signed in with a Profile: the Profile (Standard if it has no valid `uiStyle`); signed in without a Profile: the pending look held by `PendingUiStyle` if one was chosen on the last onboarding step, otherwise Standard; account unknown: the Local_Copy, on the Loading_Screen only. The Standard-only screens (sign-in, email verification, onboarding steps 1 and 2, the Too_Young_Page) ignore the Ui_Style and the Local_Copy and always render Standard, together with every Overlay opened from them; the one shared Standard-only helper from sub-task 3.1 serves all of them. Standard-style golden updates are allowed only for Settings and the theme switcher overlay.
+
+Decisions that shape the plan (see requirements.md, Decisions 9 to 12):
+- Onboarding is not rolled out as a whole Page. The look choice moves to the last onboarding step (consent), and only that step has a spooky design. Steps 1 and 2 and the Too_Young_Page are Standard-only screens. The last step has no Back button in either flow, and the platform/browser back action keeps the user on it, so steps 1 and 2 are never shown while the look is Spooky from that step.
+- In the reaccept-only flow the consent step shows no look choice and uses the profile look, like the rest of the signed-in app.
+- The Local_Copy is written on every selection (Requirements 1.5 and 2.1), including a pick during onboarding, with no extra reset rule. The app-wide look during the first-time flow follows the pending look; the Profile is authoritative from sign-in on.
+- Overlays (dialogs, menus, dropdown menus, date pickers, bottom sheets, tooltips, toasts, snackbars) opened from Standard-only screens must be Standard. This is firm, verified by test per overlay type, with no "if feasible" exceptions.
 
 ## Tasks
 
@@ -108,17 +114,33 @@ Execution rules that apply to every task:
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
 - [ ] 3. Page: Page 2: Shared components
-  - [ ] 3.1 Convert Page 2: Shared components to the Spooky_Style
+  - [ ] 3.1 Standard-only screens: sign-in, email verification, onboarding steps 1 and 2 and the Too_Young_Page always render in the Standard_Style, with their Overlays
+    - Files: `app/lib/core/routing/app_router.dart` (`routeScreens`: `signIn`, `verifyEmail`), `app/lib/app.dart` (read; it picks `spookyTheme` when `uiStyleChoiceProvider` is Spooky), `app/lib/features/auth/login_page.dart`, `app/lib/features/auth/email_verification_page.dart`, `app/lib/features/auth/widgets/*` including `auth_theme_provider.dart`, and `app/lib/features/onboarding/onboarding_page.dart` (the Too_Young_Page, class `_TooYoung`, now; steps 1 and 2 are wired in 5.1 with the same helper).
+    - Build ONE shared helper, for example `StandardOnlyScope` in `app/lib/core/design/` or `core/widgets/`, that the auth routes and the Too_Young_Page use now and that onboarding steps 1 and 2 reuse in task 5.1 without duplication. It must wrap a single widget subtree (not only per route), so it can wrap steps 1 and 2 with their progress bar and Next chrome while the last step stays outside it.
+    - Wrap the two auth routes and `_TooYoung` in the scope: a `Theme`/`AnimatedTheme` that uses `lightTheme` or `darkTheme` according to the stored Brightness_Choice (`themeChoiceProvider`; the platform brightness for System). Keep the router and pages thin. Inside it `context.isSpooky` is false and `DwinoTokens.style` is Standard (Requirement 3.10). Make `auth_theme_provider.dart` derive its colours and text from this scope, not from the app-wide spooky theme.
+    - Show nothing spooky there: no `SpookyBackdrop`, no Panel_Scenery, no spooky shapes. Check the shell around these routes (no `AppScaffold` navigation) and the loading-to-sign-in transition for spooky leftovers.
+    - Overlays are firm (Requirements 9.19, 15.22): every dialog, menu, dropdown menu, date picker, bottom sheet, tooltip, toast and snackbar opened from a Standard-only screen resolves the Standard theme. `showDialog`, `showMenu`, dropdown menus and `showDatePicker` copy the theme of the opening context, so the scope around the page normally suffices; the page's `Scaffold` must be inside the scope so snackbars work (`Toast.show` uses `ScaffoldMessenger.of(context)`). Where an overlay does not copy the theme (a custom `OverlayEntry`, a global `ScaffoldMessenger` above the scope, tooltips if they take the app theme), put the Standard theme above it (for example a scoped `ScaffoldMessenger` inside the scope, or a theme wrapper in the overlay builder). Verify each overlay type by test (3.2); do not assume.
+    - The App SHALL switch to the profile look within 300 ms after the account is known (Requirement 9.13); do not delay or animate it beyond that. The Local_Copy must stay ignored on these routes (Requirement 2.13).
+    - Colours via `context.colors`/`context.tokens` only; no hand-edits in `app/lib/generated/`; Standard rendering of these screens stays identical (existing tests and goldens pass unchanged).
+    - _Requirements: 2.13, 3.5, 3.10, 9.12, 9.13, 9.19, 10.6_
+  - [ ] 3.2 Tests for the Standard-only screens and their Overlays
+    - With stored look `spooky` and nobody signed in, the sign-in screen, the email-verification screen and the Too_Young_Page resolve the Standard theme: font family GoogleSansFlex, the standard palette, not `spookyTheme`, `context.isSpooky` false, no Spooky_Widget, Backdrop or Panel_Scenery in the tree. The Brightness_Choice (Light, Dark, System) is applied there.
+    - Unit/widget test of the shared helper itself: placed inside an app whose theme is spooky, a wrapped subtree resolves the Standard theme and a sibling outside the scope stays spooky, so the same helper is proven reusable for onboarding steps 1 and 2.
+    - Overlay test (Requirement 15.22): with the app-wide look Spooky, open from a Standard-only screen a dialog, a dropdown menu, a date picker and a snackbar (add a popup menu, bottom sheet, tooltip and toast if the screen can open them); assert each resolves the Standard theme (Standard palette, Standard fonts, `context.isSpooky` false). Fix the implementation (3.1) for any overlay that fails.
+    - After sign-in with a Profile that has `uiStyle` `spooky`, the home screens use the spooky theme within 300 ms.
+    - Run in normal and Reduced_Motion mode.
+    - _Requirements: 9.12, 9.13, 9.19, 15.16, 15.22, 3.5, 3.10_
+  - [ ] 3.3 Convert Page 2: Shared components to the Spooky_Style
     - Files/folders: `app/lib/core/widgets/` (`states.dart`, `loading.dart`, `adaptive_sheet.dart`, `buttons.dart`, `choices.dart`, `surfaces.dart`, `toast.dart`, `floating_panel.dart`, `confirm_cost.dart`, `credit_chip.dart`, `workspace_switcher.dart`, `dwino_ai_logo.dart`), `app/lib/core/design/theme.dart` (dialog, bottom sheet, popup menu, snackbar, chip, switch, input, dropdown, segmented button, list tile themes), `app/lib/features/system/` (`banner_overlay.dart`, `browser_warning_banner.dart`, `semantic_fallback_banner.dart`, `update_banner.dart`)
     - Spooky versions of: empty, error, loading states and skeletons; dialogs (spooky dialog shape), bottom sheets, menus and popup menus; toasts and snackbars; the three banners; buttons, chips, switches, text fields, dropdowns, segmented choices, option cards, section cards, avatars and list rows.
     - Prefer theme-level changes in `theme.dart` (spooky only) plus small spooky variants reusing `JaggedBorder`/`SpookyCard`; add new painters only in `core/design/spooky/`. Later Pages inherit these.
     - Existing goldens in `app/test/core/widgets/goldens` must pass without updates.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 9.2, 9.11, 5.1, 5.9, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 3.2 Add tests for Page 2: Shared components
+  - [ ] 3.4 Add tests for Page 2: Shared components
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 3.3 Checkpoint: ask the user to review Page 2: Shared components, apply feedback, then commit with explicit paths
+  - [ ] 3.5 Checkpoint: ask the user to review Page 2: Shared components, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
     - Ask the user to review Page 2: Shared components (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
@@ -128,7 +150,7 @@ Execution rules that apply to every task:
 - [ ] 4. Page: Page 3: Loading and system pages
   - [ ] 4.1 Convert Page 3: Loading and system pages to the Spooky_Style
     - Files/folders: `app/lib/features/system/loading_page.dart`, `app/lib/features/system/system_pages.dart` (update required, maintenance, unsupported browser, no-access, not-found), related routes in `app/lib/core/routing/`
-    - Spooky layout for the loading page, the three blocking pages, no-access and not-found, using the Page 2 components. These screens show before sign-in, so the Local_Copy style applies from the first frame.
+    - Spooky layout for the loading page, the three blocking pages, no-access and not-found, using the Page 2 components. The loading page applies the Local_Copy from the first frame (Requirement 2.3). The blocking, no-access and not-found pages follow the app-wide style.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 2.3, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
   - [ ] 4.2 Add tests for Page 3: Loading and system pages
@@ -141,143 +163,137 @@ Execution rules that apply to every task:
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 5. Page: Page 4: Sign-in and email verification
-  - [ ] 5.1 Convert Page 4: Sign-in and email verification to the Spooky_Style
-    - Files/folders: `app/lib/features/auth/login_page.dart`, `app/lib/features/auth/email_verification_page.dart`, `app/lib/features/auth/widgets/auth_theme_provider.dart`, `app/lib/features/auth/auth_error_categories.dart` (read only unless needed)
-    - Spooky sign-in and email verification. Check how the auth UI package theming in `auth_theme_provider.dart` interacts with `spookyTheme` and feed it the spooky palette, text roles (gothic headings/buttons, plain body) and shapes.
-    - Verify no frame is drawn in a different Ui_Style on these screens (Local_Copy applies before sign-in).
-    - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
-    - _Requirements: 9.1, 2.3, 2.13, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 5.2 Add tests for Page 4: Sign-in and email verification
-    - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
-    - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 5.3 Checkpoint: ask the user to review Page 4: Sign-in and email verification, apply feedback, then commit with explicit paths
+- [ ] 5. Page: Page 4: Last onboarding step (look choice and consent)
+  - [ ] 5.1 Convert Page 4: Last onboarding step (look choice and consent) to the Spooky_Style
+    - Files/folders: `app/lib/features/onboarding/onboarding_page.dart` (`_PreferencesStep`, `_ConsentStep`), `onboarding_controller.dart` (read only unless needed), `onboarding_logic.dart` (read only), `app/lib/core/routing/`, `app/lib/app.dart`, `app/lib/core/state/style_providers.dart` (`UiStyleChoice`), `app/lib/core/design/spooky/` (drawing only).
+    - Move the look choice: take the two Standard/Spooky `OptionCard`s out of `_PreferencesStep` and put them in `_ConsentStep`, shown only in the first-time flow and NOT when `reacceptOnly` is true. Exactly two cards, the selected one marked, Standard preselected (Requirements 1.2, 2.14). Remove the look choice from step 2. Remove its strings only if no longer used (keep keys still used elsewhere, for example by Settings); regenerate with `dart run build_runner build --delete-conflicting-outputs` and run `dart run tool/check_translations.dart`.
+    - No Back button on the last step (Requirement 9.17): in `onboarding_page.dart` hide the Back button when the step is the consent step, in both the first-time and the reaccept-only flow. The platform back gesture and the browser back must keep the user on the last step (Requirement 9.18): check how the onboarding route guard and `GoRouter` handle back (`app_router.dart`), and wrap the last step in `PopScope(canPop: false)` or an equivalent. On web, if browser history still allows leaving the step, use a route replace (`go` instead of `push` between steps) or an equivalent so history holds no entry for steps 1 and 2 from the last step, and write the web history behaviour into the task notes. No code path inside the App may navigate from the last step to step 1 or 2.
+    - Steps 1 (profile), 2 (preferences) and the Too_Young_Page always render in the Standard theme, even when the look is Spooky: wrap steps 1 and 2 (progress bar and Next chrome included) in the `StandardOnlyScope` helper from sub-task 3.1 (reuse it, do not duplicate it; `lightTheme`/`darkTheme` per the stored Brightness_Choice). The scope switches with the step and leaves no spooky frame between steps. The last step sits outside the scope. `_TooYoung` already uses the helper from 3.1.
+    - Pending look: in the first-time flow the app-wide look follows the pending look held by `PendingUiStyle` (signed in with no Profile: the pending look if chosen, else Standard). This is already implemented in `UiStyleChoice.build` (`style_providers.dart`); verify it and adjust only if it does not match Requirements 2.11 and 2.14. Add no extra Local_Copy reset rule and no "theme follows the pending look only while the last step is open" logic. The last step re-renders in Spooky within 300 ms of picking it (Requirement 9.14). Selecting a card applies immediately and writes the Local_Copy as today (Requirements 1.5, 2.1); the Profile gets the pending look when onboarding completes. The pending look survives navigation inside onboarding.
+    - Spooky last step: gothic headings and labels; plain font for Long_Text (terms and privacy text, analytics and crash-report descriptions, parental-consent description); torn card shapes (`JaggedBorder`) for the SectionCards; spooky checkboxes, segmented Yes/No choices and buttons through the theme; touch targets of at least 48 by 48; consent text contrast at least 4.5:1; no decoration drawn over text or controls; semantics labels equal to the Standard ones. Drawing code only in `app/lib/core/design/spooky/`.
+    - Reaccept-only flow: no look choice, and the consent step renders in the Profile look like the rest of the signed-in app.
+    - Update existing onboarding tests that look for the Standard/Spooky cards on step 2 or for a Back button on the consent step (move the card assertions to the last step); do not weaken other assertions. Keep consent and age handling behaviour unchanged. The Too_Young_Page is not converted to Spooky.
+    - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; new strings through slang (`en.i18n.json`, then regenerate); decorative widgets excluded from semantics; animation honours Reduced_Motion.
+    - _Requirements: 1.2, 1.3, 2.11, 2.14, 9.1, 9.12, 9.13, 9.14, 9.15, 9.16, 9.17, 9.18, 9.4, 9.11, 10, 11, 12, 13, 14_
+  - [ ] 5.2 Add tests for Page 4: Last onboarding step (look choice and consent)
+    - Existing onboarding tests still pass in the Standard_Style (apart from the card and Back-button assertions moved or changed as described in 5.1).
+    - Steps 1 and 2 are Standard when the look is Spooky (Local_Copy, pending look or Profile): Standard fonts and palette, Brightness_Choice applied, no Spooky_Widget, Backdrop or Panel_Scenery (Requirement 15.17). Normal and Reduced_Motion.
+    - Selecting Spooky on the last step re-renders that step and the app theme in the Spooky_Style within 300 ms, with the Spooky card selected (Requirement 15.18).
+    - The reaccept-only flow shows no look cards and renders the consent step in the Profile look (Requirement 15.19). First-time flow shows exactly two cards with Standard preselected, even when the Local_Copy is `spooky`.
+    - On the spooky last step: Long_Text uses the plain font; every checkbox, segmented Yes/No choice, text field and button has a touch target of at least 48 by 48; semantics labels equal the Standard ones; every consent text pair has contrast of at least 4.5:1 (Requirement 15.20). Normal and Reduced_Motion smoke pump.
+    - The last step shows no Back button in the first-time flow and in the reaccept-only flow, and a platform back action (simulated pop / `didPopRoute`) keeps the user on the last step, with steps 1 and 2 not shown (Requirement 15.21).
+    - _Requirements: 15.1, 15.5, 15.6, 15.17, 15.18, 15.19, 15.20, 15.21_
+  - [ ] 5.3 Checkpoint: ask the user to review Page 4: Last onboarding step (look choice and consent), apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 4: Sign-in and email verification (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 4: Last onboarding step (look choice and consent) (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 6. Page: Page 5: Onboarding
-  - [ ] 6.1 Convert Page 5: Onboarding to the Spooky_Style
-    - Files/folders: `app/lib/features/onboarding/onboarding_page.dart`, `onboarding_controller.dart`, `onboarding_logic.dart` (read only unless needed)
-    - Spooky treatment of all three steps, the progress bar, option cards (including the two Ui_Style cards), the consent step and the too-young page. Keep consent and age handling behaviour unchanged.
-    - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
-    - _Requirements: 9.1, 1.2, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 6.2 Add tests for Page 5: Onboarding
-    - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
-    - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 6.3 Checkpoint: ask the user to review Page 5: Onboarding, apply feedback, then commit with explicit paths
-    - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 5: Onboarding (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
-    - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
-    - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
-    - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
-
-- [ ] 7. Page: Page 6: Search
-  - [ ] 7.1 Convert Page 6: Search to the Spooky_Style
+- [ ] 6. Page: Page 5: Search
+  - [ ] 6.1 Convert Page 5: Search to the Spooky_Style
     - Files/folders: `app/lib/features/search/search_page.dart`
     - Spooky search field, result rows (plain subtitles/snippets), empty and loading states.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 7.2 Add tests for Page 6: Search
+  - [ ] 6.2 Add tests for Page 5: Search
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 7.3 Checkpoint: ask the user to review Page 6: Search, apply feedback, then commit with explicit paths
+  - [ ] 6.3 Checkpoint: ask the user to review Page 5: Search, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 6: Search (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 5: Search (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 8. Page: Page 7: Credits
-  - [ ] 8.1 Convert Page 7: Credits to the Spooky_Style
+- [ ] 7. Page: Page 6: Credits
+  - [ ] 7.1 Convert Page 6: Credits to the Spooky_Style
     - Files/folders: `app/lib/features/credits/credits_page.dart`, `credit_widgets.dart`, `credit_request_providers.dart` (read only unless needed), `app/lib/core/widgets/credit_chip.dart`
     - Spooky credits page, credit request dialog and request status.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 8.2 Add tests for Page 7: Credits
+  - [ ] 7.2 Add tests for Page 6: Credits
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 8.3 Checkpoint: ask the user to review Page 7: Credits, apply feedback, then commit with explicit paths
+  - [ ] 7.3 Checkpoint: ask the user to review Page 6: Credits, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 7: Credits (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 6: Credits (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 9. Page: Page 8: Settings (all sections)
-  - [ ] 9.1 Convert Page 8: Settings (all sections) to the Spooky_Style
+- [ ] 8. Page: Page 7: Settings (all sections)
+  - [ ] 8.1 Convert Page 7: Settings (all sections) to the Spooky_Style
     - Files/folders: `app/lib/features/settings/` (`settings_page.dart`, `inference_settings.dart`, `memory_settings.dart`, `model_settings.dart`), `app/lib/features/account/` (`account_page.dart`, `privacy_settings.dart`, `account_auth.dart`), `app/lib/features/models/` (`embedding_model_card.dart`, `model_setup.dart`, `native_app_hint.dart`)
     - Spooky account, privacy, inference, memory, model settings, embedding model card, delete-account entry and sign-out. Keep the Theme_Switcher from task 1.8.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 9.2 Add tests for Page 8: Settings (all sections)
+  - [ ] 8.2 Add tests for Page 7: Settings (all sections)
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 9.3 Checkpoint: ask the user to review Page 8: Settings (all sections), apply feedback, then commit with explicit paths
+  - [ ] 8.3 Checkpoint: ask the user to review Page 7: Settings (all sections), apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 8: Settings (all sections) (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 7: Settings (all sections) (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 10. Page: Page 9: Companion tool pages
-  - [ ] 10.1 Convert Page 9: Companion tool pages to the Spooky_Style
+- [ ] 9. Page: Page 8: Companion tool pages
+  - [ ] 9.1 Convert Page 8: Companion tool pages to the Spooky_Style
     - Files/folders: `app/lib/features/companion/companion_pages.dart`, `companion_widgets.dart`, `companion_output.dart`, `app/lib/features/companion/game/game_page.dart`
     - Spooky Summarize, Translate, Quiz and True/False game pages. Long text (summaries, translations, questions, options, explanations, game text) stays in the plain font.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 4.2, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 10.2 Add tests for Page 9: Companion tool pages
+  - [ ] 9.2 Add tests for Page 8: Companion tool pages
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements. Assert long text uses the plain family.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 10.3 Checkpoint: ask the user to review Page 9: Companion tool pages, apply feedback, then commit with explicit paths
+  - [ ] 9.3 Checkpoint: ask the user to review Page 8: Companion tool pages, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 9: Companion tool pages (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 8: Companion tool pages (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 11. Page: Page 10: Account-deleting page
-  - [ ] 11.1 Convert Page 10: Account-deleting page to the Spooky_Style
+- [ ] 10. Page: Page 9: Account-deleting page
+  - [ ] 10.1 Convert Page 9: Account-deleting page to the Spooky_Style
     - Files/folders: `app/lib/features/account/account_deleting_page.dart`, `app/lib/features/account/deletion_progress.dart`
     - Spooky account-deleting page and progress display; playful, never frightening.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.1, 11.1, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 11.2 Add tests for Page 10: Account-deleting page
+  - [ ] 10.2 Add tests for Page 9: Account-deleting page
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 11.3 Checkpoint: ask the user to review Page 10: Account-deleting page, apply feedback, then commit with explicit paths
+  - [ ] 10.3 Checkpoint: ask the user to review Page 9: Account-deleting page, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 10: Account-deleting page (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 9: Account-deleting page (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 12. Page: Page 11: Tutor session chrome only
-  - [ ] 12.1 Convert Page 11: Tutor session chrome only to the Spooky_Style
+- [ ] 11. Page: Page 10: Tutor session chrome only
+  - [ ] 11.1 Convert Page 10: Tutor session chrome only to the Spooky_Style
     - Files/folders: `app/lib/features/session/session_page.dart`, `session_view.dart`, `session_controls.dart`, `session_upload_sheet.dart`, `app/lib/features/session/history/session_history_sheet.dart`, `app/lib/features/tutor/board/board_toolbar.dart` (toolbar only)
     - Spooky toolbar, controls, history, upload sheet and the status pill container. Do NOT change the Whiteboard_Surface (`features/tutor/board/board_view.dart`, `board_painters.dart`: paper, ink colours, strokes) or the live voice status area, and add no spooky animation to either (Decision a). No animation in Tutor_Chrome that could lower the Live_Session frame rate or delay the tutor reply.
     - Gate every spooky change with `context.isSpooky`; Standard_Style rendering must stay identical (existing goldens pass without updates). Colours only via `context.colors`/`context.tokens`; drawing code only in `app/lib/core/design/spooky/`; new strings through slang (`en.i18n.json`, then `dart run build_runner build --delete-conflicting-outputs`); decorative widgets excluded from semantics; animation honours Reduced_Motion.
     - _Requirements: 9.5, 12.5, 12.6, 9.1, 9.4, 9.11, 10, 11, 12, 13, 14_
-  - [ ] 12.2 Add tests for Page 11: Tutor session chrome only
+  - [ ] 11.2 Add tests for Page 10: Tutor session chrome only
     - Existing tests of this Page still pass unmodified in the Standard_Style; add a Spooky_Style pump test (normal and Reduced_Motion) that asserts no exceptions and the key spooky elements. Add a test that the board paper and ink colours are identical in both styles and that the status area has no spooky animation.
     - _Requirements: 15.1, 15.5, 15.6_
-  - [ ] 12.3 Checkpoint: ask the user to review Page 11: Tutor session chrome only, apply feedback, then commit with explicit paths
+  - [ ] 11.3 Checkpoint: ask the user to review Page 10: Tutor session chrome only, apply feedback, then commit with explicit paths
     - STOP. Run `flutter analyze` and `flutter test` from `app/` (zero issues, zero failures), plus `dart run tool/check_translations.dart` if strings changed. Optionally render a throwaway golden/widget screenshot to self-check, then delete it.
-    - Ask the user to review Page 11: Tutor session chrome only (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
+    - Ask the user to review Page 10: Tutor session chrome only (use user_input) and WAIT for the answer. Do not start the next task or Page before the user approves.
     - If the user asks for changes: apply them, re-run the checks, and ask again. No commit until approval.
     - After approval: create exactly ONE git commit for this Page, staging files by explicit path (never `git add -A`; no unrelated generated files, no `.env.*`). Format only touched files, keeping each file's width (120 columns; `features/home/home_page.dart` uses 80).
     - _Requirements: 9.6, 9.7, 9.8, 9.9, 9.10, 15.13, 15.14, 15.15_
 
-- [ ] 13. Final whole-app pass
-  - [ ] 13.1 Verify the whole app and fix findings
+- [ ] 12. Final whole-app pass
+  - [ ] 12.1 Verify the whole app and fix findings
     - Run `flutter analyze`, `flutter test`, `dart run tool/check_translations.dart`, and the rules tests in `tests/firestore-rules/` (`bun install`, `npm test`); confirm `git diff --exit-code -- lib/generated` is clean.
     - Check every Page at text scale 3.0 and with Reduced_Motion on and off; confirm zero tests removed or skipped and Standard_Style unchanged (existing tests and goldens pass without updates).
     - Check conventions: no colour literals in features, no spooky drawing code outside `core/design/spooky/`, no feature imports another feature's internals, no widget reads a repository directly, every spooky string in slang.
     - Update README or docs only if a doc already describes themes.
     - _Requirements: 3.13, 4.7, 9.4, 10, 11, 12, 13, 14, 15.6, 15.13, 15.15_
-  - [ ] 13.2 Checkpoint: report to the user and commit any fixes
+  - [ ] 12.2 Checkpoint: report to the user and commit any fixes
     - STOP and tell the user the results; wait for their reply. If fixes were made, create one commit with explicit paths after the user agrees.
     - _Requirements: 9.8, 9.10_
 
@@ -421,175 +437,169 @@ Execution rules that apply to every task:
     {
       "id": 21,
       "tasks": [
-        "4.1"
+        "3.4"
       ]
     },
     {
       "id": 22,
       "tasks": [
-        "4.2"
+        "3.5"
       ]
     },
     {
       "id": 23,
       "tasks": [
-        "4.3"
+        "4.1"
       ]
     },
     {
       "id": 24,
       "tasks": [
-        "5.1"
+        "4.2"
       ]
     },
     {
       "id": 25,
       "tasks": [
-        "5.2"
+        "4.3"
       ]
     },
     {
       "id": 26,
       "tasks": [
-        "5.3"
+        "5.1"
       ]
     },
     {
       "id": 27,
       "tasks": [
-        "6.1"
+        "5.2"
       ]
     },
     {
       "id": 28,
       "tasks": [
-        "6.2"
+        "5.3"
       ]
     },
     {
       "id": 29,
       "tasks": [
-        "6.3"
+        "6.1"
       ]
     },
     {
       "id": 30,
       "tasks": [
-        "7.1"
+        "6.2"
       ]
     },
     {
       "id": 31,
       "tasks": [
-        "7.2"
+        "6.3"
       ]
     },
     {
       "id": 32,
       "tasks": [
-        "7.3"
+        "7.1"
       ]
     },
     {
       "id": 33,
       "tasks": [
-        "8.1"
+        "7.2"
       ]
     },
     {
       "id": 34,
       "tasks": [
-        "8.2"
+        "7.3"
       ]
     },
     {
       "id": 35,
       "tasks": [
-        "8.3"
+        "8.1"
       ]
     },
     {
       "id": 36,
       "tasks": [
-        "9.1"
+        "8.2"
       ]
     },
     {
       "id": 37,
       "tasks": [
-        "9.2"
+        "8.3"
       ]
     },
     {
       "id": 38,
       "tasks": [
-        "9.3"
+        "9.1"
       ]
     },
     {
       "id": 39,
       "tasks": [
-        "10.1"
+        "9.2"
       ]
     },
     {
       "id": 40,
       "tasks": [
-        "10.2"
+        "9.3"
       ]
     },
     {
       "id": 41,
       "tasks": [
-        "10.3"
+        "10.1"
       ]
     },
     {
       "id": 42,
       "tasks": [
-        "11.1"
+        "10.2"
       ]
     },
     {
       "id": 43,
       "tasks": [
-        "11.2"
+        "10.3"
       ]
     },
     {
       "id": 44,
       "tasks": [
-        "11.3"
+        "11.1"
       ]
     },
     {
       "id": 45,
       "tasks": [
-        "12.1"
+        "11.2"
       ]
     },
     {
       "id": 46,
       "tasks": [
-        "12.2"
+        "11.3"
       ]
     },
     {
       "id": 47,
       "tasks": [
-        "12.3"
+        "12.1"
       ]
     },
     {
       "id": 48,
       "tasks": [
-        "13.1"
-      ]
-    },
-    {
-      "id": 49,
-      "tasks": [
-        "13.2"
+        "12.2"
       ]
     }
   ]
