@@ -6,6 +6,7 @@ import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/credit_format.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_nav.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/app_scaffold.dart';
 import 'package:dwino_ai/core/widgets/theme_switcher.dart';
@@ -19,7 +20,6 @@ import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -160,23 +160,28 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       selectedIndex: _selected,
       onDestinationSelected: (i) => context.go(i == _settingsIndex ? AppPaths.settings : '/w/$workspaceId/${_tabs[i]}'),
       destinations: [
-        AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, spookyIcon: Symbols.castle, label: t.home),
+        AppDestination(
+          icon: Icons.home_outlined,
+          selectedIcon: Icons.home,
+          spookyGlyph: SpookyGlyphKind.house,
+          label: t.home,
+        ),
         AppDestination(
           icon: Icons.search_outlined,
           selectedIcon: Icons.search,
-          spookyIcon: Symbols.visibility,
+          spookyGlyph: SpookyGlyphKind.eye,
           label: t.search,
         ),
         AppDestination(
           icon: Icons.bolt_outlined,
           selectedIcon: Icons.bolt,
-          spookyIcon: Symbols.local_fire_department,
+          spookyGlyph: SpookyGlyphKind.flame,
           label: t.credits,
         ),
         AppDestination(
           icon: Icons.settings_outlined,
           selectedIcon: Icons.settings,
-          spookyIcon: Symbols.science,
+          spookyGlyph: SpookyGlyphKind.flask,
           label: t.settings,
         ),
       ],

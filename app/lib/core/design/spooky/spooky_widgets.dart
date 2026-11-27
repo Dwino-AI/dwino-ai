@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dwino_ai/core/design/spooky/spooky_motion.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:flutter/material.dart';
 
 const double _tau = 2 * math.pi;
@@ -35,6 +36,8 @@ class _SpookyBackdropState extends State<SpookyBackdrop> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    // A smaller cobweb on a Compact_Window; read from the MediaQuery, so it changes in the next frame.
+    final compact = context.windowSize.isCompact;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -48,6 +51,7 @@ class _SpookyBackdropState extends State<SpookyBackdrop> with SingleTickerProvid
                   ember: c.brand,
                   web: c.outline,
                   shade: c.surfaceSunken,
+                  compact: compact,
                 ),
               ),
             ),
@@ -65,9 +69,16 @@ class _MistPainter extends CustomPainter {
   final Color ember;
   final Color web;
   final Color shade;
+  final bool compact;
 
-  _MistPainter(this.t, {required this.fog, required this.ember, required this.web, required this.shade})
-    : super(repaint: t);
+  _MistPainter(
+    this.t, {
+    required this.fog,
+    required this.ember,
+    required this.web,
+    required this.shade,
+    required this.compact,
+  }) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -102,7 +113,11 @@ class _MistPainter extends CustomPainter {
       canvas.drawCircle(Offset(x, y), r, Paint()..color = ember.withValues(alpha: 0.65 * a));
     }
 
-    _cobweb(canvas, Offset(size.width, 0), math.min(300, size.shortestSide * 0.75));
+    _cobweb(
+      canvas,
+      Offset(size.width, 0),
+      compact ? math.min(150, size.shortestSide * 0.4) : math.min(300, size.shortestSide * 0.75),
+    );
 
     // Vignette, so the edges fall into the dark.
     final vignette = RadialGradient(
@@ -144,7 +159,8 @@ class _MistPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MistPainter old) => old.fog != fog || old.ember != ember || old.web != web || old.shade != shade;
+  bool shouldRepaint(_MistPainter old) =>
+      old.fog != fog || old.ember != ember || old.web != web || old.shade != shade || old.compact != compact;
 }
 
 /// A section heading in the gothic face with a flickering ember glow, like a candle in a draught, over three claw
@@ -280,12 +296,14 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
   }
 
   /// All silhouettes share one height, so the labels under them line up.
-  Size get _size => switch (widget.kind) {
-    SpookyKind.ghost => const Size(82, 90),
-    SpookyKind.coffin => const Size(74, 90),
-    SpookyKind.pumpkin => const Size(98, 90),
-    SpookyKind.bat => const Size(116, 90),
-  };
+  Size _size(double scale) =>
+      Size(switch (widget.kind) {
+        SpookyKind.ghost => 82,
+        SpookyKind.coffin => 74,
+        SpookyKind.pumpkin => 98,
+        SpookyKind.bat => 116,
+      }, 90) *
+      scale;
 
   /// Where the icon sits in the silhouette, as a vertical shift from the centre.
   double get _iconShift => switch (widget.kind) {
@@ -304,7 +322,9 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
       side: BorderSide(color: lit ? c.brand : c.outline, width: lit ? 2 : 1.5),
     );
     final phase = widget.index * 0.25;
-    final size = _size;
+    // Smaller drawings on a Compact_Window. Every kind scales by the same factor, so they still share one height.
+    final scale = context.windowSize.isCompact ? 0.8 : 1.0;
+    final size = _size(scale);
     return Semantics(
       button: true,
       label: widget.label,
@@ -320,105 +340,110 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
         borderRadius: BorderRadius.circular(DwinoRadius.sm),
+        // The hit area is at least 48x48, also when the drawing is smaller.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 96),
+          constraints: const BoxConstraints(minWidth: DwinoLayout.minTarget, minHeight: DwinoLayout.minTarget),
           child: Padding(
             padding: const EdgeInsets.all(DwinoSpacing.xs),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, child) {
-                      final v = _controller.value + phase;
-                      var dx = 0.0, dy = 0.0, angle = 0.0, sx = 1.0, sy = 1.0, glow = 0.0;
-                      // Standing still: a fixed pose, all creatures level, the pumpkin steadily lit.
-                      if (reduced) {
-                        glow = widget.kind == SpookyKind.pumpkin ? spookyStillGlow : 0.0;
-                      } else {
-                        switch (widget.kind) {
-                          case SpookyKind.ghost:
-                            dy = 5 * math.sin(_tau * v);
-                            dx = 2 * math.sin(_tau * v * 2);
-                          case SpookyKind.bat:
-                            sx = 1 + 0.07 * math.sin(_tau * v * 12);
-                            sy = 1 - 0.04 * math.sin(_tau * v * 12);
-                            dy = 2.5 * math.sin(_tau * v * 2);
-                          case SpookyKind.coffin:
-                            angle = 0.03 * math.sin(_tau * v * 2);
-                          case SpookyKind.pumpkin:
-                            glow = (spookyFlicker(v % 1, loopSeconds: 6) - 0.35) / 0.65;
-                            sy = 1 + 0.015 * math.sin(_tau * v * 3);
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: 96 * scale),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final v = _controller.value + phase;
+                        var dx = 0.0, dy = 0.0, angle = 0.0, sx = 1.0, sy = 1.0, glow = 0.0;
+                        // Standing still: a fixed pose, all creatures level, the pumpkin steadily lit.
+                        if (reduced) {
+                          glow = widget.kind == SpookyKind.pumpkin ? spookyStillGlow : 0.0;
+                        } else {
+                          switch (widget.kind) {
+                            case SpookyKind.ghost:
+                              dy = 5 * math.sin(_tau * v);
+                              dx = 2 * math.sin(_tau * v * 2);
+                            case SpookyKind.bat:
+                              sx = 1 + 0.07 * math.sin(_tau * v * 12);
+                              sy = 1 - 0.04 * math.sin(_tau * v * 12);
+                              dy = 2.5 * math.sin(_tau * v * 2);
+                            case SpookyKind.coffin:
+                              angle = 0.03 * math.sin(_tau * v * 2);
+                            case SpookyKind.pumpkin:
+                              glow = (spookyFlicker(v % 1, loopSeconds: 6) - 0.35) / 0.65;
+                              sy = 1 + 0.015 * math.sin(_tau * v * 3);
+                          }
+                          if (lit) dx += 1.6 * math.sin(_tau * _controller.value * 30);
                         }
-                        if (lit) dx += 1.6 * math.sin(_tau * _controller.value * 30);
-                      }
-                      return Transform.translate(
-                        offset: Offset(dx, dy),
-                        child: Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.identity()
-                            ..rotateZ(angle)
-                            ..scaleByDouble(sx, sy, 1, 1),
-                          child: AnimatedContainer(
-                            duration: DwinoMotion.resolve(context, DwinoMotion.fast),
-                            width: size.width,
-                            height: size.height,
-                            decoration: ShapeDecoration(
-                              color: Color.lerp(c.surfaceRaised, c.brand, 0.14 * glow) ?? c.surfaceRaised,
-                              shape: shape,
-                              shadows: [
-                                BoxShadow(
-                                  color: c.brand.withValues(alpha: (lit ? 0.5 : 0.12) + 0.2 * glow),
-                                  blurRadius: lit ? 22 : 12,
-                                ),
-                              ],
+                        return Transform.translate(
+                          offset: Offset(dx, dy),
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..rotateZ(angle)
+                              ..scaleByDouble(sx, sy, 1, 1),
+                            child: AnimatedContainer(
+                              duration: DwinoMotion.resolve(context, DwinoMotion.fast),
+                              width: size.width,
+                              height: size.height,
+                              decoration: ShapeDecoration(
+                                color: Color.lerp(c.surfaceRaised, c.brand, 0.14 * glow) ?? c.surfaceRaised,
+                                shape: shape,
+                                shadows: [
+                                  BoxShadow(
+                                    color: c.brand.withValues(alpha: (lit ? 0.5 : 0.12) + 0.2 * glow),
+                                    blurRadius: lit ? 22 : 12,
+                                  ),
+                                ],
+                              ),
+                              child: child,
                             ),
-                            child: child,
                           ),
-                        ),
-                      );
-                    },
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        if (widget.kind == SpookyKind.ghost)
-                          Positioned(
-                            top: 16,
-                            left: 0,
-                            right: 0,
-                            child: ExcludeSemantics(
-                              child: AnimatedBuilder(
-                                animation: _controller,
-                                builder: (context, _) => CustomPaint(
-                                  size: const Size(82, 24),
-                                  painter: _GhostEyesPainter(
-                                    _controller.value + phase,
-                                    lit: lit,
-                                    still: reduced,
-                                    eye: c.textPrimary,
-                                    glow: c.brand,
-                                    pupil: c.surfaceSunken,
+                        );
+                      },
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (widget.kind == SpookyKind.ghost)
+                            Positioned(
+                              top: 16 * scale,
+                              left: 0,
+                              right: 0,
+                              child: ExcludeSemantics(
+                                child: AnimatedBuilder(
+                                  animation: _controller,
+                                  builder: (context, _) => CustomPaint(
+                                    size: Size(82 * scale, 24 * scale),
+                                    painter: _GhostEyesPainter(
+                                      _controller.value + phase,
+                                      lit: lit,
+                                      still: reduced,
+                                      eye: c.textPrimary,
+                                      glow: c.brand,
+                                      pupil: c.surfaceSunken,
+                                      scale: scale,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
+                          Transform.translate(
+                            offset: Offset(0, _iconShift * scale),
+                            child: Icon(
+                              widget.icon,
+                              size: (widget.kind == SpookyKind.ghost ? 28 : 32) * scale,
+                              color: lit ? c.brandText : c.textPrimary,
+                            ),
                           ),
-                        Transform.translate(
-                          offset: Offset(0, _iconShift),
-                          child: Icon(
-                            widget.icon,
-                            size: widget.kind == SpookyKind.ghost ? 28 : 32,
-                            color: lit ? c.brandText : c.textPrimary,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: DwinoSpacing.sm),
-                Text(widget.label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelLarge),
-              ],
+                  const SizedBox(height: DwinoSpacing.sm),
+                  Text(widget.label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelLarge),
+                ],
+              ),
             ),
           ),
         ),
@@ -436,8 +461,10 @@ class _GhostEyesPainter extends CustomPainter {
   final Color eye;
   final Color glow;
   final Color pupil;
+  final double scale;
   _GhostEyesPainter(
     this.t, {
+    this.scale = 1,
     required this.lit,
     required this.still,
     required this.eye,
@@ -455,8 +482,8 @@ class _GhostEyesPainter extends CustomPainter {
     final f = (v * 3) % 1;
     final blink = still ? 0.0 : (1 - ((f - 0.96).abs() / 0.04)).clamp(0.0, 1.0);
     final open = 1 - blink * 0.92;
-    final rx = lit ? 8.0 : 6.5;
-    final ry = (lit ? 10.5 : 8.5) * open;
+    final rx = (lit ? 8.0 : 6.5) * scale;
+    final ry = (lit ? 10.5 : 8.5) * scale * open;
     final gap = size.width * 0.17;
     for (final side in [-1, 1]) {
       final center = Offset(size.width / 2 + side * gap, size.height / 2);
@@ -490,7 +517,13 @@ class _GhostEyesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GhostEyesPainter old) =>
-      old.t != t || old.lit != lit || old.still != still || old.eye != eye || old.glow != glow || old.pupil != pupil;
+      old.t != t ||
+      old.scale != scale ||
+      old.lit != lit ||
+      old.still != still ||
+      old.eye != eye ||
+      old.glow != glow ||
+      old.pupil != pupil;
 }
 
 /// A list row on a torn-edged card. Its shape depends on [index] (which corner is cut, how big, where the teeth

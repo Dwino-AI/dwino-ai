@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/spooky_nav.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -12,9 +13,9 @@ class AppDestination {
   final IconData selectedIcon;
   final String label;
 
-  /// Icon of the spooky style, for both the selected and unselected state. Null keeps the standard icons.
-  final IconData? spookyIcon;
-  const AppDestination({required this.icon, required this.selectedIcon, required this.label, this.spookyIcon});
+  /// Drawn glyph of the spooky style, for both the selected and unselected state. Null keeps the standard icons.
+  final SpookyGlyphKind? spookyGlyph;
+  const AppDestination({required this.icon, required this.selectedIcon, required this.label, this.spookyGlyph});
 }
 
 /// A button of the navigation that is not a destination (for example settings). It opens its own screen, so it is
@@ -112,14 +113,15 @@ class _AppScaffoldState extends State<AppScaffold> {
             },
             destinations: [
               for (final d in widget.destinations)
-                NavigationDestination(
-                  icon: Icon(spooky ? d.spookyIcon ?? d.icon : d.icon),
-                  selectedIcon: Icon(
-                    spooky ? d.spookyIcon ?? d.selectedIcon : d.selectedIcon,
-                    shadows: spooky ? [Shadow(color: c.brand, blurRadius: 12)] : null,
-                  ),
-                  label: d.label,
-                ),
+                if (spooky && d.spookyGlyph != null)
+                  // Colour and size come from the IconTheme of the bar; the selected one is lit.
+                  NavigationDestination(
+                    icon: SpookyNavGlyph(d.spookyGlyph!),
+                    selectedIcon: SpookyNavGlyph(d.spookyGlyph!, active: true),
+                    label: d.label,
+                  )
+                else
+                  NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
               for (final a in widget.panelActions) NavigationDestination(icon: Icon(a.icon), label: a.label),
             ],
           ),
@@ -184,11 +186,15 @@ class NavigationPanel extends StatelessWidget {
             ),
             child: panel,
           );
+    final duration = DwinoMotion.resolve(context, DwinoMotion.fast);
+    // A zero-length AnimatedSize finishes inside its own layout and throws on the next relayout, so reduced motion
+    // skips it and the width changes at once.
+    Widget resize(Widget panel) => duration == Duration.zero
+        ? panel
+        : AnimatedSize(duration: duration, alignment: AlignmentDirectional.centerStart, child: panel);
     return frame(
-      AnimatedSize(
-        duration: DwinoMotion.resolve(context, DwinoMotion.fast),
-        alignment: AlignmentDirectional.centerStart,
-        child: SizedBox(
+      resize(
+        SizedBox(
           width: expanded ? DwinoLayout.navExpandedWidth : DwinoLayout.navCollapsedWidth,
           child: SafeArea(
             right: false,
@@ -235,17 +241,15 @@ class NavigationPanel extends StatelessWidget {
                         ),
                 ),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(DwinoSpacing.sm),
+                  child: _PanelBody(
+                    spooky: spooky,
+                    itemCount: destinations.length + actions.length,
                     children: [
                       for (var i = 0; i < destinations.length; i++)
                         NavigationItem(
                           label: destinations[i].label,
-                          icon: spooky && destinations[i].spookyIcon != null
-                              ? destinations[i].spookyIcon!
-                              : i == selectedIndex
-                              ? destinations[i].selectedIcon
-                              : destinations[i].icon,
+                          icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
+                          spookyGlyph: spooky ? destinations[i].spookyGlyph : null,
                           expanded: expanded,
                           selected: i == selectedIndex,
                           onTap: () => onDestinationSelected(i),
@@ -278,6 +282,9 @@ class NavigationPanel extends StatelessWidget {
 class NavigationItem extends StatelessWidget {
   final String label;
   final IconData icon;
+
+  /// Spooky style only: a drawn glyph that replaces [icon]. Its colour and size come from the [IconTheme].
+  final SpookyGlyphKind? spookyGlyph;
   final bool expanded;
   final bool selected;
   final VoidCallback onTap;
@@ -289,6 +296,7 @@ class NavigationItem extends StatelessWidget {
     required this.expanded,
     required this.selected,
     required this.onTap,
+    this.spookyGlyph,
   });
 
   @override
@@ -329,12 +337,18 @@ class NavigationItem extends StatelessWidget {
               mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
               children: [
                 if (expanded) const SizedBox(width: DwinoSpacing.md + 2),
-                Icon(
-                  icon,
-                  size: 22,
-                  color: foreground,
-                  shadows: spooky && selected ? [Shadow(color: c.brand, blurRadius: 12)] : null,
-                ),
+                if (spooky && spookyGlyph != null)
+                  IconTheme(
+                    data: IconThemeData(size: 22, color: foreground),
+                    child: SpookyNavGlyph(spookyGlyph!, active: selected),
+                  )
+                else
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: foreground,
+                    shadows: spooky && selected ? [Shadow(color: c.brand, blurRadius: 12)] : null,
+                  ),
                 if (expanded) ...[
                   const SizedBox(width: DwinoSpacing.md),
                   Expanded(
@@ -359,6 +373,36 @@ class NavigationItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: DwinoSpacing.xs),
       child: expanded ? item : Tooltip(message: label, child: item),
+    );
+  }
+}
+
+/// The scrolling items of the side panel. In the spooky style the free space under the items holds the scenery.
+class _PanelBody extends StatelessWidget {
+  final bool spooky;
+  final int itemCount;
+  final List<Widget> children;
+  const _PanelBody({required this.spooky, required this.itemCount, required this.children});
+
+  static const _padding = EdgeInsets.all(DwinoSpacing.sm);
+
+  @override
+  Widget build(BuildContext context) {
+    final list = ListView(padding: _padding, children: children);
+    if (!spooky) return list;
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Every item is one target high plus a gap, so the free height under them is known without measuring.
+        final used = itemCount * (DwinoLayout.minTarget + DwinoSpacing.xs) + _padding.vertical;
+        final free = box.maxHeight - used;
+        return Stack(
+          children: [
+            if (free >= spookySceneryMinHeight)
+              Positioned(left: 0, right: 0, bottom: 0, height: free, child: const SpookyPanelScenery()),
+            list,
+          ],
+        );
+      },
     );
   }
 }

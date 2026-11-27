@@ -57,15 +57,19 @@ class _SpookyNavGlyphState extends State<SpookyNavGlyph> with SingleTickerProvid
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(
-          painter: _GlyphPainter(
-            _controller,
-            widget.kind,
-            color,
-            c.brand,
-            c.warning,
-            widget.active,
-            spookyStill(context),
+        // Own layer, so the small animation does not repaint the whole bar or panel.
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _GlyphPainter(
+              _controller,
+              widget.kind,
+              color,
+              c.brand,
+              c.warning,
+              c.surfaceSunken,
+              widget.active,
+              spookyStill(context),
+            ),
           ),
         ),
       ),
@@ -79,10 +83,12 @@ class _GlyphPainter extends CustomPainter {
   final Color line;
   final Color ember;
   final Color hot;
+  final Color pupil;
   final bool active;
   final bool still;
 
-  _GlyphPainter(this.t, this.kind, this.line, this.ember, this.hot, this.active, this.still) : super(repaint: t);
+  _GlyphPainter(this.t, this.kind, this.line, this.ember, this.hot, this.pupil, this.active, this.still)
+    : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -122,10 +128,11 @@ class _GlyphPainter extends CustomPainter {
           ..lineTo(u(0.6, 0.94).dx, u(0.6, 0.94).dy);
         canvas.drawPath(door, stroke..strokeWidth = stroke.strokeWidth * 0.8);
         // The window: always flickering a little, brighter when this page is open.
+        // Standing still, the window burns steadily at the still brightness (at least 70 percent).
         final lit = active ? 1.0 : 0.55;
         canvas.drawRect(
           Rect.fromCenter(center: u(0.5, 0.56), width: s * 0.17, height: s * 0.17),
-          Paint()..color = Color.lerp(line, hot, 0.8)!.withValues(alpha: flick * lit),
+          Paint()..color = Color.lerp(line, hot, 0.8)!.withValues(alpha: still ? spookyStillGlow : flick * lit),
         );
       case SpookyGlyphKind.eye:
         // Gaze drifts, and the lid closes briefly three times per loop.
@@ -158,7 +165,7 @@ class _GlyphPainter extends CustomPainter {
           // A slit pupil, like a cat's.
           canvas.drawOval(
             Rect.fromCenter(center: c, width: s * 0.07, height: s * 0.26 * open),
-            Paint()..color = Colors.black.withValues(alpha: 0.85),
+            Paint()..color = pupil.withValues(alpha: 0.9),
           );
           canvas.restore();
         }
@@ -208,7 +215,8 @@ class _GlyphPainter extends CustomPainter {
           canvas.drawCircle(
             u(x, y),
             s * (0.035 + 0.015 * i),
-            Paint()..color = (active ? hot : line).withValues(alpha: 0.9 * (1 - rise)),
+            // Fade in at the bottom and out at the surface, so a bubble never pops in or out.
+            Paint()..color = (active ? hot : line).withValues(alpha: 0.9 * math.sin(math.pi * rise)),
           );
         }
         canvas.restore();
@@ -223,9 +231,16 @@ class _GlyphPainter extends CustomPainter {
       old.line != line ||
       old.ember != ember ||
       old.hot != hot ||
+      old.pupil != pupil ||
       old.active != active ||
       old.still != still;
 }
+
+/// Free height under which the panel scenery draws nothing.
+const double spookySceneryMinHeight = 90;
+
+/// Width under which the panel scenery draws nothing. The folded panel (72 px) is wide enough for the reduced scene.
+const double spookySceneryMinWidth = 56;
 
 /// The lower part of the spooky side panel: a small graveyard with a crooked dead tree whose branch holds a swinging
 /// lantern, mist drifting along the ground and a few embers. It fills the space under the menu items. Everything is
@@ -255,20 +270,28 @@ class _SpookyPanelSceneryState extends State<SpookyPanelScenery> with SingleTick
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final still = spookyStill(context);
     return ExcludeSemantics(
       child: IgnorePointer(
-        child: RepaintBoundary(
-          child: CustomPaint(
-            painter: _SceneryPainter(
-              _controller,
-              line: c.outline,
-              ground: c.surfaceSunken,
-              ember: c.brand,
-              hot: c.warning,
-              still: spookyStill(context),
-            ),
-            size: Size.infinite,
-          ),
+        // Nothing is drawn (and nothing ticks into a layer) when the space is too small for the scene.
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final fits = box.maxHeight >= spookySceneryMinHeight && box.maxWidth >= spookySceneryMinWidth;
+            if (!fits) return const SizedBox.shrink();
+            return RepaintBoundary(
+              child: CustomPaint(
+                painter: _SceneryPainter(
+                  _controller,
+                  line: c.outline,
+                  ground: c.surfaceSunken,
+                  ember: c.brand,
+                  hot: c.warning,
+                  still: still,
+                ),
+                size: box.biggest,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -372,9 +395,10 @@ class _SceneryPainter extends CustomPainter {
     final count = wide ? 5 : 2;
     for (var i = 0; i < count; i++) {
       final n = spookyNoise(i + 40);
-      final tw = (wide ? 22.0 : 20.0) + 10 * n;
-      final th = 30.0 + 22 * spookyNoise(i + 60);
-      final cx = wide ? w * (0.1 + 0.8 * (i + 0.5) / count) : w * (0.28 + 0.44 * i);
+      // The folded panel gets two small stones that do not touch.
+      final tw = wide ? 22.0 + 10 * n : 14.0 + 6 * n;
+      final th = (wide ? 30.0 : 26.0) + 22 * spookyNoise(i + 60);
+      final cx = wide ? w * (0.1 + 0.8 * (i + 0.5) / count) : w * (0.27 + 0.46 * i);
       final y = base - 6 * spookyNoise(i + 70) * (i % 2);
       canvas.save();
       canvas.translate(cx, y);
