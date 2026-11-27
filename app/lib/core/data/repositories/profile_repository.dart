@@ -24,9 +24,14 @@ abstract interface class ProfileRepository {
     int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
+    UiStyle? uiStyle,
     bool? onboardingComplete,
     String? lastActiveWorkspaceId,
   });
+
+  /// Saves the look the user chose. Fire and forget: when the device is offline the write is queued and its future
+  /// completes only after the server acknowledged it, so UI code must not await it.
+  Future<void> updateUiStyle(String uid, UiStyle style);
 
   /// Irreversible: starts account deletion and blocks new AI requests.
   Future<void> markDeletionPending(String uid);

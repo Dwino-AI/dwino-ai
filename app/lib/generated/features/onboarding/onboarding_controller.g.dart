@@ -45,7 +45,7 @@ final class OnboardingControllerProvider
 }
 
 String _$onboardingControllerHash() =>
-    r'cd2e0337e128c643ddccc227cbf30081b81ceeb9';
+    r'e45eb1bd1b8e4453de5a2b449a1df6a35386170f';
 
 /// Holds the onboarding draft of the signed-in user, persists it after every change and writes the result.
 

@@ -418,7 +418,9 @@
     "dark": "Dark",
     "system": "System",
     "systemDarkSuffix": "(dark now)",
-    "systemLightSuffix": "(light now)"
+    "systemLightSuffix": "(light now)",
+    "brightness": "Brightness",
+    "alwaysDark": "The spooky look is always dark, so the brightness is fixed. Your choice comes back when you switch to Standard."
   },
   "uiStyle": {
     "title": "Look",
@@ -426,7 +428,7 @@
     "spooky": "Spooky",
     "standardDescription": "The clean, everyday look of the app.",
     "spookyDescription": "Gothic type, torn edges, drifting fog and flickering light. Always dark.",
-    "spookyThemeNote": "The spooky look is always dark, so the theme choice applies when you switch back to Standard."
+    "saveFailed": "Your look changed, but we couldn't save your choice. It may go back to the previous look next time."
   },
   "history": {
     "open": "Session history",

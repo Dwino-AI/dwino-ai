@@ -14,7 +14,16 @@ class SegmentedChoice<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
-  const SegmentedChoice({super.key, required this.options, required this.value, required this.onChanged});
+  /// When false every option is shown (the stored choice stays marked) but none can be selected.
+  final bool enabled;
+
+  const SegmentedChoice({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.enabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,18 +31,26 @@ class SegmentedChoice<T> extends StatelessWidget {
     return SegmentedButton<T>(
       segments: [
         for (final o in options)
-          ButtonSegment<T>(value: o.value, label: Text(o.label), icon: o.icon == null ? null : Icon(o.icon)),
+          ButtonSegment<T>(
+            value: o.value,
+            label: Text(o.label),
+            icon: o.icon == null ? null : Icon(o.icon),
+            enabled: enabled,
+          ),
       ],
       selected: {value},
       showSelectedIcon: false,
-      onSelectionChanged: (s) => onChanged(s.first),
+      onSelectionChanged: enabled ? (s) => onChanged(s.first) : null,
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(DwinoLayout.minTarget, DwinoLayout.minTarget)),
         side: WidgetStatePropertyAll(BorderSide(color: c.outline)),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.brand.withValues(alpha: 0.16) : c.surfaceRaised,
         ),
-        foregroundColor: WidgetStatePropertyAll(c.textPrimary),
+        // A disabled choice stays readable: the label keeps the secondary text colour, which passes 4.5:1.
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? c.textSecondary : c.textPrimary,
+        ),
       ),
     );
   }
@@ -47,6 +64,9 @@ class OptionCard extends StatelessWidget {
   final VoidCallback onTap;
   final IconData? icon;
 
+  /// The title is long text (a quiz answer): it uses the plain face in every style.
+  final bool longTitle;
+
   const OptionCard({
     super.key,
     required this.title,
@@ -54,6 +74,7 @@ class OptionCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.icon,
+    this.longTitle = false,
   });
 
   @override
@@ -89,7 +110,7 @@ class OptionCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleSmall),
+                    Text(title, style: longTitle ? context.tokens.emphasisSmall : theme.textTheme.titleSmall),
                     if (description.isNotEmpty) ...[
                       const SizedBox(height: DwinoSpacing.xs),
                       Text(description, style: theme.textTheme.bodySmall),

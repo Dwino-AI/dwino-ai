@@ -10,6 +10,7 @@ import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/services/user_scoped_prefs.dart';
+import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/features/onboarding/onboarding_logic.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -113,6 +114,8 @@ class OnboardingController extends _$OnboardingController {
         );
 
     final name = sanitizeDisplayName(draft.displayName);
+    // The look chosen before the profile existed is written with it; the profile is the account copy from then on.
+    final pendingStyle = ref.read(pendingUiStyleProvider);
     if (existing == null) {
       await profiles.create(
         UserProfile(
@@ -122,6 +125,7 @@ class OnboardingController extends _$OnboardingController {
           birthMonth: birthMonth,
           locale: draft.locale,
           inferencePreference: draft.inferencePreference,
+          uiStyle: pendingStyle,
           onboardingComplete: true,
         ),
       );
@@ -138,6 +142,7 @@ class OnboardingController extends _$OnboardingController {
     }
     await ref.read(workspaceRepositoryProvider).ensurePersonalWorkspace(uid, name: existing?.displayName ?? name);
     await ref.read(sharedPreferencesProvider).remove(_key);
+    ref.read(pendingUiStyleProvider.notifier).clear();
     ref.invalidate(currentConsentsProvider);
   }
 

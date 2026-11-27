@@ -6,6 +6,26 @@ import 'package:json_annotation/json_annotation.dart';
 @JsonEnum(fieldRename: FieldRename.snake)
 enum InferencePreference { cloudOnly, onDeviceWithCloudFallback, unknown }
 
+/// The look of the app, chosen by the user: the standard design, or a spooky one where the shapes, type, icons and
+/// motion carry the mood, not pictures. Stored on the profile as `standard` or `spooky`. A profile field that holds any
+/// other value reads as null (use `JsonKey.nullForUndefinedEnumValue`), so there is no `unknown` member.
+@JsonEnum(fieldRename: FieldRename.snake)
+enum UiStyle {
+  standard,
+  spooky;
+
+  /// The style of a wire value, or null when it is absent, empty or not a known value.
+  static UiStyle? tryParse(String? wire) {
+    for (final s in values) {
+      if (s.name == wire) return s;
+    }
+    return null;
+  }
+
+  /// The value stored on the profile and in the device copy.
+  String get wire => name;
+}
+
 @JsonEnum(fieldRename: FieldRename.snake)
 enum ConsentType { terms, privacy, parental, analytics, crashReports, unknown }
 

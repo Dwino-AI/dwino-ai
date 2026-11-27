@@ -1229,6 +1229,13 @@ class Translations$theme$en {
 
   /// en: '(light now)'
   String get systemLightSuffix => '(light now)';
+
+  /// en: 'Brightness'
+  String get brightness => 'Brightness';
+
+  /// en: 'The spooky look is always dark, so the brightness is fixed. Your choice comes back when you switch to Standard.'
+  String get alwaysDark =>
+      'The spooky look is always dark, so the brightness is fixed. Your choice comes back when you switch to Standard.';
 }
 
 // Path: uiStyle
@@ -1254,9 +1261,9 @@ class Translations$uiStyle$en {
   /// en: 'Gothic type, torn edges, drifting fog and flickering light. Always dark.'
   String get spookyDescription => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.';
 
-  /// en: 'The spooky look is always dark, so the theme choice applies when you switch back to Standard.'
-  String get spookyThemeNote =>
-      'The spooky look is always dark, so the theme choice applies when you switch back to Standard.';
+  /// en: 'Your look changed, but we couldn't save your choice. It may go back to the previous look next time.'
+  String get saveFailed =>
+      'Your look changed, but we couldn\'t save your choice. It may go back to the previous look next time.';
 }
 
 // Path: history
@@ -2779,13 +2786,15 @@ extension on Translations {
           'theme.system' => 'System',
           'theme.systemDarkSuffix' => '(dark now)',
           'theme.systemLightSuffix' => '(light now)',
+          'theme.brightness' => 'Brightness',
+          'theme.alwaysDark' => 'The spooky look is always dark, so the brightness is fixed. Your choice comes back when you switch to Standard.',
           'uiStyle.title' => 'Look',
           'uiStyle.standard' => 'Standard',
           'uiStyle.spooky' => 'Spooky',
           'uiStyle.standardDescription' => 'The clean, everyday look of the app.',
           'uiStyle.spookyDescription' => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.',
-          'uiStyle.spookyThemeNote' =>
-            'The spooky look is always dark, so the theme choice applies when you switch back to Standard.',
+          'uiStyle.saveFailed' =>
+            'Your look changed, but we couldn\'t save your choice. It may go back to the previous look next time.',
           'history.open' => 'Session history',
           'history.title' => 'Session history',
           'history.empty' => 'Nothing has been said in this session yet.',
@@ -2930,11 +2939,11 @@ extension on Translations {
           }) => 'That is too long. Keep it under ${limit} characters.',
           'companion.input.emptyFile' => ({required Object name}) => '${name} has no content.',
           'companion.input.unsupportedFile' => ({required Object name}) => '${name} is not a file this tool can read.',
-          'companion.input.fileTooLarge' => ({required Object name}) => '${name} is too large.',
-          'companion.input.imageNotAllowed' => 'This tool reads text only.',
           _ => null,
         } ??
         switch (path) {
+          'companion.input.fileTooLarge' => ({required Object name}) => '${name} is too large.',
+          'companion.input.imageNotAllowed' => 'This tool reads text only.',
           'companion.input.readFailed' => 'That file could not be read. Try another one.',
           'companion.summary.run' => 'Summarize',
           'companion.summary.resultTitle' => 'Summary',

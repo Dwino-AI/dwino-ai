@@ -373,12 +373,13 @@ class _QuizPlayerState extends State<QuizPlayer> {
           style: theme.textTheme.labelLarge,
         ),
         const SizedBox(height: DwinoSpacing.sm),
-        Text(q.question, style: theme.textTheme.titleMedium),
+        Text(q.question, style: context.tokens.emphasis),
         const SizedBox(height: DwinoSpacing.lg),
         for (var o = 0; o < q.options.length; o++) ...[
           OptionCard(
             title: q.options[o],
             description: '',
+            longTitle: true,
             selected: chosen == o,
             onTap: () => setState(() => _session.answer(_index, o)),
           ),
@@ -473,7 +474,7 @@ class _ReviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: DwinoSpacing.sm),
-          Text('$number. ${question.question}', style: theme.textTheme.titleSmall),
+          Text('$number. ${question.question}', style: context.tokens.emphasisSmall),
           const SizedBox(height: DwinoSpacing.sm),
           if (!correct && chosen != null) Text('${t.yourAnswer}: ${question.options[chosen!]}'),
           Text('${t.correctAnswer}: ${question.options[question.answerIndex]}'),

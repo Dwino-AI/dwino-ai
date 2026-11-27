@@ -15,7 +15,7 @@ ThemeData get lightTheme => buildTheme(DwinoColors.light, Brightness.light);
 ThemeData get darkTheme => buildTheme(DwinoColors.dark, Brightness.dark);
 ThemeData get spookyTheme => buildTheme(DwinoColors.spooky, Brightness.dark, style: UiStyle.spooky);
 
-/// Gothic face of the spooky style, used for every text role.
+/// Gothic face of the spooky style: display, headline, title and label roles. Body roles keep the plain face.
 const spookyDisplayFont = 'GrenzeGotisch';
 
 TextTheme _textTheme(DwinoColors c, UiStyle style) {
@@ -28,36 +28,7 @@ TextTheme _textTheme(DwinoColors c, UiStyle style) {
         letterSpacing: letterSpacing,
         color: color ?? c.textPrimary,
       );
-  if (style == UiStyle.spooky) {
-    // The gothic face has a small x-height and thin strokes, so every size is a step above the standard scale and
-    // body weights are heavier. All roles use it, so no text falls back to the plain face.
-    TextStyle g(double size, int weight, {double height = 1.25, double letterSpacing = 0.3, Color? color}) => TextStyle(
-      fontFamily: spookyDisplayFont,
-      fontSize: size,
-      fontWeight: FontWeight.values[(weight ~/ 100) - 1],
-      fontVariations: [FontVariation('wght', weight.toDouble())],
-      height: height,
-      letterSpacing: letterSpacing,
-      color: color ?? c.textPrimary,
-    );
-    return TextTheme(
-      displayLarge: g(52, 700, height: 1.1),
-      displayMedium: g(42, 700),
-      headlineLarge: g(36, 700),
-      headlineMedium: g(31, 700),
-      headlineSmall: g(27, 700),
-      titleLarge: g(25, 700),
-      titleMedium: g(21, 700),
-      titleSmall: g(19, 700),
-      bodyLarge: g(20, 500, height: 1.4),
-      bodyMedium: g(18, 500, height: 1.4),
-      bodySmall: g(16, 500, height: 1.3, color: c.textSecondary),
-      labelLarge: g(18, 600, height: 1.2),
-      labelMedium: g(16, 600, height: 1.2, color: c.textSecondary),
-      labelSmall: g(14, 600, height: 1.2, color: c.textSecondary),
-    );
-  }
-  return TextTheme(
+  final standard = TextTheme(
     displayLarge: s(44, FontWeight.w600, height: 1.15, letterSpacing: -0.5),
     displayMedium: s(36, FontWeight.w600, height: 1.2, letterSpacing: -0.4),
     headlineLarge: s(30, FontWeight.w600, height: 1.2, letterSpacing: -0.3),
@@ -71,6 +42,35 @@ TextTheme _textTheme(DwinoColors c, UiStyle style) {
     labelLarge: s(15, FontWeight.w500, height: 1.2),
     labelMedium: s(13, FontWeight.w500, height: 1.2, color: c.textSecondary),
     labelSmall: s(12, FontWeight.w500, height: 1.2, color: c.textSecondary),
+  );
+  if (style != UiStyle.spooky) return standard;
+  // The gothic face has a small x-height and thin strokes, so its sizes are 2 to 8 logical pixels above the standard
+  // scale and its weights one step heavier. It carries display, headline, title and label roles (headings, buttons,
+  // navigation, the title line of a list row). The body roles keep the plain face at the standard size, so long text
+  // such as tutor replies, summaries and quiz text stays easy to read. A glyph the gothic face lacks falls back to
+  // the plain face.
+  TextStyle g(double size, int weight, {double height = 1.25, double letterSpacing = 0.3, Color? color}) => TextStyle(
+    fontFamily: spookyDisplayFont,
+    fontFamilyFallback: const [_fontFamily],
+    fontSize: size,
+    fontWeight: FontWeight.values[(weight ~/ 100) - 1],
+    fontVariations: [FontVariation('wght', weight.toDouble())],
+    height: height,
+    letterSpacing: letterSpacing,
+    color: color ?? c.textPrimary,
+  );
+  return standard.copyWith(
+    displayLarge: g(52, 700, height: 1.1),
+    displayMedium: g(42, 700),
+    headlineLarge: g(36, 700),
+    headlineMedium: g(31, 700),
+    headlineSmall: g(27, 700),
+    titleLarge: g(25, 700),
+    titleMedium: g(21, 700),
+    titleSmall: g(19, 700),
+    labelLarge: g(18, 600, height: 1.2),
+    labelMedium: g(16, 600, height: 1.2, color: c.textSecondary),
+    labelSmall: g(14, 600, height: 1.2, color: c.textSecondary),
   );
 }
 
@@ -153,7 +153,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    fontFamily: spooky ? spookyDisplayFont : _fontFamily,
+    fontFamily: _fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.surface,
     canvasColor: c.surface,
@@ -212,6 +212,10 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
     listTileTheme: ListTileThemeData(
       iconColor: c.textSecondary,
       textColor: c.textPrimary,
+      // In the spooky style the title line of a row is gothic and its subtitle (for example the last update time) is
+      // the plain face.
+      titleTextStyle: spooky ? text.titleSmall : null,
+      subtitleTextStyle: spooky ? text.bodyMedium?.copyWith(color: c.textSecondary) : null,
       minVerticalPadding: DwinoSpacing.sm,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DwinoRadius.sm)),
     ),
@@ -296,7 +300,13 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       DwinoTokens(
         colors: c,
         style: style,
-        numeric: text.titleLarge!.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        // Amounts stay in the plain face in every style: digits are easier to read and compare there.
+        numeric: _textTheme(
+          c,
+          UiStyle.standard,
+        ).titleLarge!.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        emphasis: _textTheme(c, UiStyle.standard).titleMedium!,
+        emphasisSmall: _textTheme(c, UiStyle.standard).titleSmall!,
       ),
     ],
   );

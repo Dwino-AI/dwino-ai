@@ -451,14 +451,20 @@ class _GamePageState extends ConsumerState<GamePage> {
         children: [
           Text(g.tutorQuestionTitle, style: theme.textTheme.labelLarge),
           const SizedBox(height: DwinoSpacing.xs),
-          Text(p.text!, style: theme.textTheme.titleMedium),
+          Text(p.text!, style: context.tokens.emphasis),
           const SizedBox(height: DwinoSpacing.lg),
           Text(choice ? g.choicePrompt : g.trueFalsePrompt, style: theme.textTheme.labelLarge),
           const SizedBox(height: DwinoSpacing.sm),
           if (choice)
             for (var i = 0; i < p.options.length; i++) ...[
               if (i > 0) const SizedBox(height: DwinoSpacing.sm),
-              OptionCard(title: p.options[i], description: '', selected: false, onTap: () => _answerChoice(i)),
+              OptionCard(
+                title: p.options[i],
+                description: '',
+                longTitle: true,
+                selected: false,
+                onTap: () => _answerChoice(i),
+              ),
             ]
           else
             Row(
@@ -487,7 +493,7 @@ class _GamePageState extends ConsumerState<GamePage> {
           const SizedBox(height: DwinoSpacing.md),
           Text(g.tutorAnswerTitle, style: theme.textTheme.labelLarge),
           const SizedBox(height: DwinoSpacing.xs),
-          Text(p.tutorAnswer!, style: theme.textTheme.titleMedium),
+          Text(p.tutorAnswer!, style: context.tokens.emphasis),
           const SizedBox(height: DwinoSpacing.lg),
           Text(g.judgePrompt, style: theme.textTheme.labelLarge),
           const SizedBox(height: DwinoSpacing.sm),
@@ -607,7 +613,7 @@ class _ClaimCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: DwinoSpacing.sm),
-            Text(number == null ? claim.text : '$number. ${claim.text}', style: theme.textTheme.titleSmall),
+            Text(number == null ? claim.text : '$number. ${claim.text}', style: context.tokens.emphasisSmall),
             if (claim.tutorAnswer != null) ...[
               const SizedBox(height: DwinoSpacing.xs),
               Text(claim.tutorAnswer!),

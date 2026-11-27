@@ -18,6 +18,10 @@ Future<void> loadAppFonts() async {
     loader.addFont(Future.value(ByteData.sublistView(bytes)));
   }
   await loader.load();
+  // The gothic face of the spooky style (variable weight).
+  final gothic = FontLoader('GrenzeGotisch')
+    ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/GrenzeGotisch.ttf').readAsBytesSync())));
+  await gothic.load();
 
   // Material icons are not bundled in the test environment; load them from the SDK so goldens show real glyphs.
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];

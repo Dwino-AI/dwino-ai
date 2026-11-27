@@ -20,6 +20,11 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
         unknownValue: InferencePreference.unknown,
       ) ??
       InferencePreference.cloudOnly,
+  uiStyle: $enumDecodeNullable(
+    _$UiStyleEnumMap,
+    json['uiStyle'],
+    unknownValue: JsonKey.nullForUndefinedEnumValue,
+  ),
   onboardingComplete: json['onboardingComplete'] as bool? ?? false,
   lastActiveWorkspaceId: json['lastActiveWorkspaceId'] as String?,
   deletionPending: json['deletionPending'] as bool?,
@@ -38,6 +43,7 @@ Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
       'locale': ?instance.locale,
       'inferencePreference':
           _$InferencePreferenceEnumMap[instance.inferencePreference]!,
+      'uiStyle': ?_$UiStyleEnumMap[instance.uiStyle],
       'onboardingComplete': instance.onboardingComplete,
       'lastActiveWorkspaceId': ?instance.lastActiveWorkspaceId,
       'deletionPending': ?instance.deletionPending,
@@ -51,6 +57,11 @@ const _$InferencePreferenceEnumMap = {
   InferencePreference.onDeviceWithCloudFallback:
       'on_device_with_cloud_fallback',
   InferencePreference.unknown: 'unknown',
+};
+
+const _$UiStyleEnumMap = {
+  UiStyle.standard: 'standard',
+  UiStyle.spooky: 'spooky',
 };
 
 _ConsentRecord _$ConsentRecordFromJson(Map<String, dynamic> json) =>

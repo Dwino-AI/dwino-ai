@@ -33,6 +33,7 @@ class FirestoreProfileRepository implements ProfileRepository {
     int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
+    UiStyle? uiStyle,
     bool? onboardingComplete,
     String? lastActiveWorkspaceId,
   }) {
@@ -43,12 +44,16 @@ class FirestoreProfileRepository implements ProfileRepository {
       'birthMonth': ?birthMonth,
       'locale': ?locale,
       'inferencePreference': ?(inferencePreference == null ? null : wireName(inferencePreference)),
+      'uiStyle': ?uiStyle?.wire,
       'onboardingComplete': ?onboardingComplete,
       'lastActiveWorkspaceId': ?lastActiveWorkspaceId,
     };
     if (changes.isEmpty) return Future.value();
     return _refs.db.doc('users/$uid').update({...changes, 'updatedAt': FieldValue.serverTimestamp()});
   }
+
+  @override
+  Future<void> updateUiStyle(String uid, UiStyle style) => update(uid, uiStyle: style);
 
   @override
   Future<void> markDeletionPending(String uid) =>

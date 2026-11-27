@@ -21,6 +21,9 @@ abstract class UserProfile with _$UserProfile {
     @JsonKey(unknownEnumValue: InferencePreference.unknown)
     @Default(InferencePreference.cloudOnly)
     InferencePreference inferencePreference,
+
+    /// The look the user chose. Absent (null) means Standard; an unknown stored value also reads as null.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) UiStyle? uiStyle,
     @Default(false) bool onboardingComplete,
     String? lastActiveWorkspaceId,
 

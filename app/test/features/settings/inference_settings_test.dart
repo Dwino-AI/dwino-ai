@@ -29,6 +29,7 @@ class _Profiles implements ProfileRepository {
     int? birthMonth,
     String? locale,
     InferencePreference? inferencePreference,
+    UiStyle? uiStyle,
     bool? onboardingComplete,
     String? lastActiveWorkspaceId,
   }) async {

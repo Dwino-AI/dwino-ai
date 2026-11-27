@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+// The enum lives with the other data enums because the profile stores it.
+export 'package:dwino_ai/core/data/models/enums.dart' show UiStyle;
+import 'package:dwino_ai/core/data/models/enums.dart' show UiStyle;
+
 /// Semantic colour roles. Widgets read these and never use colour literals.
 @immutable
 class DwinoColors {
@@ -270,10 +274,6 @@ abstract final class DwinoBoardChrome {
   static const double sizeLabel = 10;
 }
 
-/// The look of the whole UI, chosen by the user: the standard design, or a spooky one where the shapes, type,
-/// icons and motion carry the mood, not pictures.
-enum UiStyle { standard, spooky }
-
 /// Everything a widget needs from the design system, as a [ThemeExtension] on the app theme.
 @immutable
 class DwinoTokens extends ThemeExtension<DwinoTokens> {
@@ -283,11 +283,33 @@ class DwinoTokens extends ThemeExtension<DwinoTokens> {
   /// Tabular figures for credit amounts, so digits do not jump as values change.
   final TextStyle numeric;
 
-  const DwinoTokens({required this.colors, required this.numeric, this.style = UiStyle.standard});
+  /// Emphasised lines of long text, such as a quiz question or a claim. The same look as `titleMedium` and `titleSmall`
+  /// in the standard style, and always the plain face in the spooky style, where those roles are gothic.
+  final TextStyle emphasis;
+  final TextStyle emphasisSmall;
+
+  const DwinoTokens({
+    required this.colors,
+    required this.numeric,
+    required this.emphasis,
+    required this.emphasisSmall,
+    this.style = UiStyle.standard,
+  });
 
   @override
-  DwinoTokens copyWith({DwinoColors? colors, TextStyle? numeric, UiStyle? style}) =>
-      DwinoTokens(colors: colors ?? this.colors, numeric: numeric ?? this.numeric, style: style ?? this.style);
+  DwinoTokens copyWith({
+    DwinoColors? colors,
+    TextStyle? numeric,
+    TextStyle? emphasis,
+    TextStyle? emphasisSmall,
+    UiStyle? style,
+  }) => DwinoTokens(
+    colors: colors ?? this.colors,
+    numeric: numeric ?? this.numeric,
+    emphasis: emphasis ?? this.emphasis,
+    emphasisSmall: emphasisSmall ?? this.emphasisSmall,
+    style: style ?? this.style,
+  );
 
   @override
   DwinoTokens lerp(ThemeExtension<DwinoTokens>? other, double t) {
@@ -295,6 +317,8 @@ class DwinoTokens extends ThemeExtension<DwinoTokens> {
     return DwinoTokens(
       colors: DwinoColors.lerp(colors, other.colors, t),
       numeric: TextStyle.lerp(numeric, other.numeric, t)!,
+      emphasis: TextStyle.lerp(emphasis, other.emphasis, t)!,
+      emphasisSmall: TextStyle.lerp(emphasisSmall, other.emphasisSmall, t)!,
       style: t < 0.5 ? style : other.style,
     );
   }

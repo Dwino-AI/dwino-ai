@@ -32,7 +32,12 @@ void main() {
 
   late FakeSessionRepository repo;
 
-  Future<GoRouter> pump(WidgetTester tester, {Size size = const Size(800, 1400), double textScale = 1.0}) async {
+  Future<GoRouter> pump(
+    WidgetTester tester, {
+    Size size = const Size(800, 1400),
+    double textScale = 1.0,
+    ThemeData? theme,
+  }) async {
     setWindow(tester, size);
     SharedPreferences.setMockInitialValues({CreditRequestDialogShown.key: true});
     final prefs = await SharedPreferences.getInstance();
@@ -73,7 +78,7 @@ void main() {
         ],
         child: TranslationProvider(
           child: MaterialApp.router(
-            theme: lightTheme,
+            theme: theme ?? lightTheme,
             locale: const Locale('en'),
             supportedLocales: AppLocaleUtils.supportedLocales,
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -86,7 +91,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The spooky style animates for ever, so it never settles.
+    theme == null ? await tester.pumpAndSettle() : await tester.pump(const Duration(seconds: 1));
     return router;
   }
 
@@ -246,5 +252,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('open on another device'), findsNothing);
     expect(repo.calls, contains('takeOver'));
+  });
+
+  testWidgets('Spooky at text scale 3.0 shows the home page without overflow or clipped text', (tester) async {
+    final now = DateTime.now();
+    for (var i = 0; i < 3; i++) {
+      repo.seed('s$i', title: 'A fairly long session title about photosynthesis $i', updatedAt: now);
+    }
+    await pump(tester, size: const Size(420, 900), textScale: 3.0, theme: spookyTheme);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sessions'), findsOneWidget);
+    // At this scale the rows are below the first screen: scroll to them.
+    await tester.scrollUntilVisible(find.textContaining('photosynthesis 0'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('photosynthesis 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
