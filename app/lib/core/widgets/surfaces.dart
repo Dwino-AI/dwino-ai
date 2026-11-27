@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 
@@ -9,11 +10,42 @@ class SectionCard extends StatelessWidget {
   final String? title;
   final EdgeInsetsGeometry padding;
 
-  const SectionCard({super.key, required this.child, this.title, this.padding = const EdgeInsets.all(DwinoSpacing.lg)});
+  /// Opts in to the torn [SpookyCard] look in the Spooky style; the number picks the outline, so neighbouring
+  /// cards differ. Null keeps the themed [Card] in both styles.
+  final int? spookyIndex;
+
+  const SectionCard({
+    super.key,
+    required this.child,
+    this.title,
+    this.padding = const EdgeInsets.all(DwinoSpacing.lg),
+    this.spookyIndex,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final index = spookyIndex;
+    if (index != null && context.isSpooky) {
+      return SpookyCard(
+        index: index,
+        margin: const EdgeInsets.symmetric(vertical: DwinoSpacing.xs),
+        child: Padding(
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null) ...[
+                Semantics(header: true, child: SpookyHeading(title!, style: theme.textTheme.titleMedium)),
+                const SizedBox(height: DwinoSpacing.md),
+              ],
+              child,
+            ],
+          ),
+        ),
+      );
+    }
     return Card(
       child: Padding(
         padding: padding,

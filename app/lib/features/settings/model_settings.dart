@@ -47,6 +47,7 @@ class ModelSettings extends ConsumerWidget {
         Text(t.localVoiceDescription, style: theme.textTheme.bodyMedium),
         const SizedBox(height: DwinoSpacing.md),
         SectionCard(
+          spookyIndex: 0,
           child: SwitchListTile(
             title: Text(t.localVoiceToggle),
             value: prefs.localVoice,
@@ -63,6 +64,7 @@ class ModelSettings extends ConsumerWidget {
         const NativeAppHint(),
         if (status != SemanticStatus.nativeAppRecommended && status != SemanticStatus.unavailable) ...[
           SectionCard(
+            spookyIndex: 1,
             child: SwitchListTile(
               title: Text(t.searchToggle),
               value: prefs.semanticSearch,

@@ -532,7 +532,15 @@ class _GhostEyesPainter extends CustomPainter {
 class SpookyCard extends StatefulWidget {
   final Widget child;
   final int index;
-  const SpookyCard({super.key, required this.child, this.index = 0});
+
+  /// Space around the card; the default keeps a side margin for cards placed directly in a page.
+  final EdgeInsetsGeometry margin;
+  const SpookyCard({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.margin = const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.xs),
+  });
 
   @override
   State<SpookyCard> createState() => _SpookyCardState();
@@ -564,7 +572,7 @@ class _SpookyCardState extends State<SpookyCard> {
         onFocusChange: (v) => setState(() => _lit = v),
         child: AnimatedContainer(
           duration: DwinoMotion.resolve(context, DwinoMotion.fast),
-          margin: const EdgeInsets.symmetric(horizontal: DwinoSpacing.lg, vertical: DwinoSpacing.xs),
+          margin: widget.margin,
           decoration: ShapeDecoration(
             color: c.surfaceRaised,
             shape: shape,

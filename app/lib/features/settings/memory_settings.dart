@@ -126,6 +126,7 @@ class _MemorySettingsState extends ConsumerState<MemorySettings> {
           ),
           AsyncLoading() when memory.value == null => const SkeletonList(itemCount: 1),
           _ => SectionCard(
+            spookyIndex: 0,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

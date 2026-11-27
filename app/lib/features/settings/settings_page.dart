@@ -76,6 +76,7 @@ class _SettingsList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionCard(
+          spookyIndex: 0,
           child: ListRow(
             leading: const Icon(Icons.manage_accounts_outlined),
             title: t.account,
@@ -85,6 +86,7 @@ class _SettingsList extends StatelessWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 1,
           child: Column(
             children: [
               ListRow(
@@ -110,11 +112,13 @@ class _SettingsList extends StatelessWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 2,
           title: context.tr.theme.title,
           child: const Align(alignment: AlignmentDirectional.centerStart, child: ThemeSwitcher()),
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 3,
           child: ListRow(
             leading: const Icon(Icons.logout),
             title: t.signOut,

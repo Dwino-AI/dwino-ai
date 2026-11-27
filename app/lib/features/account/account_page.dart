@@ -40,6 +40,7 @@ class AccountPage extends ConsumerWidget {
       padding: EdgeInsets.zero,
       children: [
         SectionCard(
+          spookyIndex: 0,
           child: Row(
             children: [
               Avatar(name: profile?.displayName ?? snapshot?.email ?? '', imageBytes: profile?.avatar, size: 56),
@@ -58,6 +59,7 @@ class AccountPage extends ConsumerWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 1,
           title: t.signInMethods,
           padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.lg),
           child: Column(
@@ -77,6 +79,7 @@ class AccountPage extends ConsumerWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 2,
           title: t.email,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,6 +95,7 @@ class AccountPage extends ConsumerWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 3,
           title: t.dataSection,
           padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.lg),
           child: Column(
@@ -119,6 +123,7 @@ class AccountPage extends ConsumerWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
+          spookyIndex: 4,
           title: t.dangerSection,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
