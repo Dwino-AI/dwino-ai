@@ -28,6 +28,7 @@ class CreditChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final tokens = context.tokens;
+    final spooky = context.isSpooky;
     final foreground = low ? c.warningText : c.textPrimary;
     return Semantics(
       button: onTap != null,
@@ -37,15 +38,22 @@ class CreditChip extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: low ? c.warning.withValues(alpha: 0.12) : c.surfaceRaised,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(
-            color: low ? c.warning : c.hairline,
-            width: low ? 1.2 : 0.8,
-          ),
-          borderRadius: .circular(10),
-        ),
+        shape: spooky
+            ? BeveledRectangleBorder(
+                side: BorderSide(color: low ? c.warning : c.brand, width: low ? 1.5 : 1),
+                borderRadius: .circular(10),
+              )
+            : RoundedRectangleBorder(
+                side: BorderSide(
+                  color: low ? c.warning : c.hairline,
+                  width: low ? 1.2 : 0.8,
+                ),
+                borderRadius: .circular(10),
+              ),
         child: InkWell(
-          customBorder: RoundedRectangleBorder(borderRadius: .circular(8)),
+          customBorder: spooky
+              ? BeveledRectangleBorder(borderRadius: .circular(10))
+              : RoundedRectangleBorder(borderRadius: .circular(8)),
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(

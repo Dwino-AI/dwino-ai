@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/data/models/credit_models.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
@@ -30,16 +31,22 @@ class CreditsPage extends ConsumerWidget {
     final days = groupByDay(ledger.entries, DateTime.now());
     final locale = LocaleSettings.currentLocale.languageTag;
     return ListView(
-      padding: const EdgeInsets.all(DwinoSpacing.lg),
+      // Spooky cards bring their own side margin.
+      padding: context.isSpooky
+          ? const EdgeInsets.symmetric(vertical: DwinoSpacing.lg)
+          : const EdgeInsets.all(DwinoSpacing.lg),
       children: [
-        SectionCard(
+        _Section(
+          index: 0,
           title: t.available,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 balance == null ? '–' : t.creditsAmount(amount: balanceText(balance.availableMicro)),
-                style: theme.textTheme.headlineMedium?.merge(context.tokens.numeric),
+                style: theme.textTheme.headlineMedium
+                    ?.merge(context.tokens.numeric)
+                    .copyWith(color: context.isSpooky ? context.colors.brand : null),
               ),
               if (state == BalanceState.low) ...[
                 const SizedBox(height: DwinoSpacing.md),
@@ -59,7 +66,8 @@ class CreditsPage extends ConsumerWidget {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         // Top-up is never offered before a payment provider exists (Requirements 10.10, 52.15).
-        SectionCard(
+        _Section(
+          index: 1,
           padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.sm),
           child: ListRow(
             leading: const Icon(Icons.shopping_bag_outlined),
@@ -71,7 +79,8 @@ class CreditsPage extends ConsumerWidget {
         const SizedBox(height: DwinoSpacing.lg),
         _SpendingCard(workspaceId: workspaceId),
         const SizedBox(height: DwinoSpacing.lg),
-        SectionCard(
+        _Section(
+          index: 2,
           title: t.historyTitle,
           padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.lg),
           child: Column(
@@ -113,6 +122,42 @@ class CreditsPage extends ConsumerWidget {
   }
 }
 
+/// A [SectionCard] in the Standard style, a torn [SpookyCard] with a [SpookyHeading] in the Spooky style.
+class _Section extends StatelessWidget {
+  final int index;
+  final String? title;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+  const _Section({
+    required this.index,
+    required this.child,
+    this.title,
+    this.padding = const EdgeInsets.all(DwinoSpacing.lg),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.isSpooky) return SectionCard(title: title, padding: padding, child: child);
+    return SpookyCard(
+      index: index,
+      child: Padding(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title != null) ...[
+              Semantics(header: true, child: SpookyHeading(title!, style: Theme.of(context).textTheme.titleMedium)),
+              const SizedBox(height: DwinoSpacing.md),
+            ],
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 String _signed(int micro) => micro >= 0 ? '+${balanceText(micro)}' : '−${costText(-micro)}';
 
 class _LedgerRow extends StatelessWidget {
@@ -138,7 +183,8 @@ class _SpendingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.credits;
     final summary = ref.watch(spendingProvider(workspaceId));
-    return SectionCard(
+    return _Section(
+      index: 3,
       title: t.spendingTitle,
       child: summary.when(
         loading: () => const SkeletonList(itemCount: 2),
