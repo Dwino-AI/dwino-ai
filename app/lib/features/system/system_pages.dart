@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/capability/browser/browser_verdict.dart';
 import 'package:dwino_ai/core/capability/support_matrix.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
@@ -25,13 +26,17 @@ class BlockingPage extends ConsumerWidget {
     final (icon, title, message) = switch (kind) {
       BlockingKind.updateRequired => (Icons.system_update_outlined, t.updateRequiredTitle, t.updateRequiredMessage),
       BlockingKind.maintenance => (Icons.construction_outlined, t.maintenanceTitle, t.maintenanceMessage),
-      BlockingKind.unsupportedBrowser => (Icons.public_off_outlined, t.unsupportedBrowserTitle, t.unsupportedBrowserMessage),
+      BlockingKind.unsupportedBrowser => (
+        Icons.public_off_outlined,
+        t.unsupportedBrowserTitle,
+        t.unsupportedBrowserMessage,
+      ),
     };
     return _CenteredPage(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
+          _Heading(title, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: DwinoSpacing.lg),
           EmptyState(icon: icon, message: message, actionLabel: t.reload, onAction: () => context.go(AppPaths.root)),
           if (kind == BlockingKind.unsupportedBrowser) ...[
@@ -40,7 +45,7 @@ class BlockingPage extends ConsumerWidget {
               Text(t.detectedBrowser(browser: _title(browser), version: version)),
             ],
             const SizedBox(height: DwinoSpacing.xl),
-            Semantics(header: true, child: Text(t.minimumVersionsTitle, style: Theme.of(context).textTheme.titleMedium)),
+            _Heading(t.minimumVersionsTitle, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: DwinoSpacing.sm),
             // Versions come from Remote_Config (`browserSupport`); they are shown, never used to pick features.
             for (final v in SupportMatrix.minimumVersions(ref.watch(browserSupportConfigProvider)))
@@ -78,8 +83,9 @@ class NotAvailableYet extends StatelessWidget {
   const NotAvailableYet({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Center(child: EmptyState(icon: Icons.hourglass_empty, message: context.tr.system.notAvailableYet));
+  Widget build(BuildContext context) => Center(
+    child: EmptyState(icon: Icons.hourglass_empty, message: context.tr.system.notAvailableYet),
+  );
 }
 
 class _CenteredPage extends StatelessWidget {
@@ -87,11 +93,25 @@ class _CenteredPage extends StatelessWidget {
   const _CenteredPage({required this.child});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
+  Widget build(BuildContext context) {
+    final body = SafeArea(
       child: Center(
         child: ContentFrame(maxWidth: 560, padding: const EdgeInsets.all(DwinoSpacing.xl), child: child),
       ),
-    ),
+    );
+    return Scaffold(body: context.isSpooky ? SpookyBackdrop(child: body) : body);
+  }
+}
+
+/// A heading: the glowing, scratched [SpookyHeading] in the Spooky_Style, the plain text otherwise.
+class _Heading extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  const _Heading(this.text, {this.style});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: context.isSpooky ? SpookyHeading(text, style: style) : Text(text, style: style),
   );
 }
