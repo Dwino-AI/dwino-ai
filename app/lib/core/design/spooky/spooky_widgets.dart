@@ -1,20 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:dwino_ai/core/design/spooky/spooky_motion.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:flutter/material.dart';
 
 const double _tau = 2 * math.pi;
-
-/// Runs [controller] in a loop unless reduced motion is on, in which case it rests at [restAt].
-void _syncLoop(AnimationController controller, BuildContext context, {bool reverse = false, double restAt = 0.3}) {
-  if (DwinoMotion.reduced(context)) {
-    controller.stop();
-    controller.value = restAt;
-  } else if (!controller.isAnimating) {
-    controller.repeat(reverse: reverse);
-  }
-}
 
 /// The page behind the spooky home: drifting fog, a few rising embers, a cobweb in one corner and a dark vignette.
 /// All of it is drawn, nothing is an image. It stands still when reduced motion is on.
@@ -32,7 +23,7 @@ class _SpookyBackdropState extends State<SpookyBackdrop> with SingleTickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context);
+    spookySyncLoop(_controller, spookyStill(context));
   }
 
   @override
@@ -173,7 +164,7 @@ class _SpookyHeadingState extends State<SpookyHeading> with SingleTickerProvider
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context, restAt: 0.1);
+    spookySyncLoop(_controller, spookyStill(context), restAt: 0.1);
   }
 
   @override
@@ -182,41 +173,37 @@ class _SpookyHeadingState extends State<SpookyHeading> with SingleTickerProvider
     super.dispose();
   }
 
-  /// Candle-like brightness in 0.3 to 1: three sines that never line up, and a rare deep dip.
-  double _flicker(double v) {
-    final f = math.sin(_tau * v * 7) * 0.5 + math.sin(_tau * v * 13 + 1) * 0.3 + math.sin(_tau * v * 29 + 2) * 0.2;
-    final dip = math.sin(_tau * v * 3) > 0.96 ? 0.35 : 0.0;
-    return (0.72 + 0.28 * f - dip).clamp(0.3, 1.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final base = widget.style ?? Theme.of(context).textTheme.titleSmall!;
+    final still = spookyStill(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            final glow = _flicker(_controller.value);
-            return Text(
-              widget.text,
-              style: base.copyWith(
-                shadows: [
-                  Shadow(
-                    color: c.brand.withValues(alpha: 0.6 * glow),
-                    blurRadius: 4 + 12 * glow,
-                  ),
-                  Shadow(
-                    color: c.brand.withValues(alpha: 0.25 * glow),
-                    blurRadius: 22 * glow,
-                  ),
-                ],
-              ),
-            );
-          },
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final glow = still ? spookyStillGlow : spookyFlicker(_controller.value, loopSeconds: 12);
+              return Text(
+                widget.text,
+                style: base.copyWith(
+                  shadows: [
+                    Shadow(
+                      color: c.brand.withValues(alpha: 0.6 * glow),
+                      blurRadius: 4 + 12 * glow,
+                    ),
+                    Shadow(
+                      color: c.brand.withValues(alpha: 0.25 * glow),
+                      blurRadius: 22 * glow,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
         const SizedBox(height: DwinoSpacing.xs),
         ExcludeSemantics(
@@ -283,7 +270,7 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context, restAt: 0);
+    spookySyncLoop(_controller, spookyStill(context), restAt: 0);
   }
 
   @override
@@ -311,7 +298,7 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
   Widget build(BuildContext context) {
     final c = context.colors;
     final lit = _hover || _focus;
-    final reduced = DwinoMotion.reduced(context);
+    final reduced = spookyStill(context);
     final shape = SilhouetteBorder(
       widget.kind,
       side: BorderSide(color: lit ? c.brand : c.outline, width: lit ? 2 : 1.5),
@@ -340,86 +327,93 @@ class _SpookyToolChipState extends State<SpookyToolChip> with SingleTickerProvid
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) {
-                    final v = _controller.value + phase;
-                    var dx = 0.0, dy = 0.0, angle = 0.0, sx = 1.0, sy = 1.0, glow = 0.0;
-                    switch (widget.kind) {
-                      case SpookyKind.ghost:
-                        dy = 5 * math.sin(_tau * v);
-                        dx = 2 * math.sin(_tau * v * 2);
-                      case SpookyKind.bat:
-                        sx = 1 + 0.07 * math.sin(_tau * v * 12);
-                        sy = 1 - 0.04 * math.sin(_tau * v * 12);
-                        dy = 2.5 * math.sin(_tau * v * 2);
-                      case SpookyKind.coffin:
-                        angle = 0.03 * math.sin(_tau * v * 2);
-                      case SpookyKind.pumpkin:
-                        glow = 0.5 + 0.5 * (math.sin(_tau * v * 7) * 0.6 + math.sin(_tau * v * 17 + 1) * 0.4);
-                        sy = 1 + 0.015 * math.sin(_tau * v * 3);
-                    }
-                    if (lit && !reduced) dx += 1.6 * math.sin(_tau * _controller.value * 30);
-                    return Transform.translate(
-                      offset: Offset(dx, dy),
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..rotateZ(angle)
-                          ..scaleByDouble(sx, sy, 1, 1),
-                        child: AnimatedContainer(
-                          duration: DwinoMotion.resolve(context, DwinoMotion.fast),
-                          width: size.width,
-                          height: size.height,
-                          decoration: ShapeDecoration(
-                            color: Color.lerp(c.surfaceRaised, c.brand, 0.14 * glow) ?? c.surfaceRaised,
-                            shape: shape,
-                            shadows: [
-                              BoxShadow(
-                                color: c.brand.withValues(alpha: (lit ? 0.5 : 0.12) + 0.2 * glow),
-                                blurRadius: lit ? 22 : 12,
-                              ),
-                            ],
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) {
+                      final v = _controller.value + phase;
+                      var dx = 0.0, dy = 0.0, angle = 0.0, sx = 1.0, sy = 1.0, glow = 0.0;
+                      // Standing still: a fixed pose, all creatures level, the pumpkin steadily lit.
+                      if (reduced) {
+                        glow = widget.kind == SpookyKind.pumpkin ? spookyStillGlow : 0.0;
+                      } else {
+                        switch (widget.kind) {
+                          case SpookyKind.ghost:
+                            dy = 5 * math.sin(_tau * v);
+                            dx = 2 * math.sin(_tau * v * 2);
+                          case SpookyKind.bat:
+                            sx = 1 + 0.07 * math.sin(_tau * v * 12);
+                            sy = 1 - 0.04 * math.sin(_tau * v * 12);
+                            dy = 2.5 * math.sin(_tau * v * 2);
+                          case SpookyKind.coffin:
+                            angle = 0.03 * math.sin(_tau * v * 2);
+                          case SpookyKind.pumpkin:
+                            glow = (spookyFlicker(v % 1, loopSeconds: 6) - 0.35) / 0.65;
+                            sy = 1 + 0.015 * math.sin(_tau * v * 3);
+                        }
+                        if (lit) dx += 1.6 * math.sin(_tau * _controller.value * 30);
+                      }
+                      return Transform.translate(
+                        offset: Offset(dx, dy),
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..rotateZ(angle)
+                            ..scaleByDouble(sx, sy, 1, 1),
+                          child: AnimatedContainer(
+                            duration: DwinoMotion.resolve(context, DwinoMotion.fast),
+                            width: size.width,
+                            height: size.height,
+                            decoration: ShapeDecoration(
+                              color: Color.lerp(c.surfaceRaised, c.brand, 0.14 * glow) ?? c.surfaceRaised,
+                              shape: shape,
+                              shadows: [
+                                BoxShadow(
+                                  color: c.brand.withValues(alpha: (lit ? 0.5 : 0.12) + 0.2 * glow),
+                                  blurRadius: lit ? 22 : 12,
+                                ),
+                              ],
+                            ),
+                            child: child,
                           ),
-                          child: child,
                         ),
-                      ),
-                    );
-                  },
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (widget.kind == SpookyKind.ghost)
-                        Positioned(
-                          top: 16,
-                          left: 0,
-                          right: 0,
-                          child: ExcludeSemantics(
-                            child: AnimatedBuilder(
-                              animation: _controller,
-                              builder: (context, _) => CustomPaint(
-                                size: const Size(82, 24),
-                                painter: _GhostEyesPainter(
-                                  _controller.value + phase,
-                                  lit: lit,
-                                  still: reduced,
-                                  eye: c.textPrimary,
-                                  glow: c.brand,
-                                  pupil: c.surfaceSunken,
+                      );
+                    },
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (widget.kind == SpookyKind.ghost)
+                          Positioned(
+                            top: 16,
+                            left: 0,
+                            right: 0,
+                            child: ExcludeSemantics(
+                              child: AnimatedBuilder(
+                                animation: _controller,
+                                builder: (context, _) => CustomPaint(
+                                  size: const Size(82, 24),
+                                  painter: _GhostEyesPainter(
+                                    _controller.value + phase,
+                                    lit: lit,
+                                    still: reduced,
+                                    eye: c.textPrimary,
+                                    glow: c.brand,
+                                    pupil: c.surfaceSunken,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
+                        Transform.translate(
+                          offset: Offset(0, _iconShift),
+                          child: Icon(
+                            widget.icon,
+                            size: widget.kind == SpookyKind.ghost ? 28 : 32,
+                            color: lit ? c.brandText : c.textPrimary,
+                          ),
                         ),
-                      Transform.translate(
-                        offset: Offset(0, _iconShift),
-                        child: Icon(
-                          widget.icon,
-                          size: widget.kind == SpookyKind.ghost ? 28 : 32,
-                          color: lit ? c.brandText : c.textPrimary,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: DwinoSpacing.sm),
@@ -456,7 +450,7 @@ class _GhostEyesPainter extends CustomPainter {
     final v = still ? 0.0 : t;
     // Gaze: a slow drift with quicker flicks on top. A lit ghost looks straight at you.
     final gx = lit ? 0.0 : (math.sin(_tau * v * 2) * 0.75 + math.sin(_tau * v * 7) * 0.25);
-    final gy = lit ? 0.0 : math.sin(_tau * v * 3 + 1) * 0.4;
+    final gy = (lit || still) ? 0.0 : math.sin(_tau * v * 3 + 1) * 0.4;
     // Blink three times per loop, each over a short stretch.
     final f = (v * 3) % 1;
     final blink = still ? 0.0 : (1 - ((f - 0.96).abs() / 0.04)).clamp(0.0, 1.0);
@@ -650,7 +644,7 @@ class _SpookyFabState extends State<SpookyFab> with SingleTickerProviderStateMix
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context, reverse: true, restAt: 0.5);
+    spookySyncLoop(_controller, spookyStill(context), reverse: true, restAt: 0.5);
   }
 
   @override
@@ -663,35 +657,38 @@ class _SpookyFabState extends State<SpookyFab> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final c = context.colors;
     const shape = ThornBorder();
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final v = Curves.easeInOut.transform(_controller.value);
-        return DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: shape,
-            shadows: [
-              BoxShadow(
-                color: c.brand.withValues(alpha: 0.25 + 0.3 * v),
-                blurRadius: 14 + 12 * v,
-              ),
-            ],
-          ),
-          child: child,
-        );
-      },
-      child: FloatingActionButton.extended(
-        heroTag: null,
-        elevation: 0,
-        focusElevation: 0,
-        hoverElevation: 0,
-        highlightElevation: 0,
-        shape: shape,
-        backgroundColor: c.brand,
-        foregroundColor: c.onBrand,
-        onPressed: widget.onPressed,
-        icon: widget.icon,
-        label: Text(widget.label),
+    final still = spookyStill(context);
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final v = still ? spookyStillGlow : Curves.easeInOut.transform(_controller.value);
+          return DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: shape,
+              shadows: [
+                BoxShadow(
+                  color: c.brand.withValues(alpha: 0.25 + 0.3 * v),
+                  blurRadius: 14 + 12 * v,
+                ),
+              ],
+            ),
+            child: child,
+          );
+        },
+        child: FloatingActionButton.extended(
+          heroTag: null,
+          elevation: 0,
+          focusElevation: 0,
+          hoverElevation: 0,
+          highlightElevation: 0,
+          shape: shape,
+          backgroundColor: c.brand,
+          foregroundColor: c.onBrand,
+          onPressed: widget.onPressed,
+          icon: widget.icon,
+          label: Text(widget.label),
+        ),
       ),
     );
   }
@@ -716,7 +713,7 @@ class _SpookyEmptyStateState extends State<SpookyEmptyState> with SingleTickerPr
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context, restAt: 0.1);
+    spookySyncLoop(_controller, spookyStill(context), restAt: 0.1);
   }
 
   @override
@@ -729,6 +726,7 @@ class _SpookyEmptyStateState extends State<SpookyEmptyState> with SingleTickerPr
   Widget build(BuildContext context) {
     final c = context.colors;
     final theme = Theme.of(context);
+    final still = spookyStill(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(DwinoSpacing.xl),
@@ -740,22 +738,24 @@ class _SpookyEmptyStateState extends State<SpookyEmptyState> with SingleTickerPr
               ExcludeSemantics(
                 child: SizedBox.square(
                   dimension: 132,
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, child) {
-                      final breath = 0.5 + 0.5 * math.sin(_tau * _controller.value * 10);
-                      return CustomPaint(
-                        painter: _SealPainter(_controller.value, c.brand, c.outline, breath),
-                        child: Center(
-                          child: Icon(
-                            widget.icon,
-                            size: 44,
-                            color: c.brandText,
-                            shadows: [Shadow(color: c.brand.withValues(alpha: 0.4 + 0.4 * breath), blurRadius: 14)],
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final breath = still ? spookyStillGlow : 0.5 + 0.5 * math.sin(_tau * _controller.value * 10);
+                        return CustomPaint(
+                          painter: _SealPainter(_controller.value, c.brand, c.outline, breath),
+                          child: Center(
+                            child: Icon(
+                              widget.icon,
+                              size: 44,
+                              color: c.brandText,
+                              shadows: [Shadow(color: c.brand.withValues(alpha: 0.4 + 0.4 * breath), blurRadius: 14)],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -924,7 +924,7 @@ class _SpookyFlameState extends State<SpookyFlame> with SingleTickerProviderStat
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncLoop(_controller, context, restAt: 0.1);
+    spookySyncLoop(_controller, spookyStill(context), restAt: 0.1);
   }
 
   @override
