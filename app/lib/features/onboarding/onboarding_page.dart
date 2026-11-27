@@ -105,7 +105,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     final index = reacceptOnly ? 0 : step.index;
     final total = reacceptOnly ? 1 : OnboardingStep.values.length;
-    return Scaffold(
+    final last = step == OnboardingStep.consent;
+    final page = Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(DwinoSpacing.xl),
@@ -130,7 +131,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 const SizedBox(height: DwinoSpacing.xl),
                 Row(
                   children: [
-                    if (index > 0)
+                    // The last step has no way back to steps 1 and 2 (Requirement 9.17).
+                    if (index > 0 && !last)
                       TextAction(
                         label: t.back,
                         onPressed: _saving ? null : () => setState(() => _step = OnboardingStep.values[index - 1]),
@@ -149,6 +151,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
       ),
     );
+    // Steps 1 and 2 are Standard-only screens. The last step follows the app-wide look and keeps the user on it when
+    // the platform or browser back action is used (Requirement 9.18).
+    return last ? PopScope(canPop: false, child: page) : StandardOnlyScope(child: page);
   }
 }
 
@@ -215,15 +220,14 @@ class _ProfileStep extends StatelessWidget {
   }
 }
 
-class _PreferencesStep extends ConsumerWidget {
+class _PreferencesStep extends StatelessWidget {
   final OnboardingDraft draft;
   final OnboardingController controller;
   const _PreferencesStep({required this.draft, required this.controller});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final t = context.tr.onboarding;
-    final style = ref.watch(uiStyleChoiceProvider);
     final pref = draft.inferencePreference;
     final current = draft.locale ?? LocaleSettings.currentLocale.languageTag;
     return Column(
@@ -248,26 +252,6 @@ class _PreferencesStep extends ConsumerWidget {
               controller.update((d) => d.copyWith(inferencePreference: InferencePreference.onDeviceWithCloudFallback)),
         ),
         const SizedBox(height: DwinoSpacing.xl),
-        // The look applies at once, so the choice can be judged on the screen it is made on. It is a device
-        // preference and is not part of the profile that onboarding saves.
-        Semantics(header: true, child: Text(context.tr.uiStyle.title, style: Theme.of(context).textTheme.titleMedium)),
-        const SizedBox(height: DwinoSpacing.md),
-        OptionCard(
-          icon: Symbols.palette,
-          title: context.tr.uiStyle.standard,
-          description: context.tr.uiStyle.standardDescription,
-          selected: style == UiStyle.standard,
-          onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
-        ),
-        const SizedBox(height: DwinoSpacing.md),
-        OptionCard(
-          icon: Symbols.skull,
-          title: context.tr.uiStyle.spooky,
-          description: context.tr.uiStyle.spookyDescription,
-          selected: style == UiStyle.spooky,
-          onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
-        ),
-        const SizedBox(height: DwinoSpacing.xl),
         DropdownButtonFormField<String>(
           initialValue: current,
           decoration: InputDecoration(labelText: t.language),
@@ -286,7 +270,7 @@ class _PreferencesStep extends ConsumerWidget {
   }
 }
 
-class _ConsentStep extends StatelessWidget {
+class _ConsentStep extends ConsumerWidget {
   final OnboardingDraft draft;
   final OnboardingController controller;
   final bool minor;
@@ -301,9 +285,10 @@ class _ConsentStep extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.onboarding;
     final theme = Theme.of(context);
+    final style = ref.watch(uiStyleChoiceProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -312,6 +297,29 @@ class _ConsentStep extends StatelessWidget {
           child: Text(reacceptOnly ? t.newVersionTitle : t.consentTitle, style: theme.textTheme.headlineSmall),
         ),
         if (reacceptOnly) ...[const SizedBox(height: DwinoSpacing.sm), Text(t.newVersionMessage)],
+        if (!reacceptOnly) ...[
+          const SizedBox(height: DwinoSpacing.lg),
+          // The look applies at once, so the choice can be judged on the screen it is made on. The pending look is
+          // written to the profile when onboarding completes.
+          Semantics(header: true, child: Text(context.tr.uiStyle.title, style: theme.textTheme.titleMedium)),
+          const SizedBox(height: DwinoSpacing.md),
+          OptionCard(
+            icon: Symbols.palette,
+            title: context.tr.uiStyle.standard,
+            description: context.tr.uiStyle.standardDescription,
+            selected: style == UiStyle.standard,
+            onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
+          ),
+          const SizedBox(height: DwinoSpacing.md),
+          OptionCard(
+            icon: Symbols.skull,
+            title: context.tr.uiStyle.spooky,
+            description: context.tr.uiStyle.spookyDescription,
+            selected: style == UiStyle.spooky,
+            onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
+          ),
+          const SizedBox(height: DwinoSpacing.xl),
+        ],
         const SizedBox(height: DwinoSpacing.lg),
         Wrap(
           spacing: DwinoSpacing.sm,
