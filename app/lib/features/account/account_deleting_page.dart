@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
+import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/services/account_data_services.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
@@ -13,17 +15,16 @@ class AccountDeletingPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uid = ref.watch(currentUidProvider);
-    return Scaffold(
-      body: SafeArea(
-        child: ContentFrame(
-          maxWidth: 480,
-          child: Center(
-            child: uid == null
-                ? const SizedBox.shrink()
-                : DeletionProgressView(start: () => ref.read(accountDeletionServiceProvider).run(uid: uid)),
-          ),
-        ),
+    final Widget progress = uid == null
+        ? const SizedBox.shrink()
+        : DeletionProgressView(start: () => ref.read(accountDeletionServiceProvider).run(uid: uid));
+    final body = SafeArea(
+      child: ContentFrame(
+        maxWidth: 480,
+        // Spooky: the progress sits on a torn card over the drifting fog.
+        child: Center(child: context.isSpooky && uid != null ? SpookyCard(child: progress) : progress),
       ),
     );
+    return Scaffold(body: context.isSpooky ? SpookyBackdrop(child: body) : body);
   }
 }

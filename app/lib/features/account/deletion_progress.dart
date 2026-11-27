@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/services/account_data_services.dart';
 import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
@@ -63,7 +64,22 @@ class _DeletionProgressViewState extends ConsumerState<DeletionProgressView> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(t.deletingTitle, style: theme.textTheme.titleLarge)),
+          if (context.isSpooky)
+            // A small candle sways beside the gothic title while the account is cleared away.
+            Row(
+              children: [
+                const ExcludeSemantics(child: SpookyFlame(size: 28)),
+                const SizedBox(width: DwinoSpacing.sm),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: SpookyHeading(t.deletingTitle, style: theme.textTheme.titleLarge),
+                  ),
+                ),
+              ],
+            )
+          else
+            Semantics(header: true, child: Text(t.deletingTitle, style: theme.textTheme.titleLarge)),
           const SizedBox(height: DwinoSpacing.md),
           Text(
             _error == null ? t.deletingMessage : (_needsSignIn ? t.reauthMessage : t.deleteFailed),
