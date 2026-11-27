@@ -363,6 +363,7 @@
     "thinking": "Thinking",
     "muted": "Microphone off",
     "voiceOff": "Voice off",
+    "preparing": "Getting voice ready…",
     "permissionDenied": "Microphone access is off, so you can draw but the tutor can't hear you.",
     "permissionAction": "Turn on",
     "micNoInputDevice": "No microphone found. Connect one and try again. You can keep drawing.",

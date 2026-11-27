@@ -122,22 +122,35 @@ class CapabilityController extends _$CapabilityController {
     await _ensure(feature);
   }
 
-  Future<void> _resetCases(Feature feature) async {
+  Future<void> _resetCases(Feature feature) => _exclusive(() async {
     for (final c in ref.read(selfTestCasesProvider)) {
       if (c.feature != feature) continue;
       try {
         await c.reset();
       } catch (_) {}
     }
+  });
+
+  Future<void> _selfTestLock = Future.value();
+
+  /// Runs [body] after every earlier self-test work ended. The tests of a feature share one model handle that each
+  /// test opens and closes, so a download check, a session start and a Retry running at once would close the model
+  /// under one another and end as "could not verify".
+  Future<T> _exclusive<T>(Future<T> Function() body) {
+    final result = _selfTestLock.then((_) => body());
+    _selfTestLock = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
 
   /// Drops the cached result of [feature] and runs its probes and Self_Test again (the Retry action).
   /// The feature shows as `checking` until the run ends, and a [CheckReport] is published afterwards.
   Future<void> retry(Feature feature) async {
-    await _inflight[feature];
+    // Busy at once: a run already in flight (for example the check after a download) can take seconds, and the
+    // button must answer the tap meanwhile.
     _retrying.add(feature);
     _setChecking(feature, true);
     try {
+      await _inflight[feature];
       _conclusive.remove(feature);
       await _forget(feature);
       await ensure(feature);
@@ -282,7 +295,7 @@ class CapabilityController extends _$CapabilityController {
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
-    await SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome);
+    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome));
   }
 
   Iterable<SelfTestCase> _casesOf(Iterable<Feature> features) {
@@ -331,7 +344,22 @@ class CapabilityController extends _$CapabilityController {
           // Just downloaded and its SHA-256 verified: a new file, so an earlier pass no longer counts. Testing now
           // keeps the test off the path of the next session, and the loaded model stays warm for a minute.
           // In the background: nothing waits for it, and a check that cannot run is simply tried again at its next use.
-          unawaited(_forget(feature).then((_) => ensure(feature)).catchError((Object _) {}));
+          // A check already running (a session start that found the file early) ends first, so its model is not
+          // closed under it.
+          unawaited(
+            Future<void>.sync(() async {
+              _setChecking(feature, true);
+              try {
+                await _inflight[feature];
+                await _forget(feature);
+              } catch (_) {
+                if (!_retrying.contains(feature)) _setChecking(feature, false);
+                rethrow;
+              }
+              // `ensure` keeps the busy flag on and clears it when its run ends.
+              await ensure(feature);
+            }).catchError((Object _) {}),
+          );
         } else if (status == FileStatus.ready && previous != FileStatus.ready) {
           // Found on the device at start-up: only features already in use need a new look.
           if (state.probed.contains(feature)) unawaited(ensure(feature));
@@ -349,7 +377,9 @@ class CapabilityController extends _$CapabilityController {
     if (matrix == null) return;
     final cases = [
       for (final c in ref.read(selfTestCasesProvider))
+        // A feature being checked right now runs its own test; a second one would share its model handle.
         if (state.probed.contains(c.feature) &&
+            !_inflight.containsKey(c.feature) &&
             matrix.states[c.feature] != FeatureState.unavailable &&
             _runnable(c) &&
             !(state.outcomes[c.feature]?.result == SelfTestResult.passed ||
@@ -357,7 +387,8 @@ class CapabilityController extends _$CapabilityController {
           c,
     ];
     if (cases.isEmpty) return;
-    await SelfTestRunner(cache: await _selfTestCache()).run(cases, onOutcome: _onOutcome);
+    final cache = await _selfTestCache();
+    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome));
   }
 
   /// A feature failed at runtime. After 3 in a row it is demoted for the run and tested again at the next start.

@@ -466,9 +466,22 @@ class _BannersState extends ConsumerState<_Banners> {
     final packReady = ref.watch(modelPackReadyProvider);
     final unsupported = encoder == FeatureState.unavailable || encoder == FeatureState.demoted;
     final vad = ref.watch(capabilityControllerProvider.select((s) => s.resolution(Feature.vad).state));
+    // A voice check running in the background (for example right after the models were downloaded).
+    final voiceChecking = ref.watch(
+      capabilityControllerProvider.select(
+        (s) => s.checking.contains(Feature.vad) || s.checking.contains(Feature.turnDetector),
+      ),
+    );
 
     return ListenableBuilder(
-      listenable: Listenable.merge([_r.tutor.state, _r.rejection, _r.turnState, _r.muted, _r.voiceStartFailed]),
+      listenable: Listenable.merge([
+        _r.tutor.state,
+        _r.rejection,
+        _r.turnState,
+        _r.muted,
+        _r.voiceStartFailed,
+        _r.voicePreparing,
+      ]),
       builder: (context, _) {
         final tutor = _r.tutor.state.value;
         final banners = <Widget>[
@@ -515,7 +528,7 @@ class _BannersState extends ConsumerState<_Banners> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _status(mic, tutor),
+            _status(mic, tutor, preparing: packReady && (voiceChecking || _r.voicePreparing.value)),
             for (final b in banners) banner(b),
             StreamBuilder<MicState>(
               stream: mic.states,
@@ -552,13 +565,18 @@ class _BannersState extends ConsumerState<_Banners> {
 
   void _dismissLow() => setState(() => _lowDismissed = true);
 
-  Widget _status(MicrophoneController mic, TutorTurnState tutor) => StreamBuilder<MicState>(
+  Widget _status(MicrophoneController mic, TutorTurnState tutor, {required bool preparing}) => StreamBuilder<MicState>(
     stream: mic.states,
     initialData: mic.state,
     builder: (context, snap) {
       final indicator = tutor.phase == TutorPhase.thinking
           ? TurnIndicator.thinking
-          : turnIndicatorOf(_r.turnState.value, muted: _r.muted.value, mic: snap.data ?? MicState.closed);
+          : turnIndicatorOf(
+              _r.turnState.value,
+              muted: _r.muted.value,
+              mic: snap.data ?? MicState.closed,
+              preparing: preparing,
+            );
       return TurnStatusIndicator(indicator: indicator);
     },
   );

@@ -689,7 +689,7 @@ Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-mod
     - Cover malformed model output, the 20 KB limit, on-device to cloud fallback billing, and image input restrictions per platform
     - _Requirements: 42_
 
-- [ ] 28. Checkpoint - Release 1 complete
+- [x] 28. Checkpoint - Release 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Phase B: Backend foundation (before the teacher phases)

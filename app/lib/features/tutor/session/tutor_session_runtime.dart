@@ -147,6 +147,9 @@ class TutorSessionRuntime {
   /// The voice stack failed to start (a model would not load, the recorder threw). The screen shows it with a
   /// retry; it clears when voice starts.
   final ValueNotifier<bool> voiceStartFailed = ValueNotifier(false);
+
+  /// The voice stack is being set up (checks, models, recorder). The screen shows it instead of "Voice off".
+  final ValueNotifier<bool> voicePreparing = ValueNotifier(false);
   final ValueNotifier<TurnState> turnState = ValueNotifier(TurnState.idle);
 
   /// Why the last turn was not sent (encoder missing, too large), until the Student speaks again.
@@ -388,6 +391,7 @@ class TutorSessionRuntime {
     if (_voiceController != null || _voiceStarting || _disposed || !_holding) return;
     if (!_c.read(modelPackReadyProvider)) return;
     _voiceStarting = true;
+    voicePreparing.value = true;
     try {
       await _voiceStop; // a stop in progress ends first
       // Usually instant: the checks ran when the models were downloaded and their passes are kept. A check still
@@ -463,6 +467,7 @@ class TutorSessionRuntime {
       await _stopVoice();
     } finally {
       _voiceStarting = false;
+      if (!_disposed) voicePreparing.value = false;
     }
   }
 
@@ -562,6 +567,7 @@ class TutorSessionRuntime {
     captionsOn.dispose();
     muted.dispose();
     voiceStartFailed.dispose();
+    voicePreparing.dispose();
     turnState.dispose();
     rejection.dispose();
     uploads.dispose();

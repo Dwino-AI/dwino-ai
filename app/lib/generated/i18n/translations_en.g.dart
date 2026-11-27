@@ -1054,6 +1054,9 @@ class Translations$turn$en {
   /// en: 'Voice off'
   String get voiceOff => 'Voice off';
 
+  /// en: 'Getting voice ready…'
+  String get preparing => 'Getting voice ready…';
+
   /// en: 'Microphone access is off, so you can draw but the tutor can't hear you.'
   String get permissionDenied => 'Microphone access is off, so you can draw but the tutor can\'t hear you.';
 
@@ -2744,6 +2747,7 @@ extension on Translations {
           'turn.thinking' => 'Thinking',
           'turn.muted' => 'Microphone off',
           'turn.voiceOff' => 'Voice off',
+          'turn.preparing' => 'Getting voice ready…',
           'turn.permissionDenied' => 'Microphone access is off, so you can draw but the tutor can\'t hear you.',
           'turn.permissionAction' => 'Turn on',
           'turn.micNoInputDevice' => 'No microphone found. Connect one and try again. You can keep drawing.',
@@ -2953,10 +2957,10 @@ extension on Translations {
           'companion.input.chooseFileText' => 'Choose a text file',
           'companion.input.chooseImage' => 'Choose a photo',
           'companion.input.removeFile' => ({required Object name}) => 'Remove ${name}',
-          'companion.input.fileChosen' => ({required Object name}) => 'File: ${name}',
           _ => null,
         } ??
         switch (path) {
+          'companion.input.fileChosen' => ({required Object name}) => 'File: ${name}',
           'companion.input.empty' => 'Add some text first.',
           'companion.input.tooLong' => ({
             required Object limit,

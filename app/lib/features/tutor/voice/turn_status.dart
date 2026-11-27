@@ -5,11 +5,13 @@ import 'package:dwino_ai/features/tutor/voice/turn_state_machine.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 
-enum TurnIndicator { listening, capturing, sending, thinking, muted, unavailable }
+enum TurnIndicator { listening, capturing, sending, thinking, muted, preparing, unavailable }
 
 /// What the status pill shows. A muted microphone wins over everything except a turn that is already in flight,
 /// because the Student must still see that the Tutor is working on the last turn.
-TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required MicState mic}) {
+///
+/// [preparing] is true while voice is being set up before the microphone opens (voice checks, model loading).
+TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required MicState mic, bool preparing = false}) {
   switch (turn) {
     case TurnState.sending:
     case TurnState.finalizing:
@@ -25,7 +27,9 @@ TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required Mic
       // models missing or failing). A banner says why; the pill must not claim the Student turned it off.
       return switch (mic) {
         MicState.listening => TurnIndicator.listening,
-        MicState.permissionDenied || MicState.failed || MicState.idle || MicState.closed => TurnIndicator.unavailable,
+        MicState.starting => TurnIndicator.preparing,
+        MicState.permissionDenied || MicState.failed => TurnIndicator.unavailable,
+        MicState.idle || MicState.closed => preparing ? TurnIndicator.preparing : TurnIndicator.unavailable,
       };
   }
 }
@@ -46,8 +50,10 @@ class TurnStatusIndicator extends StatelessWidget {
       TurnIndicator.sending => (Icons.arrow_upward, t.sending, c.infoText),
       TurnIndicator.thinking => (Icons.more_horiz, t.thinking, c.infoText),
       TurnIndicator.muted => (Icons.mic_off_outlined, t.muted, c.warningText),
+      TurnIndicator.preparing => (Icons.mic_none, t.preparing, c.infoText),
       TurnIndicator.unavailable => (Icons.mic_off_outlined, t.voiceOff, c.warningText),
     };
+    final busy = indicator == TurnIndicator.preparing;
     return Semantics(
       liveRegion: true,
       label: label,
@@ -74,7 +80,16 @@ class TurnStatusIndicator extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: color),
+                if (busy)
+                  SizedBox.square(
+                    dimension: 16,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                    ),
+                  )
+                else
+                  Icon(icon, size: 16, color: color),
                 const SizedBox(width: DwinoSpacing.xs),
                 Text(label, style: Theme.of(context).textTheme.labelMedium),
               ],

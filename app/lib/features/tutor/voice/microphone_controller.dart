@@ -13,6 +13,9 @@ enum MicState {
 
   /// Open but not recording: the Student muted, or the app is in the background.
   idle,
+
+  /// Asking for the permission (the browser prompt may be on screen) or opening the recorder.
+  starting,
   listening,
 
   /// Permission was refused: draw-only mode, with a hint and a way to ask again (Requirement 22.11).
@@ -88,6 +91,8 @@ class MicrophoneController {
       return;
     }
     if (_subscription != null) return;
+    // Permission prompts and recorder start-up can take seconds: say so instead of showing the previous state.
+    _setState(MicState.starting);
     try {
       if (await _capture.ensurePermission() == MicPermission.denied) {
         _setState(MicState.permissionDenied);
