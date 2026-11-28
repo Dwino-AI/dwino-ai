@@ -702,7 +702,7 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - Add matching tests in `tests/firestore-rules` (owner replace allowed; Workspace owner, other member and other user denied; identity change, oversize text and a non-int `sourceSeq` denied; malformed-data table; authorization matrix row)
     - Add a session write that sets `hasSummary` without changing `updatedAt`, so the list order does not change. If the session repository cannot write without moving `updatedAt`, stop and ask the user
     - _Requirements: 55_
-  - [ ] 43.2 Implement the summary builder and the processing state machine (pure Dart)
+  - [x] 43.2 Implement the summary builder and the processing state machine (pure Dart)
     - `summary_prompt.dart`: one self-contained prompt with a response schema (`summary` text in the language of the session, up to 5 `highlights`), observation, transcripts and Tutor text as quoted data, and an update prompt that names the previous summary as a starting point to build on, not text to copy or add to (wording in the design), a tolerant parser with the 8 192 character limit, and two-pass reduction above the on-device input limit
     - a first-run input and an update input (stored summary plus only the events after `sourceSeq`, whole session when `sourceSeq` is missing), `processingStateOf(session, jobs)`, `ProcessingStage` (`preparing`, `summarizing`, `indexing`), job outcomes (`processed`, `cancelled`, `failed(reason)`), a FIFO queue with one running job and a cancel token, and the rule for a session that can be processed (at least one `student_turn` or `tutor_reply` event)
     - _Requirements: 55_
