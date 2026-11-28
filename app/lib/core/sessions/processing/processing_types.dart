@@ -24,8 +24,40 @@ sealed class ProcessingOutcome {
 
 /// The summary is stored and the session is `processed`.
 final class ProcessingProcessed extends ProcessingOutcome {
-  const ProcessingProcessed();
+  /// The variant that produced the summary, or null when no model call was needed or it is not known.
+  final ModelVariant? produced;
+
+  /// The Cloud model that produced it, when the cloud did and its name is known.
+  final String? cloudModelName;
+  const ProcessingProcessed({this.produced, this.cloudModelName});
 }
+
+/// What the completion notice names as the model (Requirement 55.17, 55.9). [name] is the Cloud model name when the
+/// cloud produced the summary and the name is known; otherwise the UI turns [variant] into "the on-device model" or
+/// "the cloud model".
+class CompletionModelLabel {
+  final String? name;
+  final ModelVariant variant;
+  const CompletionModelLabel.named(String this.name) : variant = ModelVariant.cloud;
+  const CompletionModelLabel.variant(this.variant) : name = null;
+
+  @override
+  bool operator ==(Object other) => other is CompletionModelLabel && other.name == name && other.variant == variant;
+
+  @override
+  int get hashCode => Object.hash(name, variant);
+}
+
+/// The model to name in the completion notice. An unknown variant reads as the cloud.
+CompletionModelLabel completionModelLabel(ModelVariant? producedVariant, String? cloudModelName) {
+  if (producedVariant == ModelVariant.onDevice) return const CompletionModelLabel.variant(ModelVariant.onDevice);
+  final name = cloudModelName?.trim();
+  if (name != null && name.isNotEmpty) return CompletionModelLabel.named(name);
+  return const CompletionModelLabel.variant(ModelVariant.cloud);
+}
+
+/// False while [sessionId] has a running or waiting job (Requirement 55.16). [jobs] are the jobs of the device.
+bool canOpenSession(String sessionId, Iterable<ProcessingJob> jobs) => !jobs.any((j) => j.sessionId == sessionId);
 
 final class ProcessingCancelled extends ProcessingOutcome {
   const ProcessingCancelled();
@@ -74,6 +106,9 @@ class ProcessingJob {
 
   /// The variant that answered the last model call of this job, or null before the first answer (Requirement 31.13).
   final ModelVariant? produced;
+
+  /// The Cloud model that answered the last call when the cloud did, if known.
+  final String? cloudModelName;
   const ProcessingJob({
     required this.sessionId,
     required this.workspaceId,
@@ -81,6 +116,7 @@ class ProcessingJob {
     this.stage = ProcessingStage.preparing,
     this.manual = false,
     this.produced,
+    this.cloudModelName,
   });
 
   ProcessingJob withStage(ProcessingStage next) => ProcessingJob(
@@ -90,15 +126,17 @@ class ProcessingJob {
     stage: next,
     manual: manual,
     produced: produced,
+    cloudModelName: cloudModelName,
   );
 
-  ProcessingJob withProduced(ModelVariant variant) => ProcessingJob(
+  ProcessingJob withProduced(ModelVariant variant, {String? cloudModelName}) => ProcessingJob(
     sessionId: sessionId,
     workspaceId: workspaceId,
     title: title,
     stage: stage,
     manual: manual,
     produced: variant,
+    cloudModelName: variant == ModelVariant.cloud ? cloudModelName : null,
   );
 }
 
@@ -109,6 +147,16 @@ class ProcessingFailureNotice {
   const ProcessingFailureNotice(this.job, this.reason);
 }
 
+/// A job that ended with a stored summary, kept until the Student dismisses it (Requirement 55.17).
+class ProcessingCompletionNotice {
+  final ProcessingJob job;
+  final ModelVariant? produced;
+  final String? cloudModelName;
+  const ProcessingCompletionNotice(this.job, {this.produced, this.cloudModelName});
+
+  CompletionModelLabel get model => completionModelLabel(produced, cloudModelName);
+}
+
 /// The queue of one device: one running job, the others waiting in the order of their requests (Requirement 55.6).
 ///
 /// Property 69. The service drives it: [enqueue], [startNext], [advance], [finish]. A session has at most one job.
@@ -116,6 +164,9 @@ class ProcessingQueue {
   ProcessingJob? _running;
   final List<ProcessingJob> _waiting = [];
   ProcessingFailureNotice? _failure;
+  ProcessingCompletionNotice? _completion;
+
+  ProcessingCompletionNotice? get completion => _completion;
 
   ProcessingJob? get running => _running;
   List<ProcessingJob> get waiting => List.unmodifiable(_waiting);
@@ -149,17 +200,25 @@ class ProcessingQueue {
   }
 
   /// Records the variant that answered a call of the running job. Ignored when [sessionId] is not the running one.
-  void setProduced(String sessionId, ModelVariant variant) {
+  void setProduced(String sessionId, ModelVariant variant, {String? cloudModelName}) {
     final r = _running;
-    if (r != null && r.sessionId == sessionId) _running = r.withProduced(variant);
+    if (r != null && r.sessionId == sessionId) _running = r.withProduced(variant, cloudModelName: cloudModelName);
   }
 
-  /// Ends the running job [sessionId] with [outcome]. A failure keeps a notice. Returns false when it did not run.
+  /// Ends the running job [sessionId] with [outcome]. A failure keeps a failure notice and a success a completion
+  /// notice; each replaces the older one of its kind and the other kind stays. A cancelled job leaves none. Returns false when it did not run.
   bool finish(String sessionId, ProcessingOutcome outcome) {
     final r = _running;
     if (r == null || r.sessionId != sessionId) return false;
     _running = null;
-    _failure = outcome is ProcessingFailed ? ProcessingFailureNotice(r, outcome.reason) : null;
+    switch (outcome) {
+      case ProcessingFailed(:final reason):
+        _failure = ProcessingFailureNotice(r, reason);
+      case ProcessingProcessed(:final produced, :final cloudModelName):
+        _completion = ProcessingCompletionNotice(r, produced: produced, cloudModelName: cloudModelName);
+      case ProcessingCancelled():
+        break;
+    }
     return true;
   }
 
@@ -170,19 +229,23 @@ class ProcessingQueue {
     return _waiting.length != before;
   }
 
-  /// Removes every trace of [sessionId]: waiting job and failure notice. The running job is not touched (the service
+  /// Removes every trace of [sessionId]: waiting job and notices. The running job is not touched (the service
   /// cancels it, and its [finish] clears it).
   void forget(String sessionId) {
     removeWaiting(sessionId);
     if (_failure?.job.sessionId == sessionId) _failure = null;
+    if (_completion?.job.sessionId == sessionId) _completion = null;
   }
 
   void dismissFailure() => _failure = null;
+
+  void dismissCompletion() => _completion = null;
 
   /// Clears everything (sign-out). The service cancels the running job first.
   void clear() {
     _running = null;
     _waiting.clear();
     _failure = null;
+    _completion = null;
   }
 }

@@ -105,5 +105,6 @@ class SessionProcessing extends _$SessionProcessing {
 
   void retry() => _service.retry();
   void dismissFailure() => _service.dismissFailure();
+  void dismissCompletion() => _service.dismissCompletion();
   Future<void> acknowledgeIntro() => _service.acknowledgeIntro();
 }

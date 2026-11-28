@@ -57,15 +57,16 @@ class ProcessingEnv {
 class ProcessingSnapshot {
   final List<ProcessingJob> jobs;
   final ProcessingFailureNotice? failure;
+  final ProcessingCompletionNotice? completion;
   final bool awaitingIntro;
-  const ProcessingSnapshot({this.jobs = const [], this.failure, this.awaitingIntro = false});
+  const ProcessingSnapshot({this.jobs = const [], this.failure, this.completion, this.awaitingIntro = false});
 
   static const ProcessingSnapshot empty = ProcessingSnapshot();
 
   ProcessingJob? get current => jobs.isEmpty ? null : jobs.first;
   int get waitingCount => jobs.isEmpty ? 0 : jobs.length - 1;
   bool hasJob(String sessionId) => jobs.any((j) => j.sessionId == sessionId);
-  bool get isIdle => jobs.isEmpty && failure == null;
+  bool get isIdle => jobs.isEmpty && failure == null && completion == null;
 }
 
 class SessionProcessingService {
@@ -79,8 +80,12 @@ class SessionProcessingService {
 
   SessionProcessingService(this._env, {required void Function(ProcessingSnapshot) onChanged}) : _onChanged = onChanged;
 
-  ProcessingSnapshot get snapshot =>
-      ProcessingSnapshot(jobs: _queue.jobs, failure: _queue.failure, awaitingIntro: _awaitingIntro);
+  ProcessingSnapshot get snapshot => ProcessingSnapshot(
+    jobs: _queue.jobs,
+    failure: _queue.failure,
+    completion: _queue.completion,
+    awaitingIntro: _awaitingIntro,
+  );
 
   void _emit() {
     if (!_disposed) _onChanged(snapshot);
@@ -119,6 +124,11 @@ class SessionProcessingService {
 
   void dismissFailure() {
     _queue.dismissFailure();
+    _emit();
+  }
+
+  void dismissCompletion() {
+    _queue.dismissCompletion();
     _emit();
   }
 
@@ -254,7 +264,7 @@ class SessionProcessingService {
     }
 
     // ---- indexing (the summary is stored; a failure here leaves the session processed and the sync finishes it)
-    if (token.isCancelled) return const ProcessingProcessed();
+    if (token.isCancelled) return _processed(id);
     _stage(job, ProcessingStage.indexing);
     try {
       final observation = session.observation.trim();
@@ -271,7 +281,7 @@ class SessionProcessingService {
           ),
         );
       }
-      if (token.isCancelled) return const ProcessingProcessed();
+      if (token.isCancelled) return _processed(id);
       await _env.indexDocument(
         IndexDocument(
           docId: 'sessionSummaries/$id',
@@ -286,7 +296,14 @@ class SessionProcessingService {
     } on Object catch (error, stack) {
       _env.log('indexFailed', error: error, stack: stack, detail: id);
     }
-    return const ProcessingProcessed();
+    return _processed(id);
+  }
+
+  /// The outcome of a job that stored its summary, with the variant and Cloud model name of its last answer.
+  ProcessingProcessed _processed(String sessionId) {
+    final r = _queue.running;
+    final job = r != null && r.sessionId == sessionId ? r : null;
+    return ProcessingProcessed(produced: job?.produced, cloudModelName: job?.cloudModelName);
   }
 
   /// Waits up to [kTranscriptWait] for Student_Turns whose transcript is still pending, polling with a growing pause,
@@ -341,10 +358,10 @@ class SessionProcessingService {
         return const ProcessingFailed(ProcessingFailure.insufficientCredits, detail: 'cost declined');
       case InferenceFailed(:final error):
         return ProcessingFailed(_reasonOf(error), detail: error.detail ?? error.code);
-      case InferenceDone(:final text, :final producedBy):
+      case InferenceDone(:final text, :final producedBy, :final modelId):
         final variant = producedVariant(producedBy);
         if (variant != null) {
-          _queue.setProduced(job.sessionId, variant);
+          _queue.setProduced(job.sessionId, variant, cloudModelName: modelId);
           _emit();
         }
         final parsed = parseSessionSummary(text);
