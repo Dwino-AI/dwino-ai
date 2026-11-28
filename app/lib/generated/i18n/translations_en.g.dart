@@ -528,6 +528,12 @@ class Translations$modelVariant$en {
   /// en: 'Voice'
   String get voice => 'Voice';
 
+  /// en: 'Model'
+  String get model => 'Model';
+
+  /// en: 'Expected model'
+  String get expected => 'Expected model';
+
   /// en: '{subject}: {variant}'
   String label({required Object subject, required Object variant}) => '${subject}: ${variant}';
 }
@@ -2696,6 +2702,8 @@ extension on Translations {
           'modelVariant.onDevice' => 'On device',
           'modelVariant.tutor' => 'Tutor model',
           'modelVariant.voice' => 'Voice',
+          'modelVariant.model' => 'Model',
+          'modelVariant.expected' => 'Expected model',
           'modelVariant.label' => ({required Object subject, required Object variant}) => '${subject}: ${variant}',
           'home.emptyMessage' => 'Your tutor sessions will appear here.',
           'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
@@ -3121,11 +3129,11 @@ extension on Translations {
           'processingBar.storageFailed' => 'The summary could not be saved. Try again.',
           'processingBar.nothingToProcess' => 'This session has nothing to process yet.',
           'search.title' => 'Search',
-          'search.fieldLabel' => 'Search your sessions',
-          'search.clear' => 'Clear search',
           _ => null,
         } ??
         switch (path) {
+          'search.fieldLabel' => 'Search your sessions',
+          'search.clear' => 'Clear search',
           'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
           'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
           'search.failed' => 'Search didn\'t work. Try again.',

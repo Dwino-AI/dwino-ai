@@ -1,4 +1,5 @@
 // The states, stages and job queue of Session_Processing (Requirement 55, design "Session processing"). Pure Dart.
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 
@@ -70,16 +71,35 @@ class ProcessingJob {
   /// Started by the Student (the Process action or Retry). A job started by closing a session is not manual, and a
   /// session with nothing to process then ends without a notice.
   final bool manual;
+
+  /// The variant that answered the last model call of this job, or null before the first answer (Requirement 31.13).
+  final ModelVariant? produced;
   const ProcessingJob({
     required this.sessionId,
     required this.workspaceId,
     required this.title,
     this.stage = ProcessingStage.preparing,
     this.manual = false,
+    this.produced,
   });
 
-  ProcessingJob withStage(ProcessingStage next) =>
-      ProcessingJob(sessionId: sessionId, workspaceId: workspaceId, title: title, stage: next, manual: manual);
+  ProcessingJob withStage(ProcessingStage next) => ProcessingJob(
+    sessionId: sessionId,
+    workspaceId: workspaceId,
+    title: title,
+    stage: next,
+    manual: manual,
+    produced: produced,
+  );
+
+  ProcessingJob withProduced(ModelVariant variant) => ProcessingJob(
+    sessionId: sessionId,
+    workspaceId: workspaceId,
+    title: title,
+    stage: stage,
+    manual: manual,
+    produced: variant,
+  );
 }
 
 /// A failed job, kept until the Student retries or dismisses it (Requirement 55.9).
@@ -126,6 +146,12 @@ class ProcessingQueue {
   void advance(String sessionId, ProcessingStage stage) {
     final r = _running;
     if (r != null && r.sessionId == sessionId) _running = r.withStage(stage);
+  }
+
+  /// Records the variant that answered a call of the running job. Ignored when [sessionId] is not the running one.
+  void setProduced(String sessionId, ModelVariant variant) {
+    final r = _running;
+    if (r != null && r.sessionId == sessionId) _running = r.withProduced(variant);
   }
 
   /// Ends the running job [sessionId] with [outcome]. A failure keeps a notice. Returns false when it did not run.

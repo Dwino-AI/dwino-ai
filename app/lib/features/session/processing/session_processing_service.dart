@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_router.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
@@ -340,7 +341,12 @@ class SessionProcessingService {
         return const ProcessingFailed(ProcessingFailure.insufficientCredits, detail: 'cost declined');
       case InferenceFailed(:final error):
         return ProcessingFailed(_reasonOf(error), detail: error.detail ?? error.code);
-      case InferenceDone(:final text):
+      case InferenceDone(:final text, :final producedBy):
+        final variant = producedVariant(producedBy);
+        if (variant != null) {
+          _queue.setProduced(job.sessionId, variant);
+          _emit();
+        }
         final parsed = parseSessionSummary(text);
         return parsed ?? const ProcessingFailed(ProcessingFailure.modelFailed, detail: 'unreadable answer');
     }

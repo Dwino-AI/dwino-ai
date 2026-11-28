@@ -161,6 +161,8 @@
     "onDevice": "On device",
     "tutor": "Tutor model",
     "voice": "Voice",
+    "model": "Model",
+    "expected": "Expected model",
     "label": "{subject}: {variant}"
   },
   "home": {

@@ -107,3 +107,53 @@ final class InferenceRouterProvider
 }
 
 String _$inferenceRouterHash() => r'7a6c5992e695f60da84b23f6ac70ef5abad5d8fe';
+
+/// The variant a hybrid call is expected to run on, from the preference and the Hybrid_Bridge status. Display only
+/// (Requirement 31.13): the router decides the route on its own.
+
+@ProviderFor(expectedModelVariant)
+final expectedModelVariantProvider = ExpectedModelVariantProvider._();
+
+/// The variant a hybrid call is expected to run on, from the preference and the Hybrid_Bridge status. Display only
+/// (Requirement 31.13): the router decides the route on its own.
+
+final class ExpectedModelVariantProvider
+    extends $FunctionalProvider<ModelVariant, ModelVariant, ModelVariant>
+    with $Provider<ModelVariant> {
+  /// The variant a hybrid call is expected to run on, from the preference and the Hybrid_Bridge status. Display only
+  /// (Requirement 31.13): the router decides the route on its own.
+  ExpectedModelVariantProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'expectedModelVariantProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$expectedModelVariantHash();
+
+  @$internal
+  @override
+  $ProviderElement<ModelVariant> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ModelVariant create(Ref ref) {
+    return expectedModelVariant(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ModelVariant value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ModelVariant>(value),
+    );
+  }
+}
+
+String _$expectedModelVariantHash() =>
+    r'f803f25a104ad3def84dbd4e85778a4c5bbdfd86';

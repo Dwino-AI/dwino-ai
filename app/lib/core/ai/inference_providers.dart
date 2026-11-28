@@ -1,6 +1,8 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_router.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
@@ -33,5 +35,18 @@ InferenceRouter inferenceRouter(Ref ref) {
     ensureHybrid: () => capability.ensure(Feature.hybrid),
     onDeviceFailure: () => capability.reportFailure(Feature.hybrid),
     onDeviceSuccess: () => capability.reportSuccess(Feature.hybrid),
+  );
+}
+
+/// The variant a hybrid call is expected to run on, from the preference and the Hybrid_Bridge status. Display only
+/// (Requirement 31.13): the router decides the route on its own.
+@riverpod
+ModelVariant expectedModelVariant(Ref ref) {
+  final status = ref.watch(hybridStatusProvider).value ?? ref.watch(hybridBridgeProvider).status;
+  return expectedVariantOf(
+    prefersDevice:
+        ref.watch(flagEnabledProvider(Flag.hybridInference)) &&
+        ref.watch(inferencePreferenceProvider) == InferencePreference.onDeviceWithCloudFallback,
+    deviceReady: status is HybridReady,
   );
 }

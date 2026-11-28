@@ -3,6 +3,7 @@
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
@@ -67,6 +68,9 @@ class CompanionRunGate {
     imageInput: imageInput,
     deviceReadsImages: deviceReadsImages,
   );
+
+  /// The variant shown before a run. Display only.
+  ModelVariant get expectedVariant => expectedVariantOf(prefersDevice: prefersDevice, deviceReady: deviceReady);
 
   ImageRoute get imageRouteOf => deviceReadsImages ? ImageRoute.onDevice : ImageRoute.cloud;
 }

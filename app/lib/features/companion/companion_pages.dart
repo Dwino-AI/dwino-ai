@@ -10,6 +10,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/model_variant_label.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/features/companion/companion_controller.dart';
@@ -179,6 +180,13 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
           ],
           ...input,
           const SizedBox(height: DwinoSpacing.lg),
+          if (result == null) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
+            ),
+            const SizedBox(height: DwinoSpacing.sm),
+          ],
           runButton,
           if (error != null) ...[
             const SizedBox(height: DwinoSpacing.lg),

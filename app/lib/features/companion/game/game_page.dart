@@ -12,6 +12,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart' show pastSummaryProvider, sessionListProvider;
 import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/model_variant_label.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/core/widgets/session_picker.dart';
@@ -496,6 +497,13 @@ class _GamePageState extends ConsumerState<GamePage> {
             ],
           ],
           const SizedBox(height: DwinoSpacing.md),
+          if (!_game.roundOver) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
+            ),
+            const SizedBox(height: DwinoSpacing.sm),
+          ],
           PrimaryButton(label: _mode == GameMode.studentAsks ? g.ask : label, onPressed: canStart ? _start : null),
         ],
       ),

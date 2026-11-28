@@ -1,6 +1,9 @@
+import 'package:dwino_ai/core/ai/inference_providers.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
+import 'package:dwino_ai/core/widgets/model_variant_label.dart';
 import 'package:dwino_ai/features/session/processing/processing_types.dart';
 import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -26,6 +29,13 @@ class ProcessingStatusBar extends ConsumerWidget {
     if (job == null && failure == null) return const SizedBox.shrink();
     final controller = ref.read(sessionProcessingProvider.notifier);
     final t = context.tr.processingBar;
+    final tv = context.tr.modelVariant;
+    // Before the first answer the bar shows the expected variant; after it, the variant that answered.
+    final expected = ref.watch(expectedModelVariantProvider);
+    String variantText(ProcessingJob j) => tv.label(
+      subject: j.produced == null ? tv.expected : tv.model,
+      variant: (j.produced ?? expected).isOnDevice ? tv.onDevice : tv.cloud,
+    );
     String titleOf(ProcessingJob j) =>
         j.title.trim().isEmpty ? t.untitled : j.title.trim();
     return SafeArea(
@@ -49,6 +59,7 @@ class ProcessingStatusBar extends ConsumerWidget {
                     title: titleOf(job),
                     stage: _stageLabel(t, job.stage),
                   ),
+                  variantText(job),
                   if (snapshot.waitingCount > 0)
                     t.waiting(count: snapshot.waitingCount),
                 ].join('. '),
@@ -70,6 +81,8 @@ class ProcessingStatusBar extends ConsumerWidget {
                   trailing: snapshot.waitingCount > 0
                       ? t.waiting(count: snapshot.waitingCount)
                       : null,
+                  variant: job.produced ?? expected,
+                  variantSubject: job.produced == null ? tv.expected : tv.model,
                 ),
                 actions: [
                   _BarAction(
@@ -198,7 +211,9 @@ class _Texts extends StatelessWidget {
   final String title;
   final String detail;
   final String? trailing;
-  const _Texts({required this.title, required this.detail, this.trailing});
+  final ModelVariant? variant;
+  final String? variantSubject;
+  const _Texts({required this.title, required this.detail, this.trailing, this.variant, this.variantSubject});
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +233,10 @@ class _Texts extends StatelessWidget {
           trailing == null ? detail : '$detail · $trailing',
           style: text.bodySmall?.copyWith(color: c.textSecondary),
         ),
+        if (variant != null && variantSubject != null) ...[
+          const SizedBox(height: DwinoSpacing.xs),
+          ModelVariantLabel(variant: variant!, subject: variantSubject!),
+        ],
       ],
     );
   }
