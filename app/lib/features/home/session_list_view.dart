@@ -11,8 +11,8 @@ import 'package:dwino_ai/core/sessions/session_list_logic.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/features/home/session_state_chip.dart';
 import 'package:dwino_ai/features/home/session_time_label.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -159,7 +159,7 @@ class SessionListView extends ConsumerWidget {
               // Right click on web and macOS opens the same actions as the row menu.
               onSecondaryTapDown: (d) => _menu(context, ref, item, d.globalPosition),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: DwinoSpacing.xs),
                 child: ListRow(
                   key: ValueKey(item.id),
                   leading: _Thumbnail(item),

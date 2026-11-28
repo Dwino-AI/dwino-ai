@@ -83,9 +83,11 @@ class TurnStatusIndicator extends StatelessWidget {
                 if (busy)
                   SizedBox.square(
                     dimension: 16,
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: DwinoSpacing.md,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                      ),
                     ),
                   )
                 else
