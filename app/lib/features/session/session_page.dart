@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
+import 'package:dwino_ai/core/widgets/model_variant_label.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
@@ -22,8 +24,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-/// A Tutor_Session. It opens the session, takes the writer lease and shows which Workspace pays for it
-/// (Requirements 18.10, 19) and shows the Tutor session itself. [boardArea] replaces it, for tests.
+/// A Tutor_Session. It opens the session, takes the writer lease and shows the model variants in use below the
+/// title (Requirements 18.10, 19, 31.13). The Workspace that pays is shown by the switcher. It shows the Tutor session itself. [boardArea] replaces it, for tests.
 ///
 /// The screen is the board with floating tools under a slim top bar. The session can also go full screen, which
 /// hides the top bar.
@@ -43,6 +45,7 @@ class SessionPage extends ConsumerStatefulWidget {
 class _SessionPageState extends ConsumerState<SessionPage> {
   final ValueNotifier<bool> _fullscreen = ValueNotifier(false);
   final ValueNotifier<Listenable?> _activity = ValueNotifier(null);
+  final ValueNotifier<ValueListenable<ModelVariant?>?> _voiceVariant = ValueNotifier(null);
 
   bool get _mobile =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
@@ -79,6 +82,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     if (_mobile && _fullscreen.value) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _fullscreen.dispose();
     _activity.dispose();
+    _voiceVariant.dispose();
     super.dispose();
   }
 
@@ -125,7 +129,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
         appBar: fullscreen
             ? null
             : AppBar(
-                toolbarHeight: DwinoLayout.minTarget * scale,
+                toolbarHeight: (DwinoLayout.minTarget + DwinoSpacing.xl) * scale,
                 automaticallyImplyLeading: false,
                 leading: IconAction(icon: Symbols.arrow_back, tooltip: t.session.leave, onPressed: _leave),
                 centerTitle: true,
@@ -158,13 +162,8 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (workspaceName.isNotEmpty)
-                        Text(
-                          t.home.payingWorkspace(name: workspaceName),
-                          style: Theme.of(context).textTheme.bodySmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      if (open.load == SessionLoad.ready && open.value != null)
+                        _VariantLabels(voiceVariant: _voiceVariant),
                     ],
                   ),
                 ),
@@ -209,9 +208,42 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                       workspaceName: workspaceName,
                       fullscreen: _fullscreen,
                       activity: _activity,
+                      voiceVariant: _voiceVariant,
                     )),
         ),
       ],
     );
   }
 }
+
+/// The Tutor model (always cloud) and the voice, below the session title. The voice follows the speech engine in
+/// use and is hidden while replies show as captions only.
+class _VariantLabels extends StatelessWidget {
+  final ValueNotifier<ValueListenable<ModelVariant?>?> voiceVariant;
+  const _VariantLabels({required this.voiceVariant});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tr.modelVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: DwinoSpacing.xs),
+      child: ValueListenableBuilder<ValueListenable<ModelVariant?>?>(
+        valueListenable: voiceVariant,
+        builder: (context, source, _) => ValueListenableBuilder<ModelVariant?>(
+          valueListenable: source ?? _noVariant,
+          builder: (context, voice, _) => Wrap(
+            alignment: WrapAlignment.center,
+            spacing: DwinoSpacing.xs,
+            runSpacing: DwinoSpacing.xs,
+            children: [
+              ModelVariantLabel(variant: ModelVariant.cloud, subject: t.tutor),
+              if (voice != null) ModelVariantLabel(variant: voice, subject: t.voice),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final ValueNotifier<ModelVariant?> _noVariant = ValueNotifier(null);

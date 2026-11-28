@@ -56,6 +56,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$onboarding$en onboarding = Translations$onboarding$en.internal(_root);
   late final Translations$system$en system = Translations$system$en.internal(_root);
   late final Translations$nav$en nav = Translations$nav$en.internal(_root);
+  late final Translations$modelVariant$en modelVariant = Translations$modelVariant$en.internal(_root);
   late final Translations$home$en home = Translations$home$en.internal(_root);
   late final Translations$account$en account = Translations$account$en.internal(_root);
   late final Translations$credits$en credits = Translations$credits$en.internal(_root);
@@ -507,6 +508,30 @@ class Translations$nav$en {
   String get back => 'Back to settings';
 }
 
+// Path: modelVariant
+class Translations$modelVariant$en {
+  Translations$modelVariant$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Cloud'
+  String get cloud => 'Cloud';
+
+  /// en: 'On device'
+  String get onDevice => 'On device';
+
+  /// en: 'Tutor model'
+  String get tutor => 'Tutor model';
+
+  /// en: 'Voice'
+  String get voice => 'Voice';
+
+  /// en: '{subject}: {variant}'
+  String label({required Object subject, required Object variant}) => '${subject}: ${variant}';
+}
+
 // Path: home
 class Translations$home$en {
   Translations$home$en.internal(this._root);
@@ -517,9 +542,6 @@ class Translations$home$en {
 
   /// en: 'Your tutor sessions will appear here.'
   String get emptyMessage => 'Your tutor sessions will appear here.';
-
-  /// en: 'Paid by {name}'
-  String payingWorkspace({required Object name}) => 'Paid by ${name}';
 
   /// en: 'You have no credits yet. Ask for credits to start learning with the tutor.'
   String get noCredits => 'You have no credits yet. Ask for credits to start learning with the tutor.';
@@ -2670,8 +2692,12 @@ extension on Translations {
           'nav.memory' => 'Tutor memory',
           'nav.memoryDescription' => 'What the tutor remembers about you, which you can change or clear',
           'nav.back' => 'Back to settings',
+          'modelVariant.cloud' => 'Cloud',
+          'modelVariant.onDevice' => 'On device',
+          'modelVariant.tutor' => 'Tutor model',
+          'modelVariant.voice' => 'Voice',
+          'modelVariant.label' => ({required Object subject, required Object variant}) => '${subject}: ${variant}',
           'home.emptyMessage' => 'Your tutor sessions will appear here.',
-          'home.payingWorkspace' => ({required Object name}) => 'Paid by ${name}',
           'home.noCredits' => 'You have no credits yet. Ask for credits to start learning with the tutor.',
           'home.newSession' => 'New session',
           'home.newSessionTitle' => 'New session',
@@ -3097,13 +3123,13 @@ extension on Translations {
           'search.title' => 'Search',
           'search.fieldLabel' => 'Search your sessions',
           'search.clear' => 'Clear search',
+          _ => null,
+        } ??
+        switch (path) {
           'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
           'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
           'search.failed' => 'Search didn\'t work. Try again.',
           'search.kindObservation' => 'Session notes',
-          _ => null,
-        } ??
-        switch (path) {
           'search.kindSummary' => 'Summaries',
           'search.kindCompanion' => 'Tool results',
           'search.matchSemantic' => 'By meaning',

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:dwino_ai/core/search/search_providers.dart';
 import 'package:dwino_ai/features/tutor/session/observation_search.dart';
 import 'package:dwino_ai/core/ai/ai_providers.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -82,11 +83,13 @@ class _SwitchingSynthesizer implements SpeechSynthesizer {
   final SpeechSynthesizer _cloud;
   final String Function() _inputs;
   final void Function() _onFailure;
-  _SwitchingSynthesizer(this._engine, this._local, this._cloud, this._inputs, this._onFailure);
+  final void Function(SpeechEngine engine) _onEngine;
+  _SwitchingSynthesizer(this._engine, this._local, this._cloud, this._inputs, this._onFailure, this._onEngine);
 
   @override
   Future<SynthesizedChunk> synthesize(String chunk) async {
     final engine = _engine();
+    _onEngine(engine);
     try {
       return await switch (engine) {
         SpeechEngine.local => _local.synthesize(chunk),
@@ -150,6 +153,9 @@ class TutorSessionRuntime {
 
   /// The voice stack is being set up (checks, models, recorder). The screen shows it instead of "Voice off".
   final ValueNotifier<bool> voicePreparing = ValueNotifier(false);
+  /// How the voice is produced now (cloud or on device), following the active speech engine and changing on a
+  /// runtime fallback. Null when replies show as captions only. Display only.
+  final ValueNotifier<ModelVariant?> voiceVariant = ValueNotifier(null);
   final ValueNotifier<TurnState> turnState = ValueNotifier(TurnState.idle);
 
   /// Why the last turn was not sent (encoder missing, too large), until the Student speaks again.
@@ -254,7 +260,7 @@ class TutorSessionRuntime {
       languageCode: _locale,
     );
     speech = SpeechPipeline(
-      synthesizer: _SwitchingSynthesizer(_engineNow, _localSpeech, cloud, _engineInputsDescription, _noteSpeechUnavailable),
+      synthesizer: _SwitchingSynthesizer(_engineNow, _localSpeech, cloud, _engineInputsDescription, _noteSpeechUnavailable, _noteEngine),
       player: AudioplayersChunkPlayer(),
       onCaption: (c) => caption.value = c,
     );
@@ -332,12 +338,18 @@ class TutorSessionRuntime {
   }
 
   void _noteSpeechUnavailable() {
+    // The reply shows as a caption, so no voice is in use until the next chunk picks an engine.
+    if (!_disposed) voiceVariant.value = null;
     if (_speechNoticeShown || _disposed) return;
     _speechNoticeShown = true;
     onSpeechUnavailable?.call();
   }
 
   SpeechEngine _engineNow() => selectSpeechEngine(_engineInputs());
+
+  void _noteEngine(SpeechEngine engine) {
+    if (!_disposed) voiceVariant.value = voiceVariantOf(engine);
+  }
 
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {
@@ -349,6 +361,7 @@ class TutorSessionRuntime {
       if (_c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice)
         capability.ensure(Feature.localTts),
     ]);
+    _noteEngine(_engineNow());
     await tutor.start();
     unawaited(_loadPast());
   }
@@ -377,6 +390,7 @@ class TutorSessionRuntime {
     if (_disposed) return;
     final was = _holding;
     _holding = holding;
+    _noteEngine(_engineNow());
     board.readOnly.value = !holding;
     if (holding && !was) writer.resync();
     if (holding) {
@@ -568,6 +582,7 @@ class TutorSessionRuntime {
     muted.dispose();
     voiceStartFailed.dispose();
     voicePreparing.dispose();
+    voiceVariant.dispose();
     turnState.dispose();
     rejection.dispose();
     uploads.dispose();

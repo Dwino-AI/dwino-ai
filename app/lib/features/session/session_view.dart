@@ -30,6 +30,7 @@ import 'package:dwino_ai/features/tutor/capture/board_capture.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart' show TurnRejection;
 import 'package:dwino_ai/features/tutor/playback/board_playback_adapter.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_session_controller.dart';
+import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_session_runtime.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
@@ -66,6 +67,9 @@ class TutorSessionView extends ConsumerStatefulWidget {
   /// Set to a listenable that notifies when a turn is sent or a reply arrives, while the session runs, so the
   /// history can follow along.
   final ValueNotifier<Listenable?>? activity;
+
+  /// Set to the voice variant of the running session, so the top bar can show it below the title.
+  final ValueNotifier<ValueListenable<ModelVariant?>?>? voiceVariant;
   const TutorSessionView({
     super.key,
     required this.session,
@@ -73,6 +77,7 @@ class TutorSessionView extends ConsumerStatefulWidget {
     required this.workspaceName,
     this.fullscreen,
     this.activity,
+    this.voiceVariant,
   });
 
   @override
@@ -155,6 +160,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
         _runtime = runtime;
       });
       widget.activity?.value = runtime.tutor.state;
+      widget.voiceVariant?.value = runtime.voiceVariant;
       unawaited(runtime.reconcile(holding: widget.holding));
     } on Object {
       if (mounted) setState(() => _failed = true);
@@ -179,6 +185,7 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (widget.activity?.value == _runtime?.tutor.state) widget.activity?.value = null;
+    if (widget.voiceVariant?.value == _runtime?.voiceVariant) widget.voiceVariant?.value = null;
     if (_mobile) SystemChrome.setPreferredOrientations(const []);
     final runtime = _runtime;
     final board = _board;

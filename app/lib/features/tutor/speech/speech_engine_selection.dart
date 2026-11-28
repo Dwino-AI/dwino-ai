@@ -1,5 +1,7 @@
 // Which engine speaks the Tutor's reply (Requirement 29.3, 29.4, 13.8, 32.10, Property 36). Pure Dart.
 
+import 'package:dwino_ai/core/ai/model_variant.dart';
+
 enum SpeechEngine {
   /// Phonon on the device. Free.
   local,
@@ -46,3 +48,10 @@ SpeechEngine selectSpeechEngine(SpeechEngineInputs i) {
   if (localUsable) return SpeechEngine.local;
   return SpeechEngine.captionsOnly;
 }
+
+/// The variant the voice label shows for [engine]. Null when nothing is spoken (captions only).
+ModelVariant? voiceVariantOf(SpeechEngine engine) => switch (engine) {
+  SpeechEngine.local => ModelVariant.onDevice,
+  SpeechEngine.cloud => ModelVariant.cloud,
+  SpeechEngine.captionsOnly => null,
+};

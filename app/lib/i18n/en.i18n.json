@@ -156,9 +156,15 @@
     "memoryDescription": "What the tutor remembers about you, which you can change or clear",
     "back": "Back to settings"
   },
+  "modelVariant": {
+    "cloud": "Cloud",
+    "onDevice": "On device",
+    "tutor": "Tutor model",
+    "voice": "Voice",
+    "label": "{subject}: {variant}"
+  },
   "home": {
     "emptyMessage": "Your tutor sessions will appear here.",
-    "payingWorkspace": "Paid by {name}",
     "noCredits": "You have no credits yet. Ask for credits to start learning with the tutor.",
     "newSession": "New session",
     "newSessionTitle": "New session",
