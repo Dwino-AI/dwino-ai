@@ -21,7 +21,9 @@ import 'package:dwino_ai/features/companion/companion_widgets.dart';
 import 'package:dwino_ai/features/companion/game/game_page.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/widgets/confirm_cost.dart';
-import 'package:dwino_ai/core/sessions/session_providers.dart';
+import 'package:dwino_ai/core/sessions/session_providers.dart' show pastSummaryProvider;
+import 'package:dwino_ai/core/widgets/session_picker.dart';
+import 'package:dwino_ai/features/companion/study_context.dart';
 import 'package:dwino_ai/core/upload/ui_image_resizer.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:file_picker/file_picker.dart';
@@ -434,6 +436,9 @@ class _QuizPageState extends _ToolState<QuizPage> {
   String? _sessionId;
   String? _problem;
 
+  /// The switch of the recent study context. It applies to this visit only (Requirement 42.15).
+  bool _useContext = true;
+
   @override
   String get workspaceId => widget.workspaceId;
   @override
@@ -457,6 +462,7 @@ class _QuizPageState extends _ToolState<QuizPage> {
 
   Future<void> _make() async {
     final String material;
+    StudyContext? studyContext;
     if (_source == QuizSource.summary) {
       final id = _sessionId;
       final summary = id == null ? null : ref.read(pastSummaryProvider(id)).value;
@@ -464,7 +470,15 @@ class _QuizPageState extends _ToolState<QuizPage> {
       material = [summary.text, ...summary.highlights].join('\n');
     } else {
       final limit = _source == QuizSource.topic ? kCompanionMaxTopicChars : kCompanionMaxInputChars;
-      final problem = textProblem(_text.text, maxChars: limit);
+      if (_source == QuizSource.topic && _useContext) {
+        // Only the topic source gets the recent study context (Requirement 42.14, 42.15).
+        studyContext = await _readContext();
+        if (!mounted) return;
+      }
+      final typedNothing = _text.text.trim().isEmpty;
+      final problem = _source == QuizSource.topic && typedNothing && studyContext != null
+          ? null
+          : textProblem(_text.text, maxChars: limit);
       if (problem != null) {
         setState(() => _problem = inputProblemMessage(context.tr, InputException(problem)));
         return;
@@ -473,49 +487,20 @@ class _QuizPageState extends _ToolState<QuizPage> {
     }
     setState(() => _problem = null);
     final asked = _count;
-    await run(CompanionSpec.quiz(material, count: asked), (done) => _Shown(done.result, done.output, asked: asked));
+    await run(
+      CompanionSpec.quiz(material, count: asked, studyContext: studyContext),
+      (done) => _Shown(done.result, done.output, asked: asked),
+    );
   }
 
-  Widget _summaryPicker(Translations t) {
-    final sessions = ref.watch(sessionListProvider(workspaceId));
-    return sessions.when(
-      loading: () => const LinearProgressIndicator(),
-      error: (_, _) => StatusBanner(kind: StatusKind.danger, message: t.companion.quizTool.summaryFailed),
-      data: (data) {
-        final items = [
-          for (final s in data.items)
-            if (!s.needsUpdate) s,
-        ];
-        if (items.isEmpty) return Text(t.companion.quizTool.noSessions);
-        final id = _sessionId;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownMenu<String>(
-              initialSelection: id,
-              label: Text(t.companion.quizTool.pickSession),
-              expandedInsets: EdgeInsets.zero,
-              enabled: !running,
-              requestFocusOnTap: false,
-              dropdownMenuEntries: [for (final s in items) DropdownMenuEntry(value: s.id, label: s.title)],
-              onSelected: (v) => setState(() => _sessionId = v),
-            ),
-            if (id != null) ...[
-              const SizedBox(height: DwinoSpacing.sm),
-              ref
-                  .watch(pastSummaryProvider(id))
-                  .when(
-                    loading: () => const LinearProgressIndicator(),
-                    error: (_, _) => StatusBanner(kind: StatusKind.danger, message: t.companion.quizTool.summaryFailed),
-                    data: (summary) => summary == null
-                        ? StatusBanner(message: t.companion.quizTool.noSummary)
-                        : Text(summary.text, maxLines: 4, overflow: TextOverflow.ellipsis),
-                  ),
-            ],
-          ],
-        );
-      },
-    );
+  /// The recent study context, or null when there is none or it cannot be read.
+  Future<StudyContext?> _readContext() async {
+    try {
+      final c = await ref.read(recentStudyContextProvider(workspaceId).future);
+      return c.isEmpty ? null : c;
+    } on Object {
+      return null;
+    }
   }
 
   @override
@@ -545,8 +530,13 @@ class _QuizPageState extends _ToolState<QuizPage> {
         ),
         const SizedBox(height: DwinoSpacing.lg),
         if (_source == QuizSource.summary)
-          _summaryPicker(tr)
-        else
+          ProcessedSessionPicker(
+            workspaceId: workspaceId,
+            selectedId: _sessionId,
+            enabled: !running,
+            onChanged: (v) => setState(() => _sessionId = v),
+          )
+        else ...[
           CompanionInputCard(
             controller: _text,
             label: _source == QuizSource.topic ? t.quizTool.topicLabel : t.input.textLabel,
@@ -558,6 +548,15 @@ class _QuizPageState extends _ToolState<QuizPage> {
             onChooseFile: _choose,
             chooseFileLabel: t.input.chooseFileText,
           ),
+          if (_source == QuizSource.topic) ...[
+            const SizedBox(height: DwinoSpacing.md),
+            StudyContextLine(
+              workspaceId: workspaceId,
+              enabled: _useContext,
+              onChanged: (v) => setState(() => _useContext = v),
+            ),
+          ],
+        ],
         const SizedBox(height: DwinoSpacing.lg),
         Text(t.quizTool.countLabel(count: _count), style: Theme.of(context).textTheme.labelLarge),
         Slider(

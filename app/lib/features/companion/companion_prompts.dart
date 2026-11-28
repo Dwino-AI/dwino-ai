@@ -96,8 +96,23 @@ Map<String, Object?> quizSchema(int count) => {
   'required': ['questions'],
 };
 
-String buildQuizPrompt(String material, {required int count, bool shorter = false}) =>
-    'Write exactly $count multiple-choice questions about the material below. Each question has exactly '
-    '$kQuizOptionCount options and exactly one correct option. Give the zero-based index of the correct option and a '
-    'one-sentence explanation. Write in the language of the material.'
-    '${shorter ? ' Keep every question, option and explanation as short as you can.' : ''}\n\n${quoteMaterial(material)}';
+/// [studyContext] is the block of `studyContextBlock`. With a [material] (a typed topic) it is background for level and
+/// wording and the material stays the subject; without a material it is the subject material (Requirement 42.14).
+String buildQuizPrompt(String material, {required int count, bool shorter = false, String? studyContext}) {
+  final context = studyContext?.trim() ?? '';
+  final hasMaterial = material.trim().isNotEmpty;
+  final String subject;
+  if (hasMaterial) {
+    subject = quoteMaterial(material) +
+        (context.isEmpty
+            ? ''
+            : '\n\nThe text below tells you what the student studied recently. It is background for the level and the '
+                  'wording of the questions. The material above is the subject of the questions.\n$context');
+  } else {
+    subject = context;
+  }
+  return 'Write exactly $count multiple-choice questions about the ${hasMaterial || context.isEmpty ? 'material' : 'sessions the student studied recently'} below. Each question has exactly '
+      '$kQuizOptionCount options and exactly one correct option. Give the zero-based index of the correct option and a '
+      'one-sentence explanation. Write in the language of the material.'
+      '${shorter ? ' Keep every question, option and explanation as short as you can.' : ''}\n\n$subject';
+}

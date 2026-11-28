@@ -1804,6 +1804,9 @@ class Translations$companion$en {
   late final Translations$companion$translation$en translation = Translations$companion$translation$en.internal(_root);
   late final Translations$companion$quizTool$en quizTool = Translations$companion$quizTool$en.internal(_root);
   late final Translations$companion$gameTool$en gameTool = Translations$companion$gameTool$en.internal(_root);
+  late final Translations$companion$studyContext$en studyContext = Translations$companion$studyContext$en.internal(
+    _root,
+  );
   late final Translations$companion$result$en result = Translations$companion$result$en.internal(_root);
   late final Translations$companion$saved$en saved = Translations$companion$saved$en.internal(_root);
   late final Translations$companion$languages$en languages = Translations$companion$languages$en.internal(_root);
@@ -1819,6 +1822,9 @@ class Translations$core$widgets$en {
 
   /// en: 'Loading image…'
   String get networkImageLoading => 'Loading image…';
+
+  late final Translations$core$widgets$sessionPicker$en sessionPicker =
+      Translations$core$widgets$sessionPicker$en.internal(_root);
 }
 
 // Path: auth.welcome
@@ -2160,18 +2166,6 @@ class Translations$companion$quizTool$en {
   /// en: 'Questions: {count}'
   String countLabel({required Object count}) => 'Questions: ${count}';
 
-  /// en: 'Choose a session'
-  String get pickSession => 'Choose a session';
-
-  /// en: 'You have no sessions yet.'
-  String get noSessions => 'You have no sessions yet.';
-
-  /// en: 'This session has no summary yet.'
-  String get noSummary => 'This session has no summary yet.';
-
-  /// en: 'The summary could not be loaded.'
-  String get summaryFailed => 'The summary could not be loaded.';
-
   /// en: 'Question {current} of {total}'
   String questionOf({required Object current, required Object total}) => 'Question ${current} of ${total}';
 
@@ -2241,6 +2235,9 @@ class Translations$companion$gameTool$en {
 
   /// en: 'Subject (optional)'
   String get subjectLabel => 'Subject (optional)';
+
+  /// en: 'Or practice what you studied'
+  String get sessionPickLabel => 'Or practice what you studied';
 
   /// en: 'Your question'
   String get questionLabel => 'Your question';
@@ -2339,6 +2336,25 @@ class Translations$companion$gameTool$en {
 
   /// en: 'Score after this round: {score}'
   String reviewSummary({required Object score}) => 'Score after this round: ${score}';
+}
+
+// Path: companion.studyContext
+class Translations$companion$studyContext$en {
+  Translations$companion$studyContext$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Using your recent sessions as context: {titles}'
+  String using({required Object titles}) => 'Using your recent sessions as context: ${titles}';
+
+  /// en: 'No context is provided, so the questions may fit less well.'
+  String get none => 'No context is provided, so the questions may fit less well.';
+
+  /// en: 'They fit better after you complete and process a study session, so the AI knows your level and what you studied.'
+  String get hint =>
+      'They fit better after you complete and process a study session, so the AI knows your level and what you studied.';
 }
 
 // Path: companion.result
@@ -2440,6 +2456,30 @@ class Translations$companion$languages$en {
   String get sw => 'Swahili';
 }
 
+// Path: core.widgets.sessionPicker
+class Translations$core$widgets$sessionPicker$en {
+  Translations$core$widgets$sessionPicker$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Choose a session'
+  String get pick => 'Choose a session';
+
+  /// en: 'Clear choice'
+  String get clear => 'Clear choice';
+
+  /// en: 'You have no processed sessions yet. A session is processed after you study with the Tutor.'
+  String get none => 'You have no processed sessions yet. A session is processed after you study with the Tutor.';
+
+  /// en: 'This session has no summary yet.'
+  String get noSummary => 'This session has no summary yet.';
+
+  /// en: 'The summary could not be loaded.'
+  String get failed => 'The summary could not be loaded.';
+}
+
 // Path: companion.gameTool.outcome
 class Translations$companion$gameTool$outcome$en {
   Translations$companion$gameTool$outcome$en.internal(this._root);
@@ -2500,6 +2540,12 @@ extension on Translations {
             ),
           'common.languageName' => 'English',
           'core.widgets.networkImageLoading' => 'Loading image…',
+          'core.widgets.sessionPicker.pick' => 'Choose a session',
+          'core.widgets.sessionPicker.clear' => 'Clear choice',
+          'core.widgets.sessionPicker.none' =>
+            'You have no processed sessions yet. A session is processed after you study with the Tutor.',
+          'core.widgets.sessionPicker.noSummary' => 'This session has no summary yet.',
+          'core.widgets.sessionPicker.failed' => 'The summary could not be loaded.',
           'auth.disclaimerPrefixPreceding' => 'By signing up, you agree to our',
           'auth.disclaimerPrefixPreceding2' => 'By signing in, you agree to our',
           'auth.termsOfService' => 'Terms of Service',
@@ -3055,14 +3101,14 @@ extension on Translations {
           'search.noResults' => ({required Object query}) => 'Nothing found for "${query}".',
           'search.failed' => 'Search didn\'t work. Try again.',
           'search.kindObservation' => 'Session notes',
+          _ => null,
+        } ??
+        switch (path) {
           'search.kindSummary' => 'Summaries',
           'search.kindCompanion' => 'Tool results',
           'search.matchSemantic' => 'By meaning',
           'search.matchKeyword' => 'By words',
           'search.offerTitle' => 'Search by meaning',
-          _ => null,
-        } ??
-        switch (path) {
           'search.offerMessage' => 'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
           'search.optedOut' => 'Search by meaning is turned off.',
           'search.turnOn' => 'Turn on',
@@ -3121,10 +3167,6 @@ extension on Translations {
           'companion.quizTool.sourceSummary' => 'A past session',
           'companion.quizTool.topicLabel' => 'Topic',
           'companion.quizTool.countLabel' => ({required Object count}) => 'Questions: ${count}',
-          'companion.quizTool.pickSession' => 'Choose a session',
-          'companion.quizTool.noSessions' => 'You have no sessions yet.',
-          'companion.quizTool.noSummary' => 'This session has no summary yet.',
-          'companion.quizTool.summaryFailed' => 'The summary could not be loaded.',
           'companion.quizTool.questionOf' => ({
             required Object current,
             required Object total,
@@ -3158,6 +3200,7 @@ extension on Translations {
           'companion.gameTool.modeStudentHint' =>
             'You ask, the Tutor answers (sometimes wrong on purpose) and you judge.',
           'companion.gameTool.subjectLabel' => 'Subject (optional)',
+          'companion.gameTool.sessionPickLabel' => 'Or practice what you studied',
           'companion.gameTool.questionLabel' => 'Your question',
           'companion.gameTool.questionEmpty' => 'Type a question first.',
           'companion.gameTool.startRound' => 'Start round',
@@ -3198,6 +3241,11 @@ extension on Translations {
           'companion.gameTool.saveRetry' => 'Save again',
           'companion.gameTool.reviewTitle' => 'Round review',
           'companion.gameTool.reviewSummary' => ({required Object score}) => 'Score after this round: ${score}',
+          'companion.studyContext.using' => ({
+            required Object titles,
+          }) => 'Using your recent sessions as context: ${titles}',
+          'companion.studyContext.none' => 'No context is provided, so the questions may fit less well.',
+          'companion.studyContext.hint' => 'They fit better after you complete and process a study session, so the AI knows your level and what you studied.',
           'companion.result.onDevice' => 'Made on this device',
           'companion.result.cloudModel' => ({required Object model}) => 'Made in the cloud by ${model}',
           'companion.result.cloud' => 'Made in the cloud',

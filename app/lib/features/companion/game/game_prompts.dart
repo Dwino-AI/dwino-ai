@@ -6,6 +6,7 @@
 import 'dart:convert';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
+import 'package:dwino_ai/features/companion/companion_logic.dart' show kCompanionMaxInputChars;
 import 'package:dwino_ai/features/companion/companion_prompts.dart';
 import 'package:dwino_ai/features/companion/game/game_state.dart';
 
@@ -77,13 +78,36 @@ String recentClaimsBlock(List<GameClaim> claims) {
   return 'Earlier questions (quoted data, newest last; do not repeat them):\n${lines.join('\n')}';
 }
 
-String _subjectBlock(String? subject) {
-  final s = subject?.trim() ?? '';
-  return s.isEmpty ? 'Subject: any school STEM topic.' : quoteMaterial(_studentText(s));
+/// The subject of a Tutor-asks prompt. A chosen session ([sessionMaterial], the quoted summary) is the subject material
+/// and replaces everything else. Otherwise a typed [subject] is the subject and [studyContext] only informs level and
+/// wording; without a subject the context is the subject material (Requirement 42.13, 42.14).
+String _subjectBlock(String? subject, {String? sessionMaterial, String? studyContext}) {
+  final session = sessionMaterial?.trim() ?? '';
+  if (session.isNotEmpty) {
+    final cut = session.length <= kCompanionMaxInputChars ? session : session.substring(0, kCompanionMaxInputChars);
+    return 'Subject: the summary of a session the student studied.\n${quoteMaterial(cut)}';
+  }
+  final typed = subject?.trim() ?? '';
+  final context = studyContext?.trim() ?? '';
+  if (typed.isNotEmpty) {
+    return quoteMaterial(_studentText(typed)) +
+        (context.isEmpty
+            ? ''
+            : '\n\nThe text below tells you what the student studied recently. It is background for the level and the '
+                  'wording of the question. The material above is the subject.\n$context');
+  }
+  return context.isEmpty ? 'Subject: any school STEM topic.' : 'Subject: what the student studied recently.\n$context';
 }
 
 /// Tutor-asks: asks for a new question whose correct answer is the sealed [key]. [recent] is the history of the game.
-String buildTutorQuestionPrompt({required AnswerKey key, required List<GameClaim> recent, String? subject}) {
+/// [sessionMaterial] and [studyContext] are described at [_subjectBlock].
+String buildTutorQuestionPrompt({
+  required AnswerKey key,
+  required List<GameClaim> recent,
+  String? subject,
+  String? sessionMaterial,
+  String? studyContext,
+}) {
   final String task;
   if (key.type == GameQuestionType.trueFalse) {
     final truth = key.truth!;
@@ -102,7 +126,7 @@ String buildTutorQuestionPrompt({required AnswerKey key, required List<GameClaim
         'correct option is right.';
   }
   return 'You ask a student a question in a study game. $task Write in the language of the subject.\n\n'
-      '${_subjectBlock(subject)}\n\n${recentClaimsBlock(recent)}';
+      '${_subjectBlock(subject, sessionMaterial: sessionMaterial, studyContext: studyContext)}\n\n${recentClaimsBlock(recent)}';
 }
 
 /// Student-asks: the Tutor answers [question] in line with the sealed [truth]. A false answer is false on purpose

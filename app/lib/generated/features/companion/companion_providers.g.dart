@@ -202,58 +202,61 @@ final class CompanionRunGateProvider
 
 String _$companionRunGateHash() => r'1e239e067015c0ca0acb4abaf7c402dd63c57221';
 
-/// The summary text of a past session, or null when it has none yet.
+/// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+/// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
 
-@ProviderFor(pastSummary)
-final pastSummaryProvider = PastSummaryFamily._();
+@ProviderFor(recentStudyContext)
+final recentStudyContextProvider = RecentStudyContextFamily._();
 
-/// The summary text of a past session, or null when it has none yet.
+/// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+/// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
 
-final class PastSummaryProvider
+final class RecentStudyContextProvider
     extends
         $FunctionalProvider<
-          AsyncValue<SessionSummary?>,
-          SessionSummary?,
-          FutureOr<SessionSummary?>
+          AsyncValue<StudyContext>,
+          StudyContext,
+          FutureOr<StudyContext>
         >
-    with $FutureModifier<SessionSummary?>, $FutureProvider<SessionSummary?> {
-  /// The summary text of a past session, or null when it has none yet.
-  PastSummaryProvider._({
-    required PastSummaryFamily super.from,
+    with $FutureModifier<StudyContext>, $FutureProvider<StudyContext> {
+  /// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+  /// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
+  RecentStudyContextProvider._({
+    required RecentStudyContextFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
-         name: r'pastSummaryProvider',
+         name: r'recentStudyContextProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$pastSummaryHash();
+  String debugGetCreateSourceHash() => _$recentStudyContextHash();
 
   @override
   String toString() {
-    return r'pastSummaryProvider'
+    return r'recentStudyContextProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  $FutureProviderElement<SessionSummary?> $createElement(
+  $FutureProviderElement<StudyContext> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<SessionSummary?> create(Ref ref) {
+  FutureOr<StudyContext> create(Ref ref) {
     final argument = this.argument as String;
-    return pastSummary(ref, argument);
+    return recentStudyContext(ref, argument);
   }
 
   @override
   bool operator ==(Object other) {
-    return other is PastSummaryProvider && other.argument == argument;
+    return other is RecentStudyContextProvider && other.argument == argument;
   }
 
   @override
@@ -262,26 +265,29 @@ final class PastSummaryProvider
   }
 }
 
-String _$pastSummaryHash() => r'aa76b9cc9361c7cbce2aa23bf1a09ac030395539';
+String _$recentStudyContextHash() =>
+    r'7fc9aab47f101ba45610ef98b119190ba002cc79';
 
-/// The summary text of a past session, or null when it has none yet.
+/// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+/// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
 
-final class PastSummaryFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<SessionSummary?>, String> {
-  PastSummaryFamily._()
+final class RecentStudyContextFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<StudyContext>, String> {
+  RecentStudyContextFamily._()
     : super(
         retry: null,
-        name: r'pastSummaryProvider',
+        name: r'recentStudyContextProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  /// The summary text of a past session, or null when it has none yet.
+  /// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+  /// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
 
-  PastSummaryProvider call(String sessionId) =>
-      PastSummaryProvider._(argument: sessionId, from: this);
+  RecentStudyContextProvider call(String workspaceId) =>
+      RecentStudyContextProvider._(argument: workspaceId, from: this);
 
   @override
-  String toString() => r'pastSummaryProvider';
+  String toString() => r'recentStudyContextProvider';
 }

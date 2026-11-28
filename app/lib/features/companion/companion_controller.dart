@@ -24,6 +24,7 @@ import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/features/companion/companion_output.dart';
 import 'package:dwino_ai/features/companion/companion_prompts.dart';
+import 'package:dwino_ai/features/companion/study_context.dart';
 import 'package:dwino_ai/features/companion/game/game_round.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -90,14 +91,17 @@ class CompanionSpec {
         image: image,
       );
 
-  /// [count] is clamped to 3..20 (Requirement 42.7).
-  factory CompanionSpec.quiz(String material, {required int count}) {
+  /// [count] is clamped to 3..20 (Requirement 42.7). [studyContext] is the recent study context of the topic source:
+  /// background for a typed topic, or the subject material when [material] is empty (Requirement 42.14).
+  factory CompanionSpec.quiz(String material, {required int count, StudyContext? studyContext}) {
     final n = count.clamp(kQuizMinQuestions, kQuizMaxQuestions);
+    final context = (studyContext == null || studyContext.isEmpty) ? null : studyContext;
     return CompanionSpec(
       tool: CompanionTool.quiz,
       task: InferenceTask.companionQuiz,
-      inputSummary: describeInput(material),
-      prompt: ({required shorter}) => buildQuizPrompt(material, count: n, shorter: shorter),
+      inputSummary: describeInput(material.trim().isEmpty && context != null ? context.titles.join(', ') : material),
+      prompt: ({required shorter}) =>
+          buildQuizPrompt(material, count: n, shorter: shorter, studyContext: context?.block),
       schema: quizSchema(n),
       parse: (t) => parseQuiz(t, maxQuestions: n),
       // A device that wrote fewer valid questions than asked is not good enough; the cloud is asked again.

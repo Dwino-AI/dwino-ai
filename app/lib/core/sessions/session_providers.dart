@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dwino_ai/core/data/converters/versioned.dart';
+import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/models/workspace_models.dart';
@@ -207,3 +208,7 @@ class SessionStarter extends _$SessionStarter {
     }
   }
 }
+
+/// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+@riverpod
+Future<SessionSummary?> pastSummary(Ref ref, String sessionId) => ref.watch(summaryRepositoryProvider).get(sessionId);

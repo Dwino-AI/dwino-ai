@@ -15,6 +15,7 @@ import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/features/companion/companion_logic.dart';
 import 'package:dwino_ai/features/companion/companion_output.dart';
 import 'package:dwino_ai/features/companion/companion_providers.dart';
+import 'package:dwino_ai/features/companion/study_context.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -553,4 +554,33 @@ SegmentedChoice<QuizSource> quizSourceChoice(
     value: value,
     onChanged: onChanged,
   );
+}
+
+/// The line "Using your recent sessions as context: titles" with its switch, or the no-context message when the switch
+/// is off or no session is processed (Requirement 42.14, 42.15). [enabled] is the switch of this screen visit.
+class StudyContextLine extends ConsumerWidget {
+  final String workspaceId;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+  const StudyContextLine({super.key, required this.workspaceId, required this.enabled, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tr.companion.studyContext;
+    final recent = ref.watch(recentStudyContextProvider(workspaceId));
+    final StudyContext data = recent.value ?? StudyContext.none;
+    if (recent.isLoading && !recent.hasValue) return const LinearProgressIndicator();
+    if (data.isEmpty) {
+      return StatusBanner(message: '${t.none} ${t.hint}');
+    }
+    return SectionCard(
+      spookyIndex: 2,
+      child: SwitchListTile(
+        title: Text(enabled ? t.using(titles: data.titles.join(', ')) : t.none),
+        subtitle: enabled ? null : Text(t.hint),
+        value: enabled,
+        onChanged: onChanged,
+      ),
+    );
+  }
 }

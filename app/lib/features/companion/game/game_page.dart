@@ -10,9 +10,11 @@ import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
+import 'package:dwino_ai/core/sessions/session_providers.dart' show pastSummaryProvider, sessionListProvider;
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
+import 'package:dwino_ai/core/widgets/session_picker.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/features/companion/companion_controller.dart';
 import 'package:dwino_ai/features/companion/companion_output.dart';
@@ -64,6 +66,19 @@ class _GamePageState extends ConsumerState<GamePage> {
   bool _saving = false;
   String? _saveError;
   CompanionResult? _saved;
+
+  /// A processed session chosen as the subject of a Tutor-asks round (Requirement 42.13).
+  String? _sessionId;
+
+  /// The switch of the recent study context. It applies to this visit only (Requirement 42.15).
+  bool _useContext = true;
+
+  /// What the round was started with. Read once when a round starts, so every item of the round uses the same subject.
+  String? _sessionMaterial;
+  String? _contextBlock;
+
+  /// The subject label stored with the round: the chosen session's title, or the typed subject.
+  String? _subjectLabel;
 
   /// A stored round the Student opened.
   ({CompanionResult result, GameRound round})? _viewing;
@@ -127,12 +142,60 @@ class _GamePageState extends ConsumerState<GamePage> {
     return null;
   }
 
+  /// Reads the subject material of a new Tutor-asks round: the chosen session's summary, or else the recent study
+  /// context. Returns false after showing why the round cannot start.
+  Future<bool> _resolveSubject() async {
+    final typed = _subject.text.trim();
+    _sessionMaterial = null;
+    _contextBlock = null;
+    _subjectLabel = typed.isEmpty ? null : typed;
+    final id = _sessionId;
+    if (id != null) {
+      SessionSummary? summary;
+      try {
+        summary = await ref.read(pastSummaryProvider(id).future);
+      } on Object {
+        summary = null;
+      }
+      if (!mounted) return false;
+      if (summary == null) {
+        setState(() => _error = context.tr.core.widgets.sessionPicker.failed);
+        return false;
+      }
+      _sessionMaterial = [summary.text, ...summary.highlights].join('\n');
+      final items = ref.read(sessionListProvider(_workspaceId)).value?.items ?? const [];
+      for (final item in items) {
+        if (item.id == id) _subjectLabel = item.title;
+      }
+    } else if (_useContext) {
+      try {
+        final c = await ref.read(recentStudyContextProvider(_workspaceId).future);
+        if (!c.isEmpty) _contextBlock = c.block;
+      } on Object {
+        // Without the context the round is built as before.
+      }
+    }
+    return mounted;
+  }
+
   /// Starts the next item of the round (or a new round).
   Future<void> _start() async {
     final text = _question.text.trim();
     if (_mode == GameMode.studentAsks && text.isEmpty) {
       setState(() => _questionProblem = context.tr.companion.gameTool.questionEmpty);
       return;
+    }
+    if (_mode == GameMode.tutorAsks && (_game.roundOver || _game.claimsInRound == 0)) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      final ok = await _resolveSubject();
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _busy = false);
+        return;
+      }
     }
     if (_game.roundOver || _game.mode != _mode) {
       _game = _game.startRound(_mode);
@@ -157,7 +220,13 @@ class _GamePageState extends ConsumerState<GamePage> {
     final TrueFalseGame next;
     if (key != null) {
       final out = await _call(
-        buildTutorQuestionPrompt(key: key, recent: recent, subject: _subject.text),
+        buildTutorQuestionPrompt(
+          key: key,
+          recent: recent,
+          subject: _subject.text,
+          sessionMaterial: _sessionMaterial,
+          studyContext: _contextBlock,
+        ),
         tutorQuestionSchema(key.type),
         (t) => parseTutorQuestion(t, type: key.type),
       );
@@ -248,7 +317,7 @@ class _GamePageState extends ConsumerState<GamePage> {
       workspaceId: _workspaceId,
       producedBy: _usedCloud ? ProducedBy.cloud : ProducedBy.onDevice,
       modelId: _cloudModelId,
-      subject: _game.mode == GameMode.tutorAsks ? _subject.text : null,
+      subject: _game.mode == GameMode.tutorAsks ? _subjectLabel : null,
     );
     if (!mounted) return;
     final t = context.tr;
@@ -402,12 +471,30 @@ class _GamePageState extends ConsumerState<GamePage> {
               decoration: InputDecoration(labelText: g.questionLabel, errorText: _questionProblem),
               onChanged: (_) => setState(() => _questionProblem = null),
             ),
-          ] else if (fresh)
+          ] else if (fresh) ...[
             TextField(
               controller: _subject,
+              enabled: _sessionId == null,
               maxLength: kGameMaxStudentChars,
               decoration: InputDecoration(labelText: g.subjectLabel),
             ),
+            const SizedBox(height: DwinoSpacing.md),
+            ProcessedSessionPicker(
+              workspaceId: _workspaceId,
+              selectedId: _sessionId,
+              label: g.sessionPickLabel,
+              clearable: true,
+              onChanged: (v) => setState(() => _sessionId = v),
+            ),
+            if (_sessionId == null) ...[
+              const SizedBox(height: DwinoSpacing.md),
+              StudyContextLine(
+                workspaceId: _workspaceId,
+                enabled: _useContext,
+                onChanged: (v) => setState(() => _useContext = v),
+              ),
+            ],
+          ],
           const SizedBox(height: DwinoSpacing.md),
           PrimaryButton(label: _mode == GameMode.studentAsks ? g.ask : label, onPressed: canStart ? _start : null),
         ],

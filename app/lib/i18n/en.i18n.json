@@ -25,7 +25,14 @@
   },
   "core": {
     "widgets": {
-      "networkImageLoading": "Loading image…"
+      "networkImageLoading": "Loading image…",
+      "sessionPicker": {
+        "pick": "Choose a session",
+        "clear": "Clear choice",
+        "none": "You have no processed sessions yet. A session is processed after you study with the Tutor.",
+        "noSummary": "This session has no summary yet.",
+        "failed": "The summary could not be loaded."
+      }
     }
   },
   "auth": {
@@ -633,10 +640,6 @@
       "sourceSummary": "A past session",
       "topicLabel": "Topic",
       "countLabel": "Questions: {count}",
-      "pickSession": "Choose a session",
-      "noSessions": "You have no sessions yet.",
-      "noSummary": "This session has no summary yet.",
-      "summaryFailed": "The summary could not be loaded.",
       "questionOf": "Question {current} of {total}",
       "next": "Next question",
       "finish": "See my score",
@@ -659,6 +662,7 @@
       "modeStudent": "You ask",
       "modeStudentHint": "You ask, the Tutor answers (sometimes wrong on purpose) and you judge.",
       "subjectLabel": "Subject (optional)",
+      "sessionPickLabel": "Or practice what you studied",
       "questionLabel": "Your question",
       "questionEmpty": "Type a question first.",
       "startRound": "Start round",
@@ -698,6 +702,11 @@
       "saveRetry": "Save again",
       "reviewTitle": "Round review",
       "reviewSummary": "Score after this round: {score}"
+    },
+    "studyContext": {
+      "using": "Using your recent sessions as context: {titles}",
+      "none": "No context is provided, so the questions may fit less well.",
+      "hint": "They fit better after you complete and process a study session, so the AI knows your level and what you studied."
     },
     "result": {
       "onDevice": "Made on this device",

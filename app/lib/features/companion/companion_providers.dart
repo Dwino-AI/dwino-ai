@@ -5,6 +5,7 @@ import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/data/repositories/page.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -12,7 +13,9 @@ import 'package:dwino_ai/core/services/connectivity_provider.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/features/companion/companion_controller.dart';
+import 'package:dwino_ai/core/sessions/session_list_logic.dart';
 import 'package:dwino_ai/features/companion/companion_logic.dart';
+import 'package:dwino_ai/features/companion/study_context.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part '../../generated/features/companion/companion_providers.g.dart';
@@ -81,6 +84,41 @@ CompanionRunGate companionRunGate(Ref ref) {
   );
 }
 
-/// The summary text of a past session, or null when it has none yet.
+/// How many pages of sessions are read to find the processed ones. Sessions come newest first, so the search stops as
+/// soon as it has [kStudyContextSessions].
+const int _kContextMaxPages = 4;
+
+/// The recent study context of [workspaceId]: the summaries of the 3 most recently updated processed sessions
+/// (Requirement 42.14). Read from the Firestore cache first, so it works offline. Empty when there is none.
 @riverpod
-Future<SessionSummary?> pastSummary(Ref ref, String sessionId) => ref.watch(summaryRepositoryProvider).get(sessionId);
+Future<StudyContext> recentStudyContext(Ref ref, String workspaceId) async {
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return StudyContext.none;
+  final sessions = ref.watch(sessionRepositoryProvider);
+  final summaries = ref.watch(summaryRepositoryProvider);
+  final processed = <SessionItem>[];
+  PageCursor? cursor;
+  for (var page = 0; page < _kContextMaxPages && processed.length < kStudyContextSessions; page++) {
+    final result = await sessions.list(workspaceId, uid, after: cursor);
+    for (final v in result.items) {
+      final item = SessionItem.from(v);
+      if (item != null && item.hasSummary && !item.needsUpdate) processed.add(item);
+    }
+    cursor = result.next;
+    if (cursor == null) break;
+  }
+  final entries = <StudyContextEntry>[];
+  for (final item in processed.take(kStudyContextSessions)) {
+    final summary = await summaries.get(item.id);
+    if (summary == null) continue;
+    entries.add(
+      StudyContextEntry(
+        title: item.title,
+        updatedAt: item.updatedAt,
+        summary: summary.text,
+        highlights: summary.highlights,
+      ),
+    );
+  }
+  return StudyContext.from(entries);
+}

@@ -260,3 +260,87 @@ abstract class _$SessionStarter extends $Notifier<bool> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+
+@ProviderFor(pastSummary)
+final pastSummaryProvider = PastSummaryFamily._();
+
+/// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+
+final class PastSummaryProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SessionSummary?>,
+          SessionSummary?,
+          FutureOr<SessionSummary?>
+        >
+    with $FutureModifier<SessionSummary?>, $FutureProvider<SessionSummary?> {
+  /// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+  PastSummaryProvider._({
+    required PastSummaryFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'pastSummaryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$pastSummaryHash();
+
+  @override
+  String toString() {
+    return r'pastSummaryProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<SessionSummary?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SessionSummary?> create(Ref ref) {
+    final argument = this.argument as String;
+    return pastSummary(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PastSummaryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$pastSummaryHash() => r'aa76b9cc9361c7cbce2aa23bf1a09ac030395539';
+
+/// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+
+final class PastSummaryFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<SessionSummary?>, String> {
+  PastSummaryFamily._()
+    : super(
+        retry: null,
+        name: r'pastSummaryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The summary of a session, or null when it has none yet. Read from the Firestore cache first, so it works offline.
+
+  PastSummaryProvider call(String sessionId) =>
+      PastSummaryProvider._(argument: sessionId, from: this);
+
+  @override
+  String toString() => r'pastSummaryProvider';
+}
