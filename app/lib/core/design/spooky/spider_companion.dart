@@ -223,6 +223,7 @@ class _SpiderPainter extends CustomPainter {
     canvas.save();
     canvas.translate(pose.position.dx, pose.position.dy);
     canvas.rotate(pose.heading);
+    canvas.scale(spiderSize);
 
     final legPaint = Paint()
       ..color = leg.withValues(alpha: a)

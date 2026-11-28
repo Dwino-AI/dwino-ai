@@ -5,11 +5,15 @@ import 'dart:ui' show Offset;
 
 const double _tau = 2 * math.pi;
 
+/// Size of the spider relative to its base drawing (1 = about 20 logical pixels long). Change only this value to
+/// resize it: the drawing, the trailing distance and the leg stride scale together, so the motion keeps its feel.
+const double spiderSize = 1.6;
+
 /// Below this speed (logical pixels per second) the spider keeps its last heading.
 const double spiderHeadingMinSpeed = 12;
 
 /// How far behind the pointer the spider stops, so it never covers the pointer.
-const double spiderTrailDistance = 30;
+const double spiderTrailDistance = 30 * spiderSize;
 
 /// Stiffness of the spring that pulls the spider to its target. The damping is critical, so the spider eases in and
 /// out without overshooting.
@@ -25,7 +29,7 @@ const double spiderMaxAccel = 4000;
 const double spiderTurnRate = 10;
 
 /// Distance travelled for one full leg cycle (logical pixels).
-const double spiderStride = 22;
+const double spiderStride = 22 * spiderSize;
 
 /// The longest time step the spring integrates in one go; longer frames are split by the caller or clamped.
 const double spiderMaxStep = 1 / 30;
