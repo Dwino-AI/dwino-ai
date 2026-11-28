@@ -253,8 +253,16 @@ service cloud.firestore {
       allow create: if (isUser(request.resource.data.ownerId) || wsOwner(request.resource.data.workspaceId)) &&
         request.resource.data.ownerId == sessionOf(sid).ownerId &&
         request.resource.data.workspaceId == sessionOf(sid).workspaceId &&
-        request.resource.data.text.size() <= 8192;
-      allow update: if false;
+        request.resource.data.text.size() <= 8192 &&
+        request.resource.data.keys().hasOnly(['ownerId', 'workspaceId', 'text', 'highlights', 'sourceSeq', 'createdBy', 'createdAt', 'updatedAt']) &&
+        (!('sourceSeq' in request.resource.data) || request.resource.data.sourceSeq is int);
+      // Session_Processing of a changed session replaces the summary (Requirement 55.13). Only the session owner
+      // may; the identity fields never change.
+      allow update: if isUser(resource.data.ownerId) &&
+        !changed().hasAny(['ownerId', 'workspaceId', 'createdAt', 'createdBy']) &&
+        request.resource.data.text is string && request.resource.data.text.size() <= 8192 &&
+        request.resource.data.keys().hasOnly(['ownerId', 'workspaceId', 'text', 'highlights', 'sourceSeq', 'createdBy', 'createdAt', 'updatedAt']) &&
+        (!('sourceSeq' in request.resource.data) || request.resource.data.sourceSeq is int);
       allow delete: if isUser(resource.data.ownerId);
     }
   }

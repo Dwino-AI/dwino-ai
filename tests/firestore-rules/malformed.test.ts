@@ -44,6 +44,14 @@ const targets: Target[] = [
     sized: { title: big(121), observation: big(1201) },
   },
   {
+    name: 'session summary create',
+    path: 'sessionSummaries/s1',
+    valid: () => ({ ownerId: OWNER, workspaceId: WS, text: 'S', highlights: ['h'], sourceSeq: 3, createdBy: OWNER }),
+    required: ['ownerId', 'workspaceId', 'text'],
+    typed: { text: 5, sourceSeq: 'x' },
+    sized: { text: big(8193) },
+  },
+  {
     name: 'credit request create',
     path: `creditRequests/${WS}`,
     valid: () => creditRequest(),

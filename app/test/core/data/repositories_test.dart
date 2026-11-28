@@ -467,5 +467,32 @@ void main() {
       expect((await repo.createOnce(second)).text, 'first');
       expect((await repo.get('s1'))!.text, 'first');
     });
+    test('store creates then replaces the summary and sets hasSummary without moving the session updatedAt', () async {
+      final repo = FirestoreSummaryRepository(refs);
+      final stamp = Timestamp.fromDate(DateTime.utc(2026, 1, 1));
+      await db.doc('sessions/s2').set({'ownerId': 'u', 'hasSummary': false, 'updatedAt': stamp});
+      const first = SessionSummary(id: 's2', ownerId: 'u', workspaceId: 'p-u', text: 'first', sourceSeq: 4, createdBy: 'u');
+      await repo.store(first, replace: false);
+      expect((await repo.get('s2'))!.text, 'first');
+      expect((await repo.get('s2'))!.sourceSeq, 4);
+      expect((await db.doc('sessions/s2').get()).data()!['hasSummary'], isTrue);
+      expect((await db.doc('sessions/s2').get()).data()!['updatedAt'], stamp);
+      const second = SessionSummary(
+        id: 's2',
+        ownerId: 'u',
+        workspaceId: 'p-u',
+        text: 'second',
+        highlights: ['h'],
+        sourceSeq: 9,
+        createdBy: 'ignored',
+      );
+      await repo.store(second, replace: true);
+      final after = (await repo.get('s2'))!;
+      expect(after.text, 'second');
+      expect(after.highlights, ['h']);
+      expect(after.sourceSeq, 9);
+      expect(after.createdBy, 'u');
+      expect((await db.doc('sessions/s2').get()).data()!['updatedAt'], stamp);
+    });
   });
 }

@@ -95,7 +95,8 @@ int get hashCode {
 mixin _$SessionSummary {
 
 /// The session id, which is also the document id.
-@JsonKey(includeToJson: false) String get id; String get ownerId; String get workspaceId; String get text; List<String> get highlights; String get createdBy;@ServerTimestampConverter() DateTime? get createdAt;@ServerTimestampConverter() DateTime? get updatedAt;
+@JsonKey(includeToJson: false) String get id; String get ownerId; String get workspaceId; String get text; List<String> get highlights;/// Sequence number of the last session event this summary covers. Null for a summary written before it existed.
+ int? get sourceSeq; String get createdBy;@ServerTimestampConverter() DateTime? get createdAt;@ServerTimestampConverter() DateTime? get updatedAt;
 
   /// Serializes this SessionSummary to a JSON map.
   Map<String, dynamic> toJson();
@@ -104,14 +105,14 @@ mixin _$SessionSummary {
 @override
 bool operator ==(Object other) {
   final _this = this as SessionSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ownerId, _this.ownerId) || other.ownerId == _this.ownerId)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.text, _this.text) || other.text == _this.text)&&const DeepCollectionEquality().equals(other.highlights, _this.highlights)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSummary&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.ownerId, _this.ownerId) || other.ownerId == _this.ownerId)&&(identical(other.workspaceId, _this.workspaceId) || other.workspaceId == _this.workspaceId)&&(identical(other.text, _this.text) || other.text == _this.text)&&const DeepCollectionEquality().equals(other.highlights, _this.highlights)&&(identical(other.sourceSeq, _this.sourceSeq) || other.sourceSeq == _this.sourceSeq)&&(identical(other.createdBy, _this.createdBy) || other.createdBy == _this.createdBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SessionSummary;
-  return Object.hash(runtimeType,_this.id,_this.ownerId,_this.workspaceId,_this.text,const DeepCollectionEquality().hash(_this.highlights),_this.createdBy,_this.createdAt,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.ownerId,_this.workspaceId,_this.text,const DeepCollectionEquality().hash(_this.highlights),_this.sourceSeq,_this.createdBy,_this.createdAt,_this.updatedAt);
 }
 
 
@@ -126,7 +127,7 @@ int get hashCode {
 @JsonSerializable()
 
 class _SessionSummary implements SessionSummary {
-  const _SessionSummary({@JsonKey(includeToJson: false) required this.id, required this.ownerId, required this.workspaceId, required this.text,  List<String> highlights = const [], required this.createdBy, @ServerTimestampConverter() this.createdAt, @ServerTimestampConverter() this.updatedAt}): _highlights = highlights;
+  const _SessionSummary({@JsonKey(includeToJson: false) required this.id, required this.ownerId, required this.workspaceId, required this.text,  List<String> highlights = const [], this.sourceSeq, required this.createdBy, @ServerTimestampConverter() this.createdAt, @ServerTimestampConverter() this.updatedAt}): _highlights = highlights;
   factory _SessionSummary.fromJson(Map<String, dynamic> json) => _$SessionSummaryFromJson(json);
 
 /// The session id, which is also the document id.
@@ -141,6 +142,8 @@ class _SessionSummary implements SessionSummary {
   return EqualUnmodifiableListView(_highlights);
 }
 
+/// Sequence number of the last session event this summary covers. Null for a summary written before it existed.
+@override final  int? sourceSeq;
 @override final  String createdBy;
 @override@ServerTimestampConverter() final  DateTime? createdAt;
 @override@ServerTimestampConverter() final  DateTime? updatedAt;
@@ -153,13 +156,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.ownerId, ownerId) || other.ownerId == ownerId)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.highlights, _highlights)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SessionSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.ownerId, ownerId) || other.ownerId == ownerId)&&(identical(other.workspaceId, workspaceId) || other.workspaceId == workspaceId)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.highlights, _highlights)&&(identical(other.sourceSeq, sourceSeq) || other.sourceSeq == sourceSeq)&&(identical(other.createdBy, createdBy) || other.createdBy == createdBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,ownerId,workspaceId,text,const DeepCollectionEquality().hash(_highlights),createdBy,createdAt,updatedAt);
+    return Object.hash(runtimeType,id,ownerId,workspaceId,text,const DeepCollectionEquality().hash(_highlights),sourceSeq,createdBy,createdAt,updatedAt);
 }
 
 

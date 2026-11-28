@@ -68,6 +68,7 @@ _SessionSummary _$SessionSummaryFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
+      sourceSeq: (json['sourceSeq'] as num?)?.toInt(),
       createdBy: json['createdBy'] as String,
       createdAt: const ServerTimestampConverter().fromJson(json['createdAt']),
       updatedAt: const ServerTimestampConverter().fromJson(json['updatedAt']),
@@ -79,6 +80,7 @@ Map<String, dynamic> _$SessionSummaryToJson(_SessionSummary instance) =>
       'workspaceId': instance.workspaceId,
       'text': instance.text,
       'highlights': instance.highlights,
+      'sourceSeq': ?instance.sourceSeq,
       'createdBy': instance.createdBy,
       'createdAt': ?const ServerTimestampConverter().toJson(instance.createdAt),
       'updatedAt': ?const ServerTimestampConverter().toJson(instance.updatedAt),

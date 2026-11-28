@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/data/refs/firestore_refs.dart';
@@ -67,5 +68,23 @@ class FirestoreSummaryRepository implements SummaryRepository {
       tx.set(doc, summary);
       return summary;
     });
+  }
+
+  @override
+  Future<void> store(SessionSummary summary, {required bool replace}) {
+    final batch = _refs.db.batch();
+    if (replace) {
+      // A plain update keeps `ownerId`, `workspaceId`, `createdAt` and `createdBy`, which the rules do not let change.
+      batch.update(_refs.db.doc('sessionSummaries/${summary.id}'), {
+        'text': summary.text,
+        'highlights': summary.highlights,
+        'sourceSeq': summary.sourceSeq,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } else {
+      batch.set(_refs.summaries.doc(summary.id), summary);
+    }
+    batch.update(_refs.db.doc('sessions/${summary.id}'), {'hasSummary': true});
+    return batch.commit();
   }
 }

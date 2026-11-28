@@ -53,7 +53,7 @@ const resources: Resource[] = [
   { name: 'usage', path: `workspaces/${WS}/usage/${today()}~${OWNER}`, create: () => ({ uid: OWNER, day: today(), requests: 1, spentMicro: 10, expireAt: Timestamp.now() }), update: () => ({ requests: 2, spentMicro: 20 }), owner: yes(true, true, true, false) },
   { name: 'session', path: 'sessions/s1', createPath: 'sessions/s2', create: () => session(), update: () => ({ title: 'Algebra', updatedAt: serverTimestamp() }), owner: yes(true, true, true, true) },
   { name: 'event', path: 'sessions/s1/events/0000000001', createPath: 'sessions/s1/events/0000000002', create: () => event(2), update: () => ({ transcript: 'hello', transcriptStatus: 'done' }), owner: yes(true, true, true, true) },
-  { name: 'summary', path: 'sessionSummaries/s1', create: () => ({ ownerId: OWNER, workspaceId: WS, text: 'S', createdBy: OWNER }), update: () => ({ text: 'S2' }), owner: yes(true, true, false, true) },
+  { name: 'summary', path: 'sessionSummaries/s1', create: () => ({ ownerId: OWNER, workspaceId: WS, text: 'S', createdBy: OWNER }), update: () => ({ text: 'S2' }), owner: yes(true, true, true, true) },
   { name: 'credit request', path: `creditRequests/${WS}`, create: () => creditRequest(), update: () => creditRequest({ attempt: 2 }), replace: true, owner: yes(true, true, true, false) },
   { name: 'limits document', path: 'config/credits', create: () => ({ maxEntryMicro: 1 }), update: () => ({ maxEntryMicro: 9 }), owner: yes(true, false, false, false), others: { read: true } },
   { name: 'unlisted path', path: 'secrets/x', create: () => ({ a: 1 }), update: () => ({ a: 2 }), owner: yes(false, false, false, false) },

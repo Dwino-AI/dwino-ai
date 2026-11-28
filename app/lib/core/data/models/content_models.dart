@@ -39,6 +39,9 @@ abstract class SessionSummary with _$SessionSummary {
     required String workspaceId,
     required String text,
     @Default([]) List<String> highlights,
+
+    /// Sequence number of the last session event this summary covers. Null for a summary written before it existed.
+    int? sourceSeq,
     required String createdBy,
     @ServerTimestampConverter() DateTime? createdAt,
     @ServerTimestampConverter() DateTime? updatedAt,

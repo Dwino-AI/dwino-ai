@@ -173,6 +173,7 @@ class ModelGen {
     workspaceId: id,
     text: str,
     highlights: [for (var i = 0; i < r.nextInt(4); i++) str],
+    sourceSeq: maybe(() => nonNegative(1000)),
     createdBy: id,
     createdAt: time,
     updatedAt: time,

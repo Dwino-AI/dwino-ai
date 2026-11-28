@@ -12,7 +12,17 @@ class SessionItem {
   final Uint8List? thumbnail;
   final bool needsUpdate;
 
-  const SessionItem({required this.id, required this.title, this.updatedAt, this.thumbnail, this.needsUpdate = false});
+  /// The session has a Session_Summary, which is the persisted `processed` state (Requirement 55).
+  final bool hasSummary;
+
+  const SessionItem({
+    required this.id,
+    required this.title,
+    this.updatedAt,
+    this.thumbnail,
+    this.needsUpdate = false,
+    this.hasSummary = false,
+  });
 
   static SessionItem? from(Versioned<TutorSession> item) => switch (item) {
     Current<TutorSession>(:final value) => SessionItem(
@@ -20,6 +30,7 @@ class SessionItem {
       title: value.title,
       updatedAt: value.updatedAt,
       thumbnail: value.thumbnail,
+      hasSummary: value.hasSummary,
     ),
     Forward<TutorSession>(:final raw) => raw['id'] is String
         ? SessionItem(
@@ -41,8 +52,14 @@ class SessionItem {
     }
   }
 
-  SessionItem copyWith({String? title}) =>
-      SessionItem(id: id, title: title ?? this.title, updatedAt: updatedAt, thumbnail: thumbnail, needsUpdate: needsUpdate);
+  SessionItem copyWith({String? title}) => SessionItem(
+    id: id,
+    title: title ?? this.title,
+    updatedAt: updatedAt,
+    thumbnail: thumbnail,
+    needsUpdate: needsUpdate,
+    hasSummary: hasSummary,
+  );
 }
 
 /// A row whose `updatedAt` is not set yet (a pending server timestamp) is the newest.
