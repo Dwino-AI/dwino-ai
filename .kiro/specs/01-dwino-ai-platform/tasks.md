@@ -695,7 +695,7 @@ Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-mod
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Release 1, Step 3: Session processing and model variant labels (Student perspective only)
-Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item in tasks 43 and 44 must follow both the Standard and the spooky look (Ui_Style). It replaces the summary trigger that tasks 35.3 and 35.5 planned for the end of a session, and it extends the True_False_Game of Step 2. Everything else in the Phase 2c tasks stays as planned. UI is verified by hand and has no widget tests in these tasks. Execution rules: UI code never awaits a Firestore write (offline writes complete only after server acknowledgement), so issue the writes without waiting and handle errors on the future; use `AppLog` and `AppError` for logging; every user-facing string goes through slang with all languages in key parity; use design tokens.
+Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item in tasks 43, 44 and 46 must follow both the Standard and the spooky look (Ui_Style). It replaces the summary trigger that tasks 35.3 and 35.5 planned for the end of a session, and it extends the True_False_Game of Step 2. Everything else in the Phase 2c tasks stays as planned. UI is verified by hand and has no widget tests in these tasks. Execution rules: UI code never awaits a Firestore write (offline writes complete only after server acknowledgement), so issue the writes without waiting and handle errors on the future; use `AppLog` and `AppError` for logging; every user-facing string goes through slang with all languages in key parity; use design tokens.
 - [x] 43. Session processing
   - [x] 43.1 Add the processed state and the summary replacement rules
     - Add `hasSummary` to `SessionItem`; add `sourceSeq` (optional int) to `SessionSummary` and its converter; add `SummaryRepository.replace` (session owner) next to `createOnce`; in `firestore.rules` let the owner update `sessionSummaries/{sid}` (identity fields `ownerId`, `workspaceId`, `createdAt`, `createdBy` unchanged, text at most 8192 characters, `sourceSeq` an int when present) and keep creation by the Workspace owner create-once
@@ -717,7 +717,7 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - `ProcessingIntroDialog`: explains that processing makes the session searchable and lets the Companion tools adapt to what was studied; shown once per user before the first job, automatic or manual (`processingIntroSeen` in the user-scoped preferences), and it mentions the switch; the job starts after it is dismissed
     - _Requirements: 55_
   - [x] 43.5 Build the persistent processing status bar
-    - `ProcessingStatusBar` in `AppScaffold` above the page body on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
+    - `ProcessingStatusBar` (`core/widgets/`), placed above the page body through the optional `statusBar` slot of `AppScaffold` that `WorkspaceShell` fills, on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
     - _Requirements: 55, 39_
   - [x] 43.6 Show the state on the session tile and add the Process action
     - State chip (`Processing`, `Processed`, `Not processed`) on the tile of sessions that have a turn, in both styles, and a `Process` item in the more menu and the right-click menu while the session is `unprocessed` and can be processed
@@ -743,6 +743,22 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - Pure logic only, no widget tests: variant of each Tutor model and voice engine including a runtime fallback, and expected versus produced variant
     - _Requirements: 31_
 - [x] 45. Checkpoint - Session processing and model variants complete
+  - Ensure all tests pass, ask the user if questions arise.
+- [ ] 46. Processing follow-ups
+  - [ ] 46.1 Add the open guard and the completion notice logic (pure Dart)
+    - `canOpenSession(sessionId, jobs)`: false while the session has a running or waiting job; `completionModelLabel(producedVariant, cloudModelName)`: the Cloud model name when the cloud produced the summary and the name is known, else on-device or cloud as a variant choice for the UI to turn into "the on-device model" or "the cloud model"
+    - Make the job outcome carry the produced variant and the Cloud model name when known; keep one failure notice and one completion notice in the service state (a newer notice of the same kind replaces the older, `dismissCompletion` removes it, a restart, sign-out and account deletion drop it); a successful job sets the completion notice, a cancelled job sets none
+    - _Requirements: 55.16, 55.17, 55.9, 55.10_
+  - [ ] 46.2 Guard every way into a session with the processing dialog
+    - `SessionProcessingDialog` in both Ui_Styles with 48 dp targets: explains that the session is being processed and offers `Cancel processing` and `Continue processing`; one guard used by the session tile tap and by the redirect of the session route, so a deep link or any other navigation to a processing session shows the dialog instead of the session. `Cancel processing` calls the same `cancel(sessionId)` as the bar and then opens the session; `Continue processing` and dismissing close the dialog and leave the session closed. Applies to a running and to a waiting job. Strings through slang with all languages in key parity; issue writes without awaiting them
+    - _Requirements: 55.16, 55.8, 39_
+  - [ ] 46.3 Show the completion notice in the status bar
+    - Replace "disappears on success" with the completion notice "<session title> processed with <model>" and one OK action that dismisses it; show it below the running job and the failure notice, announced as a live region, 48 dp target, Standard and spooky styles, strings through slang with all languages in key parity; keep the bar off the full-screen Tutor session route
+    - _Requirements: 55.7, 55.17, 55.9, 39_
+  - [ ] 46.4 Write unit tests for the open guard and the completion notice
+    - Pure logic and services only, no widget tests: `canOpenSession` for no job, running job, waiting job and a job of another session; cancel of a waiting job and of a running job through the guard path; `completionModelLabel` for a known Cloud model name, an unknown name on the cloud, an on-device result; completion notice set on success, none on cancel or failure, replacement by a newer notice, `dismissCompletion`, coexistence with a running job and with a failure notice, and dropping on sign-out
+    - _Requirements: 55.16, 55.17_
+- [ ] 47. Checkpoint - Processing follow-ups complete
   - Ensure all tests pass, ask the user if questions arise.
 
 
@@ -1081,47 +1097,45 @@ Replaces the client-managed credit implementation behind the same `CreditService
     {"id": 118, "tasks": ["44.2"]},
     {"id": 119, "tasks": ["44.3"]},
     {"id": 120, "tasks": ["45"]},
-    {"id": 121, "tasks": ["29.1"]},
-    {"id": 122, "tasks": ["29.2"]},
-    {"id": 123, "tasks": ["30"]},
-    {"id": 124, "tasks": ["31.1"]},
-    {"id": 125, "tasks": ["31.2"]},
-    {"id": 126, "tasks": ["31.3"]},
-    {"id": 127, "tasks": ["31.4"]},
-    {"id": 128, "tasks": ["31.5"]},
-    {"id": 129, "tasks": ["31.6", "31.7", "31.8"]},
-    {"id": 130, "tasks": ["32"]},
-    {"id": 131, "tasks": ["33.1"]},
-    {"id": 132, "tasks": ["33.2"]},
-    {"id": 133, "tasks": ["33.3"]},
-    {"id": 134, "tasks": ["33.4"]},
-    {"id": 135, "tasks": ["33.5"]},
-    {"id": 136, "tasks": ["33.6"]},
-    {"id": 137, "tasks": ["33.7", "33.8", "33.9", "33.10"]},
-    {"id": 138, "tasks": ["34"]},
-    {"id": 139, "tasks": ["35.1"]},
-    {"id": 140, "tasks": ["35.2"]},
-    {"id": 141, "tasks": ["35.3"]},
-    {"id": 142, "tasks": ["35.4"]},
-    {"id": 143, "tasks": ["35.5"]},
-    {"id": 144, "tasks": ["35.6", "35.7"]},
-    {"id": 145, "tasks": ["36"]},
-    {"id": 146, "tasks": ["37.1"]},
-    {"id": 147, "tasks": ["37.2"]},
-    {"id": 148, "tasks": ["37.3", "37.4"]},
-    {"id": 149, "tasks": ["38"]},
-    {"id": 150, "tasks": ["39.1"]},
-    {"id": 151, "tasks": ["39.2"]},
-    {"id": 152, "tasks": ["39.3"]},
-    {"id": 153, "tasks": ["39.4"]},
-    {"id": 154, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
-    {"id": 155, "tasks": ["40"]},
-    {"id": 156, "tasks": ["41.1"]},
-    {"id": 157, "tasks": ["41.2", "41.4", "41.5", "41.6", "41.7", "41.8"]},
-    {"id": 158, "tasks": ["41.3", "41.9"]},
-    {"id": 159, "tasks": ["41.10"]},
-    {"id": 160, "tasks": ["41.11", "41.12", "41.13", "41.14", "41.15", "41.16", "41.17", "41.18"]},
-    {"id": 161, "tasks": ["42"]}
+    {"id": 121, "tasks": ["46.1"]},
+    {"id": 122, "tasks": ["46.2", "46.3"]},
+    {"id": 123, "tasks": ["46.4", "1.6"]},
+    {"id": 124, "tasks": ["47"]},
+    {"id": 125, "tasks": ["29.1"]},
+    {"id": 126, "tasks": ["29.2"]},
+    {"id": 127, "tasks": ["30"]},
+    {"id": 128, "tasks": ["31.1"]},
+    {"id": 129, "tasks": ["31.2"]},
+    {"id": 130, "tasks": ["31.3"]},
+    {"id": 131, "tasks": ["31.4"]},
+    {"id": 132, "tasks": ["31.5"]},
+    {"id": 133, "tasks": ["31.6", "31.7", "31.8"]},
+    {"id": 134, "tasks": ["32"]},
+    {"id": 135, "tasks": ["33.1"]},
+    {"id": 136, "tasks": ["33.2"]},
+    {"id": 137, "tasks": ["33.3"]},
+    {"id": 138, "tasks": ["33.4"]},
+    {"id": 139, "tasks": ["33.5"]},
+    {"id": 140, "tasks": ["33.6"]},
+    {"id": 141, "tasks": ["33.7", "33.8", "33.9", "33.10"]},
+    {"id": 142, "tasks": ["34"]},
+    {"id": 143, "tasks": ["35.1"]},
+    {"id": 144, "tasks": ["35.2"]},
+    {"id": 145, "tasks": ["35.3"]},
+    {"id": 146, "tasks": ["35.4"]},
+    {"id": 147, "tasks": ["35.5"]},
+    {"id": 148, "tasks": ["35.6", "35.7"]},
+    {"id": 149, "tasks": ["36"]},
+    {"id": 150, "tasks": ["37.1"]},
+    {"id": 151, "tasks": ["37.2"]},
+    {"id": 152, "tasks": ["37.3", "37.4"]},
+    {"id": 153, "tasks": ["38"]},
+    {"id": 154, "tasks": ["39.1"]},
+    {"id": 155, "tasks": ["39.2"]},
+    {"id": 156, "tasks": ["39.3"]},
+    {"id": 157, "tasks": ["39.4"]},
+    {"id": 158, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
+    {"id": 159, "tasks": ["40"]}
   ]
 }
 ```
