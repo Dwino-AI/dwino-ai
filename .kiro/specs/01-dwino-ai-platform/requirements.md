@@ -16,7 +16,7 @@ Each requirement carries one **Release** tag. The tags let tasks trace every req
 
 | Tag | Requirements | Scope |
 |-----|--------------|-------|
-| R1-S1 | 1 to 8, 10, 13 to 41, 52 to 54 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
+| R1-S1 | 1 to 8, 10, 13 to 41, 52 to 55 | Release 1, Step 1 (public beta): Student-only experience in the Personal_Workspace. Includes authentication, User_Profile, Personal_Workspace, Remote_Config, client-managed credits and ledger, Tutor_Session, whiteboard, voice, tutor loop, speech, hybrid inference, search, design system and hardening. |
 | R1-S2 | 42 | Release 1, Step 2: Companion_Tools for the Student, charged to the Active_Workspace. |
 | B | 9 | Phase B, backend foundation: the Privileged_Backend project, the callable wrapper and its shared protections. Delivered before the teacher phases; each teacher operation arrives with the phase that needs it. |
 | S | 9 (credit operations), 11, 12 | Phase S, server-enforced credits: Reservation and Settlement on the server and abuse bounds. Follows the teacher phases and precedes billing and the stable release. |
@@ -97,6 +97,8 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 - **Session_Observation**: A per-session note of at most two paragraphs that the Tutor updates with important observations only.
 - **Student_Memory**: A single concise cross-session record of a Student's level, goals, preferences and confusions. It belongs to the Personal_Workspace and is private to the Student.
 - **Session_Summary**: An AI-generated summary of a Tutor_Session.
+- **Session_Processing**: The work the Client_App does on a closed Tutor_Session so that it can be found and reused: it summarizes the session, then indexes the Session_Observation and the Session_Summary in the Retrieval_Index.
+- **Processing_State**: One of `unprocessed`, `processing` and `processed`. A Tutor_Session is `processed` when it has a Session_Summary, `processing` while a Session_Processing job of this device runs or waits for it, and `unprocessed` otherwise.
 - **Replay**: Read-only, video-like playback of a stored Tutor_Session.
 - **Companion_Tool**: One of Summarize, Translate, Quiz and True_False_Game.
 - **True_False_Game**: The Companion_Tool challenge game with a Tutor-asks round and a Student-asks round.
@@ -504,7 +506,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 7. WHEN a Student confirms deletion of a Tutor_Session, THE Client_App SHALL delete the session document and all its event documents in batches of at most 400 operations, and SHALL show the progress.
 8. IF a deletion is interrupted, THEN THE Client_App SHALL resume it at the next launch until no event document remains.
 9. WHILE the Student has no Tutor_Session in the Active_Workspace, THE Client_App SHALL display an empty state with one primary New Session action.
-10. WHEN the Client_App opens a Tutor_Session, THE Client_App SHALL display the Workspace name that pays for it.
+10. WHEN the Client_App opens a Tutor_Session, THE Client_App SHALL display below the session title the model variants in use (Requirement 31 criterion 13). The paying Workspace is shown by the workspace switcher and not repeated in the session.
 
 ### Requirement 19: Multi-device sessions and clock behaviour
 
@@ -770,6 +772,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 10. WHEN a call is answered by the On_Device_Model, THE Client_App SHALL charge no credits for it, and THE Client_App SHALL show which model class produced a Companion_Tool result. WHEN the Available_Balance cannot cover the cloud cost, a daily cap is reached or the device is offline, and the On_Device_Model is ready, THE Client_App SHALL run the call on the On_Device_Model only.
 11. THE Settings Inference section SHALL state that the on-device model it describes is the on-device language model (Chrome's built-in Prompt API with Gemini Nano on web, through Firebase AI Logic hybrid mode) used for study tools and summaries, and that it is separate from the voice models (VAD, Turn_Detector, Local_TTS) and the search (embedding) model. WHEN the section opens, THE Client_App SHALL run the real availability check (`ensure` of the hybrid feature, which refreshes the Hybrid_Bridge status) and SHALL show a checking state until it returns.
 12. THE Settings Inference section SHALL show the three states of Requirement 32 criterion 18: NOT SUPPORTED with the reason (on web, for example, that Chrome 139 or newer on desktop with on-device AI enabled in `chrome://settings/ai` or in the browser flags is needed, without instructions specific to one user), SUPPORTED BUT NOT DOWNLOADED with a download card that shows progress and failure through the Hybrid_Bridge, and READY. THE initial Hybrid_Bridge status SHALL be unknown, not unsupported.
+13. WHEREVER an AI-powered feature can run on the device or in the cloud, THE Client_App SHALL show the user which variant is in use: the Tutor_Session screen SHALL show, below the session title, the Tutor model (always cloud, which includes transcription) and the voice (cloud or on-device, following the speech engine in use, including a runtime fallback); each Companion_Tool and Session_Processing SHALL show the variant that is expected before a run (from the preference and the Hybrid_Bridge status) and the variant that produced the result after it. Features that run only on the device (voice activity, turn detection, search embeddings) are not covered.
 
 ### Requirement 32: Platform capability detection, fallbacks and browser support
 
@@ -1005,6 +1008,9 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 10. IF a generated result exceeds the maximum Companion_Tool result size, THEN THE Client_App SHALL request one shorter result and, when the second result is still too large, SHALL display an error and SHALL NOT store a result.
 11. THE Client_App SHALL apply Requirement 27 criteria 3, 4, 6 and 8 to the inputs and outputs of every Companion_Tool.
 12. WHILE the device is offline, THE Client_App SHALL let the Student view stored Companion_Tool results.
+13. WHEN a Student starts a Tutor-asks round of True_False_Game, THE Client_App SHALL let the Student choose the subject by typing it or by choosing one processed Tutor_Session (Requirement 55), in which case the Session_Summary of that session is the subject material, quoted as data and cut to the input limit of the tool. Quiz offers the same choice as its past-session source.
+14. WHEN no session is chosen for Quiz with the topic source or for a Tutor-asks round of True_False_Game, THE Client_App SHALL add the Session_Summaries of the 3 most recently updated processed sessions of the Active_Workspace (newest first, at most 6 000 characters in all) to the prompt as quoted context about what the Student studied, so that the questions fit the subject and the level. A typed topic or subject stays the subject and the context only informs level and wording; without one, the context is the subject material. IF there is no processed session, THEN the prompt SHALL be built as without this criterion and the screen SHALL show the same no-context message with the hint that the questions fit better once the Student has completed and processed a study session, so that the AI knows the Student's level and what was studied.
+15. WHEN criterion 14 adds sessions, THE Quiz and True_False_Game screens SHALL show the line "Using your recent sessions as context: <titles>" with a switch, on by default. WHEN the Student turns the switch off, THE screen SHALL replace the titles with a message that no context is provided and that the questions may fit less well; the choice applies to that screen visit only. Quiz with the text or file source, Summarize and Translate SHALL NOT add them.
 
 ### Requirement 43: Teacher accounts and Teacher_Workspaces
 
@@ -1141,7 +1147,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 1. THE Security_Rules SHALL let the owner of a Teacher_Workspace read the Tutor_Sessions, Session_Events, Session_Observations and Session_Summaries of that Workspace, and SHALL deny that owner access to the Student_Memory and to sessions of a Personal_Workspace.
 2. WHILE a Student has a Membership in a Teacher_Workspace, THE Client_App SHALL display a notice in that Workspace that the Teacher can review its sessions.
 3. THE Client_App SHALL list the sessions of an owned Teacher_Workspace by Student and Assignment in pages of 25, read-only.
-4. WHEN a Teacher requests a Session_Summary, THE Client_App SHALL generate it with the `summary` Cloud_Model through a Reservation with the reason code `summary` against the Teacher_Workspace and SHALL store it with the session, at most 20 KB.
+4. WHEN a Teacher requests the Session_Summary of a session that has none (Student sessions are summarized by Session_Processing, Requirement 55), THE Client_App SHALL generate it with the `summary` Cloud_Model through a Reservation with the reason code `summary` against the Teacher_Workspace and SHALL store it with the session, at most 20 KB.
 5. THE Client_App SHALL provide Replay of a stored Tutor_Session to its owner and to the owner of the Teacher_Workspace, read-only, with play, pause, a timeline, seeking, and speeds of 0.5×, 1× and 2×.
 6. THE Replay SHALL reproduce Board_Actions and Student ink in order, play the Student_Turn videos in sync, and display Tutor speech as captions.
 7. WHEN the user seeks to a position, THE Replay SHALL restore the board from the nearest earlier `board_checkpoint` and apply later `board_ops` within 1 second on the reference device.
@@ -1227,6 +1233,26 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 5. FOR each Tutor reply, THE session history SHALL show its text and its Board_Actions in the order the Tutor produced them. Each action SHALL show a label of what was done, whether it failed, its accompanying speech, and its content rendered again from the stored arguments: text as text, LaTeX as typeset math, SVG as a drawing, plots as a curve that can be enlarged, and landmarks by name.
 6. THE session history SHALL NOT list calls that do not act on the board (observation and memory edits, searches, resuming an explanation).
 7. THE session history SHALL be read-only and SHALL consume no credits.
+
+### Requirement 55: Session processing
+**User Story:** As a Student, I want my finished sessions to be processed automatically, so that I can find them by search and the Companion_Tools can adapt to what I studied.
+**Release:** R1-S1
+#### Acceptance Criteria
+1. WHILE automatic processing is on (Requirement 55 criterion 15), WHEN the Student closes a Tutor_Session that has at least one Student_Turn or Tutor reply and that is not `processed`, or that gained a Student_Turn or Tutor reply while it was open, THE Client_App SHALL start Session_Processing for it at once. Closing means leaving the session screen; sending the app to the background does not close it.
+2. THE Session_Processing SHALL run these stages in order: preparing (flush pending event writes and wait up to 30 seconds for pending Student_Turn transcripts, then continue with the transcripts that exist), summarizing, and indexing.
+3. THE summarizing stage SHALL build its input from the Session_Observation, the Student_Turn transcripts and the Tutor text (no video), SHALL run it through `InferenceRouter` with the `summary` Model_Role and the reason code `summary` (on-device first, with the cloud fallback and billing of Requirement 31 and Requirement 52), and SHALL store the Session_Summary (at most 8 192 characters) with `sourceSeq`, the sequence number of the last event it covers, and mark the session `processed` in one batch.
+4. THE indexing stage SHALL upsert the Session_Observation (when it is not empty) and the Session_Summary into the Retrieval_Index, with keyword entries always and with embeddings where semantic search is provided (Requirement 33 criterion 10). WHERE semantic search is not provided, THE Client_App SHALL still mark the session `processed`, and the embeddings SHALL be filled in the background when the embedding model is installed later. The Session_Observation is also indexed by the incremental sync of Requirement 33 whatever the Processing_State of the session.
+5. THE Client_App SHALL store embedding vectors only in the local Retrieval_Index and SHALL NOT write them to Firestore.
+6. THE Client_App SHALL run one Session_Processing job at a time on a device and queue the others in the order of their requests.
+7. WHILE a Session_Processing job runs or waits, THE Client_App SHALL show a persistent status bar at the top of every signed-in screen with the session title, the current stage and a Cancel action, and it SHALL stay visible while the Student navigates.
+8. WHEN the Student cancels, THE Client_App SHALL stop the job at once. IF the Session_Summary was not stored yet, THEN the session SHALL stay `unprocessed` and nothing SHALL be stored. IF it was stored, THEN the session SHALL stay `processed` and the incremental sync of Requirement 33 SHALL complete the indexing.
+9. IF a job fails (offline with no on-device model, insufficient credits, a model or storage error, a timeout), THEN THE Client_App SHALL leave the session `unprocessed`, show the reason in plain language in the status bar with Retry and Dismiss actions, and SHALL NOT retry by itself.
+10. WHEN a Tutor_Session is deleted, the account is deleted or the user signs out, THE Client_App SHALL cancel its job. A job that a restart interrupts SHALL leave the session `unprocessed` and SHALL NOT resume by itself.
+11. THE session list SHALL show the Processing_State on the tile of every session that has at least one Student_Turn or Tutor reply, and the tile menu SHALL offer a Process action only while the session is `unprocessed` and can be processed.
+12. THE first time Session_Processing is about to start for a user, automatically or by the Process action, THE Client_App SHALL show a dialog that explains that processing makes the session searchable and lets the Companion_Tools adapt to what was studied, SHALL start the job after the Student dismisses it, and SHALL NOT show it again for that user.
+13. WHEN a `processed` session is processed again after it changed, THE Client_App SHALL give the model the stored Session_Summary and only the Student_Turns and Tutor replies after its `sourceSeq`, SHALL ask for one updated Session_Summary within the same limit, and SHALL replace the stored summary, its `sourceSeq` and its index entries in one batch. WHEN the stored summary has no `sourceSeq`, THE Client_App SHALL summarize the whole session. The session SHALL show `processing` while the job runs, and its previous Session_Summary SHALL stay in place until the new one is stored.
+14. THE Security_Rules SHALL let the owner of a session replace the Session_Summary of that session, and SHALL keep creation by the Workspace owner create-once (Requirement 50).
+15. THE Settings SHALL offer a switch, on by default and stored per user on the device, that turns automatic processing on or off. WHILE it is off, THE Client_App SHALL NOT start Session_Processing when a session closes, and the Process action of the session tile SHALL still work.
 
 ## Open Decisions
 

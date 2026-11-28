@@ -380,6 +380,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
   - [x] 17.1 Build the home screen and session list
     - Workspace-scoped paged list ordered by `updatedAt` with title, time and thumbnail, skeletons, empty state with one primary New Session action, rename, confirmed paged delete with progress and resume after interruption, and resume of a session with board and viewport restored
     - Create sessions in under 2 s, recording workspace, resolved models per role, Remote_Config version and generation settings; acquire the writer lease on open and show the paying Workspace
+    - Note: the paying Workspace line was replaced by the model variants in task 44.1
     - _Requirements: 18, 19, 20_
 
   - [x] 17.2 Write property test for session list ordering and deletion
@@ -512,6 +513,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 24, 26, 27, 34_
 
   - [x] 21.10 Build the session screen
+    - Note: the paying Workspace line under the title was replaced by the model variants in task 44.1
     - Board-first layout with slim top bar (title and paying Workspace), control cluster (mute, captions, upload, overflow with undo, redo and end session), caption pill, listening and thinking indicators, offline, retry, credit and cap banners, lease read-only mode with take over, landscape lock on Android and iOS, keyboard shortcuts on web and macOS, and the Student_Memory view and clear screen
     - _Requirements: 13, 19, 21, 24, 26, 29, 34, 38, 39_
 
@@ -692,6 +694,55 @@ Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-mod
 - [x] 28. Checkpoint - Release 1 complete
   - Ensure all tests pass, ask the user if questions arise.
 
+## Release 1, Step 3: Session processing and model variant labels (Student perspective only)
+Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item in tasks 43 and 44 must follow both the Standard and the spooky look (Ui_Style). It replaces the summary trigger that tasks 35.3 and 35.5 planned for the end of a session, and it extends the True_False_Game of Step 2. Everything else in the Phase 2c tasks stays as planned. UI is verified by hand and has no widget tests in these tasks. Execution rules: UI code never awaits a Firestore write (offline writes complete only after server acknowledgement), so issue the writes without waiting and handle errors on the future; use `AppLog` and `AppError` for logging; every user-facing string goes through slang with all languages in key parity; use design tokens.
+- [ ] 43. Session processing
+  - [ ] 43.1 Add the processed state and the summary replacement rules
+    - Add `hasSummary` to `SessionItem`; add `sourceSeq` (optional int) to `SessionSummary` and its converter; add `SummaryRepository.replace` (session owner) next to `createOnce`; in `firestore.rules` let the owner update `sessionSummaries/{sid}` (identity fields `ownerId`, `workspaceId`, `createdAt`, `createdBy` unchanged, text at most 8192 characters, `sourceSeq` an int when present) and keep creation by the Workspace owner create-once
+    - Add matching tests in `tests/firestore-rules` (owner replace allowed; Workspace owner, other member and other user denied; identity change, oversize text and a non-int `sourceSeq` denied; malformed-data table; authorization matrix row)
+    - Add a session write that sets `hasSummary` without changing `updatedAt`, so the list order does not change. If the session repository cannot write without moving `updatedAt`, stop and ask the user
+    - _Requirements: 55_
+  - [ ] 43.2 Implement the summary builder and the processing state machine (pure Dart)
+    - `summary_prompt.dart`: one self-contained prompt with a response schema (`summary` text in the language of the session, up to 5 `highlights`), observation, transcripts and Tutor text as quoted data, and an update prompt that names the previous summary as a starting point to build on, not text to copy or add to (wording in the design), a tolerant parser with the 8 192 character limit, and two-pass reduction above the on-device input limit
+    - a first-run input and an update input (stored summary plus only the events after `sourceSeq`, whole session when `sourceSeq` is missing), `processingStateOf(session, jobs)`, `ProcessingStage` (`preparing`, `summarizing`, `indexing`), job outcomes (`processed`, `cancelled`, `failed(reason)`), a FIFO queue with one running job and a cancel token, and the rule for a session that can be processed (at least one `student_turn` or `tutor_reply` event)
+    - _Requirements: 55_
+  - [ ] 43.3 Implement `SessionProcessingService`
+    - Riverpod service per signed-in user that runs the stages of the design: preparing (flush the journal, wait up to 30 seconds for pending transcripts), summarizing through `InferenceRouter` with the `summary_llm` role and reason `summary`, one batch that stores the summary and sets `hasSummary`, then indexing of the observation and the summary into the Retrieval_Index (keyword always, embeddings where semantic search is available, no vectors in Firestore). Processing again sends the stored summary and the new events and stores the updated summary with its new `sourceSeq`
+    - Cancel at every stage, failure reasons (`offline`, `insufficientCredits`, `modelFailed`, `timeout`, `storageFailed`) with no automatic retry, cancel on session deletion, account deletion and sign-out, interrupted jobs drop on restart, and replacement of the summary, its `sourceSeq` and the index entries when a processed session is processed again
+    - _Requirements: 55, 31, 52, 33_
+  - [ ] 43.4 Start processing when a session closes and show the first-time dialog
+    - `SessionPage` reports its close (screen disposed, not an app pause) and whether events were written while it was open; enqueue as the design states
+    - `autoProcessSessions` (user-scoped device preference, default on) and its switch in Settings; when it is off a close enqueues nothing and the Process action still works
+    - `ProcessingIntroDialog`: explains that processing makes the session searchable and lets the Companion tools adapt to what was studied; shown once per user before the first job, automatic or manual (`processingIntroSeen` in the user-scoped preferences), and it mentions the switch; the job starts after it is dismissed
+    - _Requirements: 55_
+  - [ ] 43.5 Build the persistent processing status bar
+    - `ProcessingStatusBar` in `AppScaffold` above the page body on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
+    - _Requirements: 55, 39_
+  - [ ] 43.6 Show the state on the session tile and add the Process action
+    - State chip (`Processing`, `Processed`, `Not processed`) on the tile of sessions that have a turn, in both styles, and a `Process` item in the more menu and the right-click menu while the session is `unprocessed` and can be processed
+    - _Requirements: 55, 18_
+  - [ ] 43.7 Let Quiz and True_False_Game use processed sessions
+    - In Tutor-asks rounds, offer a picker of processed sessions next to the typed subject, reusing the session picker of the Quiz summary source (extract it to a shared widget); the chosen session's summary becomes the subject material, quoted and cut to the input limit, and the stored game result keeps the subject label
+    - Add `recentStudyContextProvider` and the pure `studyContextBlock` (3 most recently updated processed sessions, newest first, 6 000 characters in all) and pass the block to the Quiz topic source and to Tutor-asks game prompts when no session is chosen, as the subject material when nothing is typed and as background for level and wording when a topic is typed; show the line "Using your recent sessions as context: <titles>" with a per-visit switch, and the no-context message (switch off, or no processed session) that says questions may fit less well and fit better after a processed session; never add it to Quiz text or file input, Summarize or Translate
+    - _Requirements: 42, 55_
+  - [ ] 43.8 Write property test for the processing job lifecycle
+    - **Property 69: Session processing job lifecycle**
+    - **Validates: Requirements 55, 33**
+  - [ ] 43.9 Write unit tests for session processing
+    - Pure logic and services only, no widget tests: summary prompt and parser (malformed output, the length limit, quoted data), the update prompt wording, the transcript wait bound, cancel before and after the summary is stored, each failure reason, the incremental input (events after `sourceSeq`, missing `sourceSeq`), the automatic switch on and off, the first-time dialog flag stored once, the game subject from a processed session, the recent study context (3 sessions, order, 6 000 character cut, typed topic versus none, chosen session replaces it, never added to text input, switch off, no processed session)
+    - _Requirements: 55, 42_
+- [ ] 44. Model variant labels
+  - [ ] 44.1 Show the model variants in the Tutor session
+    - Pure `ModelVariant` and a shared `ModelVariantLabel` (icon, text, semantics, both styles); below the session title show the Tutor model (cloud) and the voice (cloud or on-device, following the active `SpeechEngine`, updated on a runtime fallback); remove the `Paid by` line and its string from the session screen (the switcher keeps showing the Workspace); all languages in key parity
+    - _Requirements: 31, 18, 39_
+  - [ ] 44.2 Show the variant in Companion tools and session processing
+    - Expected variant before a run (preference and Hybrid_Bridge status, display only) and the variant that produced the result after it, on Summarize, Translate, Quiz and the game, and in the processing status bar; reuse `ModelVariantLabel` and the existing producing-model indicator
+    - _Requirements: 31, 42, 55_
+  - [ ] 44.3 Write unit tests for the model variants
+    - Pure logic only, no widget tests: variant of each Tutor model and voice engine including a runtime fallback, and expected versus produced variant
+    - _Requirements: 31_
+- [ ] 45. Checkpoint - Session processing and model variants complete
+  - Ensure all tests pass, ask the user if questions arise.
 ## Phase B: Backend foundation (before the teacher phases)
 
 The small Cloud Functions backend that the teacher operations need. It does not enforce credits (that is Phase S).
@@ -806,8 +857,8 @@ Start only after Release 1 is tested and validated.
     - Play, pause, seek, speed controls, Tutor speech captions, summary and observation highlights, and on-demand turn video playback
     - _Requirements: 50_
 
-  - [ ] 35.3 Implement `SummaryService`
-    - Generate the Session_Summary once through the AI gateway with the `summary_llm` role (no video) at session end or when a Teacher opens a session without one, with create-once semantics and reading the winner on conflict
+  - [ ] 35.3 Implement `SummaryService` for Teachers
+    - Generate the Session_Summary once when a Teacher opens a session without one, charged to the Teacher_Workspace, with create-once semantics and reading the winner on conflict. Reuse the summary prompt and parser of task 43.2 (Student sessions are summarized by Session_Processing when they close, so there is no session-end trigger here)
     - _Requirements: 50_
 
   - [ ] 35.4 Build Teacher session review
@@ -815,7 +866,7 @@ Start only after Release 1 is tested and validated.
     - _Requirements: 50_
 
   - [ ] 35.5 Add Replay and summaries to the Student experience
-    - Replay entry from the Student's session list and the summary trigger when a session ends
+    - Replay entry from the Student's session list (the summary trigger at session end moved to task 43)
     - _Requirements: 50_
 
   - [ ] 35.6 Write property test for replay seeking
@@ -895,7 +946,7 @@ Replaces the client-managed credit implementation behind the same `CreditService
 ## Notes
 
 - All test tasks are required (they were previously marked optional); each task is finished only when its tests pass
-- Release 1 (the student experience of the public beta) contains tasks 1-28 and the rework tasks 41-42 (the bugfix spec `startup-loading-and-browser-capability-rework`). The teacher phases (task 29-30 Phase B backend foundation, then 31-38) follow once Release 1 is tested, and Phase S (tasks 39-40, server-enforced credits) follows them and precedes billing
+- Release 1 (the student experience of the public beta) contains tasks 1-28, the session processing and model variant tasks 43-45 and the rework tasks 41-42 (the bugfix spec `startup-loading-and-browser-capability-rework`). The teacher phases (task 29-30 Phase B backend foundation, then 31-38) follow once Release 1 is tested, and Phase S (tasks 39-40, server-enforced credits) follows them and precedes billing
 - Teacher, workspace-joining, assignment, spending-limit and Replay requirements (43 to 51) are referenced only by the teacher phases, and the server credit requirements (11, 12 and the credit operations of 9) only by Phase S, except for the stored fields that Release 1 must carry
 - Each task references requirement numbers of the requirements document for traceability
 - Property tests validate the universal correctness properties of the design; extension tests are repeated in the deferred phases that widen a property
@@ -1015,47 +1066,59 @@ Replaces the client-managed credit implementation behind the same `CreditService
     {"id": 106, "tasks": ["27.5", "27.6"]},
     {"id": 107, "tasks": ["27.7"]},
     {"id": 108, "tasks": ["28"]},
-    {"id": 109, "tasks": ["29.1"]},
-    {"id": 110, "tasks": ["29.2"]},
-    {"id": 111, "tasks": ["30"]},
-    {"id": 112, "tasks": ["31.1"]},
-    {"id": 113, "tasks": ["31.2"]},
-    {"id": 114, "tasks": ["31.3"]},
-    {"id": 115, "tasks": ["31.4"]},
-    {"id": 116, "tasks": ["31.5"]},
-    {"id": 117, "tasks": ["31.6", "31.7", "31.8"]},
-    {"id": 118, "tasks": ["32"]},
-    {"id": 119, "tasks": ["33.1"]},
-    {"id": 120, "tasks": ["33.2"]},
-    {"id": 121, "tasks": ["33.3"]},
-    {"id": 122, "tasks": ["33.4"]},
-    {"id": 123, "tasks": ["33.5"]},
-    {"id": 124, "tasks": ["33.6"]},
-    {"id": 125, "tasks": ["33.7", "33.8", "33.9", "33.10"]},
-    {"id": 126, "tasks": ["34"]},
-    {"id": 127, "tasks": ["35.1"]},
-    {"id": 128, "tasks": ["35.2"]},
-    {"id": 129, "tasks": ["35.3"]},
-    {"id": 130, "tasks": ["35.4"]},
-    {"id": 131, "tasks": ["35.5"]},
-    {"id": 132, "tasks": ["35.6", "35.7"]},
-    {"id": 133, "tasks": ["36"]},
-    {"id": 134, "tasks": ["37.1"]},
-    {"id": 135, "tasks": ["37.2"]},
-    {"id": 136, "tasks": ["37.3", "37.4"]},
-    {"id": 137, "tasks": ["38"]},
-    {"id": 138, "tasks": ["39.1"]},
-    {"id": 139, "tasks": ["39.2"]},
-    {"id": 140, "tasks": ["39.3"]},
-    {"id": 141, "tasks": ["39.4"]},
-    {"id": 142, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
-    {"id": 143, "tasks": ["40"]},
-    {"id": 144, "tasks": ["41.1"]},
-    {"id": 145, "tasks": ["41.2", "41.4", "41.5", "41.6", "41.7", "41.8"]},
-    {"id": 146, "tasks": ["41.3", "41.9"]},
-    {"id": 147, "tasks": ["41.10"]},
-    {"id": 148, "tasks": ["41.11", "41.12", "41.13", "41.14", "41.15", "41.16", "41.17", "41.18"]},
-    {"id": 149, "tasks": ["42"]}
+    {"id": 109, "tasks": ["43.1"]},
+    {"id": 110, "tasks": ["43.2"]},
+    {"id": 111, "tasks": ["43.3"]},
+    {"id": 112, "tasks": ["43.4"]},
+    {"id": 113, "tasks": ["43.5"]},
+    {"id": 114, "tasks": ["43.6"]},
+    {"id": 115, "tasks": ["43.7"]},
+    {"id": 116, "tasks": ["43.8", "43.9"]},
+    {"id": 117, "tasks": ["44.1"]},
+    {"id": 118, "tasks": ["44.2"]},
+    {"id": 119, "tasks": ["44.3"]},
+    {"id": 120, "tasks": ["45"]},
+    {"id": 121, "tasks": ["29.1"]},
+    {"id": 122, "tasks": ["29.2"]},
+    {"id": 123, "tasks": ["30"]},
+    {"id": 124, "tasks": ["31.1"]},
+    {"id": 125, "tasks": ["31.2"]},
+    {"id": 126, "tasks": ["31.3"]},
+    {"id": 127, "tasks": ["31.4"]},
+    {"id": 128, "tasks": ["31.5"]},
+    {"id": 129, "tasks": ["31.6", "31.7", "31.8"]},
+    {"id": 130, "tasks": ["32"]},
+    {"id": 131, "tasks": ["33.1"]},
+    {"id": 132, "tasks": ["33.2"]},
+    {"id": 133, "tasks": ["33.3"]},
+    {"id": 134, "tasks": ["33.4"]},
+    {"id": 135, "tasks": ["33.5"]},
+    {"id": 136, "tasks": ["33.6"]},
+    {"id": 137, "tasks": ["33.7", "33.8", "33.9", "33.10"]},
+    {"id": 138, "tasks": ["34"]},
+    {"id": 139, "tasks": ["35.1"]},
+    {"id": 140, "tasks": ["35.2"]},
+    {"id": 141, "tasks": ["35.3"]},
+    {"id": 142, "tasks": ["35.4"]},
+    {"id": 143, "tasks": ["35.5"]},
+    {"id": 144, "tasks": ["35.6", "35.7"]},
+    {"id": 145, "tasks": ["36"]},
+    {"id": 146, "tasks": ["37.1"]},
+    {"id": 147, "tasks": ["37.2"]},
+    {"id": 148, "tasks": ["37.3", "37.4"]},
+    {"id": 149, "tasks": ["38"]},
+    {"id": 150, "tasks": ["39.1"]},
+    {"id": 151, "tasks": ["39.2"]},
+    {"id": 152, "tasks": ["39.3"]},
+    {"id": 153, "tasks": ["39.4"]},
+    {"id": 154, "tasks": ["39.5", "39.6", "39.7", "39.8"]},
+    {"id": 155, "tasks": ["40"]},
+    {"id": 156, "tasks": ["41.1"]},
+    {"id": 157, "tasks": ["41.2", "41.4", "41.5", "41.6", "41.7", "41.8"]},
+    {"id": 158, "tasks": ["41.3", "41.9"]},
+    {"id": 159, "tasks": ["41.10"]},
+    {"id": 160, "tasks": ["41.11", "41.12", "41.13", "41.14", "41.15", "41.16", "41.17", "41.18"]},
+    {"id": 161, "tasks": ["42"]}
   ]
 }
 ```
