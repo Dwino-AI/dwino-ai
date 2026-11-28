@@ -744,21 +744,21 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - _Requirements: 31_
 - [x] 45. Checkpoint - Session processing and model variants complete
   - Ensure all tests pass, ask the user if questions arise.
-- [ ] 46. Processing follow-ups
-  - [ ] 46.1 Add the open guard and the completion notice logic (pure Dart)
+- [x] 46. Processing follow-ups
+  - [x] 46.1 Add the open guard and the completion notice logic (pure Dart)
     - `canOpenSession(sessionId, jobs)`: false while the session has a running or waiting job; `completionModelLabel(producedVariant, cloudModelName)`: the Cloud model name when the cloud produced the summary and the name is known, else on-device or cloud as a variant choice for the UI to turn into "the on-device model" or "the cloud model"
     - Make the job outcome carry the produced variant and the Cloud model name when known; keep one failure notice and one completion notice in the service state (a newer notice of the same kind replaces the older, `dismissCompletion` removes it, a restart, sign-out and account deletion drop it); a successful job sets the completion notice, a cancelled job sets none
     - _Requirements: 55.16, 55.17, 55.9, 55.10_
-  - [ ] 46.2 Guard every way into a session with the processing dialog
+  - [x] 46.2 Guard every way into a session with the processing dialog
     - `SessionProcessingDialog` in both Ui_Styles with 48 dp targets: explains that the session is being processed and offers `Cancel processing` and `Continue processing`; one guard used by the session tile tap and by the redirect of the session route, so a deep link or any other navigation to a processing session shows the dialog instead of the session. `Cancel processing` calls the same `cancel(sessionId)` as the bar and then opens the session; `Continue processing` and dismissing close the dialog and leave the session closed. Applies to a running and to a waiting job. Strings through slang with all languages in key parity; issue writes without awaiting them
     - _Requirements: 55.16, 55.8, 39_
-  - [ ] 46.3 Show the completion notice in the status bar
+  - [x] 46.3 Show the completion notice in the status bar
     - Replace "disappears on success" with the completion notice "<session title> processed with <model>" and one OK action that dismisses it; show it below the running job and the failure notice, announced as a live region, 48 dp target, Standard and spooky styles, strings through slang with all languages in key parity; keep the bar off the full-screen Tutor session route
     - _Requirements: 55.7, 55.17, 55.9, 39_
-  - [ ] 46.4 Write unit tests for the open guard and the completion notice
+  - [x] 46.4 Write unit tests for the open guard and the completion notice
     - Pure logic and services only, no widget tests: `canOpenSession` for no job, running job, waiting job and a job of another session; cancel of a waiting job and of a running job through the guard path; `completionModelLabel` for a known Cloud model name, an unknown name on the cloud, an on-device result; completion notice set on success, none on cancel or failure, replacement by a newer notice, `dismissCompletion`, coexistence with a running job and with a failure notice, and dropping on sign-out
     - _Requirements: 55.16, 55.17_
-- [ ] 47. Checkpoint - Processing follow-ups complete
+- [-] 47. Checkpoint - Processing follow-ups complete
   - Ensure all tests pass, ask the user if questions arise.
 
 
