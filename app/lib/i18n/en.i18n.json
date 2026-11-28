@@ -555,6 +555,12 @@
     "switchNote": "Sessions are processed automatically when you leave them. You can turn this off with the switch \"Process sessions automatically\" in Settings, and still process a session yourself from its menu.",
     "confirm": "Got it"
   },
+  "processingGuard": {
+    "title": "This session is being processed",
+    "body": "Dwino AI is writing the summary of \"{title}\". You can open it once processing is done, or cancel processing and open it now.",
+    "cancelProcessing": "Cancel processing",
+    "continueProcessing": "Continue processing"
+  },
   "processingBar": {
     "preparing": "Preparing",
     "summarizing": "Summarizing",

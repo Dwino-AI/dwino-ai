@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dwino_ai/core/design/page_transitions.dart';
 import 'package:dwino_ai/core/remote_config/config_activation_observer.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/routing/route_guard.dart';
+import 'package:dwino_ai/core/sessions/processing/session_open_guard.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/widgets/standard_only_scope.dart';
@@ -155,9 +158,27 @@ GoRouter appRouter(Ref ref) {
       _simple(AppPaths.accountDeleting, (_) => screens.accountDeleting()),
       GoRoute(path: '/w/:workspaceId', redirect: (_, s) => AppPaths.home(s.pathParameters['workspaceId']!)),
       // The Tutor session is full screen, outside the navigation shell.
-      _simple(
-        '/w/:workspaceId/sessions/:sessionId',
-        (s) => screens.session(s.pathParameters['workspaceId']!, s.pathParameters['sessionId']!),
+      GoRoute(
+        path: '/w/:workspaceId/sessions/:sessionId',
+        // A session being processed shows the processing dialog instead of opening (Requirement 55.16): a deep link
+        // or any other navigation lands on the workspace home, and Cancel processing then opens the session.
+        redirect: (_, s) {
+          final workspaceId = s.pathParameters['workspaceId']!;
+          final sessionId = s.pathParameters['sessionId']!;
+          final guard = ref.read(sessionOpenGuardProvider);
+          if (!guard.isBlocked(sessionId)) return null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            unawaited(
+              guard.prompt(
+                sessionId,
+                open: () => ref.read(appRouterProvider).push<void>(AppPaths.session(workspaceId, sessionId)),
+              ),
+            );
+          });
+          return AppPaths.home(workspaceId);
+        },
+        pageBuilder: (context, s) =>
+            _page(s, screens.session(s.pathParameters['workspaceId']!, s.pathParameters['sessionId']!)),
       ),
       ShellRoute(
         pageBuilder: (context, state, child) =>

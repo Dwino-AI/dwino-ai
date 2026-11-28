@@ -12,6 +12,7 @@ import 'package:dwino_ai/core/sessions/session_providers.dart';
 import 'package:dwino_ai/features/home/session_state_chip.dart';
 import 'package:dwino_ai/features/home/session_time_label.dart';
 import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/session_open_guard.dart';
 import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -179,8 +180,17 @@ class SessionListView extends ConsumerWidget {
                       : () async {
                           final unavailable = tutorUnavailableMessage(ref, context.tr);
                           if (unavailable != null) return showTutorUnavailableDialog(context, unavailable);
-                          await context.push(AppPaths.session(workspaceId, item.id));
-                          ref.invalidate(sessionListProvider(workspaceId));
+                          Future<void> open() async {
+                            await context.push(AppPaths.session(workspaceId, item.id));
+                            ref.invalidate(sessionListProvider(workspaceId));
+                          }
+
+                          // A session being processed shows the dialog instead of opening (Requirement 55.16).
+                          final guard = ref.read(sessionOpenGuardProvider);
+                          if (guard.isBlocked(item.id)) {
+                            return guard.prompt(item.id, open: open, context: context);
+                          }
+                          await open();
                         },
                   trailing: data.deleting.containsKey(item.id)
                       ? const ProgressRing(size: 24)

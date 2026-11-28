@@ -71,6 +71,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
   late final Translations$settings$en settings = Translations$settings$en.internal(_root);
   late final Translations$processingIntro$en processingIntro = Translations$processingIntro$en.internal(_root);
+  late final Translations$processingGuard$en processingGuard = Translations$processingGuard$en.internal(_root);
   late final Translations$processingBar$en processingBar = Translations$processingBar$en.internal(_root);
   late final Translations$search$en search = Translations$search$en.internal(_root);
   late final Translations$companion$en companion = Translations$companion$en.internal(_root);
@@ -1653,6 +1654,28 @@ class Translations$processingIntro$en {
   String get confirm => 'Got it';
 }
 
+// Path: processingGuard
+class Translations$processingGuard$en {
+  Translations$processingGuard$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'This session is being processed'
+  String get title => 'This session is being processed';
+
+  /// en: 'Dwino AI is writing the summary of "{title}". You can open it once processing is done, or cancel processing and open it now.'
+  String body({required Object title}) =>
+      'Dwino AI is writing the summary of "${title}". You can open it once processing is done, or cancel processing and open it now.';
+
+  /// en: 'Cancel processing'
+  String get cancelProcessing => 'Cancel processing';
+
+  /// en: 'Continue processing'
+  String get continueProcessing => 'Continue processing';
+}
+
 // Path: processingBar
 class Translations$processingBar$en {
   Translations$processingBar$en.internal(this._root);
@@ -3108,6 +3131,12 @@ extension on Translations {
           'processingIntro.body' => 'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.',
           'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
           'processingIntro.confirm' => 'Got it',
+          'processingGuard.title' => 'This session is being processed',
+          'processingGuard.body' => ({
+            required Object title,
+          }) => 'Dwino AI is writing the summary of "${title}". You can open it once processing is done, or cancel processing and open it now.',
+          'processingGuard.cancelProcessing' => 'Cancel processing',
+          'processingGuard.continueProcessing' => 'Continue processing',
           'processingBar.preparing' => 'Preparing',
           'processingBar.summarizing' => 'Summarizing',
           'processingBar.indexing' => 'Indexing',
@@ -3125,13 +3154,13 @@ extension on Translations {
           'processingBar.insufficientCredits' =>
             'There are not enough credits in this workspace to process the session.',
           'processingBar.modelFailed' => 'The model could not write the summary. Try again.',
+          _ => null,
+        } ??
+        switch (path) {
           'processingBar.timeout' => 'Processing took too long and was stopped.',
           'processingBar.storageFailed' => 'The summary could not be saved. Try again.',
           'processingBar.nothingToProcess' => 'This session has nothing to process yet.',
           'search.title' => 'Search',
-          _ => null,
-        } ??
-        switch (path) {
           'search.fieldLabel' => 'Search your sessions',
           'search.clear' => 'Clear search',
           'search.prompt' => 'Type a word or a question to find it in your past sessions, summaries and tool results.',
