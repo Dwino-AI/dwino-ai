@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_judges.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
 
 /// One feature's test on bundled fixed input. [run] returns a verdict, or throws when the feature cannot run.
 abstract class SelfTestCase {
@@ -107,17 +108,18 @@ class SelfTestRunner {
     : now = now ?? (() => DateTime.now().toUtc());
 
   /// Runs [cases] one after the other, so a heavy test never competes with another for the CPU. A stored pass is
-  /// reused unless [force]. [onOutcome] fires after each feature. A case that throws is `error`, one that exceeds
-  /// [timeout] is `timedOut`; only a pass is stored.
+  /// reused unless [force], or the feature is in [forceFor]. [onOutcome] fires after each feature. A case that throws
+  /// is `error`, one that exceeds [timeout] is `timedOut`; only a pass is stored.
   Future<Map<Feature, SelfTestOutcome>> run(
     Iterable<SelfTestCase> cases, {
     bool force = false,
+    Set<Feature> forceFor = const {},
     void Function(Feature feature, SelfTestOutcome outcome)? onOutcome,
   }) async {
     final results = <Feature, SelfTestOutcome>{};
     for (final testCase in cases) {
       final feature = testCase.feature;
-      if (!force) {
+      if (!force && !forceFor.contains(feature)) {
         final cached = cache.read(feature, now());
         if (cached != null) {
           results[feature] = cached;
@@ -136,14 +138,38 @@ class SelfTestRunner {
   }
 
   Future<SelfTestOutcome> _runOne(SelfTestCase testCase) async {
+    final watch = Stopwatch()..start();
+    final feature = testCase.feature.code;
     try {
       final verdict = await testCase.run().timeout(timeout);
+      if (!verdict.passed) {
+        AppLog.warning(
+          LogCode.selfTestNotPassed,
+          detail: 'Self_Test of $feature failed (code=${verdict.code}) after ${watch.elapsedMilliseconds} ms',
+        );
+      }
       return SelfTestOutcome(verdict.passed ? SelfTestResult.passed : SelfTestResult.failed, now(), code: verdict.code);
     } on TimeoutException {
+      AppLog.warning(
+        LogCode.selfTestNotPassed,
+        detail: 'Self_Test of $feature timed out after ${timeout.inMilliseconds} ms',
+      );
       return SelfTestOutcome(SelfTestResult.timedOut, now(), code: 'timeout');
-    } on SelfTestFailure catch (e) {
+    } on SelfTestFailure catch (e, s) {
+      AppLog.warning(
+        LogCode.selfTestNotPassed,
+        error: e,
+        stackTrace: s,
+        detail: 'Self_Test of $feature could not run (code=${e.code}) after ${watch.elapsedMilliseconds} ms',
+      );
       return SelfTestOutcome(SelfTestResult.error, now(), code: e.code);
-    } catch (_) {
+    } catch (e, s) {
+      AppLog.warning(
+        LogCode.selfTestNotPassed,
+        error: e,
+        stackTrace: s,
+        detail: 'Self_Test of $feature threw after ${watch.elapsedMilliseconds} ms',
+      );
       return SelfTestOutcome(SelfTestResult.error, now(), code: 'error');
     }
   }

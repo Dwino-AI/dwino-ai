@@ -295,7 +295,9 @@ class CapabilityController extends _$CapabilityController {
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
-    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome));
+    await _exclusive(
+      () => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome),
+    );
   }
 
   Iterable<SelfTestCase> _casesOf(Iterable<Feature> features) {
@@ -344,22 +346,7 @@ class CapabilityController extends _$CapabilityController {
           // Just downloaded and its SHA-256 verified: a new file, so an earlier pass no longer counts. Testing now
           // keeps the test off the path of the next session, and the loaded model stays warm for a minute.
           // In the background: nothing waits for it, and a check that cannot run is simply tried again at its next use.
-          // A check already running (a session start that found the file early) ends first, so its model is not
-          // closed under it.
-          unawaited(
-            Future<void>.sync(() async {
-              _setChecking(feature, true);
-              try {
-                await _inflight[feature];
-                await _forget(feature);
-              } catch (_) {
-                if (!_retrying.contains(feature)) _setChecking(feature, false);
-                rethrow;
-              }
-              // `ensure` keeps the busy flag on and clears it when its run ends.
-              await ensure(feature);
-            }).catchError((Object _) {}),
-          );
+          unawaited(_testNewFile(feature, DateTime.now().toUtc()).catchError((Object _) {}));
         } else if (status == FileStatus.ready && previous != FileStatus.ready) {
           // Found on the device at start-up: only features already in use need a new look.
           if (state.probed.contains(feature)) unawaited(ensure(feature));
@@ -368,6 +355,43 @@ class CapabilityController extends _$CapabilityController {
         }
       });
     });
+  }
+
+  /// Features whose stored pass belongs to an older file: their next Self_Test runs without reading the cache.
+  final Set<Feature> _fresh = {};
+
+  /// Tests [feature] on the file that became ready at [readyAt]. A check that already ran on this file (a session
+  /// that started voice as the download finished) counts, so the feature is not tested twice and that fresh pass is
+  /// never dropped while the session reads it.
+  Future<void> _testNewFile(Feature feature, DateTime readyAt) async {
+    _setChecking(feature, true);
+    try {
+      _dropStale(feature, readyAt);
+      await _inflight[feature];
+      // The run that was in flight may have reused the stored pass of the old file.
+      _dropStale(feature, readyAt);
+      await ensure(feature);
+    } finally {
+      if (!_retrying.contains(feature) && !_inflight.containsKey(feature)) _setChecking(feature, false);
+    }
+  }
+
+  void _dropStale(Feature feature, DateTime readyAt) {
+    final outcome = state.outcomes[feature];
+    if (outcome != null && !outcome.at.isBefore(readyAt)) return;
+    _conclusive.remove(feature);
+    _fresh.add(feature);
+    if (outcome != null) state = state.copyWith(outcomes: {...state.outcomes}..remove(feature));
+  }
+
+  /// Takes the features of [cases] whose next run must skip the cache.
+  Set<Feature> _takeFresh(Iterable<SelfTestCase> cases) {
+    final taken = {
+      for (final c in cases)
+        if (_fresh.contains(c.feature)) c.feature,
+    };
+    _fresh.removeAll(taken);
+    return taken;
   }
 
   /// Runs the Self_Tests that have no verdict yet, for features already probed. Called when a model becomes ready,
@@ -388,7 +412,9 @@ class CapabilityController extends _$CapabilityController {
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
-    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, onOutcome: _onOutcome));
+    await _exclusive(
+      () => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome),
+    );
   }
 
   /// A feature failed at runtime. After 3 in a row it is demoted for the run and tested again at the next start.

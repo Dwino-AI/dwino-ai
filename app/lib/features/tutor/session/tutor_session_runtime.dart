@@ -436,6 +436,7 @@ class TutorSessionRuntime {
             minSpeechMs: thresholds.vad.minSpeechMs,
             minSilenceMs: thresholds.vad.minSilenceMs,
           ),
+          onWindowOk: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.vad),
         ),
         timings: TurnTimings(
           fallbackSilence: Duration(milliseconds: thresholds.turnDetector.fallbackSilenceMs),
@@ -447,6 +448,8 @@ class TutorSessionRuntime {
         openDetector: detector,
         onDetectorFailure: () =>
             unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.turnDetector)),
+        onDetectorSuccess: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.turnDetector),
+        onVadFailure: () => unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.vad)),
       );
       final pipeline = TurnPipeline(
         voice: voice,

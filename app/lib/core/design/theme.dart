@@ -69,8 +69,8 @@ TextTheme _textTheme(DwinoColors c, UiStyle style) {
     titleMedium: g(21, 700),
     titleSmall: g(19, 700),
     labelLarge: g(18, 600, height: 1.2),
-    labelMedium: g(16, 600, height: 1.2, color: c.textSecondary),
-    labelSmall: g(14, 600, height: 1.2, color: c.textSecondary),
+    // labelMedium: g(16, 600, height: 1.2, color: c.textSecondary),
+    // labelSmall: g(14, 600, height: 1.2, color: c.textSecondary),
   );
 }
 

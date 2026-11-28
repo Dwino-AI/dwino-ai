@@ -15,6 +15,24 @@ class IdleResource<T> {
 
   bool get loaded => _value != null;
 
+  /// Creates an instance nobody else holds, for a check that must not share one with live use. Pair with
+  /// [adoptOrDispose].
+  Future<T> createDetached() => create();
+
+  /// Ends the use of a detached [value]: it becomes the shared instance when there is none yet (so the next
+  /// [acquire] finds it warm, released after [idle] like any other), otherwise it is disposed.
+  Future<void> adoptOrDispose(T value) async {
+    if (_value == null) {
+      _value = Future.value(value);
+      if (_users == 0) {
+        _timer?.cancel();
+        _timer = Timer(idle, () => unawaited(_free()));
+      }
+      return;
+    }
+    await dispose(value);
+  }
+
   /// Takes a reference and returns the resource, creating it when needed. Pair with [release].
   Future<T> acquire() {
     _users++;

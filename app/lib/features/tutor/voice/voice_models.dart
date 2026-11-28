@@ -75,19 +75,33 @@ Future<Float32List> loadSelfTestSpeech() async {
 /// leaves the feature unverified and is not cached, and the test runs again once the pack is ready.
 @Riverpod(keepAlive: true)
 List<SelfTestCase> voiceSelfTests(Ref ref) {
-  final resource = ref.watch(vadResourceProvider);
-  final detector = ref.watch(turnDetectorResourceProvider);
+  final vad = _DetachedLease(ref.watch(vadResourceProvider));
+  final detector = _DetachedLease(ref.watch(turnDetectorResourceProvider));
   return [
     VadSelfTest(
-      openModel: resource.acquire,
-      closeModel: () async => resource.release(),
+      openModel: vad.open,
+      closeModel: vad.close,
       speechClip: loadSelfTestSpeech,
       separation: ref.watch(thresholdsConfigProvider.select((t) => t.selfTest.speechSilenceSeparation)),
     ),
-    TurnDetectorSelfTest(
-      openModel: detector.acquire,
-      closeModel: () async => detector.release(),
-      sample: loadSelfTestSpeech,
-    ),
+    TurnDetectorSelfTest(openModel: detector.open, closeModel: detector.close, sample: loadSelfTestSpeech),
   ];
+}
+
+/// The model of one Self_Test. A test never runs on the session a live voice session uses: both would run the same
+/// ONNX session at once, and the VAD keeps recurrent state that the test resets and replaces, so the test errors or
+/// times out ("could not verify") and the live pipeline fails too. The test opens its own instance and hands it to
+/// the shared resource afterwards when that has none, so a session that starts next still finds the model warm.
+class _DetachedLease<T> {
+  final IdleResource<T> _resource;
+  T? _value;
+  _DetachedLease(this._resource);
+
+  Future<T> open() async => _value = await _resource.createDetached();
+
+  Future<void> close() async {
+    final value = _value;
+    _value = null;
+    if (value != null) await _resource.adoptOrDispose(value);
+  }
 }

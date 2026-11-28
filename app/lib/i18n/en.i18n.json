@@ -551,7 +551,7 @@
   },
   "processingIntro": {
     "title": "Make your sessions searchable",
-    "body": "After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.",
+    "body": "After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.",
     "switchNote": "Sessions are processed automatically when you leave them. You can turn this off with the switch \"Process sessions automatically\" in Settings, and still process a session yourself from its menu.",
     "confirm": "Got it"
   },

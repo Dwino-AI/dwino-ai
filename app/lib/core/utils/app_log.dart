@@ -38,6 +38,7 @@ enum LogCode {
   turnJudged,
   turnStateChanged,
   turnDetectorFailed,
+  selfTestNotPassed,
   perfSample,
   uiStyleSaveFailed,
   spiderPreferenceSaveFailed,

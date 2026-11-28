@@ -2,7 +2,8 @@ import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
-import 'package:dwino_ai/core/search/text_embedder.dart' show kEmbeddingModelFileId;
+import 'package:dwino_ai/core/search/text_embedder.dart'
+    show kEmbeddingModelFileId;
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/utils/byte_format.dart';
@@ -21,7 +22,11 @@ String optionalFileName(Translations$models$en t, String id) => switch (id) {
   _ => id,
 };
 
-String optionalFileDescription(Translations$models$en t, String id, String size) => switch (id) {
+String optionalFileDescription(
+  Translations$models$en t,
+  String id,
+  String size,
+) => switch (id) {
   kPhononModelId => t.localVoiceOption(size: size),
   kEmbeddingModelFileId => t.embeddingOption(size: size),
   _ => size,
@@ -42,7 +47,11 @@ class ModelSetupPrompt extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(modelPackReadyProvider)) return const SizedBox.shrink();
     final t = context.tr.models;
-    return StatusBanner(message: t.setupPrompt, actionLabel: t.setupAction, onAction: () => showModelSetup(context));
+    return StatusBanner(
+      message: t.setupPrompt,
+      actionLabel: t.setupAction,
+      onAction: () => showModelSetup(context),
+    );
   }
 }
 
@@ -65,7 +74,10 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
     ref.read(capabilityControllerProvider.notifier).watchModelDownloads();
     final result = await ref
         .read(modelPackStateProvider.notifier)
-        .start(confirmedMetered: confirmedMetered, where: (s) => s.required || _optional.contains(s.id));
+        .start(
+          confirmedMetered: confirmedMetered,
+          where: (s) => s.required || _optional.contains(s.id),
+        );
     if (!mounted) return;
     setState(() => _blocked = result);
     if (result is PreflightConfirmMetered) await _confirmMetered(result);
@@ -76,11 +88,20 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        constraints: BoxConstraints(maxWidth: 560),
         title: Text(t.models.meteredTitle),
-        content: Text(t.models.meteredMessage(size: formatBytes(result.downloadBytes))),
+        content: Text(
+          t.models.meteredMessage(size: formatBytes(result.downloadBytes)),
+        ),
         actions: [
-          TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(ctx, false)),
-          TextAction(label: t.models.meteredConfirm, onPressed: () => Navigator.pop(ctx, true)),
+          TextAction(
+            label: t.common.cancel,
+            onPressed: () => Navigator.pop(ctx, false),
+          ),
+          TextAction(
+            label: t.models.meteredConfirm,
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
         ],
       ),
     );
@@ -107,10 +128,15 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
       for (final s in wanted)
         if (states[s.id]?.status != FileStatus.ready) s,
     ];
-    final busy = states.values.any((s) => s.status == FileStatus.downloading || s.status == FileStatus.verifying);
+    final busy = states.values.any(
+      (s) =>
+          s.status == FileStatus.downloading ||
+          s.status == FileStatus.verifying,
+    );
     final totalBytes = pending.fold<int>(0, (sum, s) => sum + s.sizeBytes);
     final blocked = _blocked;
-    final notPersistent = ref.watch(modelStorePersistentProvider).value == false;
+    final notPersistent =
+        ref.watch(modelStorePersistentProvider).value == false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,18 +163,29 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
                 name: optionalFileName(t, spec.id),
                 state: states[spec.id],
                 onRetry: () => _start(),
-                onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
+                onCancel: () =>
+                    ref.read(modelPackStateProvider.notifier).cancel(),
               )
             else
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(optionalFileName(t, spec.id)),
-                subtitle: Text(optionalFileDescription(t, spec.id, formatBytes(spec.sizeBytes))),
+                subtitle: Text(
+                  optionalFileDescription(
+                    t,
+                    spec.id,
+                    formatBytes(spec.sizeBytes),
+                  ),
+                ),
                 value: _optional.contains(spec.id),
                 onChanged: busy
                     ? null
-                    : (v) => setState(() => v == true ? _optional.add(spec.id) : _optional.remove(spec.id)),
+                    : (v) => setState(
+                        () => v == true
+                            ? _optional.add(spec.id)
+                            : _optional.remove(spec.id),
+                      ),
               ),
           ],
           const SizedBox(height: DwinoSpacing.md),
@@ -156,7 +193,9 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
         if (blocked is PreflightInsufficientSpace) ...[
           StatusBanner(
             kind: StatusKind.danger,
-            message: t.insufficientSpace(size: formatBytes(blocked.requiredBytes)),
+            message: t.insufficientSpace(
+              size: formatBytes(blocked.requiredBytes),
+            ),
           ),
           const SizedBox(height: DwinoSpacing.md),
         ],
@@ -183,7 +222,13 @@ class _FileCard extends StatelessWidget {
   final FileState? state;
   final VoidCallback onRetry;
   final VoidCallback onCancel;
-  const _FileCard({required this.spec, this.name, required this.state, required this.onRetry, required this.onCancel});
+  const _FileCard({
+    required this.spec,
+    this.name,
+    required this.state,
+    required this.onRetry,
+    required this.onCancel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -203,10 +248,15 @@ class _FileCard extends StatelessWidget {
       status: status,
       progress: s?.fraction,
       sizeLabel: status == DownloadStatus.downloading
-          ? t.sizeOfTotal(received: formatBytes(s!.received), total: formatBytes(spec.sizeBytes))
+          ? t.sizeOfTotal(
+              received: formatBytes(s!.received),
+              total: formatBytes(spec.sizeBytes),
+            )
           : formatBytes(spec.sizeBytes),
       speedLabel: speed == null ? null : t.speed(speed: formatBytes(speed)),
-      remainingLabel: remaining == null ? null : t.remaining(time: formatRemaining(remaining)),
+      remainingLabel: remaining == null
+          ? null
+          : t.remaining(time: formatRemaining(remaining)),
       onCancel: onCancel,
       onRetry: onRetry,
     );

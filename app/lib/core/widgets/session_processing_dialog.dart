@@ -22,6 +22,7 @@ class SessionProcessingDialog extends StatelessWidget {
     final t = context.tr.processingGuard;
     final shown = title.trim().isEmpty ? context.tr.processingBar.untitled : title.trim();
     return AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
       title: Text(t.title),
       content: SingleChildScrollView(
         child: Text(t.body(title: shown), style: Theme.of(context).textTheme.bodyMedium),

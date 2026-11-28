@@ -758,7 +758,7 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
   - [x] 46.4 Write unit tests for the open guard and the completion notice
     - Pure logic and services only, no widget tests: `canOpenSession` for no job, running job, waiting job and a job of another session; cancel of a waiting job and of a running job through the guard path; `completionModelLabel` for a known Cloud model name, an unknown name on the cloud, an on-device result; completion notice set on success, none on cancel or failure, replacement by a newer notice, `dismissCompletion`, coexistence with a running job and with a failure notice, and dropping on sign-out
     - _Requirements: 55.16, 55.17_
-- [-] 47. Checkpoint - Processing follow-ups complete
+- [x] 47. Checkpoint - Processing follow-ups complete
   - Ensure all tests pass, ask the user if questions arise.
 
 

@@ -1642,9 +1642,9 @@ class Translations$processingIntro$en {
   /// en: 'Make your sessions searchable'
   String get title => 'Make your sessions searchable';
 
-  /// en: 'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.'
+  /// en: 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.'
   String get body =>
-      'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.';
+      'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.';
 
   /// en: 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.'
   String get switchNote =>
@@ -3140,7 +3140,7 @@ extension on Translations {
           'settings.autoProcessDescription' => 'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.',
           'settings.autoProcessToggle' => 'Process sessions automatically',
           'processingIntro.title' => 'Make your sessions searchable',
-          'processingIntro.body' => 'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.',
+          'processingIntro.body' => 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.',
           'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
           'processingIntro.confirm' => 'Got it',
           'processingGuard.title' => 'This session is being processed',

@@ -1,8 +1,10 @@
 import 'package:dwino_ai/core/age/age.dart';
 import 'package:dwino_ai/core/age/age_providers.dart';
-import 'package:dwino_ai/core/constants.dart' show dwinoPrivacyPolicyUrl, dwinoTermsOfServiceUrl;
+import 'package:dwino_ai/core/constants.dart'
+    show dwinoPrivacyPolicyUrl, dwinoTermsOfServiceUrl;
 import 'package:dwino_ai/core/data/models/enums.dart';
-import 'package:dwino_ai/core/design/spooky/spooky_motion.dart' show spookyStill;
+import 'package:dwino_ai/core/design/spooky/spooky_motion.dart'
+    show spookyStill;
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -45,17 +47,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final controller = ref.read(onboardingControllerProvider.notifier);
     final consent = ref.watch(consentConfigProvider);
     final reacceptOnly = profile?.onboardingComplete == true;
-    final step = reacceptOnly ? OnboardingStep.consent : (_step ?? draft.firstIncomplete);
+    final step = reacceptOnly
+        ? OnboardingStep.consent
+        : (_step ?? draft.firstIncomplete);
     final now = ref.watch(ageClockProvider)();
-    final storedPair = profile?.birthYear != null && profile?.birthMonth != null;
+    final storedPair =
+        profile?.birthYear != null && profile?.birthMonth != null;
     final birthYear = storedPair ? profile!.birthYear : draft.birthYear;
     final birthMonth = storedPair ? profile!.birthMonth : draft.birthMonth;
     final band = birthYear == null || birthMonth == null
         ? null
-        : ageBand(birthYear: birthYear, birthMonth: birthMonth, now: now, config: consent);
+        : ageBand(
+            birthYear: birthYear,
+            birthMonth: birthMonth,
+            now: now,
+            config: consent,
+          );
     final t = context.tr.onboarding;
 
-    if (!reacceptOnly && step != OnboardingStep.profile && band == AgeBand.belowMinimum) {
+    if (!reacceptOnly &&
+        step != OnboardingStep.profile &&
+        band == AgeBand.belowMinimum) {
       return _TooYoung(minimumAge: consent.minimumAge);
     }
 
@@ -65,7 +77,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         controller: controller,
         years: selectableBirthYears(now.year, consent),
       ),
-      OnboardingStep.preferences => _PreferencesStep(draft: draft, controller: controller),
+      OnboardingStep.preferences => _PreferencesStep(
+        draft: draft,
+        controller: controller,
+      ),
       OnboardingStep.consent => _ConsentStep(
         draft: draft,
         controller: controller,
@@ -81,7 +96,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       OnboardingStep.consent =>
         draft.legalAccepted &&
             (reacceptOnly || draft.telemetryDecided) &&
-            (band != AgeBand.minor || !draft.guardianConfirmed || draft.guardianComplete),
+            (band != AgeBand.minor ||
+                !draft.guardianConfirmed ||
+                draft.guardianComplete),
     };
 
     Future<void> next() async {
@@ -97,7 +114,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             await controller.complete();
             if (context.mounted) context.go('/');
           } catch (_) {
-            if (context.mounted) Toast.show(context, t.saveFailed, kind: StatusKind.danger);
+            if (context.mounted)
+              Toast.show(context, t.saveFailed, kind: StatusKind.danger);
           } finally {
             if (mounted) setState(() => _saving = false);
           }
@@ -136,7 +154,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     if (index > 0 && !last)
                       TextAction(
                         label: t.back,
-                        onPressed: _saving ? null : () => setState(() => _step = OnboardingStep.values[index - 1]),
+                        onPressed: _saving
+                            ? null
+                            : () => setState(
+                                () => _step = OnboardingStep.values[index - 1],
+                              ),
                       ),
                     const Spacer(),
                     PrimaryButton(
@@ -154,7 +176,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
     // Steps 1 and 2 are Standard-only screens. The last step follows the app-wide look and keeps the user on it when
     // the platform or browser back action is used (Requirement 9.18).
-    return last ? PopScope(canPop: false, child: page) : StandardOnlyScope(child: page);
+    return last
+        ? PopScope(canPop: false, child: page)
+        : StandardOnlyScope(child: page);
   }
 }
 
@@ -162,7 +186,11 @@ class _ProfileStep extends StatelessWidget {
   final OnboardingDraft draft;
   final OnboardingController controller;
   final List<int> years;
-  const _ProfileStep({required this.draft, required this.controller, required this.years});
+  const _ProfileStep({
+    required this.draft,
+    required this.controller,
+    required this.years,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +200,13 @@ class _ProfileStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(t.profileTitle, style: Theme.of(context).textTheme.headlineSmall)),
+        Semantics(
+          header: true,
+          child: Text(
+            t.profileTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: DwinoSpacing.xl),
         TextFormField(
           initialValue: draft.displayName,
@@ -182,9 +216,13 @@ class _ProfileStep extends StatelessWidget {
           decoration: InputDecoration(
             labelText: t.displayName,
             helperText: t.displayNameHelp,
-            errorText: draft.displayName.isNotEmpty && !isValidDisplayName(name) ? t.displayNameInvalid : null,
+            errorText: draft.displayName.isNotEmpty && !isValidDisplayName(name)
+                ? t.displayNameInvalid
+                : null,
           ),
-          onChanged: (v) => controller.update((d) => d.copyWith(displayName: sanitizeDisplayName(v))),
+          onChanged: (v) => controller.update(
+            (d) => d.copyWith(displayName: sanitizeDisplayName(v)),
+          ),
         ),
         const SizedBox(height: DwinoSpacing.lg),
         Row(
@@ -197,9 +235,13 @@ class _ProfileStep extends StatelessWidget {
                 decoration: InputDecoration(labelText: t.birthMonth),
                 items: [
                   for (var m = 1; m <= 12; m++)
-                    DropdownMenuItem(value: m, child: Text(months.format(DateTime.utc(2000, m)))),
+                    DropdownMenuItem(
+                      value: m,
+                      child: Text(months.format(DateTime.utc(2000, m))),
+                    ),
                 ],
-                onChanged: (m) => controller.update((d) => d.copyWith(birthMonth: m)),
+                onChanged: (m) =>
+                    controller.update((d) => d.copyWith(birthMonth: m)),
               ),
             ),
             const SizedBox(width: DwinoSpacing.md),
@@ -208,8 +250,12 @@ class _ProfileStep extends StatelessWidget {
                 initialValue: draft.birthYear,
                 isExpanded: true,
                 decoration: InputDecoration(labelText: t.birthYear),
-                items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
-                onChanged: (y) => controller.update((d) => d.copyWith(birthYear: y)),
+                items: [
+                  for (final y in years)
+                    DropdownMenuItem(value: y, child: Text('$y')),
+                ],
+                onChanged: (y) =>
+                    controller.update((d) => d.copyWith(birthYear: y)),
               ),
             ),
           ],
@@ -234,14 +280,23 @@ class _PreferencesStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(t.preferencesTitle, style: Theme.of(context).textTheme.headlineSmall)),
+        Semantics(
+          header: true,
+          child: Text(
+            t.preferencesTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
         const SizedBox(height: DwinoSpacing.xl),
         OptionCard(
           icon: Icons.cloud_outlined,
           title: t.cloudOnlyTitle,
           description: t.cloudOnlyDescription,
           selected: pref == InferencePreference.cloudOnly,
-          onTap: () => controller.update((d) => d.copyWith(inferencePreference: InferencePreference.cloudOnly)),
+          onTap: () => controller.update(
+            (d) =>
+                d.copyWith(inferencePreference: InferencePreference.cloudOnly),
+          ),
         ),
         const SizedBox(height: DwinoSpacing.md),
         OptionCard(
@@ -249,8 +304,12 @@ class _PreferencesStep extends StatelessWidget {
           title: t.onDeviceTitle,
           description: t.onDeviceDescription,
           selected: pref == InferencePreference.onDeviceWithCloudFallback,
-          onTap: () =>
-              controller.update((d) => d.copyWith(inferencePreference: InferencePreference.onDeviceWithCloudFallback)),
+          onTap: () => controller.update(
+            (d) => d.copyWith(
+              inferencePreference:
+                  InferencePreference.onDeviceWithCloudFallback,
+            ),
+          ),
         ),
         const SizedBox(height: DwinoSpacing.xl),
         DropdownButtonFormField<String>(
@@ -258,7 +317,10 @@ class _PreferencesStep extends StatelessWidget {
           decoration: InputDecoration(labelText: t.language),
           items: [
             for (final l in AppLocale.values)
-              DropdownMenuItem(value: l.languageTag, child: Text(l.buildSync().common.languageName)),
+              DropdownMenuItem(
+                value: l.languageTag,
+                child: Text(l.buildSync().common.languageName),
+              ),
           ],
           onChanged: (tag) {
             if (tag == null) return;
@@ -295,42 +357,27 @@ class _ConsentStep extends ConsumerWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(reacceptOnly ? t.newVersionTitle : t.consentTitle, style: theme.textTheme.headlineSmall),
+          child: Text(
+            reacceptOnly ? t.newVersionTitle : t.consentTitle,
+            style: theme.textTheme.headlineSmall,
+          ),
         ),
-        if (reacceptOnly) ...[const SizedBox(height: DwinoSpacing.sm), Text(t.newVersionMessage)],
-        if (!reacceptOnly) ...[
-          const SizedBox(height: DwinoSpacing.lg),
-          // The look applies at once, so the choice can be judged on the screen it is made on. The pending look is
-          // written to the profile when onboarding completes.
-          Semantics(header: true, child: Text(context.tr.uiStyle.title, style: theme.textTheme.titleMedium)),
-          const SizedBox(height: DwinoSpacing.md),
-          OptionCard(
-            icon: Symbols.palette,
-            title: context.tr.uiStyle.standard,
-            description: context.tr.uiStyle.standardDescription,
-            selected: style == UiStyle.standard,
-            onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
-          ),
-          const SizedBox(height: DwinoSpacing.md),
-          OptionCard(
-            icon: Symbols.skull,
-            title: context.tr.uiStyle.spooky,
-            description: context.tr.uiStyle.spookyDescription,
-            selected: style == UiStyle.spooky,
-            onTap: () => ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
-          ),
-          if (spookyStill(context)) ...[
-            const SizedBox(height: DwinoSpacing.md),
-            Text(context.tr.uiStyle.reducedMotionNote, style: theme.textTheme.bodySmall),
-          ],
-          const SizedBox(height: DwinoSpacing.xl),
+        if (reacceptOnly) ...[
+          const SizedBox(height: DwinoSpacing.sm),
+          Text(t.newVersionMessage),
         ],
         const SizedBox(height: DwinoSpacing.lg),
         Wrap(
           spacing: DwinoSpacing.sm,
           children: [
-            TextAction(label: t.readTerms, onPressed: () => launchUrl(Uri.parse(dwinoTermsOfServiceUrl))),
-            TextAction(label: t.readPrivacy, onPressed: () => launchUrl(Uri.parse(dwinoPrivacyPolicyUrl))),
+            TextAction(
+              label: t.readTerms,
+              onPressed: () => launchUrl(Uri.parse(dwinoTermsOfServiceUrl)),
+            ),
+            TextAction(
+              label: t.readPrivacy,
+              onPressed: () => launchUrl(Uri.parse(dwinoPrivacyPolicyUrl)),
+            ),
           ],
         ),
         CheckboxListTile(
@@ -338,7 +385,8 @@ class _ConsentStep extends ConsumerWidget {
           controlAffinity: ListTileControlAffinity.leading,
           value: draft.legalAccepted,
           title: Text(t.acceptLegal),
-          onChanged: (v) => controller.update((d) => d.copyWith(legalAccepted: v ?? false)),
+          onChanged: (v) =>
+              controller.update((d) => d.copyWith(legalAccepted: v ?? false)),
         ),
         if (!reacceptOnly) ...[
           const SizedBox(height: DwinoSpacing.lg),
@@ -350,8 +398,14 @@ class _ConsentStep extends ConsumerWidget {
                 Text(t.analyticsDescription),
                 const SizedBox(height: DwinoSpacing.lg),
                 // Two separate choices: usage statistics and crash reports (Requirement 36.6).
-                Text(t.usageDataTitle, style: Theme.of(context).textTheme.titleSmall),
-                Text(t.usageDataDescription, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  t.usageDataTitle,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  t.usageDataDescription,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: DwinoSpacing.sm),
                 SegmentedChoice<bool?>(
                   value: draft.analytics,
@@ -359,11 +413,18 @@ class _ConsentStep extends ConsumerWidget {
                     ChoiceOption(value: true, label: t.analyticsYes),
                     ChoiceOption(value: false, label: t.analyticsNo),
                   ],
-                  onChanged: (v) => controller.update((d) => d.copyWith(analytics: v)),
+                  onChanged: (v) =>
+                      controller.update((d) => d.copyWith(analytics: v)),
                 ),
                 const SizedBox(height: DwinoSpacing.lg),
-                Text(t.crashReportsTitle, style: Theme.of(context).textTheme.titleSmall),
-                Text(t.crashReportsDescription, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  t.crashReportsTitle,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  t.crashReportsDescription,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: DwinoSpacing.sm),
                 SegmentedChoice<bool?>(
                   value: draft.crashReports,
@@ -371,7 +432,8 @@ class _ConsentStep extends ConsumerWidget {
                     ChoiceOption(value: true, label: t.analyticsYes),
                     ChoiceOption(value: false, label: t.analyticsNo),
                   ],
-                  onChanged: (v) => controller.update((d) => d.copyWith(crashReports: v)),
+                  onChanged: (v) =>
+                      controller.update((d) => d.copyWith(crashReports: v)),
                 ),
               ],
             ),
@@ -390,30 +452,76 @@ class _ConsentStep extends ConsumerWidget {
                   initialValue: draft.guardianName,
                   maxLength: kDisplayNameMaxLength,
                   decoration: InputDecoration(labelText: t.guardianName),
-                  onChanged: (v) => controller.update((d) => d.copyWith(guardianName: sanitizeDisplayName(v))),
+                  onChanged: (v) => controller.update(
+                    (d) => d.copyWith(guardianName: sanitizeDisplayName(v)),
+                  ),
                 ),
                 TextFormField(
                   initialValue: draft.guardianEmail,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: t.guardianEmail,
-                    errorText: draft.guardianEmail.isNotEmpty && !isPlausibleEmail(draft.guardianEmail)
+                    errorText:
+                        draft.guardianEmail.isNotEmpty &&
+                            !isPlausibleEmail(draft.guardianEmail)
                         ? t.guardianEmailInvalid
                         : null,
                   ),
-                  onChanged: (v) => controller.update((d) => d.copyWith(guardianEmail: v)),
+                  onChanged: (v) =>
+                      controller.update((d) => d.copyWith(guardianEmail: v)),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: draft.guardianConfirmed,
                   title: Text(t.guardianConfirm),
-                  onChanged: (v) => controller.update((d) => d.copyWith(guardianConfirmed: v ?? false)),
+                  onChanged: (v) => controller.update(
+                    (d) => d.copyWith(guardianConfirmed: v ?? false),
+                  ),
                 ),
-                if (!draft.guardianConfirmed) Text(t.parentalLater, style: theme.textTheme.bodySmall),
+                if (!draft.guardianConfirmed)
+                  Text(t.parentalLater, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
+        ],
+        if (!reacceptOnly) ...[
+          const SizedBox(height: DwinoSpacing.xl),
+          // The look applies at once, so the choice can be judged on the screen it is made on. The pending look is
+          // written to the profile when onboarding completes.
+          Semantics(
+            header: true,
+            child: Text(
+              context.tr.uiStyle.title,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          const SizedBox(height: DwinoSpacing.md),
+          OptionCard(
+            icon: Symbols.palette,
+            title: context.tr.uiStyle.standard,
+            description: context.tr.uiStyle.standardDescription,
+            selected: style == UiStyle.standard,
+            onTap: () =>
+                ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
+          ),
+          const SizedBox(height: DwinoSpacing.md),
+          OptionCard(
+            icon: Symbols.skull,
+            title: context.tr.uiStyle.spooky,
+            description: context.tr.uiStyle.spookyDescription,
+            selected: style == UiStyle.spooky,
+            onTap: () =>
+                ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
+          ),
+          if (spookyStill(context)) ...[
+            const SizedBox(height: DwinoSpacing.md),
+            Text(
+              context.tr.uiStyle.reducedMotionNote,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: DwinoSpacing.xl),
         ],
       ],
     );
@@ -461,7 +569,11 @@ class _TooYoungState extends State<_TooYoung> {
                     message: t.tooYoungMessage(age: widget.minimumAge),
                   ),
                   const SizedBox(height: DwinoSpacing.lg),
-                  SecondaryButton(label: t.tooYoungAction, loading: _busy, onPressed: _busy ? null : _leave),
+                  SecondaryButton(
+                    label: t.tooYoungAction,
+                    loading: _busy,
+                    onPressed: _busy ? null : _leave,
+                  ),
                 ],
               ),
             ),

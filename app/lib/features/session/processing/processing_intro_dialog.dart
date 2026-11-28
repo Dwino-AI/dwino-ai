@@ -20,6 +20,7 @@ class ProcessingIntroDialog extends StatelessWidget {
     final t = context.tr.processingIntro;
     final text = Theme.of(context).textTheme;
     return AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
       title: Text(t.title),
       content: SingleChildScrollView(
         child: Column(

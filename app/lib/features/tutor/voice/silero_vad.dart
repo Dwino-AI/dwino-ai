@@ -93,7 +93,9 @@ class SileroOnnxModel implements VadModel {
 class VadPipeline {
   final VadModel model;
   final SileroSpeechGate gate;
-  VadPipeline({required this.model, required this.gate});
+  /// Called after each window the model ran without error, so runtime failures count only when they are in a row.
+  final void Function()? onWindowOk;
+  VadPipeline({required this.model, required this.gate, this.onWindowOk});
 
   final StreamController<SpeechEvent> _events = StreamController.broadcast();
   Future<void> _tail = Future.value();
@@ -115,6 +117,7 @@ class VadPipeline {
     _tail = _tail.then((_) async {
       try {
         lastProbability = await model.probability(copy);
+        onWindowOk?.call();
         final event = gate.accept(lastProbability);
         if (event != null && !_events.isClosed) _events.add(event);
       } catch (error) {

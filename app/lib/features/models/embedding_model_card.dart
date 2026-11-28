@@ -32,11 +32,20 @@ Future<void> startEmbeddingDownload(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        constraints: BoxConstraints(maxWidth: 560),
         title: Text(t.models.meteredTitle),
-        content: Text(t.models.meteredMessage(size: formatBytes(first.downloadBytes))),
+        content: Text(
+          t.models.meteredMessage(size: formatBytes(first.downloadBytes)),
+        ),
         actions: [
-          TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(ctx, false)),
-          TextAction(label: t.models.meteredConfirm, onPressed: () => Navigator.pop(ctx, true)),
+          TextAction(
+            label: t.common.cancel,
+            onPressed: () => Navigator.pop(ctx, false),
+          ),
+          TextAction(
+            label: t.models.meteredConfirm,
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
         ],
       ),
     );
@@ -46,9 +55,15 @@ Future<void> startEmbeddingDownload(BuildContext context, WidgetRef ref) async {
   }
   switch (result) {
     case PreflightInsufficientSpace(:final requiredBytes):
-      Toast.show(context, t.models.insufficientSpace(size: formatBytes(requiredBytes)), kind: StatusKind.danger);
+      Toast.show(
+        context,
+        t.models.insufficientSpace(size: formatBytes(requiredBytes)),
+        kind: StatusKind.danger,
+      );
     case PreflightOk() || PreflightNothingToDo():
-      await ref.read(devicePreferencesControllerProvider.notifier).setSemanticSearch(true);
+      await ref
+          .read(devicePreferencesControllerProvider.notifier)
+          .setSemanticSearch(true);
     default:
   }
 }
@@ -60,7 +75,10 @@ class EmbeddingModelCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr;
-    final spec = ref.watch(modelPackSpecsProvider).where((s) => s.id == kEmbeddingModelFileId).firstOrNull;
+    final spec = ref
+        .watch(modelPackSpecsProvider)
+        .where((s) => s.id == kEmbeddingModelFileId)
+        .firstOrNull;
     if (spec == null) return const SizedBox.shrink();
     final state = ref.watch(modelPackStateProvider)[spec.id];
     final status = switch (state?.status) {
@@ -78,9 +96,13 @@ class EmbeddingModelCard extends ConsumerWidget {
           status: status,
           progress: state?.fraction,
           sizeLabel: status == DownloadStatus.downloading
-              ? t.models.sizeOfTotal(received: formatBytes(state!.received), total: formatBytes(spec.sizeBytes))
+              ? t.models.sizeOfTotal(
+                  received: formatBytes(state!.received),
+                  total: formatBytes(spec.sizeBytes),
+                )
               : formatBytes(spec.sizeBytes),
-          onCancel: () => unawaited(ref.read(modelPackStateProvider.notifier).cancel()),
+          onCancel: () =>
+              unawaited(ref.read(modelPackStateProvider.notifier).cancel()),
           onRetry: () => unawaited(startEmbeddingDownload(context, ref)),
         ),
         if (status == DownloadStatus.idle) ...[

@@ -87,6 +87,7 @@ class SessionListView extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
         title: Text(t.home.deleteTitle),
         content: Text(t.home.deleteMessage),
         actions: [
@@ -281,6 +282,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   Widget build(BuildContext context) {
     final t = context.tr;
     return AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
       title: Text(t.home.renameTitle),
       content: TextField(
         controller: _controller,

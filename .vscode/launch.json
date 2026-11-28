@@ -33,8 +33,28 @@
       "args": [
         "--flavor",
         "dev",
+        "--web-browser-flag=--user-data-dir=/Users/sitatech/.flutter_chrome_ai_profile",
         // Local speech-model server (run app/startserver.sh first).
         // Without these defines the app defaults to the production URLs.
+        "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",
+        "--dart-define=SMART_TURN_LOCAL_URL=http://localhost:8765/smart-turn-v3.2-int8.onnx",
+        "--dart-define=PHONON_LOCAL_URL=http://localhost:8765/phonon_int8.litertlm",
+        "--dart-define=EMBEDDINGGEMMA_LOCAL_URL=http://localhost:8765/embeddinggemma-2-text-vision-440m.litertlm"
+      ]
+    },    
+    {
+      "name": "App (production debug)",
+      "cwd": "app",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "debug",
+      "program": "lib/main_production.dart",
+      "args": [
+        "--flavor",
+        "production",
+        "--web-browser-flag=--user-data-dir=/Users/sitatech/.flutter_chrome_ai_profile",
+        // Local speech-model server (run app/startserver.sh first).
+        // Without these defines the app defaults to the production release URLs.
         "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",
         "--dart-define=SMART_TURN_LOCAL_URL=http://localhost:8765/smart-turn-v3.2-int8.onnx",
         "--dart-define=PHONON_LOCAL_URL=http://localhost:8765/phonon_int8.litertlm",
@@ -50,6 +70,7 @@
       "program": "lib/main_dev.dart",
       "args": [
         "--wasm",
+        "--web-browser-flag=--user-data-dir=/Users/sitatech/.flutter_chrome_ai_profile",
         // Local speech-model server (run app/startserver.sh first).
         // Without these defines the app defaults to the production URLs.
         "--dart-define=SILERO_VAD_LOCAL_URL=http://localhost:8765/silero_vad.onnx",

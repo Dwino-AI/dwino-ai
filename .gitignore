@@ -3,3 +3,4 @@ firestore-debug.log
 ui-debug.log
 
 .firebaserc
+firebase-debug.log

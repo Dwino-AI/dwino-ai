@@ -87,6 +87,7 @@ class _MemorySettingsState extends ConsumerState<MemorySettings> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
         title: Text(t.account.clearMemoryTitle),
         content: Text(t.account.clearMemoryMessage),
         actions: [

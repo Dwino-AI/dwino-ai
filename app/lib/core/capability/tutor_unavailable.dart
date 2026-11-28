@@ -24,6 +24,7 @@ Future<void> showTutorUnavailableDialog(BuildContext context, String message) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
+      constraints: BoxConstraints(maxWidth: 560),
       content: Text(message),
       actions: [TextAction(label: t.common.close, onPressed: () => Navigator.pop(ctx))],
     ),

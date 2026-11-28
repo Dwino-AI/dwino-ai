@@ -84,14 +84,20 @@ class VoiceTurnController implements TurnVoiceDriver {
   /// Null when the Turn_Detector is unavailable: the turn then ends after [TurnTimings.fallbackSilence].
   final Future<TurnDetector> Function()? openDetector;
   final void Function()? onDetectorFailure;
+  final void Function()? onDetectorSuccess;
+
+  /// A VAD window failed. Not a Turn_Detector failure: the two are separate features.
+  final void Function()? onVadFailure;
 
   VoiceTurnController({
     required this.vad,
     this.timings = const TurnTimings(),
     this.openDetector,
     this.onDetectorFailure,
+    this.onDetectorSuccess,
+    this.onVadFailure,
   }) {
-    _vadSubscription = vad.events.listen(_onVad, onError: (Object _) => onDetectorFailure?.call());
+    _vadSubscription = vad.events.listen(_onVad, onError: (Object _) => onVadFailure?.call());
   }
 
   final TurnStateMachine _machine = TurnStateMachine();
@@ -260,6 +266,7 @@ class VoiceTurnController implements TurnVoiceDriver {
             'total=${watch.elapsedMilliseconds} ms${id != _judgement ? ', stale: speech resumed' : ''}). '
             'If unfinished, the turn is sent after ${timings.unfinishedTimeout.inMilliseconds} ms without speech.',
       );
+      onDetectorSuccess?.call();
       if (id != _judgement) return;
       _apply(DetectorVerdict(complete: complete));
     } catch (e, s) {
