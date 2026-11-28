@@ -15,8 +15,10 @@ double processingProgress(ProcessingStage stage) =>
     (stage.index + 1) / ProcessingStage.values.length;
 
 /// The persistent bar of Session_Processing (Requirement 55.7, 55.9): the running job with its stage, the number of
-/// jobs waiting and Cancel, and the last failure with its reason, Retry and Dismiss. It shows nothing while the queue
-/// is idle. Both parts are live regions and their actions are at least 48 dp high. It follows the Standard and spooky
+/// jobs waiting and Cancel, the last failure with its reason, Retry and Dismiss, and below them the completion notice
+/// ("`title` processed with `model`") with one OK action (55.17). It shows nothing while the queue is idle and no
+/// notice is pending. The bar lives in the workspace shell, so the full-screen Tutor session route has none. All parts
+/// are live regions and their actions are at least 48 dp high. It follows the Standard and spooky
 /// styles, like the shared status banner.
 class ProcessingStatusBar extends ConsumerWidget {
   const ProcessingStatusBar({super.key});
@@ -26,7 +28,10 @@ class ProcessingStatusBar extends ConsumerWidget {
     final snapshot = ref.watch(sessionProcessingProvider);
     final job = snapshot.current;
     final failure = snapshot.failure;
-    if (job == null && failure == null) return const SizedBox.shrink();
+    final completion = snapshot.completion;
+    if (job == null && failure == null && completion == null) {
+      return const SizedBox.shrink();
+    }
     final controller = ref.read(sessionProcessingProvider.notifier);
     final t = context.tr.processingBar;
     final tv = context.tr.modelVariant;
@@ -114,6 +119,42 @@ class ProcessingStatusBar extends ConsumerWidget {
                     onPressed: controller.dismissFailure,
                   ),
                 ],
+              ),
+            if ((job != null || failure != null) && completion != null)
+              const SizedBox(height: DwinoSpacing.xs),
+            if (completion != null)
+              Builder(
+                builder: (context) {
+                  final model = completion.model;
+                  final modelText =
+                      model.name ??
+                      (model.variant.isOnDevice
+                          ? t.completedOnDeviceModel
+                          : t.completedCloudModel);
+                  final text = t.completed(
+                    title: titleOf(completion.job),
+                    model: modelText,
+                  );
+                  return _BarFrame(
+                    accent: _Accent.brand,
+                    semanticLabel: text,
+                    leading: Icon(
+                      Icons.check_circle_outline,
+                      color: context.colors.brand,
+                      size: 24,
+                    ),
+                    body: Text(
+                      text,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    actions: [
+                      _BarAction(
+                        label: t.completedOk,
+                        onPressed: controller.dismissCompletion,
+                      ),
+                    ],
+                  );
+                },
               ),
           ],
         ),

@@ -1714,6 +1714,18 @@ class Translations$processingBar$en {
   /// en: 'Dismiss'
   String get dismiss => 'Dismiss';
 
+  /// en: '{title} processed with {model}'
+  String completed({required Object title, required Object model}) => '${title} processed with ${model}';
+
+  /// en: 'OK'
+  String get completedOk => 'OK';
+
+  /// en: 'the on-device model'
+  String get completedOnDeviceModel => 'the on-device model';
+
+  /// en: 'the cloud model'
+  String get completedCloudModel => 'the cloud model';
+
   /// en: 'You are offline and no on-device model is available. Connect and try again.'
   String get offline => 'You are offline and no on-device model is available. Connect and try again.';
 
@@ -3150,13 +3162,20 @@ extension on Translations {
           'processingBar.failedTitle' => ({required Object title}) => 'Couldn\'t process ${title}',
           'processingBar.retry' => 'Try again',
           'processingBar.dismiss' => 'Dismiss',
+          'processingBar.completed' => ({
+            required Object title,
+            required Object model,
+          }) => '${title} processed with ${model}',
+          'processingBar.completedOk' => 'OK',
+          'processingBar.completedOnDeviceModel' => 'the on-device model',
+          _ => null,
+        } ??
+        switch (path) {
+          'processingBar.completedCloudModel' => 'the cloud model',
           'processingBar.offline' => 'You are offline and no on-device model is available. Connect and try again.',
           'processingBar.insufficientCredits' =>
             'There are not enough credits in this workspace to process the session.',
           'processingBar.modelFailed' => 'The model could not write the summary. Try again.',
-          _ => null,
-        } ??
-        switch (path) {
           'processingBar.timeout' => 'Processing took too long and was stopped.',
           'processingBar.storageFailed' => 'The summary could not be saved. Try again.',
           'processingBar.nothingToProcess' => 'This session has nothing to process yet.',
