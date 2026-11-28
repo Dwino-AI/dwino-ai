@@ -25,6 +25,14 @@ abstract interface class EventRepository {
   /// The newest [count] Student_Turn metadata events, newest first.
   Future<List<SessionEvent>> lastStudentTurns(String sessionId, int count);
 
+  /// The most conversation events [conversationEvents] reads, per kind.
+  static const int maxConversationEvents = 2000;
+
+  /// The Student_Turn and Tutor reply metadata events after [afterSeq] (all when it is 0), oldest first, read in pages
+  /// of at most 50 and at most [maxConversationEvents] of each kind (the newest ones when there are more). Session_Processing
+  /// reads these only, not the board events.
+  Future<List<SessionEvent>> conversationEvents(String sessionId, {int afterSeq = 0});
+
   /// The binary payload of a heavy event (all its parts joined), or null when it does not exist.
   Future<Uint8List?> loadHeavy(String sessionId, int seq);
 

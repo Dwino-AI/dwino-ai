@@ -63,6 +63,12 @@ class FakeEventRepository implements EventRepository {
   ].take(count).toList();
 
   @override
+  Future<List<SessionEvent>> conversationEvents(String sessionId, {int afterSeq = 0}) async => [
+    for (final e in sorted)
+      if (e.seq > afterSeq && (e.payload is StudentTurnPayload || e.payload is TutorReplyPayload)) e,
+  ]..sort((a, b) => a.seq.compareTo(b.seq));
+
+  @override
   Future<Uint8List?> loadHeavy(String sessionId, int seq) async {
     final parts = <Uint8List>[];
     for (var p = 0; ; p++) {

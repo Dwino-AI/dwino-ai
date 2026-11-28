@@ -66,15 +66,20 @@ class ProcessingJob {
   final String workspaceId;
   final String title;
   final ProcessingStage stage;
+
+  /// Started by the Student (the Process action or Retry). A job started by closing a session is not manual, and a
+  /// session with nothing to process then ends without a notice.
+  final bool manual;
   const ProcessingJob({
     required this.sessionId,
     required this.workspaceId,
     required this.title,
     this.stage = ProcessingStage.preparing,
+    this.manual = false,
   });
 
   ProcessingJob withStage(ProcessingStage next) =>
-      ProcessingJob(sessionId: sessionId, workspaceId: workspaceId, title: title, stage: next);
+      ProcessingJob(sessionId: sessionId, workspaceId: workspaceId, title: title, stage: next, manual: manual);
 }
 
 /// A failed job, kept until the Student retries or dismisses it (Requirement 55.9).

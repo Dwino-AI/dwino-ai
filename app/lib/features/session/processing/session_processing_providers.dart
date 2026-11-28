@@ -1,0 +1,131 @@
+// Wires the session processing service to the app (Requirement 55): repositories, the InferenceRouter, the
+// Retrieval_Index, the signed-in user and the two per-user preferences.
+import 'dart:async';
+
+import 'package:dwino_ai/core/ai/inference_providers.dart';
+import 'package:dwino_ai/core/data/converters/versioned.dart';
+import 'package:dwino_ai/core/data/models/session_models.dart';
+import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
+import 'package:dwino_ai/core/search/search_providers.dart';
+import 'package:dwino_ai/core/services/preferences_provider.dart';
+import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
+import 'package:dwino_ai/features/auth/auth_session.dart';
+import 'package:dwino_ai/features/session/processing/processing_types.dart';
+import 'package:dwino_ai/features/session/processing/session_processing_service.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part '../../../generated/features/session/processing/session_processing_providers.g.dart';
+
+/// Per-user preferences that stay on the device. They are keyed by the user and are not user-scoped keys, so signing
+/// out does not reset them (the intro dialog is shown once per user, Requirement 55.12).
+String autoProcessKey(String uid) => 'processing.auto.$uid';
+String processingIntroKey(String uid) => 'processing.intro.$uid';
+
+/// The automatic processing switch of Settings (Requirement 55.15). On by default.
+@Riverpod(keepAlive: true)
+class AutoProcessSessions extends _$AutoProcessSessions {
+  @override
+  bool build() {
+    final uid = ref.watch(currentUidProvider);
+    if (uid == null) return true;
+    return ref.watch(sharedPreferencesProvider).getBool(autoProcessKey(uid)) ?? true;
+  }
+
+  Future<void> set(bool value) async {
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+    state = value;
+    await ref.read(sharedPreferencesProvider).setBool(autoProcessKey(uid), value);
+  }
+}
+
+/// The processing jobs of this device. The state is what the status bar and the session list read.
+@Riverpod(keepAlive: true)
+class SessionProcessing extends _$SessionProcessing {
+  late SessionProcessingService _service;
+
+  @override
+  ProcessingSnapshot build() {
+    final uid = ref.watch(currentUidProvider);
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final sessions = ref.watch(sessionRepositoryProvider);
+    final events = ref.watch(eventRepositoryProvider);
+    final summaries = ref.watch(summaryRepositoryProvider);
+    final router = ref.watch(inferenceRouterProvider);
+    final service = SessionProcessingService(
+      ProcessingEnv(
+        uid: () => uid,
+        introSeen: () => uid == null || (prefs.getBool(processingIntroKey(uid)) ?? false),
+        markIntroSeen: () async {
+          if (uid != null) await prefs.setBool(processingIntroKey(uid), true);
+        },
+        loadSession: (id) async => switch (await sessions.get(id)) {
+          Current<TutorSession>(:final value) => value,
+          _ => null,
+        },
+        loadSummary: summaries.get,
+        conversationEvents: (id, afterSeq) => events.conversationEvents(id, afterSeq: afterSeq),
+        recentStudentTurns: (id) => events.lastStudentTurns(id, 10),
+        infer: (job, cancel) => router.run(job, confirm: (_) async => true, cancel: cancel),
+        storeSummary: (summary, {required replace}) => summaries.store(summary, replace: replace),
+        indexDocument: (doc) async {
+          final index = await ref.read(retrievalServiceProvider.future);
+          await index?.upsert(doc);
+        },
+        now: DateTime.now,
+        delay: (d) => Future<void>.delayed(d),
+        log: (code, {error, stack, detail}) => AppLog.error(
+          LogCode.sessionProcessingIssue,
+          error: error,
+          stackTrace: stack,
+          detail: '$code ${detail ?? ''}',
+        ),
+      ),
+      onChanged: (s) => state = s,
+    );
+    _service = service;
+    final unregister = ref.read(signOutHooksProvider).register(() async => service.cancelAll());
+    ref.onDispose(() {
+      unregister();
+      service.dispose();
+    });
+    return ProcessingSnapshot.empty;
+  }
+
+  /// A Process action or a Retry: starts at once whatever the automatic switch says.
+  bool process({required String workspaceId, required String sessionId, required String title}) =>
+      _service.request(sessionId: sessionId, workspaceId: workspaceId, title: title, manual: true);
+
+  /// The Student left a session screen. Starts a job when Requirement 55.1 says so. [openedLastSeq] is the session's
+  /// `lastSeq` when the screen opened, to know whether events were written while it was open.
+  Future<void> sessionClosed({
+    required String workspaceId,
+    required String sessionId,
+    required int openedLastSeq,
+  }) async {
+    if (!ref.read(autoProcessSessionsProvider)) return;
+    try {
+      final loaded = await ref.read(sessionRepositoryProvider).get(sessionId);
+      if (loaded is! Current<TutorSession>) return;
+      final session = loaded.value;
+      if (shouldProcessOnClose(
+        autoProcess: true,
+        processable: session.lastSeq > 0,
+        hasSummary: session.hasSummary,
+        eventsWritten: session.lastSeq > openedLastSeq,
+      )) {
+        _service.request(sessionId: sessionId, workspaceId: workspaceId, title: session.title);
+      }
+    } on Object catch (error, stack) {
+      AppLog.error(LogCode.sessionProcessingIssue, error: error, stackTrace: stack, detail: 'close $sessionId');
+    }
+  }
+
+  /// A session was deleted: its job stops and its failure notice goes (Requirement 55.10).
+  void cancel(String sessionId) => _service.cancel(sessionId);
+
+  void retry() => _service.retry();
+  void dismissFailure() => _service.dismissFailure();
+  Future<void> acknowledgeIntro() => _service.acknowledgeIntro();
+}

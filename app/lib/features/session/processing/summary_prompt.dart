@@ -44,7 +44,8 @@ const Map<String, Object?> kSessionSummarySchema = {
   'required': ['summary'],
 };
 
-enum Speaker { student, tutor }
+/// [part] is the summary of an earlier part of a long session (the two-pass reduction).
+enum Speaker { student, tutor, part }
 
 class TranscriptLine {
   final int seq;
@@ -52,7 +53,11 @@ class TranscriptLine {
   final String text;
   const TranscriptLine(this.seq, this.speaker, this.text);
 
-  String render() => '${speaker == Speaker.student ? 'Student' : 'Tutor'}: $text';
+  String render() => switch (speaker) {
+    Speaker.student => 'Student: $text',
+    Speaker.tutor => 'Tutor: $text',
+    Speaker.part => 'Summary of an earlier part: $text',
+  };
 }
 
 /// What the model reads: the Session_Observation and the conversation lines in order.

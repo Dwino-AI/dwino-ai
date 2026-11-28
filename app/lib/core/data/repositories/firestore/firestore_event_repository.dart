@@ -59,6 +59,27 @@ class FirestoreEventRepository implements EventRepository {
   }
 
   @override
+  Future<List<SessionEvent>> conversationEvents(String sessionId, {int afterSeq = 0}) async {
+    final out = <SessionEvent>[];
+    for (final kind in const ['student_turn', 'tutor_reply']) {
+      var query = _refs.events(sessionId).where('heavy', isEqualTo: false).where('kind', isEqualTo: kind);
+      if (afterSeq > 0) query = query.where('seq', isGreaterThan: afterSeq);
+      // Newest first, which the declared (heavy, kind, seq descending) index serves; the result is sorted again.
+      final ordered = query.orderBy('seq', descending: true);
+      PageCursor? cursor;
+      var read = 0;
+      do {
+        final page = await readPage(ordered, after: cursor, limit: kMaxPageSize, map: (d) => d.data());
+        out.addAll(page.items);
+        read += page.items.length;
+        cursor = page.next;
+      } while (cursor != null && read < EventRepository.maxConversationEvents);
+    }
+    out.sort((a, b) => a.seq.compareTo(b.seq));
+    return out;
+  }
+
+  @override
   Future<Uint8List?> loadHeavy(String sessionId, int seq) async {
     final events = _refs.events(sessionId);
     final first = (await events.doc(EventId.heavy(seq, 0)).get()).data();

@@ -706,9 +706,10 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - `summary_prompt.dart`: one self-contained prompt with a response schema (`summary` text in the language of the session, up to 5 `highlights`), observation, transcripts and Tutor text as quoted data, and an update prompt that names the previous summary as a starting point to build on, not text to copy or add to (wording in the design), a tolerant parser with the 8 192 character limit, and two-pass reduction above the on-device input limit
     - a first-run input and an update input (stored summary plus only the events after `sourceSeq`, whole session when `sourceSeq` is missing), `processingStateOf(session, jobs)`, `ProcessingStage` (`preparing`, `summarizing`, `indexing`), job outcomes (`processed`, `cancelled`, `failed(reason)`), a FIFO queue with one running job and a cancel token, and the rule for a session that can be processed (at least one `student_turn` or `tutor_reply` event)
     - _Requirements: 55_
-  - [ ] 43.3 Implement `SessionProcessingService`
+  - [x] 43.3 Implement `SessionProcessingService`
     - Riverpod service per signed-in user that runs the stages of the design: preparing (flush the journal, wait up to 30 seconds for pending transcripts), summarizing through `InferenceRouter` with the `summary_llm` role and reason `summary`, one batch that stores the summary and sets `hasSummary`, then indexing of the observation and the summary into the Retrieval_Index (keyword always, embeddings where semantic search is available, no vectors in Firestore). Processing again sends the stored summary and the new events and stores the updated summary with its new `sourceSeq`
-    - Cancel at every stage, failure reasons (`offline`, `insufficientCredits`, `modelFailed`, `timeout`, `storageFailed`) with no automatic retry, cancel on session deletion, account deletion and sign-out, interrupted jobs drop on restart, and replacement of the summary, its `sourceSeq` and the index entries when a processed session is processed again
+    - Add `EventRepository.conversationEvents` (Student_Turn and Tutor reply metadata events after a sequence number, served by the declared `heavy, kind, seq descending` index, with its query catalogue entry) so processing never reads board events
+    - Cancel at every stage, failure reasons (`offline`, `insufficientCredits`, `modelFailed`, `timeout`, `storageFailed`, `nothingToProcess`) with no automatic retry, cancel on session deletion, account deletion and sign-out, interrupted jobs drop on restart, and replacement of the summary, its `sourceSeq` and the index entries when a processed session is processed again
     - _Requirements: 55, 31, 52, 33_
   - [ ] 43.4 Start processing when a session closes and show the first-time dialog
     - `SessionPage` reports its close (screen disposed, not an app pause) and whether events were written while it was open; enqueue as the design states
@@ -725,7 +726,7 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - In Tutor-asks rounds, offer a picker of processed sessions next to the typed subject, reusing the session picker of the Quiz summary source (extract it to a shared widget); the chosen session's summary becomes the subject material, quoted and cut to the input limit, and the stored game result keeps the subject label
     - Add `recentStudyContextProvider` and the pure `studyContextBlock` (3 most recently updated processed sessions, newest first, 6 000 characters in all) and pass the block to the Quiz topic source and to Tutor-asks game prompts when no session is chosen, as the subject material when nothing is typed and as background for level and wording when a topic is typed; show the line "Using your recent sessions as context: <titles>" with a per-visit switch, and the no-context message (switch off, or no processed session) that says questions may fit less well and fit better after a processed session; never add it to Quiz text or file input, Summarize or Translate
     - _Requirements: 42, 55_
-  - [ ] 43.8 Write property test for the processing job lifecycle
+  - [x] 43.8 Write property test for the processing job lifecycle
     - **Property 69: Session processing job lifecycle**
     - **Validates: Requirements 55, 33**
   - [ ] 43.9 Write unit tests for session processing

@@ -68,6 +68,27 @@
       ]
     },
     {
+      "name": "events.conversationEvents",
+      "source": "core/data/repositories/firestore/firestore_event_repository.dart",
+      "path": "sessions/s1/events",
+      "scope": "COLLECTION",
+      "eq": {
+        "heavy": false,
+        "kind": "tutor_reply"
+      },
+      "range": {
+        "field": "seq",
+        "op": ">",
+        "value": 1
+      },
+      "orderBy": [
+        [
+          "seq",
+          "desc"
+        ]
+      ]
+    },
+    {
       "name": "events.highestSeq",
       "source": "core/data/repositories/firestore/firestore_event_repository.dart",
       "path": "sessions/s1/events",
@@ -291,7 +312,7 @@
     "core/data/repositories/firestore/firestore_credits_repository.dart": 2,
     "core/data/repositories/firestore/firestore_workspace_repository.dart": 2,
     "core/data/repositories/firestore/firestore_content_repositories.dart": 2,
-    "core/data/repositories/firestore/firestore_event_repository.dart": 7,
+    "core/data/repositories/firestore/firestore_event_repository.dart": 11,
     "core/data/refs/firestore_refs.dart": 1,
     "core/services/firestore_account_deletion.dart": 4,
     "core/services/firestore_data_export.dart": 9,

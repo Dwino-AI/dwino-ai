@@ -323,6 +323,31 @@ void main() {
       expect((await events.lastStudentTurns(sessionId, 2)).map((e) => e.seq), [4, 3]);
     });
 
+    test('conversationEvents returns the student turns and tutor replies after a sequence number, oldest first', () async {
+      SessionEvent reply(int seq) => SessionEvent(
+        id: EventId.meta(seq),
+        ownerId: 'u',
+        deviceId: 'd',
+        seq: seq,
+        t: seq,
+        payload: const EventPayload.tutorReply(),
+      );
+      SessionEvent system(int seq) => SessionEvent(
+        id: EventId.meta(seq),
+        ownerId: 'u',
+        deviceId: 'd',
+        seq: seq,
+        t: seq,
+        payload: const EventPayload.system(code: 'x'),
+      );
+      await events.appendBatch(
+        sessionId: sessionId,
+        events: [metaEvent(1, kind: 0), reply(2), system(3), metaEvent(4, kind: 0), reply(5)],
+      );
+      expect((await events.conversationEvents(sessionId)).map((e) => e.seq), [1, 2, 4, 5]);
+      expect((await events.conversationEvents(sessionId, afterSeq: 2)).map((e) => e.seq), [4, 5]);
+      expect(await events.conversationEvents(sessionId, afterSeq: 5), isEmpty);
+    });
     // Feature: dwino-ai-platform, Property 25: Metadata queries never load heavy documents
     property('Feature: dwino-ai-platform, Property 25: Metadata pages hold only metadata events, ordered by sequence number, at most 50', () {
       forAll(combine2(list(boolean(), minLength: 1, maxLength: 130), integer(min: 1, max: 80)), (v) async {
