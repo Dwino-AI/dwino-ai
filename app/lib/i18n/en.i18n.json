@@ -173,7 +173,11 @@
     "loadMore": "Show more",
     "createFailed": "The session couldn't be started. Try again.",
     "needsUpdate": "Made with a newer version. Update the app to open it.",
-    "sessionActions": "Session actions"
+    "sessionActions": "Session actions",
+    "process": "Process",
+    "stateProcessing": "Processing",
+    "stateProcessed": "Processed",
+    "stateUnprocessed": "Not processed"
   },
   "account": {
     "title": "Account",

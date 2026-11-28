@@ -70,6 +70,9 @@ class ListRow extends StatelessWidget {
   final Widget? leading;
   final String title;
   final String? subtitle;
+
+  /// Shown under the subtitle, for a state chip.
+  final Widget? badge;
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool selected;
@@ -82,6 +85,7 @@ class ListRow extends StatelessWidget {
     required this.title,
     this.leading,
     this.subtitle,
+    this.badge,
     this.trailing,
     this.onTap,
     this.selected = false,
@@ -94,7 +98,16 @@ class ListRow extends StatelessWidget {
     return ListTile(
       leading: leading,
       title: Text(title, style: titleStyle),
-      subtitle: subtitle == null ? null : Text(subtitle!),
+      subtitle: badge == null
+          ? (subtitle == null ? null : Text(subtitle!))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (subtitle != null) Text(subtitle!),
+                Padding(padding: const EdgeInsets.only(top: DwinoSpacing.xs), child: badge),
+              ],
+            ),
       trailing: trailing,
       onTap: onTap,
       selected: selected,

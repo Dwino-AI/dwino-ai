@@ -719,7 +719,7 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
   - [x] 43.5 Build the persistent processing status bar
     - `ProcessingStatusBar` in `AppScaffold` above the page body on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
     - _Requirements: 55, 39_
-  - [ ] 43.6 Show the state on the session tile and add the Process action
+  - [-] 43.6 Show the state on the session tile and add the Process action
     - State chip (`Processing`, `Processed`, `Not processed`) on the tile of sessions that have a turn, in both styles, and a `Process` item in the more menu and the right-click menu while the session is `unprocessed` and can be processed
     - _Requirements: 55, 18_
   - [ ] 43.7 Let Quiz and True_False_Game use processed sessions

@@ -587,6 +587,18 @@ class Translations$home$en {
 
   /// en: 'Session actions'
   String get sessionActions => 'Session actions';
+
+  /// en: 'Process'
+  String get process => 'Process';
+
+  /// en: 'Processing'
+  String get stateProcessing => 'Processing';
+
+  /// en: 'Processed'
+  String get stateProcessed => 'Processed';
+
+  /// en: 'Not processed'
+  String get stateUnprocessed => 'Not processed';
 }
 
 // Path: account
@@ -2637,6 +2649,10 @@ extension on Translations {
           'home.createFailed' => 'The session couldn\'t be started. Try again.',
           'home.needsUpdate' => 'Made with a newer version. Update the app to open it.',
           'home.sessionActions' => 'Session actions',
+          'home.process' => 'Process',
+          'home.stateProcessing' => 'Processing',
+          'home.stateProcessed' => 'Processed',
+          'home.stateUnprocessed' => 'Not processed',
           'account.title' => 'Account',
           'account.signInMethods' => 'Sign-in methods',
           'account.methodPassword' => 'Email and password',
@@ -3044,13 +3060,13 @@ extension on Translations {
           'search.matchSemantic' => 'By meaning',
           'search.matchKeyword' => 'By words',
           'search.offerTitle' => 'Search by meaning',
+          _ => null,
+        } ??
+        switch (path) {
           'search.offerMessage' => 'Find sessions by what they mean, not only by their words. Search by words keeps working without the download.',
           'search.optedOut' => 'Search by meaning is turned off.',
           'search.turnOn' => 'Turn on',
           'search.checking' => 'Checking whether this device can search by meaning…',
-          _ => null,
-        } ??
-        switch (path) {
           'search.couldNotVerify' =>
             'We couldn\'t check that search by meaning works here. Search by words keeps working.',
           'search.reason.noHardwareWebGpu' => 'This browser has no hardware graphics acceleration for it.',

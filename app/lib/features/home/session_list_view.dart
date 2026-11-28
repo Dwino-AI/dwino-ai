@@ -9,7 +9,10 @@ import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/core/sessions/session_list_logic.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart';
+import 'package:dwino_ai/features/home/session_state_chip.dart';
 import 'package:dwino_ai/features/home/session_time_label.dart';
+import 'package:dwino_ai/features/session/processing/processing_types.dart';
+import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -96,18 +99,36 @@ class SessionListView extends ConsumerWidget {
     if (!ok && context.mounted) Toast.show(context, t.home.deleteFailed, kind: StatusKind.danger);
   }
 
+  ProcessingState _stateOf(WidgetRef ref, SessionItem item) =>
+      processingStateOf(hasSummary: item.hasSummary, hasJob: ref.watch(sessionProcessingProvider).hasJob(item.id));
+
   Future<void> _menu(BuildContext context, WidgetRef ref, SessionItem item, Offset position) async {
     final t = context.tr.home;
+    final canProcess =
+        item.hasTurn &&
+        !item.needsUpdate &&
+        !data.deleting.containsKey(item.id) &&
+        processingStateOf(
+              hasSummary: item.hasSummary,
+              hasJob: ref.read(sessionProcessingProvider).hasJob(item.id),
+            ) ==
+            ProcessingState.unprocessed;
     final choice = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
       items: [
+        if (canProcess) PopupMenuItem(value: 'process', child: Text(t.process)),
         PopupMenuItem(value: 'rename', child: Text(t.rename)),
         PopupMenuItem(value: 'delete', child: Text(t.delete)),
       ],
     );
     if (!context.mounted) return;
-    if (choice == 'rename') {
+    if (choice == 'process') {
+      // The service shows the first-time dialog (through `awaitingIntro`) before the job starts.
+      ref
+          .read(sessionProcessingProvider.notifier)
+          .process(workspaceId: workspaceId, sessionId: item.id, title: item.title);
+    } else if (choice == 'rename') {
       await _rename(context, ref, item);
     } else if (choice == 'delete') {
       await _delete(context, ref, item);
@@ -150,6 +171,9 @@ class SessionListView extends ConsumerWidget {
                       : item.updatedAt == null
                       ? null
                       : formatSessionTime(item.updatedAt!, now, context.tr, locale),
+                  badge: item.hasTurn && !item.needsUpdate && !data.deleting.containsKey(item.id)
+                      ? SessionStateChip(state: _stateOf(ref, item))
+                      : null,
                   onTap: data.deleting.containsKey(item.id)
                       ? null
                       : () async {

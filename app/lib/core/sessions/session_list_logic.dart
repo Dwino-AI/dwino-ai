@@ -15,6 +15,9 @@ class SessionItem {
   /// The session has a Session_Summary, which is the persisted `processed` state (Requirement 55).
   final bool hasSummary;
 
+  /// The session has at least one event, so it has something to summarize. Same rule as the automatic start on close.
+  final bool hasTurn;
+
   const SessionItem({
     required this.id,
     required this.title,
@@ -22,6 +25,7 @@ class SessionItem {
     this.thumbnail,
     this.needsUpdate = false,
     this.hasSummary = false,
+    this.hasTurn = false,
   });
 
   static SessionItem? from(Versioned<TutorSession> item) => switch (item) {
@@ -31,6 +35,7 @@ class SessionItem {
       updatedAt: value.updatedAt,
       thumbnail: value.thumbnail,
       hasSummary: value.hasSummary,
+      hasTurn: value.lastSeq > 0,
     ),
     Forward<TutorSession>(:final raw) => raw['id'] is String
         ? SessionItem(
