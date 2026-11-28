@@ -136,6 +136,97 @@
         "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
         "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
         "timestamp": 1795827625136
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827751950
+      }
+    ],
+    "43.7 Let Quiz and True_False_Game use processed sessions": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827752630
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828205835
+      }
+    ],
+    "43.9 Write unit tests for session processing": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828205978
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828437663
+      }
+    ],
+    "43. Session processing": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828437769
+      }
+    ],
+    "44.1 Show the model variants in the Tutor session": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828438895
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828628539
+      }
+    ],
+    "44.2 Show the variant in Companion tools and session processing": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795828628922
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795829036519
+      }
+    ],
+    "44.3 Write unit tests for the model variants": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795829037161
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795829281543
+      }
+    ],
+    "44. Model variant labels": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795829281647
+      }
+    ],
+    "45. Checkpoint - Session processing and model variants complete": [
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795829282547
+      },
+      {
+        "executionId": "4f4f0cf4-62d5-4df6-ac10-348a4e5388a6",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795830332201
       }
     ]
   }

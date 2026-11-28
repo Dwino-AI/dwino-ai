@@ -696,7 +696,7 @@ Follow-up work for the bugfix spec `.kiro/specs/onboarding-age-and-on-device-mod
 
 ## Release 1, Step 3: Session processing and model variant labels (Student perspective only)
 Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item in tasks 43 and 44 must follow both the Standard and the spooky look (Ui_Style). It replaces the summary trigger that tasks 35.3 and 35.5 planned for the end of a session, and it extends the True_False_Game of Step 2. Everything else in the Phase 2c tasks stays as planned. UI is verified by hand and has no widget tests in these tasks. Execution rules: UI code never awaits a Firestore write (offline writes complete only after server acknowledgement), so issue the writes without waiting and handle errors on the future; use `AppLog` and `AppError` for logging; every user-facing string goes through slang with all languages in key parity; use design tokens.
-- [ ] 43. Session processing
+- [x] 43. Session processing
   - [x] 43.1 Add the processed state and the summary replacement rules
     - Add `hasSummary` to `SessionItem`; add `sourceSeq` (optional int) to `SessionSummary` and its converter; add `SummaryRepository.replace` (session owner) next to `createOnce`; in `firestore.rules` let the owner update `sessionSummaries/{sid}` (identity fields `ownerId`, `workspaceId`, `createdAt`, `createdBy` unchanged, text at most 8192 characters, `sourceSeq` an int when present) and keep creation by the Workspace owner create-once
     - Add matching tests in `tests/firestore-rules` (owner replace allowed; Workspace owner, other member and other user denied; identity change, oversize text and a non-int `sourceSeq` denied; malformed-data table; authorization matrix row)
@@ -719,30 +719,30 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
   - [x] 43.5 Build the persistent processing status bar
     - `ProcessingStatusBar` in `AppScaffold` above the page body on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
     - _Requirements: 55, 39_
-  - [-] 43.6 Show the state on the session tile and add the Process action
+  - [x] 43.6 Show the state on the session tile and add the Process action
     - State chip (`Processing`, `Processed`, `Not processed`) on the tile of sessions that have a turn, in both styles, and a `Process` item in the more menu and the right-click menu while the session is `unprocessed` and can be processed
     - _Requirements: 55, 18_
-  - [ ] 43.7 Let Quiz and True_False_Game use processed sessions
+  - [x] 43.7 Let Quiz and True_False_Game use processed sessions
     - In Tutor-asks rounds, offer a picker of processed sessions next to the typed subject, reusing the session picker of the Quiz summary source (extract it to a shared widget); the chosen session's summary becomes the subject material, quoted and cut to the input limit, and the stored game result keeps the subject label
     - Add `recentStudyContextProvider` and the pure `studyContextBlock` (3 most recently updated processed sessions, newest first, 6 000 characters in all) and pass the block to the Quiz topic source and to Tutor-asks game prompts when no session is chosen, as the subject material when nothing is typed and as background for level and wording when a topic is typed; show the line "Using your recent sessions as context: <titles>" with a per-visit switch, and the no-context message (switch off, or no processed session) that says questions may fit less well and fit better after a processed session; never add it to Quiz text or file input, Summarize or Translate
     - _Requirements: 42, 55_
   - [x] 43.8 Write property test for the processing job lifecycle
     - **Property 69: Session processing job lifecycle**
     - **Validates: Requirements 55, 33**
-  - [ ] 43.9 Write unit tests for session processing
+  - [x] 43.9 Write unit tests for session processing
     - Pure logic and services only, no widget tests: summary prompt and parser (malformed output, the length limit, quoted data), the update prompt wording, the transcript wait bound, cancel before and after the summary is stored, each failure reason, the incremental input (events after `sourceSeq`, missing `sourceSeq`), the automatic switch on and off, the first-time dialog flag stored once, the game subject from a processed session, the recent study context (3 sessions, order, 6 000 character cut, typed topic versus none, chosen session replaces it, never added to text input, switch off, no processed session)
     - _Requirements: 55, 42_
-- [ ] 44. Model variant labels
-  - [ ] 44.1 Show the model variants in the Tutor session
+- [x] 44. Model variant labels
+  - [x] 44.1 Show the model variants in the Tutor session
     - Pure `ModelVariant` and a shared `ModelVariantLabel` (icon, text, semantics, both styles); below the session title show the Tutor model (cloud) and the voice (cloud or on-device, following the active `SpeechEngine`, updated on a runtime fallback); remove the `Paid by` line and its string from the session screen (the switcher keeps showing the Workspace); all languages in key parity
     - _Requirements: 31, 18, 39_
-  - [ ] 44.2 Show the variant in Companion tools and session processing
+  - [x] 44.2 Show the variant in Companion tools and session processing
     - Expected variant before a run (preference and Hybrid_Bridge status, display only) and the variant that produced the result after it, on Summarize, Translate, Quiz and the game, and in the processing status bar; reuse `ModelVariantLabel` and the existing producing-model indicator
     - _Requirements: 31, 42, 55_
-  - [ ] 44.3 Write unit tests for the model variants
+  - [x] 44.3 Write unit tests for the model variants
     - Pure logic only, no widget tests: variant of each Tutor model and voice engine including a runtime fallback, and expected versus produced variant
     - _Requirements: 31_
-- [ ] 45. Checkpoint - Session processing and model variants complete
+- [x] 45. Checkpoint - Session processing and model variants complete
   - Ensure all tests pass, ask the user if questions arise.
 
 
