@@ -101,6 +101,37 @@
         "chatSessionId": "sess_a0fb52e6-bd6d-47b6-ae9d-9c41d44bdd74",
         "timestamp": 1795721615133
       }
+    ],
+    "43.4 Start processing when a session closes and show the first-time dialog": [
+      {
+        "executionId": "2ed0ec5f-e5bc-47cd-98e9-69d54072273c",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795826556547
+      },
+      {
+        "executionId": "2ed0ec5f-e5bc-47cd-98e9-69d54072273c",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827187788
+      }
+    ],
+    "43.5 Build the persistent processing status bar": [
+      {
+        "executionId": "af4efd0c-f364-42da-bd25-2de43cc23e30",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827329769
+      },
+      {
+        "executionId": "af4efd0c-f364-42da-bd25-2de43cc23e30",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827589041
+      }
+    ],
+    "43.6 Show the state on the session tile and add the Process action": [
+      {
+        "executionId": "af4efd0c-f364-42da-bd25-2de43cc23e30",
+        "chatSessionId": "sess_65d1eb42-932d-44f8-9d58-85a06507fd75",
+        "timestamp": 1795827589343
+      }
     ]
   }
 }

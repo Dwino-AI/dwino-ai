@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
+import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -44,9 +47,16 @@ class _SessionPageState extends ConsumerState<SessionPage> {
   bool get _mobile =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
+  late final SessionProcessing _processing;
+
+  /// The session's `lastSeq` when it was first shown. Null until the session has loaded, so a screen that never
+  /// opened the session reports nothing.
+  int? _openedLastSeq;
+
   @override
   void initState() {
     super.initState();
+    _processing = ref.read(sessionProcessingProvider.notifier);
     _fullscreen.addListener(_onFullscreen);
   }
 
@@ -58,6 +68,13 @@ class _SessionPageState extends ConsumerState<SessionPage> {
 
   @override
   void dispose() {
+    // The screen closes (an app pause does not dispose it): the service decides whether the session is processed.
+    final opened = _openedLastSeq;
+    if (opened != null) {
+      unawaited(
+        _processing.sessionClosed(workspaceId: widget.workspaceId, sessionId: widget.sessionId, openedLastSeq: opened),
+      );
+    }
     _fullscreen.removeListener(_onFullscreen);
     if (_mobile && _fullscreen.value) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _fullscreen.dispose();
@@ -81,6 +98,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     final unavailable = tutorUnavailableMessage(ref, t);
     if (unavailable != null && widget.boardArea == null) return TutorUnavailablePage(message: unavailable);
     final open = ref.watch(sessionOpenProvider(widget.workspaceId, widget.sessionId));
+    _openedLastSeq ??= open.value?.lastSeq;
     final workspaceName = ref.watch(workspaceProvider(widget.workspaceId)).value?.name ?? '';
     final title = open.value?.title.isNotEmpty == true ? open.value!.title : t.home.untitled;
 

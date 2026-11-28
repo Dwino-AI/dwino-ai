@@ -107,6 +107,11 @@ Page<void> _page(GoRouterState state, Widget child) =>
 GoRoute _simple(String path, Widget Function(GoRouterState s) build) =>
     GoRoute(path: path, pageBuilder: (context, state) => _page(state, build(state)));
 
+/// The key of the router's root navigator. App-level dialogs (the first-time processing dialog) use its context,
+/// because the app builder sits above the navigator.
+@Riverpod(keepAlive: true)
+GlobalKey<NavigatorState> rootNavigatorKey(Ref ref) => GlobalKey<NavigatorState>(debugLabel: 'root');
+
 /// One router for the app lifetime (Requirement 3).
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
@@ -116,6 +121,7 @@ GoRouter appRouter(Ref ref) {
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
+    navigatorKey: ref.watch(rootNavigatorKeyProvider),
     initialLocation: AppPaths.root,
     refreshListenable: refresh,
     observers: [

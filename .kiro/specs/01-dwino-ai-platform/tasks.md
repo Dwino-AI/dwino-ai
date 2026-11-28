@@ -711,12 +711,12 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - Add `EventRepository.conversationEvents` (Student_Turn and Tutor reply metadata events after a sequence number, served by the declared `heavy, kind, seq descending` index, with its query catalogue entry) so processing never reads board events
     - Cancel at every stage, failure reasons (`offline`, `insufficientCredits`, `modelFailed`, `timeout`, `storageFailed`, `nothingToProcess`) with no automatic retry, cancel on session deletion, account deletion and sign-out, interrupted jobs drop on restart, and replacement of the summary, its `sourceSeq` and the index entries when a processed session is processed again
     - _Requirements: 55, 31, 52, 33_
-  - [ ] 43.4 Start processing when a session closes and show the first-time dialog
+  - [x] 43.4 Start processing when a session closes and show the first-time dialog
     - `SessionPage` reports its close (screen disposed, not an app pause) and whether events were written while it was open; enqueue as the design states
     - `autoProcessSessions` (user-scoped device preference, default on) and its switch in Settings; when it is off a close enqueues nothing and the Process action still works
     - `ProcessingIntroDialog`: explains that processing makes the session searchable and lets the Companion tools adapt to what was studied; shown once per user before the first job, automatic or manual (`processingIntroSeen` in the user-scoped preferences), and it mentions the switch; the job starts after it is dismissed
     - _Requirements: 55_
-  - [ ] 43.5 Build the persistent processing status bar
+  - [x] 43.5 Build the persistent processing status bar
     - `ProcessingStatusBar` in `AppScaffold` above the page body on every signed-in route: session title, stage label, progress ring, `+N waiting`, Cancel; failure state with the reason, Retry and Dismiss; live-region semantics and 48 dp targets, in the Standard and spooky styles
     - _Requirements: 55, 39_
   - [ ] 43.6 Show the state on the session tile and add the Process action
@@ -744,6 +744,8 @@ Added after Release 1 Step 2. Every new screen, bar, chip, dialog and menu item 
     - _Requirements: 31_
 - [ ] 45. Checkpoint - Session processing and model variants complete
   - Ensure all tests pass, ask the user if questions arise.
+
+
 ## Phase B: Backend foundation (before the teacher phases)
 
 The small Cloud Functions backend that the teacher operations need. It does not enforce credits (that is Phase S).

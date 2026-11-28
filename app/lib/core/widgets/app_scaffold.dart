@@ -15,7 +15,12 @@ class AppDestination {
 
   /// Drawn glyph of the spooky style, for both the selected and unselected state. Null keeps the standard icons.
   final SpookyGlyphKind? spookyGlyph;
-  const AppDestination({required this.icon, required this.selectedIcon, required this.label, this.spookyGlyph});
+  const AppDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    this.spookyGlyph,
+  });
 }
 
 /// A button of the navigation that is not a destination (for example settings). It opens its own screen, so it is
@@ -24,7 +29,11 @@ class AppNavAction {
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
-  const AppNavAction({required this.icon, required this.label, required this.onPressed});
+  const AppNavAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
 }
 
 /// Adaptive navigation shell: a bottom bar on compact windows, a collapsible side panel from medium windows up.
@@ -46,6 +55,10 @@ class AppScaffold extends StatefulWidget {
   /// Listed right after the destinations of the side panel.
   final List<AppNavAction> panelActions;
   final Widget? floatingAction;
+
+  /// A persistent strip above the page body (for example the processing status bar). It must show nothing when it has
+  /// nothing to say, and it handles the top safe area itself.
+  final Widget? statusBar;
   final double maxContentWidth;
 
   /// Draws the spooky backdrop behind the whole page body (not only the centred content) when the style is spooky.
@@ -62,6 +75,7 @@ class AppScaffold extends StatefulWidget {
     this.panelFooter,
     this.panelActions = const [],
     this.floatingAction,
+    this.statusBar,
     this.maxContentWidth = DwinoLayout.readingMaxWidth,
     this.backdrop = false,
   });
@@ -71,7 +85,8 @@ class AppScaffold extends StatefulWidget {
 }
 
 /// The bottom bar of the spooky style sits in a frame with a torn top edge.
-Widget _frame(bool spooky, Widget bar) => spooky ? SpookyEdgeFrame(top: true, child: bar) : bar;
+Widget _frame(bool spooky, Widget bar) =>
+    spooky ? SpookyEdgeFrame(top: true, child: bar) : bar;
 
 class _AppScaffoldState extends State<AppScaffold> {
   /// Null until the user folds or unfolds the panel; then the window size decides.
@@ -82,8 +97,21 @@ class _AppScaffoldState extends State<AppScaffold> {
     final size = context.windowSize;
     final c = context.colors;
     final spooky = context.isSpooky;
-    final content = ContentFrame(maxWidth: widget.maxContentWidth, child: widget.body);
-    Widget backdrop(Widget body) => spooky && widget.backdrop ? SpookyBackdrop(child: body) : body;
+    final frame = ContentFrame(
+      maxWidth: widget.maxContentWidth,
+      child: widget.body,
+    );
+    final bar = widget.statusBar;
+    final content = bar == null
+        ? frame
+        : Column(
+            children: [
+              bar,
+              Expanded(child: frame),
+            ],
+          );
+    Widget backdrop(Widget body) =>
+        spooky && widget.backdrop ? SpookyBackdrop(child: body) : body;
 
     if (size.isCompact) {
       final appBar = (widget.header != null || widget.actions.isNotEmpty)
@@ -109,7 +137,9 @@ class _AppScaffoldState extends State<AppScaffold> {
             selectedIndex: widget.selectedIndex,
             onDestinationSelected: (i) {
               final n = widget.destinations.length;
-              i < n ? widget.onDestinationSelected(i) : widget.panelActions[i - n].onPressed();
+              i < n
+                  ? widget.onDestinationSelected(i)
+                  : widget.panelActions[i - n].onPressed();
             },
             destinations: [
               for (final d in widget.destinations)
@@ -121,8 +151,13 @@ class _AppScaffoldState extends State<AppScaffold> {
                     label: d.label,
                   )
                 else
-                  NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-              for (final a in widget.panelActions) NavigationDestination(icon: Icon(a.icon), label: a.label),
+                  NavigationDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.selectedIcon),
+                    label: d.label,
+                  ),
+              for (final a in widget.panelActions)
+                NavigationDestination(icon: Icon(a.icon), label: a.label),
             ],
           ),
         ),
@@ -191,11 +226,17 @@ class NavigationPanel extends StatelessWidget {
     // skips it and the width changes at once.
     Widget resize(Widget panel) => duration == Duration.zero
         ? panel
-        : AnimatedSize(duration: duration, alignment: AlignmentDirectional.centerStart, child: panel);
+        : AnimatedSize(
+            duration: duration,
+            alignment: AlignmentDirectional.centerStart,
+            child: panel,
+          );
     return frame(
       resize(
         SizedBox(
-          width: expanded ? DwinoLayout.navExpandedWidth : DwinoLayout.navCollapsedWidth,
+          width: expanded
+              ? DwinoLayout.navExpandedWidth
+              : DwinoLayout.navCollapsedWidth,
           child: SafeArea(
             right: false,
             child: Column(
@@ -208,7 +249,9 @@ class NavigationPanel extends StatelessWidget {
                           children: [
                             const Expanded(
                               child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: DwinoSpacing.lg),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: DwinoSpacing.lg,
+                                ),
                                 child: Align(
                                   alignment: AlignmentDirectional.centerStart,
                                   child: DwinoLogo(navigateHomeOnWeb: false),
@@ -218,7 +261,10 @@ class NavigationPanel extends StatelessWidget {
                             IconButton(
                               tooltip: t.collapse,
                               onPressed: onToggle,
-                              icon: const Icon(Symbols.left_panel_close_rounded, size: 20),
+                              icon: const Icon(
+                                Symbols.left_panel_close_rounded,
+                                size: 20,
+                              ),
                             ),
                           ],
                         )
@@ -231,7 +277,11 @@ class NavigationPanel extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 ExcludeSemantics(
-                                  child: DwinoLogo(symbolOnly: true, navigateHomeOnWeb: false, scale: 1),
+                                  child: DwinoLogo(
+                                    symbolOnly: true,
+                                    navigateHomeOnWeb: false,
+                                    scale: 1,
+                                  ),
                                 ),
                                 SizedBox(width: DwinoSpacing.xs),
                                 Icon(Symbols.left_panel_open_rounded, size: 16),
@@ -248,8 +298,12 @@ class NavigationPanel extends StatelessWidget {
                       for (var i = 0; i < destinations.length; i++)
                         NavigationItem(
                           label: destinations[i].label,
-                          icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
-                          spookyGlyph: spooky ? destinations[i].spookyGlyph : null,
+                          icon: i == selectedIndex
+                              ? destinations[i].selectedIcon
+                              : destinations[i].icon,
+                          spookyGlyph: spooky
+                              ? destinations[i].spookyGlyph
+                              : null,
                           expanded: expanded,
                           selected: i == selectedIndex,
                           onTap: () => onDestinationSelected(i),
@@ -267,7 +321,10 @@ class NavigationPanel extends StatelessWidget {
                 ),
                 if (footer != null) ...[
                   Divider(height: 1, thickness: 1, color: c.hairline),
-                  Padding(padding: const EdgeInsets.all(DwinoSpacing.sm), child: footer),
+                  Padding(
+                    padding: const EdgeInsets.all(DwinoSpacing.sm),
+                    child: footer,
+                  ),
                 ],
               ],
             ),
@@ -316,7 +373,9 @@ class NavigationItem extends StatelessWidget {
             toothWidth: 11,
             seed: 4,
           )
-        : const BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)));
+        : const BeveledRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          );
     final item = Semantics(
       selected: selected,
       button: true,
@@ -334,7 +393,9 @@ class NavigationItem extends StatelessWidget {
           child: SizedBox(
             height: DwinoLayout.minTarget,
             child: Row(
-              mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+              mainAxisAlignment: expanded
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
               children: [
                 if (expanded) const SizedBox(width: DwinoSpacing.md + 2),
                 if (spooky && spookyGlyph != null)
@@ -347,7 +408,9 @@ class NavigationItem extends StatelessWidget {
                     icon,
                     size: 22,
                     color: foreground,
-                    shadows: spooky && selected ? [Shadow(color: c.brand, blurRadius: 12)] : null,
+                    shadows: spooky && selected
+                        ? [Shadow(color: c.brand, blurRadius: 12)]
+                        : null,
                   ),
                 if (expanded) ...[
                   const SizedBox(width: DwinoSpacing.md),
@@ -356,14 +419,19 @@ class NavigationItem extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: foreground, fontWeight: selected ? FontWeight.w600 : null),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: foreground,
+                        fontWeight: selected ? FontWeight.w600 : null,
+                      ),
                     ),
                   ),
                   if (spooky && selected) const SpookyFlame(size: 12),
                   const SizedBox(width: DwinoSpacing.md),
                 ] else if (spooky && selected)
-                  const Padding(padding: EdgeInsets.only(left: 2), child: SpookyFlame(size: 9)),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 2),
+                    child: SpookyFlame(size: 9),
+                  ),
               ],
             ),
           ),
@@ -382,7 +450,11 @@ class _PanelBody extends StatelessWidget {
   final bool spooky;
   final int itemCount;
   final List<Widget> children;
-  const _PanelBody({required this.spooky, required this.itemCount, required this.children});
+  const _PanelBody({
+    required this.spooky,
+    required this.itemCount,
+    required this.children,
+  });
 
   static const _padding = EdgeInsets.all(DwinoSpacing.sm);
 
@@ -393,12 +465,20 @@ class _PanelBody extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         // Every item is one target high plus a gap, so the free height under them is known without measuring.
-        final used = itemCount * (DwinoLayout.minTarget + DwinoSpacing.xs) + _padding.vertical;
+        final used =
+            itemCount * (DwinoLayout.minTarget + DwinoSpacing.xs) +
+            _padding.vertical;
         final free = box.maxHeight - used;
         return Stack(
           children: [
             if (free >= spookySceneryMinHeight)
-              Positioned(left: 0, right: 0, bottom: 0, height: free, child: const SpookyPanelScenery()),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: free,
+                child: const SpookyPanelScenery(),
+              ),
             list,
           ],
         );

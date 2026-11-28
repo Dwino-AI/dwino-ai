@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/core/state/processing_preferences.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
@@ -66,6 +69,32 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
+/// The automatic session processing switch (Requirement 55.15).
+class _AutoProcessCard extends ConsumerWidget {
+  const _AutoProcessCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tr.settings;
+    return SectionCard(
+      spookyIndex: 1,
+      title: t.autoProcessTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t.autoProcessDescription, style: Theme.of(context).textTheme.bodyMedium),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t.autoProcessToggle),
+            value: ref.watch(autoProcessSessionsProvider),
+            onChanged: (v) => unawaited(ref.read(autoProcessSessionsProvider.notifier).set(v)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SettingsList extends StatelessWidget {
   const _SettingsList();
 
@@ -110,6 +139,8 @@ class _SettingsList extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: DwinoSpacing.lg),
+        const _AutoProcessCard(),
         const SizedBox(height: DwinoSpacing.lg),
         SectionCard(
           spookyIndex: 2,

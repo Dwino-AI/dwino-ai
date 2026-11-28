@@ -15,12 +15,22 @@ import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:dwino_ai/core/routing/app_router.dart';
+import 'package:dwino_ai/features/session/processing/processing_intro_dialog.dart';
+import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/features/auth/auth_session.dart';
 import 'package:dwino_ai/features/system/loading_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+
+void _showProcessingIntro(WidgetRef ref) {
+  final context = ref.read(rootNavigatorKeyProvider).currentContext;
+  if (context == null) return;
+  ProcessingIntroDialog.show(
+    context,
+  ).whenComplete(() => ref.read(sessionProcessingProvider.notifier).acknowledgeIntro());
+}
 
 /// Root widget: one router for the app lifetime, with a loading page while the Route_Guard inputs load.
 class MainApp extends ConsumerWidget {
@@ -40,6 +50,10 @@ class MainApp extends ConsumerWidget {
     ref.watch(indexSyncStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
+    // The first-time processing dialog (Requirement 55.12): the job waits until it is dismissed.
+    ref.listen(sessionProcessingProvider.select((s) => s.awaitingIntro), (_, due) {
+      if (due) _showProcessingIntro(ref);
+    });
     final loading = ref.watch(guardInputsProvider.select((g) => g.loading));
     final spooky = ref.watch(uiStyleChoiceProvider) == UiStyle.spooky;
     return MaterialApp.router(

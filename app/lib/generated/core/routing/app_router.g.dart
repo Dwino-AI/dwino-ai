@@ -102,6 +102,61 @@ final class RouterObserversProvider
 
 String _$routerObserversHash() => r'68ed27042682eb36b9bd2c3d2c75c140a011c9b9';
 
+/// The key of the router's root navigator. App-level dialogs (the first-time processing dialog) use its context,
+/// because the app builder sits above the navigator.
+
+@ProviderFor(rootNavigatorKey)
+final rootNavigatorKeyProvider = RootNavigatorKeyProvider._();
+
+/// The key of the router's root navigator. App-level dialogs (the first-time processing dialog) use its context,
+/// because the app builder sits above the navigator.
+
+final class RootNavigatorKeyProvider
+    extends
+        $FunctionalProvider<
+          GlobalKey<NavigatorState>,
+          GlobalKey<NavigatorState>,
+          GlobalKey<NavigatorState>
+        >
+    with $Provider<GlobalKey<NavigatorState>> {
+  /// The key of the router's root navigator. App-level dialogs (the first-time processing dialog) use its context,
+  /// because the app builder sits above the navigator.
+  RootNavigatorKeyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rootNavigatorKeyProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rootNavigatorKeyHash();
+
+  @$internal
+  @override
+  $ProviderElement<GlobalKey<NavigatorState>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GlobalKey<NavigatorState> create(Ref ref) {
+    return rootNavigatorKey(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GlobalKey<NavigatorState> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GlobalKey<NavigatorState>>(value),
+    );
+  }
+}
+
+String _$rootNavigatorKeyHash() => r'9a794ba32b194946dc7f4d87aa7193c8ec1d51d3';
+
 /// One router for the app lifetime (Requirement 3).
 
 @ProviderFor(appRouter)
@@ -146,4 +201,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'0d4f8fa51f9676df7f94f6208d0560aa1ee46967';
+String _$appRouterHash() => r'4711413045f48fcf1974d6c3a5ce95f4ded80a79';

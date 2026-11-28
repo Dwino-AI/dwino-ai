@@ -69,6 +69,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$board$en board = Translations$board$en.internal(_root);
   late final Translations$memory$en memory = Translations$memory$en.internal(_root);
   late final Translations$settings$en settings = Translations$settings$en.internal(_root);
+  late final Translations$processingIntro$en processingIntro = Translations$processingIntro$en.internal(_root);
+  late final Translations$processingBar$en processingBar = Translations$processingBar$en.internal(_root);
   late final Translations$search$en search = Translations$search$en.internal(_root);
   late final Translations$companion$en companion = Translations$companion$en.internal(_root);
 }
@@ -1576,6 +1578,96 @@ class Translations$settings$en {
   /// en: 'Search by meaning isn't available on this device. Search by words works everywhere.'
   String get searchUnavailable =>
       'Search by meaning isn\'t available on this device. Search by words works everywhere.';
+
+  /// en: 'Session processing'
+  String get autoProcessTitle => 'Session processing';
+
+  /// en: 'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.'
+  String get autoProcessDescription =>
+      'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.';
+
+  /// en: 'Process sessions automatically'
+  String get autoProcessToggle => 'Process sessions automatically';
+}
+
+// Path: processingIntro
+class Translations$processingIntro$en {
+  Translations$processingIntro$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Make your sessions searchable'
+  String get title => 'Make your sessions searchable';
+
+  /// en: 'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.'
+  String get body =>
+      'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.';
+
+  /// en: 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.'
+  String get switchNote =>
+      'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.';
+
+  /// en: 'Got it'
+  String get confirm => 'Got it';
+}
+
+// Path: processingBar
+class Translations$processingBar$en {
+  Translations$processingBar$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Preparing'
+  String get preparing => 'Preparing';
+
+  /// en: 'Summarizing'
+  String get summarizing => 'Summarizing';
+
+  /// en: 'Indexing'
+  String get indexing => 'Indexing';
+
+  /// en: '+{count} waiting'
+  String waiting({required Object count}) => '+${count} waiting';
+
+  /// en: 'Cancel'
+  String get cancel => 'Cancel';
+
+  /// en: 'Processing {title}: {stage}'
+  String running({required Object title, required Object stage}) => 'Processing ${title}: ${stage}';
+
+  /// en: 'Untitled session'
+  String get untitled => 'Untitled session';
+
+  /// en: 'Couldn't process {title}'
+  String failedTitle({required Object title}) => 'Couldn\'t process ${title}';
+
+  /// en: 'Try again'
+  String get retry => 'Try again';
+
+  /// en: 'Dismiss'
+  String get dismiss => 'Dismiss';
+
+  /// en: 'You are offline and no on-device model is available. Connect and try again.'
+  String get offline => 'You are offline and no on-device model is available. Connect and try again.';
+
+  /// en: 'There are not enough credits in this workspace to process the session.'
+  String get insufficientCredits => 'There are not enough credits in this workspace to process the session.';
+
+  /// en: 'The model could not write the summary. Try again.'
+  String get modelFailed => 'The model could not write the summary. Try again.';
+
+  /// en: 'Processing took too long and was stopped.'
+  String get timeout => 'Processing took too long and was stopped.';
+
+  /// en: 'The summary could not be saved. Try again.'
+  String get storageFailed => 'The summary could not be saved. Try again.';
+
+  /// en: 'This session has nothing to process yet.'
+  String get nothingToProcess => 'This session has nothing to process yet.';
 }
 
 // Path: search
@@ -2913,6 +3005,33 @@ extension on Translations {
           'settings.searchVerifying' => 'Checking that the search model works on this device…',
           'settings.searchUnavailable' =>
             'Search by meaning isn\'t available on this device. Search by words works everywhere.',
+          'settings.autoProcessTitle' => 'Session processing',
+          'settings.autoProcessDescription' => 'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.',
+          'settings.autoProcessToggle' => 'Process sessions automatically',
+          'processingIntro.title' => 'Make your sessions searchable',
+          'processingIntro.body' => 'After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.',
+          'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
+          'processingIntro.confirm' => 'Got it',
+          'processingBar.preparing' => 'Preparing',
+          'processingBar.summarizing' => 'Summarizing',
+          'processingBar.indexing' => 'Indexing',
+          'processingBar.waiting' => ({required Object count}) => '+${count} waiting',
+          'processingBar.cancel' => 'Cancel',
+          'processingBar.running' => ({
+            required Object title,
+            required Object stage,
+          }) => 'Processing ${title}: ${stage}',
+          'processingBar.untitled' => 'Untitled session',
+          'processingBar.failedTitle' => ({required Object title}) => 'Couldn\'t process ${title}',
+          'processingBar.retry' => 'Try again',
+          'processingBar.dismiss' => 'Dismiss',
+          'processingBar.offline' => 'You are offline and no on-device model is available. Connect and try again.',
+          'processingBar.insufficientCredits' =>
+            'There are not enough credits in this workspace to process the session.',
+          'processingBar.modelFailed' => 'The model could not write the summary. Try again.',
+          'processingBar.timeout' => 'Processing took too long and was stopped.',
+          'processingBar.storageFailed' => 'The summary could not be saved. Try again.',
+          'processingBar.nothingToProcess' => 'This session has nothing to process yet.',
           'search.title' => 'Search',
           'search.fieldLabel' => 'Search your sessions',
           'search.clear' => 'Clear search',
@@ -2929,6 +3048,9 @@ extension on Translations {
           'search.optedOut' => 'Search by meaning is turned off.',
           'search.turnOn' => 'Turn on',
           'search.checking' => 'Checking whether this device can search by meaning…',
+          _ => null,
+        } ??
+        switch (path) {
           'search.couldNotVerify' =>
             'We couldn\'t check that search by meaning works here. Search by words keeps working.',
           'search.reason.noHardwareWebGpu' => 'This browser has no hardware graphics acceleration for it.',
@@ -2957,9 +3079,6 @@ extension on Translations {
           'companion.input.chooseFileText' => 'Choose a text file',
           'companion.input.chooseImage' => 'Choose a photo',
           'companion.input.removeFile' => ({required Object name}) => 'Remove ${name}',
-          _ => null,
-        } ??
-        switch (path) {
           'companion.input.fileChosen' => ({required Object name}) => 'File: ${name}',
           'companion.input.empty' => 'Add some text first.',
           'companion.input.tooLong' => ({

@@ -525,7 +525,34 @@
     "searchToggle": "Use search by meaning",
     "onDeviceAppleIntelligence": "Turn on Apple Intelligence in Settings to use the on-device model. Until then the cloud is used.",
     "searchVerifying": "Checking that the search model works on this device…",
-    "searchUnavailable": "Search by meaning isn't available on this device. Search by words works everywhere."
+    "searchUnavailable": "Search by meaning isn't available on this device. Search by words works everywhere.",
+    "autoProcessTitle": "Session processing",
+    "autoProcessDescription": "When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.",
+    "autoProcessToggle": "Process sessions automatically"
+  },
+  "processingIntro": {
+    "title": "Make your sessions searchable",
+    "body": "After a session, Dwino AI can process it. Processing writes a short summary, which makes the session searchable and lets the companion tools adapt to what you studied.",
+    "switchNote": "Sessions are processed automatically when you leave them. You can turn this off with the switch \"Process sessions automatically\" in Settings, and still process a session yourself from its menu.",
+    "confirm": "Got it"
+  },
+  "processingBar": {
+    "preparing": "Preparing",
+    "summarizing": "Summarizing",
+    "indexing": "Indexing",
+    "waiting": "+{count} waiting",
+    "cancel": "Cancel",
+    "running": "Processing {title}: {stage}",
+    "untitled": "Untitled session",
+    "failedTitle": "Couldn't process {title}",
+    "retry": "Try again",
+    "dismiss": "Dismiss",
+    "offline": "You are offline and no on-device model is available. Connect and try again.",
+    "insufficientCredits": "There are not enough credits in this workspace to process the session.",
+    "modelFailed": "The model could not write the summary. Try again.",
+    "timeout": "Processing took too long and was stopped.",
+    "storageFailed": "The summary could not be saved. Try again.",
+    "nothingToProcess": "This session has nothing to process yet."
   },
   "search": {
     "title": "Search",
