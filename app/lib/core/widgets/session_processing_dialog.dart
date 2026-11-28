@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +24,8 @@ class SessionProcessingDialog extends StatelessWidget {
     final shown = title.trim().isEmpty ? context.tr.processingBar.untitled : title.trim();
     return AlertDialog(
       constraints: BoxConstraints(maxWidth: 560),
-      title: Text(t.title),
+      // Closing keeps the processing going, like a tap outside.
+      title: DialogTitle(t.title),
       content: SingleChildScrollView(
         child: Text(t.body(title: shown), style: Theme.of(context).textTheme.bodyMedium),
       ),

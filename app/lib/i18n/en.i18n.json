@@ -373,7 +373,16 @@
     "localVoiceName": "On-device voice",
     "localVoiceOption": "The tutor speaks without using credits (English). {size}",
     "embeddingName": "Search by meaning",
-    "embeddingOption": "Find past sessions by what they mean. {size}"
+    "embeddingOption": "Find past sessions by what they mean. {size}",
+    "checkingTitle": "Checking compatibility…",
+    "checkingMessage": "Making sure voice works on this device. This can take a few seconds.",
+    "checkPassed": "All set. Voice works on this device.",
+    "checkFailedTitle": "Some checks didn't pass.",
+    "checkVadInconclusive": "We couldn't confirm that voice works on this device.",
+    "checkTurnInconclusive": "We couldn't check smart turn detection. Without it, the tutor waits for a short pause before it answers.",
+    "checkNeeded": "Voice needs a quick check on this device before you can use it.",
+    "checkAction": "Check now",
+    "checkNeededPrompt": "Voice needs a quick check before the tutor can hear you."
   },
   "turn": {
     "listening": "Listening",

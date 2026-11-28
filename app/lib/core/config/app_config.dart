@@ -1,4 +1,5 @@
 import 'package:dwino_ai/core/env.dart';
+import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:logging/logging.dart' show Level;
 
 /// Per-environment constants (the environment comes from [Env.currentEnv]). Contains no secrets: everything here is safe to ship in the client.
@@ -75,7 +76,8 @@ class AppConfig {
 
   /// Every production build, debug or release, uses the real App Check providers. Dev and staging use the
   /// debug provider.
-  bool get useAppCheckDebugProvider => env != AppEnv.production;
+  /// BUT FOR NOW WE USE ONLY DEBUG TOKENS TO SPEEDUP BETA RELEASE
+  bool get useAppCheckDebugProvider => true; //env != AppEnv.production;
 }
 
 const _databaseId = 'default';

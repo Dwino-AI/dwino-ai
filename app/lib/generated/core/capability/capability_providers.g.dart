@@ -184,7 +184,7 @@ final class ModelInstalledProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$modelInstalledHash() => r'5c48df7972b926507a474ed68dfb1c195b556a0c';
+String _$modelInstalledHash() => r'93c84d86021ede54b382d290c51c148c58ac65df';
 
 /// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
 /// bridge is ready. A feature without a model is always installed.
@@ -250,7 +250,7 @@ final class CapabilityControllerProvider
 }
 
 String _$capabilityControllerHash() =>
-    r'061608c9c84568a82cc79d88909e91a6df25428f';
+    r'a79df4e0f7e94d453bc94af5924bdd4a591f110f';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
 /// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.

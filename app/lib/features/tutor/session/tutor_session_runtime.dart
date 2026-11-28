@@ -353,13 +353,13 @@ class TutorSessionRuntime {
 
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {
-    // The probes and Self_Tests of what a session uses run now, when it opens, and not at start-up (Requirement 2.11b).
-    // A check that passed before returns at once. The voice checks are not awaited here: voice start waits for them.
+    // The video encoder check (no model) runs now, when the session opens, and not at start-up (Requirement 2.11b).
+    // Checks of downloaded models never run here: Local_TTS uses its stored pass, else the cloud voice.
     final capability = _c.read(capabilityControllerProvider.notifier);
     await Future.wait([
       capability.ensure(Feature.videoEncoder),
       if (_c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice)
-        capability.ensure(Feature.localTts),
+        capability.restore(Feature.localTts),
     ]);
     _noteEngine(_engineNow());
     await tutor.start();
@@ -408,11 +408,11 @@ class TutorSessionRuntime {
     voicePreparing.value = true;
     try {
       await _voiceStop; // a stop in progress ends first
-      // Usually instant: the checks ran when the models were downloaded and their passes are kept. A check still
-      // running (or one that failed before) is waited for, so the session never runs the model next to its test and
-      // reuses the model the test loaded.
+      // The voice checks never run here: they run in the model setup right after the download, and their passes are
+      // kept. Without a stored pass voice stays off and the screen offers the check; when it passes, the screen
+      // calls `reconcile` again. A check still running is waited for.
       final capability = _c.read(capabilityControllerProvider.notifier);
-      await Future.wait([capability.ensure(Feature.vad), capability.ensure(Feature.turnDetector)]);
+      await Future.wait([capability.restore(Feature.vad), capability.restore(Feature.turnDetector)]);
       if (_disposed || !_holding || !_featureOk(Feature.vad)) return;
       final thresholds = _c.read(thresholdsConfigProvider);
       final limits = _c.read(limitsConfigProvider);

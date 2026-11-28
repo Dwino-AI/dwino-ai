@@ -37,6 +37,10 @@ class LocalTtsSelfTest extends SelfTestCase {
   @override
   Feature get feature => Feature.localTts;
 
+  /// Includes loading the voice model and synthesizing about 3 s of audio.
+  @override
+  Duration get timeout => const Duration(seconds: 30);
+
   @override
   Future<Verdict> run() async {
     final audio = await synthesize(kLocalTtsTestPhrase);

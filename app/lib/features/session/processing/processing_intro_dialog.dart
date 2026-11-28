@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -21,7 +22,7 @@ class ProcessingIntroDialog extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return AlertDialog(
       constraints: BoxConstraints(maxWidth: 560),
-      title: Text(t.title),
+      title: DialogTitle(t.title),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -16,6 +16,10 @@ abstract class SelfTestCase {
   /// the model is installed.
   bool get needsModel => false;
 
+  /// How long the test may take, or null for the runner's default. A test that opens a downloaded model includes
+  /// the model load, which on the web can take several seconds the first time.
+  Duration? get timeout => null;
+
   /// Forgets cached open failures and handles, so the next [run] starts from scratch (the Retry action, a removed
   /// model).
   Future<void> reset() async {}
@@ -140,6 +144,7 @@ class SelfTestRunner {
   Future<SelfTestOutcome> _runOne(SelfTestCase testCase) async {
     final watch = Stopwatch()..start();
     final feature = testCase.feature.code;
+    final timeout = testCase.timeout ?? this.timeout;
     try {
       final verdict = await testCase.run().timeout(timeout);
       if (!verdict.passed) {

@@ -1,6 +1,7 @@
 // The session history sheet (Requirement 54): the Student_Turns and Tutor replies of the session, read-only.
 import 'dart:async';
 
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/data/repositories/page.dart';
@@ -32,7 +33,18 @@ Future<void> showSessionHistory(BuildContext context, {required String sessionId
       isScrollControlled: true,
       builder: (_) => FractionallySizedBox(
         heightFactor: 0.85,
-        child: SessionHistoryList(sessionId: sessionId, changes: changes),
+        child: Column(
+          children: [
+            const Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(end: DwinoSpacing.sm),
+                child: SheetCloseButton(),
+              ),
+            ),
+            Expanded(child: SessionHistoryList(sessionId: sessionId, changes: changes)),
+          ],
+        ),
       ),
     );
 

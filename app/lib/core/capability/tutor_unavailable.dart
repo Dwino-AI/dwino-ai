@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/capability/browser/browser_parser.dart' show WebkitPlatform;
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/capability/browser/browser_verdict.dart';
@@ -25,6 +26,7 @@ Future<void> showTutorUnavailableDialog(BuildContext context, String message) {
     context: context,
     builder: (ctx) => AlertDialog(
       constraints: BoxConstraints(maxWidth: 560),
+      title: const DialogTitle(null),
       content: Text(message),
       actions: [TextAction(label: t.common.close, onPressed: () => Navigator.pop(ctx))],
     ),

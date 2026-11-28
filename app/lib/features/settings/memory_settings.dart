@@ -2,6 +2,7 @@
 // the Student out of a running session.
 import 'dart:async';
 
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/data/models/user_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -88,7 +89,7 @@ class _MemorySettingsState extends ConsumerState<MemorySettings> {
       context: context,
       builder: (ctx) => AlertDialog(
       constraints: BoxConstraints(maxWidth: 560),
-        title: Text(t.account.clearMemoryTitle),
+        title: DialogTitle(t.account.clearMemoryTitle),
         content: Text(t.account.clearMemoryMessage),
         actions: [
           TextAction(label: t.common.cancel, onPressed: () => Navigator.pop(ctx, false)),

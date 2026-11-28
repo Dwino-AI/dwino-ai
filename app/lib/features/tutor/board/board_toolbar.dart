@@ -1,4 +1,5 @@
 // Whiteboard tools: move, pen, line, eraser, undo, redo, clear, colour and size (Requirement 21.2, 21.6, 21.10).
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/floating_panel.dart';
@@ -43,7 +44,7 @@ class _BoardToolbarState extends State<BoardToolbar> {
       context: context,
       builder: (ctx) => AlertDialog(
         constraints: BoxConstraints(maxWidth: 560),
-        title: Text(t.board.clearTitle),
+        title: DialogTitle(t.board.clearTitle),
         content: Text(t.board.clearMessage),
         actions: [
           TextAction(
@@ -174,7 +175,7 @@ class _BoardToolbarState extends State<BoardToolbar> {
       context: context,
       builder: (ctx) => AlertDialog(
         constraints: BoxConstraints(maxWidth: 560),
-        title: Text(ctx.tr.board.color),
+        title: DialogTitle(ctx.tr.board.color),
         content: SizedBox(
           width: DwinoBoardChrome.paletteWidth,
           child: Wrap(

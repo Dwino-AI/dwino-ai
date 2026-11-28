@@ -20,6 +20,10 @@ class TurnDetectorSelfTest extends SelfTestCase {
   @override
   Feature get feature => Feature.turnDetector;
 
+  /// Includes loading the model.
+  @override
+  Duration get timeout => const Duration(seconds: 30);
+
   @override
   Future<Verdict> run() async {
     final detector = await openModel();

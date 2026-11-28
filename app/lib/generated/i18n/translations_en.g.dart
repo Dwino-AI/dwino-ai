@@ -1069,6 +1069,34 @@ class Translations$models$en {
 
   /// en: 'Find past sessions by what they mean. {size}'
   String embeddingOption({required Object size}) => 'Find past sessions by what they mean. ${size}';
+
+  /// en: 'Checking compatibility…'
+  String get checkingTitle => 'Checking compatibility…';
+
+  /// en: 'Making sure voice works on this device. This can take a few seconds.'
+  String get checkingMessage => 'Making sure voice works on this device. This can take a few seconds.';
+
+  /// en: 'All set. Voice works on this device.'
+  String get checkPassed => 'All set. Voice works on this device.';
+
+  /// en: 'Some checks didn't pass.'
+  String get checkFailedTitle => 'Some checks didn\'t pass.';
+
+  /// en: 'We couldn't confirm that voice works on this device.'
+  String get checkVadInconclusive => 'We couldn\'t confirm that voice works on this device.';
+
+  /// en: 'We couldn't check smart turn detection. Without it, the tutor waits for a short pause before it answers.'
+  String get checkTurnInconclusive =>
+      'We couldn\'t check smart turn detection. Without it, the tutor waits for a short pause before it answers.';
+
+  /// en: 'Voice needs a quick check on this device before you can use it.'
+  String get checkNeeded => 'Voice needs a quick check on this device before you can use it.';
+
+  /// en: 'Check now'
+  String get checkAction => 'Check now';
+
+  /// en: 'Voice needs a quick check before the tutor can hear you.'
+  String get checkNeededPrompt => 'Voice needs a quick check before the tutor can hear you.';
 }
 
 // Path: turn
@@ -2964,6 +2992,16 @@ extension on Translations {
           }) => 'The tutor speaks without using credits (English). ${size}',
           'models.embeddingName' => 'Search by meaning',
           'models.embeddingOption' => ({required Object size}) => 'Find past sessions by what they mean. ${size}',
+          'models.checkingTitle' => 'Checking compatibility…',
+          'models.checkingMessage' => 'Making sure voice works on this device. This can take a few seconds.',
+          'models.checkPassed' => 'All set. Voice works on this device.',
+          'models.checkFailedTitle' => 'Some checks didn\'t pass.',
+          'models.checkVadInconclusive' => 'We couldn\'t confirm that voice works on this device.',
+          'models.checkTurnInconclusive' =>
+            'We couldn\'t check smart turn detection. Without it, the tutor waits for a short pause before it answers.',
+          'models.checkNeeded' => 'Voice needs a quick check on this device before you can use it.',
+          'models.checkAction' => 'Check now',
+          'models.checkNeededPrompt' => 'Voice needs a quick check before the tutor can hear you.',
           'turn.listening' => 'Listening',
           'turn.capturing' => 'Hearing you',
           'turn.sending' => 'Sending',
@@ -3153,6 +3191,9 @@ extension on Translations {
           'processingBar.summarizing' => 'Summarizing',
           'processingBar.indexing' => 'Indexing',
           'processingBar.waiting' => ({required Object count}) => '+${count} waiting',
+          _ => null,
+        } ??
+        switch (path) {
           'processingBar.cancel' => 'Cancel',
           'processingBar.running' => ({
             required Object title,
@@ -3168,9 +3209,6 @@ extension on Translations {
           }) => '${title} processed with ${model}',
           'processingBar.completedOk' => 'OK',
           'processingBar.completedOnDeviceModel' => 'the on-device model',
-          _ => null,
-        } ??
-        switch (path) {
           'processingBar.completedCloudModel' => 'the cloud model',
           'processingBar.offline' => 'You are offline and no on-device model is available. Connect and try again.',
           'processingBar.insufficientCredits' =>

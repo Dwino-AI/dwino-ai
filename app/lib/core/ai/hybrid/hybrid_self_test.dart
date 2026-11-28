@@ -19,6 +19,7 @@ const Map<String, Object?> kHybridTestSchema = {
 
 class HybridSelfTest extends SelfTestCase {
   final HybridBridge bridge;
+  @override
   final Duration timeout;
   HybridSelfTest(this.bridge, {this.timeout = const Duration(seconds: 10)});
 

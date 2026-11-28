@@ -29,6 +29,10 @@ class EmbedderSelfTest extends SelfTestCase {
   @override
   Feature get feature => Feature.retrieval;
 
+  /// Includes loading the embedding model.
+  @override
+  Duration get timeout => const Duration(seconds: 30);
+
   @override
   Future<Verdict> run() async {
     final embedder = await open();

@@ -1,5 +1,5 @@
-// A passed Self_Test is never repeated; a failed one runs again at every use; a model's test runs as soon as the
-// model is downloaded and verified.
+// A passed Self_Test is never repeated; a failed one runs again at every use; a model's test runs only when asked
+// (the setup after the download, a Retry), and a session only reads the stored pass.
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/capability/self_test_judges.dart';
@@ -102,20 +102,50 @@ void main() {
     expect(container.read(capabilityControllerProvider).outcomes[Feature.vad]?.passed, isTrue);
   });
 
-  test('a model is tested as soon as its download is verified, before any session', () async {
+  test('a finished download alone runs no test: the setup runs it once every file is stored', () async {
     final vad = _VadCase();
     final container = await _container(vad, vadFile: FileStatus.missing);
     container.read(capabilityControllerProvider.notifier).watchModelDownloads();
     final pack = container.read(modelPackStateProvider.notifier);
     pack.state = {kVadFileId: const FileState(FileStatus.downloading)};
     pack.state = {kVadFileId: const FileState(FileStatus.verifying)};
-    expect(vad.runs, 0);
     pack.state = {kVadFileId: const FileState(FileStatus.ready)};
     await pumpEventQueue();
+    expect(vad.runs, 0);
+    await container.read(capabilityControllerProvider.notifier).retry(Feature.vad);
     expect(vad.runs, 1);
-    // The session's check then returns at once.
-    await container.read(capabilityControllerProvider.notifier).ensure(Feature.vad);
+    expect(container.read(capabilityControllerProvider).resolution(Feature.vad).usable, isTrue);
+  });
+
+  test('restore never runs the test: it uses a stored pass, else the feature stays unverified', () async {
+    final vad = _VadCase();
+    final first = await _container(vad);
+    await first.read(capabilityControllerProvider.notifier).restore(Feature.vad);
+    expect(vad.runs, 0);
+    expect(first.read(capabilityControllerProvider).resolution(Feature.vad).state, FeatureState.unverified);
+    expect(first.read(capabilityControllerProvider).checking, isEmpty);
+    await first.read(capabilityControllerProvider.notifier).retry(Feature.vad);
     expect(vad.runs, 1);
+    // A later run (a session opening) finds the stored pass without testing.
+    final second = await _container(vad);
+    await second.read(capabilityControllerProvider.notifier).restore(Feature.vad);
+    expect(vad.runs, 1);
+    expect(second.read(capabilityControllerProvider).resolution(Feature.vad).usable, isTrue);
+  });
+
+  test('a stored pass of an older file does not count for a new download', () async {
+    final vad = _VadCase();
+    final first = await _container(vad);
+    await first.read(capabilityControllerProvider.notifier).ensure(Feature.vad);
+    expect(vad.runs, 1);
+    final second = await _container(vad, vadFile: FileStatus.verifying);
+    final c = second.read(capabilityControllerProvider.notifier)..watchModelDownloads();
+    second.read(modelPackStateProvider.notifier).state = {kVadFileId: const FileState(FileStatus.ready)};
+    await pumpEventQueue();
+    await c.restore(Feature.vad);
+    expect(second.read(capabilityControllerProvider).resolution(Feature.vad).usable, isFalse);
+    await c.ensure(Feature.vad);
+    expect(vad.runs, 2, reason: 'the new file is tested, not served from the old pass');
   });
 
   test('without the model the VAD test does not run', () async {

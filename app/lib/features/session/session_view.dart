@@ -17,6 +17,7 @@ import 'package:dwino_ai/core/widgets/toast.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/core/widgets/confirm_cost.dart';
 import 'package:dwino_ai/features/models/model_setup.dart';
+import 'package:dwino_ai/features/models/model_setup_flow.dart';
 import 'package:dwino_ai/features/session/session_controls.dart';
 import 'package:dwino_ai/features/session/session_upload_sheet.dart';
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
@@ -473,7 +474,8 @@ class _BannersState extends ConsumerState<_Banners> {
     final packReady = ref.watch(modelPackReadyProvider);
     final unsupported = encoder == FeatureState.unavailable || encoder == FeatureState.demoted;
     final vad = ref.watch(capabilityControllerProvider.select((s) => s.resolution(Feature.vad).state));
-    // A voice check running in the background (for example right after the models were downloaded).
+    final checkNeeded = ref.watch(voiceCheckNeededProvider);
+    // A voice check running (the setup sheet's check, a Retry, or reading the stored result).
     final voiceChecking = ref.watch(
       capabilityControllerProvider.select(
         (s) => s.checking.contains(Feature.vad) || s.checking.contains(Feature.turnDetector),
@@ -494,7 +496,8 @@ class _BannersState extends ConsumerState<_Banners> {
         final banners = <Widget>[
           if (!online) OfflineBanner(onRetry: null),
           if (needsFeatureNotice(encoder)) FeatureUnavailableNotice(feature: Feature.videoEncoder, reason: encoder),
-          if (!packReady && !unsupported) const ModelSetupPrompt(),
+          // Missing files, or stored files without a passed check: one banner that opens the setup.
+          if (!unsupported && (!packReady || checkNeeded)) const ModelSetupPrompt(),
           // Without the VAD the tutor cannot hear the Student; say so instead of a silent "voice off".
           if (packReady && needsFeatureNotice(vad)) FeatureUnavailableNotice(feature: Feature.vad, reason: vad),
           if (_r.voiceStartFailed.value && !needsFeatureNotice(vad))

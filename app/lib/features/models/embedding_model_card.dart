@@ -2,6 +2,7 @@
 // starts it, shared by the search screen and the settings. Nothing downloads without the Student's tap.
 import 'dart:async';
 
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
@@ -33,7 +34,7 @@ Future<void> startEmbeddingDownload(BuildContext context, WidgetRef ref) async {
       context: context,
       builder: (ctx) => AlertDialog(
         constraints: BoxConstraints(maxWidth: 560),
-        title: Text(t.models.meteredTitle),
+        title: DialogTitle(t.models.meteredTitle),
         content: Text(
           t.models.meteredMessage(size: formatBytes(first.downloadBytes)),
         ),

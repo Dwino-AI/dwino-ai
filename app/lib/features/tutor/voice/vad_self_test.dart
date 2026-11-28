@@ -25,8 +25,29 @@ Float32List quietNoise(int length, {int seed = 7}) {
   return Float32List.fromList([for (var i = 0; i < length; i++) (random.nextDouble() - 0.5) * 0.002]);
 }
 
-/// Self_Test of the VAD (Requirement 32.8): a bundled speech clip against a silence clip. Passes when the model
-/// separates them by the configured margin.
+/// The [length] consecutive samples of [samples] with the most energy (all of them when shorter). The test needs
+/// clear speech, not the whole clip: each window is one model run, and on the web each run costs several
+/// milliseconds.
+Float32List loudestSection(Float32List samples, int length) {
+  if (samples.length <= length) return samples;
+  var energy = 0.0;
+  for (var i = 0; i < length; i++) {
+    energy += samples[i] * samples[i];
+  }
+  var best = energy;
+  var start = 0;
+  for (var i = length; i < samples.length; i++) {
+    energy += samples[i] * samples[i] - samples[i - length] * samples[i - length];
+    if (energy > best) {
+      best = energy;
+      start = i - length + 1;
+    }
+  }
+  return Float32List.sublistView(samples, start, start + length);
+}
+
+/// Self_Test of the VAD (Requirement 32.8): the loudest 1.5 s of a bundled speech clip against 1 s of near silence.
+/// Passes when the model separates them by the configured margin.
 class VadSelfTest extends SelfTestCase {
   final Future<VadModel> Function() openModel;
   final Future<void> Function() closeModel;
@@ -42,12 +63,16 @@ class VadSelfTest extends SelfTestCase {
   @override
   Feature get feature => Feature.vad;
 
+  /// Includes loading the model.
+  @override
+  Duration get timeout => const Duration(seconds: 30);
+
   @override
   Future<Verdict> run() async {
     final model = await openModel();
     try {
-      final speech = await peakSpeechProbability(model, await speechClip());
-      final silence = await peakSpeechProbability(model, quietNoise(16000 * 2));
+      final speech = await peakSpeechProbability(model, loudestSection(await speechClip(), 16000 * 3 ~/ 2));
+      final silence = await peakSpeechProbability(model, quietNoise(16000));
       return SelfTestJudges.vad(speech, silence, separation: separation);
     } finally {
       await closeModel();
