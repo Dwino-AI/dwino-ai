@@ -23,6 +23,22 @@ void main() {
       expect(merged[1].updatedAt, DateTime.utc(2026, 1, 5));
     });
 
+    test('a renamed row keeps every other field, including hasTurn', () {
+      final at = DateTime.utc(2026, 1, 1);
+      final renamed = SessionItem(
+        id: 'a',
+        title: 'Old',
+        updatedAt: at,
+        needsUpdate: true,
+        hasSummary: true,
+        hasTurn: true,
+      ).copyWith(title: 'New');
+      expect(renamed.title, 'New');
+      expect(
+        (renamed.id, renamed.updatedAt, renamed.needsUpdate, renamed.hasSummary, renamed.hasTurn),
+        ('a', at, true, true, true),
+      );
+    });
     test('equal times order by id so paging is stable', () {
       final t = DateTime.utc(2026, 1, 1);
       expect(mergeSessionPage(const [], [item('b', t), item('a', t)]).map((s) => s.id), ['a', 'b']);

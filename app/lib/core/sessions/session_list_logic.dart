@@ -64,6 +64,7 @@ class SessionItem {
     thumbnail: thumbnail,
     needsUpdate: needsUpdate,
     hasSummary: hasSummary,
+    hasTurn: hasTurn,
   );
 }
 
