@@ -15,7 +15,7 @@ import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
-import 'package:dwino_ai/features/tutor/ai/stored_reply.dart';
+import 'package:dwino_ai/core/sessions/stored_reply.dart';
 import 'package:dwino_ai/features/tutor/ai/text_edits.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
 import 'package:dwino_ai/features/tutor/ai/transcription_scheduler.dart';

@@ -11,12 +11,12 @@ import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/state/processing_preferences.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
-import 'package:dwino_ai/features/auth/auth_session.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/session_processing_service.dart';
+import 'package:dwino_ai/core/services/sign_out_hooks_provider.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/session_processing_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part '../../../generated/features/session/processing/session_processing_providers.g.dart';
+part '../../../generated/core/sessions/processing/session_processing_providers.g.dart';
 
 /// The processing jobs of this device. The state is what the status bar and the session list read.
 @Riverpod(keepAlive: true)

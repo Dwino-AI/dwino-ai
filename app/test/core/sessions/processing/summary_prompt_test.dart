@@ -1,7 +1,7 @@
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/summary_prompt.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/summary_prompt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SessionEvent _event(int seq, EventPayload payload) =>

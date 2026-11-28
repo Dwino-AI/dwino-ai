@@ -16,7 +16,7 @@ import 'package:dwino_ai/core/widgets/workspace_switcher.dart';
 import 'package:dwino_ai/features/credits/credit_request_policy.dart';
 import 'package:dwino_ai/features/credits/credit_request_providers.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
-import 'package:dwino_ai/features/session/processing/processing_status_bar.dart';
+import 'package:dwino_ai/core/widgets/processing_status_bar.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/core/sessions/workspace_resolution.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';

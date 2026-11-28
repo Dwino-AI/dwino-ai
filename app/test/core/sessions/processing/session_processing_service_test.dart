@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
@@ -6,8 +5,8 @@ import 'package:dwino_ai/core/ai/inference_router.dart';
 import 'package:dwino_ai/core/search/index_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart' hide Timeout;
 import 'package:dwino_ai/core/utils/app_error.dart' as err show Timeout;
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/summary_prompt.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/summary_prompt.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'processing_harness.dart';

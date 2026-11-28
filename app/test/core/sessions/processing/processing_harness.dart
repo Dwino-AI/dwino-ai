@@ -7,8 +7,7 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/search/index_types.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/session_processing_service.dart';
+import 'package:dwino_ai/core/sessions/processing/session_processing_service.dart';
 
 SessionEvent studentEvent(int seq, {String? transcript, TranscriptStatus status = TranscriptStatus.done}) =>
     SessionEvent(

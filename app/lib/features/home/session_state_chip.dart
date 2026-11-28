@@ -1,5 +1,5 @@
 import 'package:dwino_ai/core/design/tokens.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';

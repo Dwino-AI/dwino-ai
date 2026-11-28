@@ -1,7 +1,7 @@
 // What the session history shows, read from the metadata events of a Tutor_Session (Requirement 54). Pure Dart.
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
-import 'package:dwino_ai/features/tutor/ai/stored_reply.dart';
+import 'package:dwino_ai/core/sessions/stored_reply.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
 
 sealed class HistoryEntry {

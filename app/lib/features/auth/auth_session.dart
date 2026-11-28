@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dwino_ai/core/services/firestore_provider.dart';
 import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/services/sign_out_coordinator.dart';
+import 'package:dwino_ai/core/services/sign_out_hooks_provider.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:dwino_ai/features/auth/auth_error_categories.dart';
 import 'package:dwino_ai/features/auth/auth_snapshot.dart';
@@ -11,10 +12,6 @@ import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part '../../generated/features/auth/auth_session.g.dart';
-
-/// Cleanup steps that features register for sign-out (for example the Retrieval_Index in task 33).
-@Riverpod(keepAlive: true)
-SignOutHooks signOutHooks(Ref ref) => SignOutHooks();
 
 @Riverpod(keepAlive: true)
 SignOutCoordinator signOutCoordinator(Ref ref) => SignOutCoordinator(

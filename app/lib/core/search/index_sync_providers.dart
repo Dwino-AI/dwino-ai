@@ -15,7 +15,7 @@ import 'package:dwino_ai/core/services/connectivity_provider.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
-import 'package:dwino_ai/features/auth/auth_session.dart';
+import 'package:dwino_ai/core/services/sign_out_hooks_provider.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;

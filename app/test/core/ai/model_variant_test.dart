@@ -6,7 +6,7 @@ import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_engine_selection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

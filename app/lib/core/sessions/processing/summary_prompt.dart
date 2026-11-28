@@ -4,7 +4,7 @@ import 'dart:convert';
 
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
-import 'package:dwino_ai/features/tutor/ai/stored_reply.dart';
+import 'package:dwino_ai/core/sessions/stored_reply.dart';
 
 /// The longest summary text that is stored (Requirement 55.3, and the rules).
 const int kSessionSummaryMaxChars = 8192;

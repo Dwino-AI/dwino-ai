@@ -16,7 +16,7 @@ import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:firebase_ui_localizations/firebase_ui_localizations.dart';
 import 'package:dwino_ai/core/routing/app_router.dart';
 import 'package:dwino_ai/features/session/processing/processing_intro_dialog.dart';
-import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
+import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/routing/guard_inputs_provider.dart';
 import 'package:dwino_ai/features/auth/auth_session.dart';
 import 'package:dwino_ai/features/system/loading_page.dart';

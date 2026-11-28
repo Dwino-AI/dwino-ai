@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
-import 'package:dwino_ai/features/session/processing/session_processing_providers.dart';
+import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/core/ai/model_variant.dart';
 import 'package:dwino_ai/core/widgets/model_variant_label.dart';

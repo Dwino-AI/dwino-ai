@@ -12,8 +12,8 @@ import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/search/index_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
-import 'package:dwino_ai/features/session/processing/summary_prompt.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/summary_prompt.dart';
 
 /// Everything a job needs from the outside.
 class ProcessingEnv {

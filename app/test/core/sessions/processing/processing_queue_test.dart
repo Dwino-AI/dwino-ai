@@ -1,5 +1,5 @@
 // Feature: dwino-ai-platform, Property 69: Session processing job lifecycle
-import 'package:dwino_ai/features/session/processing/processing_types.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
 
