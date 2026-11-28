@@ -4,6 +4,7 @@ import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
 import 'package:dwino_ai/core/ai/model_variant.dart';
+import 'package:dwino_ai/core/widgets/spider_host.dart' show SpiderFree;
 import 'package:dwino_ai/core/widgets/model_variant_label.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -95,7 +96,9 @@ class _SessionPageState extends ConsumerState<SessionPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SpiderFree(child: _buildPage(context));
+
+  Widget _buildPage(BuildContext context) {
     final t = context.tr;
     // Before the session opens, so no lease is taken on a browser that can't run it.
     ref.watch(browserVerdictProvider);

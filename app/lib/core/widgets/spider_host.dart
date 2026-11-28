@@ -18,6 +18,47 @@ const Set<String> _standardOnlyPaths = {AppPaths.signIn, AppPaths.verifyEmail, A
 /// Whether the spider may show on the screen at [path]: not on the Tutor session and not on the Standard-only screens.
 bool spiderAllowedOn(String path) => !_tutorSessionPath.hasMatch(path) && !_standardOnlyPaths.contains(path);
 
+/// How many screens that must not show the spider are mounted right now (the Tutor session). Counted by mounted
+/// screens and not by the route path, because a screen opened with `push` can leave the router's current path unchanged.
+final ValueNotifier<int> _suppressions = ValueNotifier(0);
+
+/// Hides the spider while [child] is mounted. Wrap a screen that must stay free of the spider.
+class SpiderFree extends StatefulWidget {
+  final Widget child;
+  const SpiderFree({super.key, required this.child});
+
+  @override
+  State<SpiderFree> createState() => _SpiderFreeState();
+}
+
+class _SpiderFreeState extends State<SpiderFree> {
+  bool _counted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not during the build: the host listens to this value.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _counted = true;
+      _suppressions.value++;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_counted) {
+      final value = _suppressions;
+      // The host may be rebuilding while the screen goes away.
+      SchedulerBinding.instance.addPostFrameCallback((_) => value.value--);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// Puts the spider companion above [child] when the look is Spooky, motion is not reduced (or cannot be determined:
 /// then it stays hidden), the preference is on and the current screen allows it.
 class SpiderHost extends ConsumerStatefulWidget {
@@ -64,6 +105,13 @@ class _SpiderHostState extends ConsumerState<SpiderHost> {
     final spooky = ref.watch(uiStyleChoiceProvider) == UiStyle.spooky;
     final preferred = ref.watch(spiderPreferenceProvider);
     final still = spookyStill(context);
-    return SpiderCompanionLayer(enabled: spooky && preferred && !still && spiderAllowedOn(_path), child: widget.child);
+    return ValueListenableBuilder<int>(
+      valueListenable: _suppressions,
+      child: widget.child,
+      builder: (context, suppressed, child) => SpiderCompanionLayer(
+        enabled: spooky && preferred && !still && suppressed == 0 && spiderAllowedOn(_path),
+        child: child!,
+      ),
+    );
   }
 }
