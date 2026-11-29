@@ -1,110 +1,60 @@
 # Dwino AI
 
-> [!IMPORTANT]
-> **TODO before release (accounts and hosting, not code):**
->
-> 1. **Host the link files on `app.dwinoai.com`.** The app already opens `https://app.dwinoai.com/<path>` and
->    `dwinoai://app/<path>` on the same route. Verified links also need these two files, served over HTTPS with
->    `Content-Type: application/json` and no redirect. If the web app is deployed with Firebase Hosting, put them in
->    `app/web/.well-known/` and `firebase.json` already sets the header.
->    - `/.well-known/assetlinks.json` (Android App Links). Use the **SHA-256 of the signing key per app**; for Play
->      builds that is the *app signing key* from Play Console, Test and release, App integrity:
->      ```json
->      [
->        { "relation": ["delegate_permission/common.handle_all_urls"],
->          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai",
->                      "sha256_cert_fingerprints": ["<PRODUCTION_SHA256>"] } },
->        { "relation": ["delegate_permission/common.handle_all_urls"],
->          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai.staging",
->                      "sha256_cert_fingerprints": ["<STAGING_SHA256>"] } },
->        { "relation": ["delegate_permission/common.handle_all_urls"],
->          "target": { "namespace": "android_app", "package_name": "dev.berete.dwinoai.dev",
->                      "sha256_cert_fingerprints": ["<DEV_SHA256>"] } }
->      ]
->      ```
->    - `/.well-known/apple-app-site-association` (no file extension; iOS and macOS Universal Links). Team ID
->      `ZJFQA8WC4Z` is the one in the Xcode project:
->      ```json
->      { "applinks": { "details": [ {
->          "appIDs": ["ZJFQA8WC4Z.dev.berete.dwinoai", "ZJFQA8WC4Z.dev.berete.dwinoai.staging", "ZJFQA8WC4Z.dev.berete.dwinoai.dev"],
->          "components": [ { "/": "/*" } ] } ] } }
->      ```
-> 2. **Apple Developer account.**
->    - Enable the **Associated Domains** capability on the App IDs `dev.berete.dwinoai`, `.staging` and `.dev`
->      (iOS and macOS). The entitlement `applinks:app.dwinoai.com` is already in `ios/Runner/Runner.entitlements`
->      and the macOS entitlements; signing fails until the provisioning profiles include it.
->    - Enable **App Attest** on the same App IDs, create a **DeviceCheck key** (.p8), and register the iOS and macOS
->      apps in Firebase console, App Check, with App Attest and DeviceCheck (key file, Key ID, Team ID).
-> 3. **Google Play Console.**
->    - Create the app `dev.berete.dwinoai`, link the Firebase project's Google Cloud project under App integrity,
->      Play Integrity API, and upload a first build (Play Integrity only attests Play-distributed installs).
->    - Add the **app signing key SHA-256** to the Android app in Firebase project settings and register the app in
->      App Check with the Play Integrity provider. Use the same SHA-256 in `assetlinks.json` above.
-> 4. **Nightly query-plan check (GitHub).** Create a Firestore Enterprise test database with the same
->    `firestore.indexes.json` deployed, a service account that can read it, and add the repository secrets
->    `FIRESTORE_TEST_PROJECT`, `FIRESTORE_TEST_DATABASE` and `FIRESTORE_TEST_SERVICE_ACCOUNT` (the key JSON).
->    The workflow `query-plan-nightly.yml` fails until they exist. The per-push `query-plan` job needs nothing.
+> An AI-powered STEM learning platform built around a human-like AI tutor that teaches the student on a whiteboard (draws, plots, speaks...). The experience is like a human tutor on a video call with the student, both having access to a collaborative whiteboard — powered by **Firebase AI Logic**, **Gemini**, **Google MediaPipe**, and **Firebase Services**.
 
-# TODO: Add required os versions (for native) and supported browsers and their versions (for web).
-# TODO: Explain why we used a custom realtime pipeline instead of gemini live: Use the latest most capable gemini model (e.g. 4 hydrogen), flexibility to alow the user to use a local free tts model (ideal for student) or the latest gemini tts models.
-# TODO: configure apple and google oauth (gcp & apple dev account & xcode capability)
-# TODO: how I used kiro (agent in specs mode, then default to implement, then bug-fix.), skils, steering, mcp...
-# TODO: mention the tutor memory, observations, session summaries, and how they are used to provide context in different places
+![Dwino AI](branding/logo_full_animated_light.svg)
 
-An AI-powered e-learning platform built around a human-like STEM tutor.
+|                       |                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Platforms**         | Android 9+ (API 28), iOS 16+, macOS 14+, Web (Chrome 113+, Chrome Desktop 139+ for Web on-device Gemini Nano)            |
+| **AI & ML Stack**     | Firebase AI Logic Hybrid Inference (Cloud + On-Device LLMs), Google MediaPipe for on-device Text-To-Speech and Embedding |
+| **Firebase Services** | Firebase AI Logic, Firestore, Firebase Auth, Remote Config, Firebase Analytics, Crashlytics, App Check                   |
+| **Development Stack** | Firebase Agent Skills, Flutter/Dart MCP server, Kiro IDE                                                                 |
+| **Product Specs**     | [Requirements](.kiro/specs/01-dwino-ai-platform/requirements.md) · [Design](.kiro/specs/01-dwino-ai-platform/design.md)  |
+| **License**           | [Apache License 2.0](LICENSE)                                                                                            |
 
-- **The tutor:** a student talks to the tutor and works with it on a shared whiteboard. The student draws and speaks;
-  the tutor answers by voice and by writing, drawing, plotting and pointing on the same board.
-- **Companion tools:** Summarize, Translate, Quiz and a True/False game the student can play with an AI to help students study their own material.
-- **Workspaces and teachers:** AI use is paid with credits that belong to a workspace. Every student has a personal
-  workspace; teachers can create workspaces for their classes, invite students, set assignments and spending
-  limits, and review and replay sessions (teacher features come in later releases).
-
-One Flutter app for **Android, iOS, macOS and web**, built on Firebase (Authentication, Firestore Enterprise edition,
-Remote Config, App Check, Analytics, Crashlytics and Firebase AI Logic).
-
-The detailed requirements, design and task list are in [`.kiro/specs/dwino-ai-platform`](.kiro/specs/dwino-ai-platform)
-(`requirements.md`, `design.md`, `tasks.md`). This file is the short version.
+---
 
 ## Contents
 
-- [What it does](#what-it-does) · [Quick start](#quick-start) · [Run, build and test](#run-build-and-test)
-- [Configuration](#configuration) · [Credits](#credits) · [Data and privacy](#data-and-privacy)
-- [How the code is organised](#how-the-code-is-organised) · [Design system](#design-system) · [Localisation](#localisation)
-- [Release plan](#release-plan) · [Troubleshooting](#troubleshooting)
+- [Why Dwino AI?](#why-dwino-ai)
+- [Quick Start](#quick-start)
+- [Features](#features)
+- [AI Stack & Hybrid Architecture](#ai-stack--hybrid-architecture)
+- [Firebase AI Logic Hybrid Inference in Flutter](#firebase-ai-logic-hybrid-inference-in-flutter)
+- [Architecture Diagrams](#architecture-diagrams)
+- [Configuration & Data](#configuration--data)
+- [Troubleshooting](#troubleshooting)
+- [Coming Soon (Teacher Workspace & Backend)](#coming-soon-teacher-workspace--backend)
 
-## What it does
+---
 
-**Users:** students (Release 1) tutor themselves on any STEM subject. Teachers (later) get workspaces for classes,
-invitations, assignments, spending limits and session review.
+## Why Dwino AI?
 
-| Feature | Purpose | Status |
-|---------|---------|--------|
-| Accounts | Email, Google and Apple sign-in, email verification, account deletion | Sign-in and verification built; account screen planned |
-| Onboarding and consent | Name, birth year, terms, parental consent for minors | Built |
-| Workspaces | Each user has a personal workspace holding their credits and sessions | Data layer built |
-| Credits | Every AI request costs credits from the active workspace | Data layer and config built |
-| Credit requests | A new account has no credits: users apply in the app and operators grant them | Planned |
-| Tutor sessions | Voice and whiteboard tutoring; each student turn is a short video | Planned |
-| Companion tools | Summarize, Translate, Quiz, True/False game | Planned |
-| Search | Find your own sessions and notes by meaning or keyword | Planned |
-| Remote configuration | Models, prices, limits and kill switches change without a release | Built |
-| Design system | Consistent look, light and dark themes, responsive layouts | Built |
+### The Problem:
 
-**Built** means in the code now; **Planned** means specified but not built yet (see `tasks.md`).
+Learning STEM is learning to do: sketching diagrams, plotting functions, solving problems step by step. Yet the help available to most students does not work that way:
 
-## Quick start
+- At home, many students have no one who can help them with studies and homework.
+- General-purpose AI chatbots aren't good enough for a struggling student.
+- Human tutoring works, but can be expensive, scheduled in advance, and sometimes unavailable exactly when they are needed most.
 
-### 1. Install
+### The solution
 
-- [Flutter](https://docs.flutter.dev/get-started/install) (stable channel; the Dart SDK must satisfy `^3.13.5`).
-- For Android: Android Studio with the Android SDK and a JDK 17 (minimum Android version is 9, API 28).
-- For iOS and macOS: Xcode and CocoaPods.
-- For web: Chrome.
-- [Firebase CLI](https://firebase.google.com/docs/cli) and the [FlutterFire CLI](https://firebase.flutter.dev/docs/cli)
-  (`dart pub global activate flutterfire_cli`), then `firebase login`.
+Dwino AI is a patient, one-on-one AI tutor that speaks, writes, draws, and plots functions on a shared whiteboard. It runs on the devices students already have: Android, iOS, macOS, and Web. Available instantly, at the moment they get stuck.
+**Dwino AI is not an answer machine.** Instead of simply generating finished solutions, it makes the student try and think for themselves first. It provides hints, leading questions, and step-by-step guidance so they build real understanding and confidence.
 
-### 2. Clone and install packages
+---
+
+## Quick Start
+
+### 1. Prerequisites
+
+- [Flutter](https://docs.flutter.dev/get-started/install) (stable channel, Dart SDK `^3.13.5`).
+- Platform toolchains: Android Studio + JDK 17 (Android), Xcode + CocoaPods (iOS/macOS), or Chrome (Web).
+- [Firebase CLI](https://firebase.google.com/docs/cli) and [FlutterFire CLI](https://firebase.flutter.dev/docs/cli) (`dart pub global activate flutterfire_cli`), logged in via `firebase login`.
+
+### 2. Clone & Install Dependencies
 
 ```bash
 git clone <repository-url> dwino_ai
@@ -112,319 +62,227 @@ cd dwino_ai/app
 flutter pub get
 ```
 
-All commands below run from the `app/` folder unless stated otherwise.
+> All commands below run from the `app/` directory unless stated otherwise.
 
-### 3. Firebase projects
+### 3. Configure Firebase
 
-There is one Firebase project per environment:
+Dwino AI supports `dev`, `staging`, and `production` environments, or you can point them all to a **single Firebase project** for quick local testing.
 
-| Environment | Firebase project | Bundle / application id |
-|-------------|------------------|-------------------------|
-| dev | `[your_project_id]-dev` | `dev.berete.dwinoai.dev` |
-| staging | `[your_project_id]-staging` | `dev.berete.dwinoai.staging` |
-| production | `[your_project_id]` | `dev.berete.dwinoai` |
-
-Each project needs: Authentication with Email/Password, Google and Apple enabled; a Firestore database named
-`default` (Enterprise edition, native mode); Remote Config; App Check; Analytics; Crashlytics and Firebase AI Logic.
-You need access to these projects (ask the owner), or create your own with the same ids and adapt
-`setup-firebase.sh`.
-
-Generate the (uncommitted) Firebase configuration files for each environment you want to run:
+1. In the [Firebase Console](https://console.firebase.google.com/), create a Firebase project and enable:
+   - **Authentication** (Email/Password; optionally Google and Apple)
+   - **Cloud Firestore** (`default` database, Enterprise edition / native mode)
+   - **Remote Config** (optional — the app ships with bundled defaults in `assets/config/config_default.json`)
+   - **App Check** (debug provider for local testing; Play Integrity / App Attest / reCAPTCHA Enterprise for production)
+   - **Firebase AI Logic** (Gemini Developer API / Vertex AI enabled)
+2. Open [`app/setup-firebase.sh`](app/setup-firebase.sh) and replace `[your_project_id]-dev` (and `staging` / `production` if used) with your Firebase project ID. If you only have one Firebase project, use that same project ID for `dev`.
+3. Generate the Firebase configuration files:
 
 ```bash
-./setup-firebase.sh dev        # also: staging, production
+./setup-firebase.sh dev
 ```
 
-This writes `lib/generated/firebase_configs/firebase_options.<env>.dart` plus the `google-services.json` (Android)
-and `GoogleService-Info.plist` (iOS and macOS) of that environment.
+This writes `lib/generated/firebase_configs/firebase_options.dev.dart`, `android/app/src/dev/google-services.json`, and `ios/flavors/dev/GoogleService-Info.plist` (plus macOS).
 
-### 4. Environment files
+### 4. Create Environment File & Generate Code
 
-Create one file per environment in `app/` (they are git-ignored, ask a teammate for the values):
+Create `app/.env.dev` (git-ignored):
 
-```
-# .env.dev (use ENV=staging in .env.staging)
+```env
 ENV=dev
-GOOGLE_OAUTH_CLIENT_ID=...
-APP_CHECK_DEBUG_TOKEN=...
-
-# .env.production
-ENV=production
-GOOGLE_OAUTH_CLIENT_ID=...
-RECAPTCHA_SITE_KEY=...
+GOOGLE_OAUTH_CLIENT_ID=your-oauth-client-id-or-placeholder
+APP_CHECK_DEBUG_TOKEN=your-app-check-debug-token
 ```
 
-Write each value on its own line without quotes or trailing comments. Register the debug token in the Firebase console
-(App Check, Manage debug tokens). `RECAPTCHA_SITE_KEY` is the reCAPTCHA Enterprise key that App Check uses on the web.
+> Register `APP_CHECK_DEBUG_TOKEN` in **Firebase Console → App Check → Manage debug tokens** so local requests are accepted. For `production`, replace `APP_CHECK_DEBUG_TOKEN` with `RECAPTCHA_SITE_KEY` for web.
 
-`.env.production` has no debug token on purpose: production builds always use real App Check.
-
-### 5. Generate code
-
-Models, providers and translations are generated into `lib/generated` and committed. The `Env` class
-(`lib/generated/core/env.g.dart`) and the Firebase options are generated or created per machine and are not committed.
-The env files must exist before generating.
+Generate `Env` and build artifacts:
 
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-`./gen.sh` runs the generator in watch mode, and `./gen.sh env` regenerates only `Env`.
+_(Use `./gen.sh` for watch mode, or `./gen.sh env` to regenerate only `Env`.)_
 
-`Env` reads **one** env file per build, `.env.dev` by default. To build staging or production, regenerate it with that
-file before building (see below).
-
-## Run, build and test
-
-Each environment has its own entry point. Use a physical device or simulator; web has no `--flavor`.
+### 5. Run, Build & Check
 
 ```bash
-# dev (uses .env.dev, the default)
-flutter run -t lib/main_dev.dart --flavor dev            # Android, iOS, macOS
-flutter run -t lib/main_dev.dart -d chrome               # web
+# Run dev (uses .env.dev by default)
+flutter run -t lib/main_dev.dart --flavor dev       # Android, iOS, macOS
+flutter run -t lib/main_dev.dart -d chrome          # Web (no --flavor on web)
+```
 
-# staging
-dart run build_runner build --delete-conflicting-outputs --define=envied_generator:envied=path=.env.staging
-flutter run -t lib/main_staging.dart --flavor staging
+To run `staging` or `production`, regenerate `Env` with the matching `.env.*` file first:
 
-# production
+```bash
 dart run build_runner build --delete-conflicting-outputs --define=envied_generator:envied=path=.env.production
 flutter run -t lib/main_production.dart --flavor production
 ```
 
-If the compiled env file belongs to another environment than the entry point, the app stops at start with a clear
-error. After building staging or production, regenerate with the default file to go back to dev.
-
-**Release builds** (regenerate `Env` with the matching file first):
+**Release builds & checks:**
 
 ```bash
-flutter build apk --flavor production -t lib/main_production.dart        # Android (signing config is still the debug one)
-flutter build appbundle --flavor production -t lib/main_production.dart
-flutter build ios --flavor production -t lib/main_production.dart        # needs an Apple signing team
-flutter build macos --flavor production -t lib/main_production.dart
+flutter build apk --flavor production -t lib/main_production.dart
+flutter build ios --flavor production -t lib/main_production.dart
 flutter build web -t lib/main_production.dart
-```
 
-**Checks:**
-
-```bash
 flutter analyze
 flutter test
-dart run tool/check_translations.dart      # fails if a language lacks or has extra keys
+dart run tool/check_translations.dart
 ```
 
-Continuous integration (`.github/workflows/ci.yml`) runs the same steps with placeholder secrets.
+---
 
-Golden images in `test/core/widgets/goldens` depend on the machine's font rendering. After an intended visual change,
-refresh them with `flutter test test/core/widgets --update-goldens`.
+## Features
 
-## Configuration
+All student features in Dwino AI 1.0 are implemented across Android, iOS, macOS, and Web.
 
-Three layers, from least to most changeable.
+| Feature                            | Description                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Human-like AI STEM Tutor**       | Interactive **1600 × 1200 shared whiteboard** and voice tutoring. Students draw and think aloud; the tutor responds with streaming voice and synchronized board actions (`write_text`, `write_math` LaTeX, `draw_svg`, `plot_function`, `mark_landmarks`, `point_at`, `focus_viewport`) and supports natural voice barge-in. |
+| **Companion Tools & Study Games**  | **Summarize**, **Translate** (text and images), **Quiz**, and a **True/False game** to help students review their own study material.                                                                                                                                                                                        |
+| **Tutor Memory & Semantic Search** | Tracks live `Session_Observation` notes, generates `Session_Summary` records, and maintains cross-session `Student_Memory`. Students can search across sessions and companion results using local **FTS5 keyword** and **on-device semantic vector search**.                                                                 |
+| **Flexible Voice Pipeline**        | On-device **Silero VAD** + **Smart Turn v3.2** detect speech and natural end-of-turn pauses. For tutor speech output, students can choose **free on-device TTS** (Phonon via MediaPipe) or **Cloud Gemini TTS**.                                                                                                             |
+| **Accounts, Privacy & Consent**    | Email, Google, and Apple sign-in; age-gated onboarding and parental consent for minors; separate opt-ins for Analytics and Crashlytics; on-device data export; and session/memory/account deletion.                                                                                                                          |
+| **Workspaces, Credits & Requests** | Personal workspaces with micro-credit accounting, daily caps, and an in-app credit request workflow.                                                                                                                                                                                                                         |
+| **Remote Config & Design System**  | Live-updatable model registry, pricing, limits, and feature flags (with safe bundled defaults), adaptive light/dark themes, responsive layouts, and localization.                                                                                                                                                            |
 
-### 1. Environment files (fixed per build)
+---
 
-| Key | Used for | In |
-|-----|----------|----|
-| `ENV` | `dev`, `staging` or `production` | all |
-| `GOOGLE_OAUTH_CLIENT_ID` | Google sign-in | all |
-| `APP_CHECK_DEBUG_TOKEN` | App Check debug provider | dev, staging |
-| `RECAPTCHA_SITE_KEY` | App Check on the web | production |
+## AI Stack & Hybrid Architecture
 
-Read them in code through `Env` (`Env.isProduction`, `Env.googleOauthClientId`, ...). They are compiled in with
-obfuscation, which makes extraction harder but not impossible.
+Dwino AI is made possible by **Firebase AI Logic** (Cloud + Hybrid Inference), **Gemini** models, and **Google MediaPipe** on-device libraries—allowing one Flutter codebase to deliver rich multimodal reasoning alongside fast, zero-cost on-device AI.
 
-### 2. Per-environment settings (in code, `lib/core/config/app_config.dart`)
+| Capability                       | Provider / Model                                                                            | Where it Runs                    | Notes                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AI Tutor (Reasoning & Video)** | **Firebase AI Logic** → `gemini-4-hydrogen`                                                 | Cloud                            | Understands 1 FPS turn video (whiteboard + embedded mic audio), streams spoken explanations, and emits synchronized whiteboard tool calls.                                                                                                |
+| **AI Tutor Voice (Cloud)**       | **Firebase AI Logic** → `gemini-3.8-flash-lite-tts`                                         | Cloud                            | High-quality streaming cloud text-to-speech when selected or when local TTS is unavailable.                                                                                                                                               |
+| **AI Tutor Voice (Local)**       | **Google MediaPipe** (`mediapipe_audio`) → Phonon (`phonon_int8.litertlm`)                  | On-device                        | Free, low-latency streaming on-device TTS—ideal for students conserving credits.                                                                                                                                                          |
+| **Session Summaries**            | **Firebase AI Logic Hybrid Inference** (fallback: `gemini-3.5-flash-lite`)                  | On-device first → Cloud fallback | Summarizes each tutoring session to build cross-feature context for the tutor and search.                                                                                                                                                 |
+| **Companion Tools & Games**      | **Firebase AI Logic Hybrid Inference** (fallback: `gemini-3.5-flash-lite`)                  | On-device first → Cloud fallback | Powers Summarize, Translate (text & image), Quiz, and the True/False game using ML Kit Prompt API (Android), Apple Foundation Models (iOS/macOS), or Chrome Prompt API / Gemini Nano (Web 139+), falling back seamlessly to cloud Gemini. |
+| **Semantic Search Embeddings**   | **Google MediaPipe** (`mediapipe_retrieval`) → `embeddinggemma-2-text-vision-440m.litertlm` | On-device                        | Generates local vector embeddings stored in SQLite alongside FTS5 for private, offline-capable semantic search.                                                                                                                           |
+| **Turn & Voice Detection**       | **ONNX Runtime** (`flutter_onnxruntime`) → Silero VAD + Smart Turn v3.2                     | On-device                        | Detects speech vs. silence and distinguishes mid-thought pauses from completed turns locally.                                                                                                                                             |
 
-| | Dev | Staging | Production |
-|---|-----|---------|------------|
-| Log detail | everything | info | warnings |
-| App Check | debug token | debug token | real attestation (Play Integrity, App Attest, reCAPTCHA) |
-| Analytics | off | on | on after the user consents |
-| Crash reports | debug builds | on | on after the user consents |
-| Remote Config refresh | each fetch | 15 minutes | 3 hours |
+### Why a Custom Real-Time Pipeline?
 
-Analytics and crash reports are always off for users under the age of consent.
+Instead of relying solely on a fixed end-to-end live audio API, Dwino AI uses a custom real-time pipeline so we can:
 
-### 3. Remote Config (changed any time, no release)
+- Run the most capable reasoning model (`gemini-4-hydrogen`) with 1 FPS whiteboard video + audio understanding.
+- Give students the choice between **free on-device MediaPipe Phonon TTS** and **cloud Gemini TTS**, while keeping VAD, turn-end detection, and barge-in local and responsive.
+- Pair **Session Observations**, **Hybrid-summarized Session Summaries**, and **Student Memory** with local MediaPipe semantic search so context flows effortlessly between the tutor and companion tools.
 
-Each section is one JSON parameter with `"v": 1`: `cfg_models`, `cfg_pricing`, `cfg_credits`, `cfg_limits`,
-`cfg_thresholds`, `cfg_flags`, `cfg_app`, `cfg_consent`, `cfg_browser_support`. Per section the app uses the fetched
-value if valid, else the last valid one, else the bundled default
-([`app/assets/config/config_default.json`](app/assets/config/config_default.json)). A broken section never affects
-another. New values apply at the next screen change, and a running request keeps the values it started with. The
-structure is defined by [`shared/remote-config/schema.json`](shared/remote-config) with example inputs in
-`vectors.json`; the future backend will validate with the same files. The app works with the bundled defaults alone,
-so you do not need to create the parameters to run it.
+---
 
-Defaults. Values marked **placeholder** are mine and must be replaced with real ones before launch.
+## Firebase AI Logic Hybrid Inference in Flutter
 
-| Section | Defaults |
-|---------|----------|
-| Models | Tutor, transcription, summary, companion: `gemini-4-hydrogen`; speech: `gemini-3.8-flash-lite-tts`; no fallbacks |
-| Pricing | **Placeholder** prices (see Credits) |
-| Credits | Low-balance warning at 0.5 credits, confirm before spending over 1, largest hold 2 (**placeholder**); hold lifetime 10 min, margin 20%, overrun cap 25%. There is no initial grant |
-| Limits | 200 requests per user and 1,000 per workspace per day (**placeholder**); 45 MB uploads; 900 KiB turn video; 45 s turns; 20 reservations per minute |
-| Thresholds | Video window of 7 turns, voice and turn-detection tuning, self-test limits, True/False scores |
-| App | Minimum and recommended app version `0.0.0`; the voice model files to download (pinned, with checksums) |
-| Consent | Minimum age 13, parental consent below 16, terms and privacy version `2026-01` |
-| Browsers | Chrome and Edge 113, Firefox 130, Safari 16.4 |
+The official Flutter Firebase AI Logic package (`firebase_ai`) currently supports cloud inference only and does not yet expose Firebase AI Logic's hybrid on-device/cloud APIs. To bring true multiplatform hybrid inference to Flutter, we built a unified Dart **Hybrid Bridge** backed by platform-native integrations:
 
-**Switches (flags).** A flag turns a feature off for everyone; a missing flag uses its default.
+- **Android:** Native Kotlin handlers communicating with Dart over `MethodChannel` and `EventChannel`, wrapping the Firebase AI Logic Android hybrid SDK (ML Kit Prompt API + Gemini cloud fallback).
+- **iOS & macOS:** Created the local [`firebase_ai_hybrid_apple`](app/packages/firebase_ai_hybrid_apple) Flutter plugin (Swift) wrapping the Firebase AI Logic SDK with Apple Foundation Models + Gemini cloud fallback.
+- **Web:** Dart `js_interop` bindings to the Firebase JS SDK hybrid mode (Chrome Prompt API / Gemini Nano on Chrome Desktop 139+ with Gemini cloud fallback).
 
-| Flag | Default | Controls |
-|------|---------|----------|
-| `tutor` | on | The tutor session |
-| `summarize`, `translate`, `quiz`, `game` | on | Each Companion tool |
-| `cloudTts`, `localTts` | on | Cloud and on-device tutor voice |
-| `semanticSearch`, `analytics`, `creditRequests` | on | Search by meaning, analytics, the credit request form |
-| `hybridInference` | off | Running Companion tools on the device first |
-| `creditTopUp` | off | Buying credits (no provider yet) |
-| `serverCredits` | off | Server-enforced credits instead of app-managed |
-| `workspaceJoining`, `teacherWorkspaces` | off | Teacher features (later) |
-| `maintenance` | off | Shows a maintenance screen to everyone |
+All the logic: capability checks, model preparation, and credit settlement stay in shared Dart code behind one typed interface, giving Dwino AI a consistent multiplatform **Firebase AI Logic Hybrid Inference** experience across Android, iOS, macOS, and Web.
 
-## Credits
+---
 
-Every AI request costs credits. They belong to a **workspace**, not a person. Amounts are whole micro-credits
-(1 credit = 1,000,000); the app shows two decimals.
+## Architecture Diagrams
 
-1. **Check:** before a call the app estimates the highest possible cost and refuses if the balance or the daily cap
-   does not allow it.
-2. **Call:** the model runs and the answer shows immediately.
-3. **Settle:** the app records the real cost (from the model's reported usage) as one ledger entry and lowers the
-   balance in one transaction. Repeating the same request id changes nothing.
+For full component specs, data schemas, and edge cases, see [design.md](.kiro/specs/01-dwino-ai-platform/design.md) and [requirements.md](.kiro/specs/01-dwino-ai-platform/requirements.md).
 
-A request that fails before any answer is not charged. If the app closes mid-request, the next start settles it from
-the saved usage or discards it. When credits run out the tutor still draws and reviews; only AI requests stop, and a
-reply already paid for plays to the end. Buying credits is shown as unavailable until a payment provider exists.
+### System Overview
 
-**Getting credits.** Credits are not granted at sign-up: a new personal workspace has a balance of zero. After
-onboarding the app offers a short **credit request** form (purpose of use, optional organization). The same form stays
-reachable from the credits screen, the balance chip, the empty home screen and the "not enough credits" message while
-the workspace has none, and it shows the request status (pending, approved, rejected with a note). An operator reviews
-requests with the operator script (Admin SDK) and approves with an amount, which raises the balance and writes the
-ledger entry in one transaction, or rejects with a note. Users under the age of consent cannot apply until a parent
-confirms consent. Billing replaces this later.
+```mermaid
+flowchart LR
+  Student(["Student<br/>Voice · Whiteboard · Study Material"])
 
-**Public beta limits.** Credits are not enforced on a server yet, so the app does the accounting under database
-rules: a balance can only go down, never below zero, only with a matching ledger entry, within a maximum single charge
-and daily caps, and it can only be created at zero. Members of a teacher workspace spend its balance under the same
-rules. The rules read the maximum charge and daily caps from the Firestore document `config/credits`, so keep it in
-step with Remote Config.
+  subgraph App["Dwino AI Flutter App (Android · iOS · macOS · Web)"]
+    direction TB
+    UI["Whiteboard & Companion UI"]
+    Voice["On-Device Voice & Audio<br/>Silero VAD · Smart Turn · MediaPipe Phonon TTS"]
+    Search["Local Index & Retrieval<br/>SQLite FTS5 · MediaPipe EmbeddingGemma"]
+    Bridge["Firebase AI Logic Client & Hybrid Bridge"]
+  end
 
-**Known risk:** a modified app can skip charges. This is accepted for the beta and limited by granting credits only on
-approved requests, App Check, Firebase AI Logic rate limits and a daily comparison of model usage with charged credits.
-A Cloud Functions backend that enforces credits on the server follows the teacher phases (Phase S). The release-note
-statement is in [`docs/release-notes/public-beta.md`](docs/release-notes/public-beta.md); the daily comparison script
-is in [`tools/operator`](tools/operator/README.md). Dashboards and alerts are listed in
-[`docs/observability.md`](docs/observability.md).
+  subgraph OnDevice["On-Device Hybrid Models"]
+    LocalLLM["ML Kit Prompt API (Android)<br/>Apple Foundation Models (iOS/macOS)<br/>Chrome Prompt API / Gemini Nano (Web)"]
+  end
 
-Placeholder prices (per million tokens unless noted): text, image and video in 0.5 credit; audio in 1; cached in
-0.125; all output 3. Speech: 0.01 credit per 1,000 characters in and 0.025 per second of audio out.
+  subgraph Firebase["Firebase & Cloud AI"]
+    AILogic["Firebase AI Logic<br/>gemini-4-hydrogen · gemini-3.8-flash-lite-tts · gemini-3.5-flash-lite"]
+    Core["Firebase Core<br/>Auth · Firestore · Remote Config · App Check"]
+  end
 
-## Data and privacy
-
-| Data | Where | Readable by |
-|------|-------|-------------|
-| Profile, consent records | `users/{uid}`, `.../consents` | the user |
-| Tutor memory (one short note), Companion results | `users/{uid}/memory`, `.../companionResults` | the user |
-| Workspace, membership, balance, ledger, daily usage | `workspaces/{id}/...` | members (ledger: its actor) |
-| Sessions and their events | `sessions/{id}` | the owner (a teacher workspace's owner later) |
-| Credit requests | `creditRequests/{workspaceId}` | the requester (operators decide) |
-| Credit limits | `config/credits` | signed-in users, read only |
-
-Student speech is stored as short video clips inside session events; a data export includes recordings only if chosen.
-Everything is denied by default, each field is checked by the rules, documents stay under 1 MiB (binary fields under
-900 KiB), and logs and crash reports carry codes and numbers only, never student content. Usage statistics
-(Analytics) and crash reports (Crashlytics) are two separate choices in onboarding; each starts only after its own
-consent in production.
-
-**Minors.** Only birth year is asked, and the youngest possible age is assumed. Under **13** no account is created.
-From 13 to under **16** a parent or guardian must confirm consent; until then the tutor, Companion tools and
-analytics and crash reports are blocked and they cannot request credits. Confirm both ages legally for each region.
-
-**User rights.** Export all data (built on the device), delete a session or the tutor memory any time, or delete the
-account (resumable, finished within 24 hours). Daily usage records expire after 90 days and deletion markers after 30.
-
-## How the code is organised
-
-```
-Screens (widgets) -> Controllers/providers (Riverpod) -> Core services -> Repositories (interfaces) -> Firestore
+  Student --> UI
+  UI --> Voice
+  UI --> Search
+  UI --> Bridge
+  Bridge -->|"Prefer on-device"| LocalLLM
+  Bridge -->|"Tutor & Cloud fallback"| AILogic
+  App <--> Core
 ```
 
-- Widgets only show state. Features use repository **interfaces**; only the Firestore classes touch the database.
-- Logic testable without a device (credit math, config validation, route guard) is plain Dart.
-- Platform differences sit behind interfaces with a fallback. No feature reads Remote Config directly.
+### One Tutoring Turn
 
-| Folder (`app/lib`) | Contents |
-|--------------------|----------|
-| `main_<env>.dart` | One entry point per environment |
-| `bootstrap/` | Start-up order, App Check, analytics and crash set-up |
-| `core/config/`, `core/env.dart` | Per-environment settings, telemetry policy, secrets |
-| `core/remote_config/` | Validation, defaults, fetching and providers for Remote Config |
-| `core/data/` | Models, converters, typed collection references, repositories |
-| `core/design/`, `core/widgets/` | Design tokens, themes, shared components |
-| `core/i18n/`, `core/utils/` | Translation provider; errors, logging, retry timing, server clock |
-| `features/` | Screens and logic per feature (`auth` so far) |
-| `generated/` | All generated code |
+```mermaid
+sequenceDiagram
+  participant S as Student
+  participant A as Dwino AI (On-Device)
+  participant G as Firebase AI Logic (gemini-4-hydrogen)
 
-**Start-up order:** check the env file matches the entry point; initialise Firebase and **activate App Check before any
-other Firebase call**; set analytics and crash collection from the environment default and the stored consent; set the
-database cache (100 MB, multi-tab on web) and load the cached Remote Config; draw the first frame from cached state with
-no network call; after the first frame fetch Remote Config.
+  S->>A: Draws on whiteboard and speaks
+  A->>A: Silero VAD + Smart Turn v3.2 detect turn end
+  A->>A: Encode turn as 1 FPS MP4 (board + audio)
+  A->>G: Send MP4 turn + memory & session context
+  loop Streamed response
+    G-->>A: Streamed explanation sentence
+    A->>A: Speak via MediaPipe Phonon (local) or gemini-3.8-flash-lite-tts (cloud)
+    G-->>A: Whiteboard tool call (draw, plot, LaTeX, point)
+    A->>A: Animate on board in sync with speech
+  end
+  Note over S,A: Speaking during playback triggers instant local barge-in.
+```
 
-**Reliability rules.** Sessions open offline from the cache. A session is one small document and everything that
-happens is an immutable event whose id comes from its sequence number, so retries cannot duplicate. One device at a time
-writes to a session (a lease that expires after 90 seconds). Data newer than the app understands opens read-only.
+### Hybrid Inference Routing (Companion Tools & Session Summaries)
 
-## Design system
+```mermaid
+flowchart LR
+  Req["Companion Tool or<br/>Session Summary Request"] --> Router["Firebase AI Logic<br/>Hybrid Router"]
+  Router -->|"On-device ready"| Local["On-Device Model<br/>(ML Kit / Apple Foundation / Chrome Nano)"]
+  Router -->|"Unsupported, offline fallback,<br/>or cloud preferred"| Cloud["Cloud Fallback<br/>gemini-3.5-flash-lite"]
+  Local -->|"Invalid / empty"| Cloud
+  Local --> Out["Result (Free, on-device)"]
+  Cloud --> Out2["Result (Billed via credits)"]
+```
 
-Calm and minimal: white space, thin borders, one green brand colour, motion that explains. Light and dark are separate
-palettes. Screens read **tokens** (`context.colors`, `context.tokens`), never colour or size literals.
-Tokens live in `lib/core/design/tokens.dart`; components in `lib/core/widgets`:
+---
 
-- Layout: `AppScaffold` (bottom bar, rail or sidebar by window size), `ContentFrame`, `AdaptiveTwoPane`
-- Actions: `PrimaryButton`, `SecondaryButton`, `TextAction`, `IconAction`
-- Content: `SectionCard`, `ListRow`, `Avatar`, `OptionCard`, `SegmentedChoice`
-- State and loading: `EmptyState`, `ErrorState`, `OfflineBanner`, `StatusBanner`, `Toast`, `SkeletonBox`,
-  `SkeletonList`, `LoadingOverlay`, `ProgressRing`, `DownloadCard`
-- Overlays and workspace: `AdaptiveSheet`, `CreditChip`, `WorkspaceSwitcher`
+## Configuration & Data
 
-Window sizes: compact < 600, medium 600 to 839, expanded 840 to 1199, large from 1200. Touch targets are at least
-48 by 48, text scales to 200%, every control has a label, and meaning never relies on colour alone. A pattern used on
-two or more screens becomes a shared component. Each component has golden images in light and dark, plus overflow,
-touch-target and contrast tests.
+- **Three-layer configuration:** build-time `.env.<env>` secrets (`ENV`, `GOOGLE_OAUTH_CLIENT_ID`, `APP_CHECK_DEBUG_TOKEN` / `RECAPTCHA_SITE_KEY`), per-environment settings in [`app/lib/core/config/app_config.dart`](app/lib/core/config/app_config.dart), and live Firebase Remote Config parameters (`cfg_models`, `cfg_pricing`, `cfg_credits`, `cfg_limits`, `cfg_thresholds`, `cfg_flags`, `cfg_app`, `cfg_consent`, `cfg_browser_support`) with bundled fallbacks in [`app/assets/config/config_default.json`](app/assets/config/config_default.json).
+- **Credits & Firestore:** Every cloud AI call settles micro-credits against the active workspace ledger. Data is scoped per user/workspace under strict Firestore security rules (`firestore.rules`) and protected by Firebase App Check. See [design.md](.kiro/specs/01-dwino-ai-platform/design.md) for collection schemas and security rules.
 
-## Localisation
-
-All visible text comes from Slang translation files; only English ships today. Add a key to
-`app/lib/i18n/en.i18n.json`, regenerate, and use `context.tr.<group>.<key>` (outside widgets, read `Translations` from
-`translationsProvider`). Feature code must not pass a string literal to `Text`, tooltips, snackbars or semantics
-labels; a test enforces it. The device language is matched at start-up (with region and script), falling back to
-English. To add a language, copy `en.i18n.json` to `<locale>.i18n.json`, translate it, regenerate, and declare the
-language once per platform (Android resources, Apple `CFBundleLocalizations`, web `lang`). A missing key shows the
-English text, and CI fails when a language lacks or has extra keys.
-
-## Release plan
-
-1. **Release 1, public beta:** the student experience. Credits are granted on request and accounted for by the app.
-2. **Release 1, step 2:** Companion tools.
-3. **Phase B and the teacher phases** (same beta, once Release 1 is tested): a small Cloud Functions backend for the
-   operations a client cannot be trusted with (workspaces, invitations, memberships), then teacher workspaces and
-   invitations, groups and assignments, session review and replay, and teacher search.
-4. **Phase S:** the backend enforces credits on the server (reservation and settlement, spending limits).
-5. **Billing** replaces credit requests.
-
-Progress is tracked in [`tasks.md`](.kiro/specs/dwino-ai-platform/tasks.md).
+---
 
 ## Troubleshooting
 
-| Problem | Fix |
-|---------|-----|
-| `build_runner` fails on `Env` | The three `.env.*` files must exist in `app/` (see step 4) |
-| App stops at start-up: "Built with the X env file but started the Y entry point" | Regenerate `Env` with the env file of the entry point you run |
-| Missing `firebase_options.<env>.dart` or `google-services.json` | Run `./setup-firebase.sh <env>` |
-| Firebase calls rejected in dev or staging | Register `APP_CHECK_DEBUG_TOKEN` in the Firebase console, App Check, debug tokens |
-| Production build rejected by App Check on a simulator | Production always uses real attestation; use a real device or the dev environment |
-| Golden tests fail on another machine | Goldens depend on font rendering; refresh them after checking the change is intended |
+| Problem                                                         | Fix                                                                                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `build_runner` fails on `Env`                                   | Ensure `.env.dev` (and any targeted `.env.*` file) exists in `app/`.                                    |
+| App stops at start: env mismatch                                | Regenerate `Env` with the `.env.*` file matching the `main_<env>.dart` entry point you run.             |
+| Missing `firebase_options.<env>.dart` or `google-services.json` | Run `./setup-firebase.sh <env>` from `app/`.                                                            |
+| Firebase calls rejected in `dev` or `staging`                   | Register `APP_CHECK_DEBUG_TOKEN` in **Firebase Console → App Check → Manage debug tokens**.             |
+| Production build rejected by App Check on simulator             | Production uses real attestation (Play Integrity / App Attest); test on a physical device or use `dev`. |
+
+---
+
+## Coming Soon (Teacher Workspace & Backend)
+
+The following teacher and server-side capabilities are specified in [requirements.md](.kiro/specs/01-dwino-ai-platform/requirements.md) and [design.md](.kiro/specs/01-dwino-ai-platform/design.md) and are planned for upcoming releases:
+
+| Feature                               | Planned Scope                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Teacher Workspaces & Invitations**  | Create dedicated class workspaces, invite students, and manage workspace memberships.                       |
+| **Groups & Assignments**              | Organize students into class groups and create structured assignments with session guardrails and guidance. |
+| **Spending Limits**                   | Per-student and per-group credit caps managed by teachers within a class workspace.                         |
+| **Teacher Review & Session Replay**   | Review student session summaries, observations, and full synchronized whiteboard + audio replays.           |
+| **Teacher Search**                    | Semantic and keyword search across class sessions and student assignment submissions.                       |
+| **Server-Enforced Credits & Billing** | Cloud Functions backend for privileged workspace/credit enforcement and payment integration.                |

@@ -28,10 +28,12 @@ import 'package:dwino_ai/features/tutor/ai/fallback_recorder.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/board/board_controller.dart';
 import 'package:dwino_ai/features/tutor/board/board_journal.dart';
-import 'package:dwino_ai/features/tutor/board/checkpoint_codec.dart' show StoredViewport;
+import 'package:dwino_ai/features/tutor/board/checkpoint_codec.dart'
+    show StoredViewport;
 import 'package:dwino_ai/features/tutor/capture/board_capture.dart';
 import 'package:dwino_ai/features/tutor/capture/capture_providers.dart';
-import 'package:dwino_ai/features/tutor/capture/spool/turn_spool_factory.dart' as spool;
+import 'package:dwino_ai/features/tutor/capture/spool/turn_spool_factory.dart'
+    as spool;
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
 import 'package:dwino_ai/features/tutor/playback/playback_engine.dart';
 import 'package:dwino_ai/features/tutor/session/session_event_writer.dart';
@@ -85,7 +87,14 @@ class _SwitchingSynthesizer implements SpeechSynthesizer, TextSplitPolicy {
   final String Function() _inputs;
   final void Function() _onFailure;
   final void Function(SpeechEngine engine) _onEngine;
-  _SwitchingSynthesizer(this._engine, this._local, this._cloud, this._inputs, this._onFailure, this._onEngine);
+  _SwitchingSynthesizer(
+    this._engine,
+    this._local,
+    this._cloud,
+    this._inputs,
+    this._onFailure,
+    this._onEngine,
+  );
 
   /// Cloud speech gets the whole text of a step as one request, because every sentence was a request and the
   /// shared API rate limit was hit during the beta.
@@ -113,7 +122,8 @@ class _SwitchingSynthesizer implements SpeechSynthesizer, TextSplitPolicy {
         LogCode.speechSynthesisFailed,
         error: e,
         stackTrace: st,
-        detail: 'Speech synthesis failed with engine=${engine.name} (${_inputs()}); showing a caption instead',
+        detail:
+            'Speech synthesis failed with engine=${engine.name} (${_inputs()}); showing a caption instead',
       );
       _onFailure();
       rethrow;
@@ -137,7 +147,9 @@ class TutorSessionRuntime {
   final _SwitchableVoice _voice = _SwitchableVoice();
   final StreamController<TurnOutcome> _outcomes = StreamController.broadcast();
   final StreamController<TurnSignal> _signals = StreamController.broadcast();
-  final StreamController<void> _studentInk = StreamController.broadcast(sync: true);
+  final StreamController<void> _studentInk = StreamController.broadcast(
+    sync: true,
+  );
   final List<StreamSubscription<Object?>> _subs = [];
   final PhononSpeech _localSpeech;
   late final SessionEventWriter writer;
@@ -251,12 +263,16 @@ class TutorSessionRuntime {
       sinceStart: () => DateTime.now().difference(_startedAt),
       lastSeq: session.lastSeq,
     );
-    journal = BoardJournal(
-      writer: writer,
-      applied: board.applied,
-      committed: () => board.committedState,
-      viewport: () => StoredViewport(board.viewport.zoom, board.viewport.center),
-    )..onWriteError = (error) => AppLog.warning(LogCode.tutorWriteRejected, error: error);
+    journal =
+        BoardJournal(
+            writer: writer,
+            applied: board.applied,
+            committed: () => board.committedState,
+            viewport: () =>
+                StoredViewport(board.viewport.zoom, board.viewport.center),
+          )
+          ..onWriteError = (error) =>
+              AppLog.warning(LogCode.tutorWriteRejected, error: error);
     _uploads = UploadProcessor(
       resizer: const UiImageResizer(),
       maxFileBytes: _c.read(limitsConfigProvider).uploadMaxBytes,
@@ -296,8 +312,16 @@ class TutorSessionRuntime {
       personal: workspaceId == 'p-$_uid',
       locale: () => _locale,
       openCalls: () => BundleTutorCalls(
-        TutorClient(workspaceId: workspaceId, actorId: _uid, sessionId: sessionId),
-        gateway.openBundle(workspaceId: workspaceId, actorId: _uid, sessionId: sessionId),
+        TutorClient(
+          workspaceId: workspaceId,
+          actorId: _uid,
+          sessionId: sessionId,
+        ),
+        gateway.openBundle(
+          workspaceId: workspaceId,
+          actorId: _uid,
+          sessionId: sessionId,
+        ),
         confirm: (cost) => confirmCost?.call(cost) ?? Future.value(true),
       ),
       events: events,
@@ -311,12 +335,17 @@ class TutorSessionRuntime {
       voice: _voice,
       startedAt: _startedAt,
       observation: session.observation,
-      videoWindow: () => _c.read(thresholdsConfigProvider).transcriptionThreshold,
+      videoWindow: () =>
+          _c.read(thresholdsConfigProvider).transcriptionThreshold,
       pastObservations: () => _past,
       takeAttachments: _takeAttachments,
       // The microphone pauses while the older turns are transcribed; the Student's own mute stays.
-      onOptimizing: (optimizing) => _voiceController?.setMuted(optimizing || muted.value),
-      boundsOf: (id) => board.committedState.elements.where((e) => e.id == id).firstOrNull?.bounds,
+      onOptimizing: (optimizing) =>
+          _voiceController?.setMuted(optimizing || muted.value),
+      boundsOf: (id) => board.committedState.elements
+          .where((e) => e.id == id)
+          .firstOrNull
+          ?.bounds,
       search: SessionObservationSearch(
         service: () => _c.read(retrievalServiceProvider.future),
         listPage: (after) => repo.list(workspaceId, _uid, after: after),
@@ -339,12 +368,19 @@ class TutorSessionRuntime {
   }
 
   SpeechEngineInputs _engineInputs() {
-    final balance = _c.read(creditBalanceProvider(workspaceId)).value?.availableMicro;
+    final balance = _c
+        .read(creditBalanceProvider(workspaceId))
+        .value
+        ?.availableMicro;
     return SpeechEngineInputs(
-      localAvailable: _c.read(capabilityControllerProvider).resolution(Feature.localTts).usable,
+      localAvailable: _c
+          .read(capabilityControllerProvider)
+          .resolution(Feature.localTts)
+          .usable,
       localCoversLocale: localTtsCovers(_locale),
       localEnabled:
-          _c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice,
+          _c.read(flagEnabledProvider(Flag.localTts)) &&
+          _c.read(devicePreferencesControllerProvider).localVoice,
       cloudAvailable: _c.read(flagEnabledProvider(Flag.cloudTts)),
       cloudAffordable: balance == null || balance > 0,
     );
@@ -382,11 +418,14 @@ class TutorSessionRuntime {
 
   Future<void> _loadPast() async {
     try {
-      final page = await _c.read(sessionRepositoryProvider).list(workspaceId, _uid, limit: 4);
+      final page = await _c
+          .read(sessionRepositoryProvider)
+          .list(workspaceId, _uid, limit: 4);
       final out = <DatedObservation>[];
       for (final v in page.items) {
         final s = v.valueOrNull;
-        if (s == null || s.id == sessionId || s.observation.trim().isEmpty) continue;
+        if (s == null || s.id == sessionId || s.observation.trim().isEmpty)
+          continue;
         final at = s.updatedAt ?? s.createdAt;
         if (at != null) out.add(DatedObservation(at, s.observation));
         if (out.length == 3) break;
@@ -410,7 +449,11 @@ class TutorSessionRuntime {
     if (holding) {
       // A VAD demoted while voice runs (its windows keep failing): stop it, so a Retry that passes starts it again
       // with a fresh model state.
-      if (_voiceController != null && !_c.read(capabilityControllerProvider).resolution(Feature.vad).usable) {
+      if (_voiceController != null &&
+          !_c
+              .read(capabilityControllerProvider)
+              .resolution(Feature.vad)
+              .usable) {
         await _stopVoice();
       }
       await _startVoice();
@@ -421,7 +464,8 @@ class TutorSessionRuntime {
 
   /// Starts the voice stack when its parts are ready. Safe to call again, for example when the pack finishes.
   Future<void> _startVoice() async {
-    if (_voiceController != null || _voiceStarting || _disposed || !_holding) return;
+    if (_voiceController != null || _voiceStarting || _disposed || !_holding)
+      return;
     if (!_c.read(modelPackReadyProvider)) return;
     _voiceStarting = true;
     voicePreparing.value = true;
@@ -429,7 +473,10 @@ class TutorSessionRuntime {
       await _voiceStop; // a stop in progress ends first
       // No check runs here. Voice starts when the VAD passed its check in the setup before the session opened; without
       // it voice stays off and the screen offers the setup, and when that passes the screen calls `reconcile` again.
-      if (_disposed || !_holding || !_c.read(capabilityControllerProvider).resolution(Feature.vad).usable) return;
+      if (_disposed ||
+          !_holding ||
+          !_c.read(capabilityControllerProvider).resolution(Feature.vad).usable)
+        return;
       final thresholds = _c.read(thresholdsConfigProvider);
       final limits = _c.read(limitsConfigProvider);
       final vadModel = await _c.read(vadResourceProvider).acquire();
@@ -452,20 +499,35 @@ class TutorSessionRuntime {
             minSpeechMs: thresholds.vad.minSpeechMs,
             minSilenceMs: thresholds.vad.minSilenceMs,
           ),
-          onWindowOk: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.vad),
+          onWindowOk: () => _c
+              .read(capabilityControllerProvider.notifier)
+              .reportSuccess(Feature.vad),
         ),
         timings: TurnTimings(
-          fallbackSilence: Duration(milliseconds: thresholds.turnDetector.fallbackSilenceMs),
-          unfinishedTimeout: Duration(milliseconds: thresholds.turnDetector.unfinishedTimeoutMs),
+          fallbackSilence: Duration(
+            milliseconds: thresholds.turnDetector.fallbackSilenceMs,
+          ),
+          unfinishedTimeout: Duration(
+            milliseconds: thresholds.turnDetector.unfinishedTimeoutMs,
+          ),
           vadSilence: Duration(milliseconds: thresholds.vad.minSilenceMs),
           maxTurn: Duration(seconds: limits.turnMaxSeconds),
           detectorThreshold: thresholds.turnDetector.threshold,
         ),
         openDetector: detector,
-        onDetectorFailure: () =>
-            unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.turnDetector)),
-        onDetectorSuccess: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.turnDetector),
-        onVadFailure: () => unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.vad)),
+        onDetectorFailure: () => unawaited(
+          _c
+              .read(capabilityControllerProvider.notifier)
+              .reportFailure(Feature.turnDetector),
+        ),
+        onDetectorSuccess: () => _c
+            .read(capabilityControllerProvider.notifier)
+            .reportSuccess(Feature.turnDetector),
+        onVadFailure: () => unawaited(
+          _c
+              .read(capabilityControllerProvider.notifier)
+              .reportFailure(Feature.vad),
+        ),
       );
       final pipeline = TurnPipeline(
         voice: voice,
@@ -477,11 +539,18 @@ class TutorSessionRuntime {
         writer: writer,
         encoderAvailable: () => _featureOk(Feature.videoEncoder),
         ceilingBytes: () => _c.read(limitsConfigProvider).turnVideoMaxBytes,
-        extras: () =>
-            (uploads: [for (final u in uploads.value) u.prepared.info], interruption: tutor.interruptionContext),
-        onEncoderFailure: () =>
-            unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.videoEncoder)),
-        onEncoderSuccess: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.videoEncoder),
+        extras: () => (
+          uploads: [for (final u in uploads.value) u.prepared.info],
+          interruption: tutor.interruptionContext,
+        ),
+        onEncoderFailure: () => unawaited(
+          _c
+              .read(capabilityControllerProvider.notifier)
+              .reportFailure(Feature.videoEncoder),
+        ),
+        onEncoderSuccess: () => _c
+            .read(capabilityControllerProvider.notifier)
+            .reportSuccess(Feature.videoEncoder),
       );
       // The VAD model is shared and kept warm between sessions: start from a fresh recurrent state.
       await voice.reset();
@@ -516,7 +585,8 @@ class TutorSessionRuntime {
     _signals.add(signal);
   }
 
-  Future<void> _stopVoice() => _voiceStop ??= _doStopVoice().whenComplete(() => _voiceStop = null);
+  Future<void> _stopVoice() =>
+      _voiceStop ??= _doStopVoice().whenComplete(() => _voiceStop = null);
 
   Future<void> _doStopVoice() async {
     final voice = _voiceController;
@@ -530,7 +600,8 @@ class TutorSessionRuntime {
     await voice.dispose();
     turnState.value = TurnState.idle;
     _c.read(vadResourceProvider).release();
-    if (_featureOk(Feature.turnDetector)) _c.read(turnDetectorResourceProvider).release();
+    if (_featureOk(Feature.turnDetector))
+      _c.read(turnDetectorResourceProvider).release();
   }
 
   Future<void> setMuted(bool value) async {
@@ -555,9 +626,13 @@ class TutorSessionRuntime {
     final limits = _c.read(limitsConfigProvider);
     final all = [...uploads.value.map((u) => u.picked), file];
     // The video window of the turn shares the request budget with the files.
-    final reserved = _c.read(thresholdsConfigProvider).transcriptionThreshold * limits.turnVideoMaxBytes;
+    final reserved =
+        _c.read(thresholdsConfigProvider).transcriptionThreshold *
+        limits.turnVideoMaxBytes;
     final prepared = await _uploads.prepare(all, reservedBytes: reserved);
-    uploads.value = [for (var i = 0; i < all.length; i++) ChosenUpload(all[i], prepared[i])];
+    uploads.value = [
+      for (var i = 0; i < all.length; i++) ChosenUpload(all[i], prepared[i]),
+    ];
   }
 
   void removeUpload(int index) {

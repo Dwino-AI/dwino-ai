@@ -24,7 +24,7 @@ bool localTtsCovers(String languageTag) => localTtsVoiceFor(languageTag) != null
 
 /// Opens Phonon from [modelPath], the file the app's model store holds. The package never downloads anything.
 Future<TextToSpeech> openPhonon({required String modelPath}) =>
-    runAtBaseUrl(() => TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath)));
+    runAtBaseUrl(() => TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath, defaultVoiceId: 'freya')));
 
 /// Clears the old package model cache once. [clear] runs only when [alreadyCleared] is false; [markCleared] runs
 /// after it succeeded. A throw is swallowed and leaves the flag unset, so the next call tries again.
