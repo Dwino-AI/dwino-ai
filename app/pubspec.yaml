@@ -48,7 +48,10 @@ dependencies:
   cross_file: ^0.3.5+4
   mediapipe_audio: ^0.4.0
   mediapipe_retrieval: ^0.4.0
-  flutter_onnxruntime: ^1.9.0
+  # 1.9.1 with a local fix of its web plugin (tensor ids could collide and replace a live model state). Drop the copy
+  # once upstream gives unique ids.
+  flutter_onnxruntime:
+    path: packages/flutter_onnxruntime
   # The iOS and macOS side of the Hybrid_Bridge (Firebase AI Logic hybrid API).
   firebase_ai_hybrid_apple:
     path: packages/firebase_ai_hybrid_apple
