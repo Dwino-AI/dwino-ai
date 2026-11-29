@@ -353,6 +353,19 @@
     "tutorUnavailableIos": "Tutor sessions aren't available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.",
     "tutorUnavailableMacos": "Tutor sessions aren't available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here."
   },
+  "localVoicePrompt": {
+    "title": "Smoother sessions during the beta",
+    "tipTitle": "Find a quiet spot",
+    "tipBody": "Sit somewhere quiet and don't talk to other people while your microphone is on. The tutor can tell when you are not talking to it, but every voice it hears is another request, and that can reach the beta's rate limit quickly.",
+    "voiceTitle": "Use the on-device voice",
+    "voiceBody": "During the beta, the tutor's thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.",
+    "downloadAndUse": "Download and use",
+    "closeWhileDownloading": "The download goes on if you close this.",
+    "notNow": "Not now",
+    "done": "Done",
+    "dontShowAgain": "Don't show this again",
+    "ready": "The on-device voice is ready. The tutor uses it now."
+  },
   "models": {
     "setupTitle": "Set up voice",
     "setupMessage": "Voice needs two small files that are stored on your device. Drawing on the board works without them.",

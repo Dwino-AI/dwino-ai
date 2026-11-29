@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/state/device_preferences.g.dart';
 
 const String kLocalVoiceKey = 'device.localVoice.v1';
+const String kLocalVoicePromptKey = 'device.localVoicePromptDismissed.v1';
 const String kSemanticSearchKey = 'device.semanticSearch.v1';
 const String kNativeAppHintKey = 'device.nativeAppHintSeen.v1';
 const String kSemanticFallbackWarningKey = 'device.semanticFallbackWarningSeen.v1';
@@ -19,6 +20,9 @@ const int kSemanticSearchModelBytes = 388 * 1000 * 1000;
 class DevicePreferences {
   /// The Student wants the on-device voice when it is installed and verified. On by default.
   final bool localVoice;
+
+  /// The Student asked not to be shown the recommendation to download the on-device voice again.
+  final bool localVoicePromptDismissed;
 
   /// The Student opted in to the semantic search model. Off by default (design A9).
   final bool semanticSearch;
@@ -36,6 +40,7 @@ class DevicePreferences {
 
   const DevicePreferences({
     this.localVoice = true,
+    this.localVoicePromptDismissed = false,
     this.semanticSearch = false,
     this.nativeAppHintSeen = false,
     this.semanticFallbackWarningSeen = false,
@@ -44,12 +49,14 @@ class DevicePreferences {
 
   DevicePreferences copyWith({
     bool? localVoice,
+    bool? localVoicePromptDismissed,
     bool? semanticSearch,
     bool? nativeAppHintSeen,
     bool? semanticFallbackWarningSeen,
     bool? legacyPackageModelCacheCleared,
   }) => DevicePreferences(
     localVoice: localVoice ?? this.localVoice,
+    localVoicePromptDismissed: localVoicePromptDismissed ?? this.localVoicePromptDismissed,
     semanticSearch: semanticSearch ?? this.semanticSearch,
     nativeAppHintSeen: nativeAppHintSeen ?? this.nativeAppHintSeen,
     semanticFallbackWarningSeen: semanticFallbackWarningSeen ?? this.semanticFallbackWarningSeen,
@@ -64,6 +71,7 @@ class DevicePreferencesController extends _$DevicePreferencesController {
     final prefs = ref.watch(sharedPreferencesProvider);
     return DevicePreferences(
       localVoice: prefs.getBool(kLocalVoiceKey) ?? true,
+      localVoicePromptDismissed: prefs.getBool(kLocalVoicePromptKey) ?? false,
       semanticSearch: prefs.getBool(kSemanticSearchKey) ?? false,
       nativeAppHintSeen: prefs.getBool(kNativeAppHintKey) ?? false,
       semanticFallbackWarningSeen: prefs.getBool(kSemanticFallbackWarningKey) ?? false,
@@ -74,6 +82,11 @@ class DevicePreferencesController extends _$DevicePreferencesController {
   Future<void> setLocalVoice(bool value) async {
     await ref.read(sharedPreferencesProvider).setBool(kLocalVoiceKey, value);
     state = state.copyWith(localVoice: value);
+  }
+
+  Future<void> setLocalVoicePromptDismissed(bool value) async {
+    await ref.read(sharedPreferencesProvider).setBool(kLocalVoicePromptKey, value);
+    state = state.copyWith(localVoicePromptDismissed: value);
   }
 
   Future<void> setSemanticSearch(bool value) async {

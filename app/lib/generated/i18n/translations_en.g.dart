@@ -61,6 +61,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$account$en account = Translations$account$en.internal(_root);
   late final Translations$credits$en credits = Translations$credits$en.internal(_root);
   late final Translations$capability$en capability = Translations$capability$en.internal(_root);
+  late final Translations$localVoicePrompt$en localVoicePrompt = Translations$localVoicePrompt$en.internal(_root);
   late final Translations$models$en models = Translations$models$en.internal(_root);
   late final Translations$turn$en turn = Translations$turn$en.internal(_root);
   late final Translations$session$en session = Translations$session$en.internal(_root);
@@ -998,6 +999,50 @@ class Translations$capability$en {
   /// en: 'Tutor sessions aren't available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.'
   String get tutorUnavailableMacos =>
       'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.';
+}
+
+// Path: localVoicePrompt
+class Translations$localVoicePrompt$en {
+  Translations$localVoicePrompt$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Smoother sessions during the beta'
+  String get title => 'Smoother sessions during the beta';
+
+  /// en: 'Find a quiet spot'
+  String get tipTitle => 'Find a quiet spot';
+
+  /// en: 'Sit somewhere quiet and don't talk to other people while your microphone is on. The tutor can tell when you are not talking to it, but every voice it hears is another request, and that can reach the beta's rate limit quickly.'
+  String get tipBody =>
+      'Sit somewhere quiet and don\'t talk to other people while your microphone is on. The tutor can tell when you are not talking to it, but every voice it hears is another request, and that can reach the beta\'s rate limit quickly.';
+
+  /// en: 'Use the on-device voice'
+  String get voiceTitle => 'Use the on-device voice';
+
+  /// en: 'During the beta, the tutor's thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.'
+  String get voiceBody =>
+      'During the beta, the tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.';
+
+  /// en: 'Download and use'
+  String get downloadAndUse => 'Download and use';
+
+  /// en: 'The download goes on if you close this.'
+  String get closeWhileDownloading => 'The download goes on if you close this.';
+
+  /// en: 'Not now'
+  String get notNow => 'Not now';
+
+  /// en: 'Done'
+  String get done => 'Done';
+
+  /// en: 'Don't show this again'
+  String get dontShowAgain => 'Don\'t show this again';
+
+  /// en: 'The on-device voice is ready. The tutor uses it now.'
+  String get ready => 'The on-device voice is ready. The tutor uses it now.';
 }
 
 // Path: models
@@ -3005,6 +3050,17 @@ extension on Translations {
           'capability.reason.unavailable' => 'this device does not support it',
           'capability.tutorUnavailableIos' => 'Tutor sessions aren\'t available in this browser on iPhone and iPad yet. Download the Dwino AI app for iOS to start a session. Everything else works here.',
           'capability.tutorUnavailableMacos' => 'Tutor sessions aren\'t available in this version of Safari yet. Download the Dwino AI app for macOS, or update Safari, to start a session. Everything else works here.',
+          'localVoicePrompt.title' => 'Smoother sessions during the beta',
+          'localVoicePrompt.tipTitle' => 'Find a quiet spot',
+          'localVoicePrompt.tipBody' => 'Sit somewhere quiet and don\'t talk to other people while your microphone is on. The tutor can tell when you are not talking to it, but every voice it hears is another request, and that can reach the beta\'s rate limit quickly.',
+          'localVoicePrompt.voiceTitle' => 'Use the on-device voice',
+          'localVoicePrompt.voiceBody' => 'During the beta, the tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.',
+          'localVoicePrompt.downloadAndUse' => 'Download and use',
+          'localVoicePrompt.closeWhileDownloading' => 'The download goes on if you close this.',
+          'localVoicePrompt.notNow' => 'Not now',
+          'localVoicePrompt.done' => 'Done',
+          'localVoicePrompt.dontShowAgain' => 'Don\'t show this again',
+          'localVoicePrompt.ready' => 'The on-device voice is ready. The tutor uses it now.',
           'models.setupTitle' => 'Set up voice',
           'models.setupMessage' =>
             'Voice needs two small files that are stored on your device. Drawing on the board works without them.',
@@ -3211,6 +3267,9 @@ extension on Translations {
           'settings.localVoiceTitle' => 'On-device voice',
           'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
           'settings.localVoiceToggle' => 'Use on-device voice',
+          _ => null,
+        } ??
+        switch (path) {
           'settings.localVoiceDownload' => 'Download the voice',
           'settings.searchTitle' => 'Search by meaning',
           'settings.searchDescription' => ({
@@ -3226,9 +3285,6 @@ extension on Translations {
           'settings.autoProcessDescription' => 'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.',
           'settings.autoProcessToggle' => 'Process sessions automatically',
           'processingIntro.title' => 'Make your sessions searchable',
-          _ => null,
-        } ??
-        switch (path) {
           'processingIntro.body' => 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.',
           'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
           'processingIntro.confirm' => 'Got it',

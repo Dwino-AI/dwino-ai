@@ -13,6 +13,7 @@ import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/session/history/session_history_sheet.dart';
+import 'package:dwino_ai/features/session/local_voice_prompt.dart';
 import 'package:dwino_ai/features/session/session_open_controller.dart';
 import 'package:dwino_ai/features/session/session_view.dart';
 import 'package:dwino_ai/features/system/system_pages.dart';
@@ -57,6 +58,9 @@ class _SessionPageState extends ConsumerState<SessionPage> {
   /// opened the session reports nothing.
   int? _openedLastSeq;
 
+  /// The recommendation of the on-device voice is offered once per visit.
+  bool _voiceOffered = false;
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +89,14 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     _activity.dispose();
     _voiceVariant.dispose();
     super.dispose();
+  }
+
+  void _offerLocalVoice() {
+    if (_voiceOffered) return;
+    _voiceOffered = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(offerLocalVoice(context, ref));
+    });
   }
 
   void _leave() {
@@ -122,6 +134,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
         );
       case SessionLoad.ready:
         body = _ready(context, open, workspaceName);
+        if (open.lease == LeaseStatus.holding && widget.boardArea == null) _offerLocalVoice();
     }
 
     // The bar grows with the text size, so a large font never overflows it.
