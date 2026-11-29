@@ -1,5 +1,7 @@
 // Widget tests for the loading page and the browser screens (spec: startup-loading-and-browser-capability-rework,
 // task 3.19, requirements 2.2, 2.3, 2.3a, 2.7a, 2.9a, 2.10).
+import 'package:dwino_ai/core/models/model_providers.dart';
+import 'package:dwino_ai/features/models/model_setup_flow.dart';
 import 'package:dwino_ai/app.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/user_agent_override.dart';
@@ -146,6 +148,7 @@ Future<_Harness> _pump(
       authSnapshotProvider.overrideWith((ref) => Stream.value(const AuthSnapshot.signedOut())),
       authSessionWatcherProvider.overrideWith(_NoAuthWatcher.new),
       selfTestCasesProvider.overrideWithValue(const []),
+      voiceModelsStartupProvider.overrideWith((ref) {}),
     ],
   );
   addTearDown(container.dispose);
@@ -327,6 +330,7 @@ void main() {
             sharedPreferencesProvider.overrideWithValue(prefs),
             remoteSettingsServiceProvider.overrideWithValue(settings),
             userAgentOverrideProvider.overrideWithValue(_iphoneSafari18),
+            modelPackSpecsProvider.overrideWithValue(const []),
           ],
           child: TranslationProvider(
             child: MaterialApp(

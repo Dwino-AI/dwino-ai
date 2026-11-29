@@ -2,6 +2,7 @@ import 'package:dwino_ai/core/ai/hybrid/hybrid_bridge_factory.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_self_test.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/capability/self_test_runner.dart';
+import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part '../../../generated/core/ai/hybrid/hybrid_providers.g.dart';
@@ -9,7 +10,8 @@ part '../../../generated/core/ai/hybrid/hybrid_providers.g.dart';
 /// The Hybrid_Bridge of this platform. Tests replace it with a fake.
 @Riverpod(keepAlive: true)
 HybridBridge hybridBridge(Ref ref) {
-  final bridge = createPlatformHybridBridge();
+  final config = ref.watch(appConfigProvider);
+  final bridge = createPlatformHybridBridge(backend: config.aiBackend.wire, location: config.aiLocation);
   ref.onDispose(bridge.dispose);
   return bridge;
 }

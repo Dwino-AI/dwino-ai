@@ -1097,6 +1097,37 @@ class Translations$models$en {
 
   /// en: 'Voice needs a quick check before the tutor can hear you.'
   String get checkNeededPrompt => 'Voice needs a quick check before the tutor can hear you.';
+
+  /// en: 'Speech helpers'
+  String get speechHelpersName => 'Speech helpers';
+
+  /// en: 'Voice Activity Detector and Turn Detector. They tell when you start and stop speaking, so the tutor knows when to listen and when to answer.'
+  String get speechHelpersDescription =>
+      'Voice Activity Detector and Turn Detector. They tell when you start and stop speaking, so the tutor knows when to listen and when to answer.';
+
+  /// en: 'Checking'
+  String get onDeviceStateChecking => 'Checking';
+
+  /// en: 'Unavailable'
+  String get onDeviceStateUnavailable => 'Unavailable';
+
+  /// en: 'Ready to download'
+  String get onDeviceStateDownloadable => 'Ready to download';
+
+  /// en: 'Downloading'
+  String get onDeviceStateDownloading => 'Downloading';
+
+  /// en: 'Ready'
+  String get onDeviceStateReady => 'Ready';
+
+  /// en: 'Failed'
+  String get onDeviceStateFailed => 'Failed';
+
+  /// en: 'Needs setup'
+  String get onDeviceStateNeedsSetup => 'Needs setup';
+
+  /// en: 'Availability depends on your operating system and device capability.'
+  String get onDeviceUnavailableHint => 'Availability depends on your operating system and device capability.';
 }
 
 // Path: turn
@@ -3002,6 +3033,16 @@ extension on Translations {
           'models.checkNeeded' => 'Voice needs a quick check on this device before you can use it.',
           'models.checkAction' => 'Check now',
           'models.checkNeededPrompt' => 'Voice needs a quick check before the tutor can hear you.',
+          'models.speechHelpersName' => 'Speech helpers',
+          'models.speechHelpersDescription' => 'Voice Activity Detector and Turn Detector. They tell when you start and stop speaking, so the tutor knows when to listen and when to answer.',
+          'models.onDeviceStateChecking' => 'Checking',
+          'models.onDeviceStateUnavailable' => 'Unavailable',
+          'models.onDeviceStateDownloadable' => 'Ready to download',
+          'models.onDeviceStateDownloading' => 'Downloading',
+          'models.onDeviceStateReady' => 'Ready',
+          'models.onDeviceStateFailed' => 'Failed',
+          'models.onDeviceStateNeedsSetup' => 'Needs setup',
+          'models.onDeviceUnavailableHint' => 'Availability depends on your operating system and device capability.',
           'turn.listening' => 'Listening',
           'turn.capturing' => 'Hearing you',
           'turn.sending' => 'Sending',
@@ -3179,6 +3220,9 @@ extension on Translations {
           'settings.autoProcessToggle' => 'Process sessions automatically',
           'processingIntro.title' => 'Make your sessions searchable',
           'processingIntro.body' => 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.',
+          _ => null,
+        } ??
+        switch (path) {
           'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
           'processingIntro.confirm' => 'Got it',
           'processingGuard.title' => 'This session is being processed',
@@ -3191,9 +3235,6 @@ extension on Translations {
           'processingBar.summarizing' => 'Summarizing',
           'processingBar.indexing' => 'Indexing',
           'processingBar.waiting' => ({required Object count}) => '+${count} waiting',
-          _ => null,
-        } ??
-        switch (path) {
           'processingBar.cancel' => 'Cancel',
           'processingBar.running' => ({
             required Object title,

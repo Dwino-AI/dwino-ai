@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/cloud_client.dart';
 import 'package:dwino_ai/core/ai/firebase_ai_endpoint.dart';
+import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:dwino_ai/core/credits/credit_providers.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/connectivity_provider.dart';
@@ -11,7 +12,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/ai/ai_providers.g.dart';
 
 @Riverpod(keepAlive: true)
-ModelEndpoint modelEndpoint(Ref ref) => FirebaseAiEndpoint();
+ModelEndpoint modelEndpoint(Ref ref) {
+  final config = ref.watch(appConfigProvider);
+  return FirebaseAiEndpoint(FirebaseAiEndpoint.forBackend(config.aiBackend, config.aiLocation));
+}
 
 /// One client per signed-in user, so failure counts and fallbacks never carry over to another account.
 @Riverpod(keepAlive: true)

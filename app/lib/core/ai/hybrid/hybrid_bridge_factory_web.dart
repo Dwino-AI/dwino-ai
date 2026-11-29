@@ -12,4 +12,5 @@ String _loadedSdkVersion() {
   throw StateError('firebase_not_initialised');
 }
 
-HybridBridge createPlatformHybridBridge() => WebHybridBridge(sdkVersion: _loadedSdkVersion);
+HybridBridge createPlatformHybridBridge({required String backend, required String location}) =>
+    WebHybridBridge(sdkVersion: _loadedSdkVersion, backend: backend, location: location);

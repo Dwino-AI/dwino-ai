@@ -139,6 +139,9 @@ enum DownloadStatus { idle, downloading, verifying, ready, failed }
 /// Display strings are formatted by the caller from the provisioner state.
 class DownloadCard extends StatelessWidget {
   final String name;
+
+  /// Optional plain-language line under the name.
+  final String? description;
   final DownloadStatus status;
   final double? progress;
   final String? sizeLabel;
@@ -150,6 +153,7 @@ class DownloadCard extends StatelessWidget {
   const DownloadCard({
     super.key,
     required this.name,
+    this.description,
     required this.status,
     this.progress,
     this.sizeLabel,
@@ -183,6 +187,10 @@ class DownloadCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name, style: theme.textTheme.titleSmall),
+                  if (description != null) ...[
+                    const SizedBox(height: DwinoSpacing.xs),
+                    Text(description!, style: theme.textTheme.bodySmall),
+                  ],
                   const SizedBox(height: DwinoSpacing.xs),
                   Text(switch (status) {
                     DownloadStatus.ready => t.downloadReady,

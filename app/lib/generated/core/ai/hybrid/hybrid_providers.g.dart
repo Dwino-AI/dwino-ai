@@ -52,7 +52,7 @@ final class HybridBridgeProvider
   }
 }
 
-String _$hybridBridgeHash() => r'a4189492dd74e6b9256478b56c9426ad0f2a58e0';
+String _$hybridBridgeHash() => r'c97ef02c07b29840685a18c8cdc57014f04e8343';
 
 /// The status of the on-device model, now and as it changes.
 

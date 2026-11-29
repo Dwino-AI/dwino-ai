@@ -16,10 +16,20 @@ import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
 import 'package:dwino_ai/core/sessions/processing/session_open_guard.dart';
 import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
+import 'package:dwino_ai/features/models/model_setup.dart';
+import 'package:dwino_ai/features/models/model_setup_flow.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+/// Shows the voice model setup before a session opens when the models are not ready (missing, downloading or not
+/// checked yet), so the session starts with everything ready. A download or check already running in the background
+/// shows its progress. Returns when the models are ready or the Student closed the sheet.
+Future<void> ensureVoiceModelsReady(BuildContext context, WidgetRef ref) async {
+  if (!voiceModelsNeedSetup(ref)) return;
+  await showModelSetup(context, closeWhenReady: true);
+}
 
 /// Starts a session in [workspaceId] and opens it. Shared by the floating button and the empty state.
 Future<void> startSession(
@@ -31,6 +41,8 @@ Future<void> startSession(
   final unavailable = tutorUnavailableMessage(ref, t);
   if (unavailable != null)
     return showTutorUnavailableDialog(context, unavailable);
+  await ensureVoiceModelsReady(context, ref);
+  if (!context.mounted) return;
   final id = await ref
       .read(sessionStarterProvider.notifier)
       .start(workspaceId, title: t.home.newSessionTitle);
@@ -266,6 +278,8 @@ class SessionListView extends ConsumerWidget {
                               unavailable,
                             );
                           Future<void> open() async {
+                            await ensureVoiceModelsReady(context, ref);
+                            if (!context.mounted) return;
                             await context.push(
                               AppPaths.session(workspaceId, item.id),
                             );

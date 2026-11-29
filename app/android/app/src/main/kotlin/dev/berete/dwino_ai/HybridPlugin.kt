@@ -54,7 +54,8 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
                     downloadJob?.cancel()
-                    downloadJob = scope.launch { download(events) }
+                    val args = arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                    downloadJob = scope.launch { download(args, events) }
                 }
 
                 override fun onCancel(arguments: Any?) {
@@ -80,11 +81,17 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "checkStatus" -> scope.launch { reply(result) { mapOf("status" to statusName()) } }
-            "warmUp" -> scope.launch {
-                reply(result) {
-                    statusModel().onDeviceExtension?.warmUp()
-                    emptyMap()
+            "checkStatus" -> {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                scope.launch { reply(result) { mapOf("status" to statusName(args)) } }
+            }
+            "warmUp" -> {
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                scope.launch {
+                    reply(result) {
+                        statusModel(args).onDeviceExtension?.warmUp()
+                        emptyMap()
+                    }
                 }
             }
             "generate" -> {
@@ -105,7 +112,15 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
 
     // ---- SDK objects ----
 
-    private fun ai() = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
+    /** The backend Dart chose: Agent Platform (with its location) or the Gemini Developer API. */
+    private fun ai(args: Map<*, *>) = Firebase.ai(
+        backend = if (args["backend"] == "agent_platform") {
+            GenerativeBackend.agentPlatform(args["location"] as? String ?: "global")
+        } else {
+            GenerativeBackend.googleAI()
+        },
+        useLimitedUseAppCheckTokens = true,
+    )
 
     private fun modeOf(wire: Any?): InferenceMode = when (wire) {
         "prefer_on_device" -> InferenceMode.PREFER_ON_DEVICE
@@ -116,7 +131,7 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
     /** The model of one request, with the mode and the cloud model Dart chose. */
     private fun model(args: Map<*, *>): GenerativeModel {
         val maxTokens = args["maxOutputTokens"] as? Int
-        return ai().generativeModel(
+        return ai(args).generativeModel(
             modelName = args["cloudModel"] as? String ?: NO_CLOUD_MODEL,
             generationConfig = maxTokens?.let { generationConfig { maxOutputTokens = it } },
             onDeviceConfig = OnDeviceConfig(mode = modeOf(args["mode"]), maxOutputTokens = maxTokens),
@@ -124,13 +139,13 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
     }
 
     /** A model for the status, download and warm-up calls, which never reach the cloud. */
-    private fun statusModel(): GenerativeModel = ai().generativeModel(
+    private fun statusModel(args: Map<*, *>): GenerativeModel = ai(args).generativeModel(
         modelName = NO_CLOUD_MODEL,
         onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
     )
 
-    private suspend fun statusName(): String {
-        val extension = statusModel().onDeviceExtension ?: return "UNAVAILABLE"
+    private suspend fun statusName(args: Map<*, *>): String {
+        val extension = statusModel(args).onDeviceExtension ?: return "UNAVAILABLE"
         return when (extension.checkStatus()) {
             OnDeviceModelStatus.AVAILABLE -> "AVAILABLE"
             OnDeviceModelStatus.DOWNLOADABLE -> "DOWNLOADABLE"
@@ -184,8 +199,8 @@ class HybridPlugin(messenger: BinaryMessenger) : MethodChannel.MethodCallHandler
 
     // ---- calls ----
 
-    private suspend fun download(events: EventChannel.EventSink) {
-        val extension = statusModel().onDeviceExtension
+    private suspend fun download(args: Map<*, *>, events: EventChannel.EventSink) {
+        val extension = statusModel(args).onDeviceExtension
         if (extension == null) {
             send(events, mapOf("event" to "failed"), end = true)
             return

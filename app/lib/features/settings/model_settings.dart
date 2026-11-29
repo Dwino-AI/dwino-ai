@@ -18,6 +18,7 @@ import 'package:dwino_ai/core/search/search_providers.dart';
 import 'package:dwino_ai/core/search/semantic_status.dart';
 import 'package:dwino_ai/features/models/embedding_model_card.dart';
 import 'package:dwino_ai/features/models/model_setup.dart';
+import 'package:dwino_ai/features/models/on_device_model_card.dart';
 import 'package:dwino_ai/features/models/native_app_hint.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_providers.dart';
@@ -40,7 +41,11 @@ class ModelSettings extends ConsumerWidget {
       children: [
         Text(t.voiceFilesTitle, style: theme.textTheme.titleMedium),
         const SizedBox(height: DwinoSpacing.md),
-        const ModelSetupContent(),
+        const ModelSetupContent(showOnDeviceModel: false),
+        const SizedBox(height: DwinoSpacing.xxl),
+        Text(t.onDeviceModelTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: DwinoSpacing.md),
+        const OnDeviceModelCard(),
         const SizedBox(height: DwinoSpacing.xxl),
         Text(t.localVoiceTitle, style: theme.textTheme.titleMedium),
         const SizedBox(height: DwinoSpacing.sm),

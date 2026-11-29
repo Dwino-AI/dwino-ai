@@ -25,7 +25,14 @@ class WebHybridBridge implements HybridBridge {
   Future<HybridStatus>? _preparing;
   bool _disposed = false;
 
-  WebHybridBridge({required String Function() sdkVersion}) : _sdkVersion = sdkVersion;
+  /// The Firebase AI Logic backend (`google_ai` | `agent_platform`) and the Agent Platform location.
+  final String _backend;
+  final String _location;
+
+  WebHybridBridge({required String Function() sdkVersion, String backend = 'google_ai', String location = ''})
+    : _sdkVersion = sdkVersion,
+      _backend = backend,
+      _location = location;
 
   @override
   bool get available => true;
@@ -125,7 +132,9 @@ class WebHybridBridge implements HybridBridge {
     final core = globalContext['firebase_core'];
     if (!core.isA<JSObject>()) throw const HybridException(HybridFailure(kHybridNotReady));
     final app = (core as JSObject).callMethod<JSObject>('getApp'.toJS);
-    final backend = (module['GoogleAIBackend'] as JSFunction).callAsConstructor<JSObject>();
+    final backend = _backend == 'agent_platform'
+        ? (module['AgentPlatformBackend'] as JSFunction).callAsConstructor<JSObject>(_location.toJS)
+        : (module['GoogleAIBackend'] as JSFunction).callAsConstructor<JSObject>();
     final ai = module.callMethod<JSObject>(
       'getAI'.toJS,
       app,

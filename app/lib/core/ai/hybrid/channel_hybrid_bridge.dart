@@ -4,6 +4,7 @@
 // reads either form. Every decision is made here.
 //
 // Native protocol:
+// - every call that builds an SDK object also carries `backend` (`google_ai` | `agent_platform`) and `location`
 // - method `checkStatus` -> `{status}` (the SDK status name)
 // - method `warmUp` -> null
 // - method `generate` {id, prompt, mode, cloudModel?, maxOutputTokens?, timeoutMs, imageBytes?, imageMime?}
@@ -34,6 +35,11 @@ class ChannelHybridBridge implements HybridBridge {
   final EventChannel _streamEvents;
   final HybridCapabilities _platformCapabilities;
 
+  /// The Firebase AI Logic backend (`google_ai` or `agent_platform`) and the Agent Platform location, sent with every call that
+  /// builds an SDK object. Native handlers only pick the SDK backend from them.
+  final String backend;
+  final String location;
+
   /// Time added to a request's own timeout before Dart gives up on a native side that never answered.
   final Duration grace;
   final StreamController<HybridStatus> _statuses = StreamController<HybridStatus>.broadcast();
@@ -47,6 +53,8 @@ class ChannelHybridBridge implements HybridBridge {
     EventChannel? downloadEvents,
     EventChannel? streamEvents,
     HybridCapabilities capabilities = kAndroidHybridCapabilities,
+    this.backend = 'google_ai',
+    this.location = '',
     this.grace = const Duration(seconds: 5),
   }) : _method = method ?? const MethodChannel(kHybridMethodChannel),
        _downloadEvents = downloadEvents ?? const EventChannel(kHybridDownloadChannel),
@@ -77,6 +85,8 @@ class ChannelHybridBridge implements HybridBridge {
     _ => const HybridFailure(kHybridBadMessage),
   };
 
+  Map<String, Object?> get _backendArgs => {'backend': backend, 'location': location};
+
   void _cancelNative(String id) =>
       unawaited(_method.invokeMethod<void>('cancel', {'id': id}).catchError((Object _) {}));
 
@@ -88,7 +98,7 @@ class ChannelHybridBridge implements HybridBridge {
 
   Future<HybridStatus> _readStatus() async {
     try {
-      _set(HybridCodec.status(await _method.invokeMethod<Object?>('checkStatus')));
+      _set(HybridCodec.status(await _method.invokeMethod<Object?>('checkStatus', _backendArgs)));
     } on MissingPluginException {
       _set(const HybridUnsupported(kHybridNoSdk));
     } on PlatformException catch (e) {
@@ -107,7 +117,7 @@ class ChannelHybridBridge implements HybridBridge {
       final done = Completer<void>();
       int? total;
       _set(const HybridDownloading(0));
-      final sub = _downloadEvents.receiveBroadcastStream().listen(
+      final sub = _downloadEvents.receiveBroadcastStream(_backendArgs).listen(
         (event) {
           if (event is Map && event['event'] == 'started' && event['bytesToDownload'] is int) {
             total = event['bytesToDownload'] as int;
@@ -135,7 +145,7 @@ class ChannelHybridBridge implements HybridBridge {
     }
     // Loaded into memory, the first call answers without the start-up delay.
     try {
-      await _method.invokeMethod<void>('warmUp');
+      await _method.invokeMethod<void>('warmUp', _backendArgs);
     } on Object {
       // A failed warm-up changes nothing: the first call loads the model itself.
     }
@@ -159,7 +169,7 @@ class ChannelHybridBridge implements HybridBridge {
     final timer = Timer(request.timeout + grace, () => stop(kHybridTimeout));
     unawaited(
       _method
-          .invokeMethod<Object?>('generate', HybridCodec.request(request, id: id))
+          .invokeMethod<Object?>('generate', {...HybridCodec.request(request, id: id), ..._backendArgs})
           .then<void>(
             (reply) {
               if (done.isCompleted) return;
@@ -218,7 +228,7 @@ class ChannelHybridBridge implements HybridBridge {
         remove = cancel?.onCancel(() => abort(kHybridCancelled));
         timer = Timer(request.timeout + grace, () => abort(kHybridTimeout));
         sub = _streamEvents
-            .receiveBroadcastStream(HybridCodec.request(request, id: id))
+            .receiveBroadcastStream({...HybridCodec.request(request, id: id), ..._backendArgs})
             .listen(
               (message) {
                 try {

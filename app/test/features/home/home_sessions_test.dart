@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/theme.dart';
@@ -75,6 +76,8 @@ void main() {
           creditBalanceProvider('p-u1')
               .overrideWith((ref) => Stream.value(const CreditBalanceView(availableMicro: 5000000, low: false))),
           sessionRepositoryProvider.overrideWithValue(repo),
+          // No model pack listed: the voice models need no setup before the session opens.
+          modelPackSpecsProvider.overrideWithValue(const []),
         ],
         child: TranslationProvider(
           child: MaterialApp.router(

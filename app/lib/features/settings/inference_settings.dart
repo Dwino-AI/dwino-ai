@@ -2,9 +2,7 @@
 // downloaded here from an explicit action, so a feature never waits for it on its first call.
 import 'dart:async';
 
-import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
-import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -13,12 +11,10 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/repositories/repository_providers.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
-import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
-import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
-import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/core/widgets/toast.dart';
+import 'package:dwino_ai/features/models/on_device_model_card.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,64 +86,6 @@ class _InferenceSettingsState extends ConsumerState<InferenceSettings> {
           ],
         ],
       ],
-    );
-  }
-}
-
-/// Status of the on-device model with a Download action and its progress. Also used by features that run on the
-/// device, to offer the download before their first call.
-class OnDeviceModelCard extends ConsumerWidget {
-  const OnDeviceModelCard({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tr.settings;
-    final bridge = ref.watch(hybridBridgeProvider);
-    final status = ref.watch(hybridStatusProvider).value ?? bridge.status;
-    // The tap itself starts the work: on the web the model can only be initialised inside a user gesture.
-    void prepare() => unawaited(bridge.prepare());
-    final (String message, Widget? trailing) = switch (status) {
-      HybridUnknown() => (t.onDeviceChecking, const ProgressRing()),
-      HybridUnsupported(:final reason) => (
-        switch (reason) {
-          kHybridNoPromptApi => t.onDeviceNoPromptApi,
-          kHybridDeviceNotEligible => t.onDeviceNotEligible,
-          kHybridNoSdk => t.onDeviceNoSdk,
-          _ => t.onDeviceUnsupported,
-        },
-        null,
-      ),
-      HybridDownloadable() => (t.onDeviceDownloadable, SecondaryButton(label: t.onDevicePrepare, onPressed: prepare)),
-      HybridDownloading(:final progress) => (t.onDeviceDownloading, ProgressRing(value: progress)),
-      HybridReady() => (t.onDeviceReady, const Icon(Icons.check_circle_outline)),
-      // Only the user can turn it on; the OS then downloads the model.
-      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) => (t.onDeviceAppleIntelligence, null),
-      HybridFailed() => (t.onDeviceFailed, SecondaryButton(label: context.tr.common.retry, onPressed: prepare)),
-    };
-    return SectionCard(
-      child: Padding(
-        padding: const EdgeInsets.all(DwinoSpacing.lg),
-        child: Semantics(
-          liveRegion: true,
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.onDeviceModelTitle, style: Theme.of(context).textTheme.titleSmall),
-                    const SizedBox(height: DwinoSpacing.xs),
-                    Text(t.onDeviceModelDescription, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: DwinoSpacing.xs),
-                    Text(message, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[const SizedBox(width: DwinoSpacing.md), trailing],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

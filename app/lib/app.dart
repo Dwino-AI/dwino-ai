@@ -1,6 +1,7 @@
 import 'package:dwino_ai/core/ai/ai_providers.dart';
 import 'package:dwino_ai/core/perf/perf_probe.dart';
 import 'package:dwino_ai/core/search/index_sync_providers.dart';
+import 'package:dwino_ai/features/models/model_setup_flow.dart';
 import 'package:dwino_ai/features/system/browser_warning_banner.dart';
 import 'package:dwino_ai/features/system/semantic_fallback_banner.dart';
 import 'package:dwino_ai/features/system/update_banner.dart';
@@ -48,6 +49,8 @@ class MainApp extends ConsumerWidget {
     ref.watch(perfProbeProvider);
     // Keeps the search index current after the first frame, for a signed-in user in the foreground (Requirement 33).
     ref.watch(indexSyncStartupProvider);
+    // Downloads and checks the two required voice models in the background, so a session opens with them ready.
+    ref.watch(voiceModelsStartupProvider);
     // Finishes session deletions that were interrupted (Requirement 18.8).
     ref.watch(sessionDeletionResumeProvider);
     // The first-time processing dialog (Requirement 55.12): the job waits until it is dismissed.

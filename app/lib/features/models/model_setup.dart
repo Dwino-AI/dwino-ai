@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
-import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_manifest.dart' show kPhononModelId;
 import 'package:dwino_ai/core/search/text_embedder.dart' show kEmbeddingModelFileId;
 import 'package:dwino_ai/core/models/model_provisioner.dart';
@@ -14,6 +13,8 @@ import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/features/models/model_setup_flow.dart';
+import 'package:dwino_ai/features/models/on_device_model_card.dart';
+import 'package:dwino_ai/features/models/speech_helpers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,8 +34,9 @@ String optionalFileDescription(Translations$models$en t, String id, String size)
 
 /// Opens the setup sheet with one [DownloadCard] per file (Requirement 30.3). A tap outside never closes it, and the
 /// close button and the back gesture are off while a download or the compatibility check runs. [checkVoice] starts
-/// the voice check at once (models stored earlier whose pass is not stored).
-Future<void> showModelSetup(BuildContext context, {bool checkVoice = false}) async {
+/// the voice check at once (models stored earlier whose pass is not stored). With [closeWhenReady] the sheet closes
+/// by itself once the models are ready, which lets a screen continue (opening a session).
+Future<void> showModelSetup(BuildContext context, {bool checkVoice = false, bool closeWhenReady = false}) async {
   final canClose = ValueNotifier(true);
   try {
     await AdaptiveSheet.show<void>(
@@ -42,7 +44,8 @@ Future<void> showModelSetup(BuildContext context, {bool checkVoice = false}) asy
       title: context.tr.models.setupTitle,
       isDismissible: false,
       canClose: canClose,
-      builder: (_) => ModelSetupContent(closeLock: canClose, checkVoiceOnOpen: checkVoice),
+      builder: (_) =>
+          ModelSetupContent(closeLock: canClose, checkVoiceOnOpen: checkVoice, closeWhenReady: closeWhenReady),
     );
   } finally {
     canClose.dispose();
@@ -79,7 +82,19 @@ class ModelSetupPrompt extends ConsumerWidget {
 class ModelSetupContent extends ConsumerStatefulWidget {
   final ValueNotifier<bool>? closeLock;
   final bool checkVoiceOnOpen;
-  const ModelSetupContent({super.key, this.closeLock, this.checkVoiceOnOpen = false});
+
+  /// Closes the sheet when the models are ready (the sheet only).
+  final bool closeWhenReady;
+
+  /// Whether the optional on-device language model is listed here (Settings shows it in its own section).
+  final bool showOnDeviceModel;
+  const ModelSetupContent({
+    super.key,
+    this.closeLock,
+    this.checkVoiceOnOpen = false,
+    this.closeWhenReady = false,
+    this.showOnDeviceModel = true,
+  });
 
   @override
   ConsumerState<ModelSetupContent> createState() => _ModelSetupContentState();
@@ -87,6 +102,7 @@ class ModelSetupContent extends ConsumerStatefulWidget {
 
 class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
   Preflight? _blocked;
+  bool _closing = false;
 
   /// Optional files the Student ticked. They start unselected and are never downloaded without a tick
   /// (Requirement 30.12).
@@ -141,6 +157,9 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
     final check = ref.watch(setupCheckResultProvider);
     final checkNeeded = ref.watch(voiceCheckNeededProvider);
     final specs = all.where((s) => s.required).toList();
+    // The two voice models show as one item.
+    final helpers = specs.where((s) => kSpeechHelperIds.contains(s.id)).toList();
+    final others = specs.where((s) => !kSpeechHelperIds.contains(s.id)).toList();
     // Optional files that are not stored yet, offered as unselected options (Requirement 30.12).
     final optional = [
       for (final s in all)
@@ -166,6 +185,17 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
         if (mounted) lock.value = !busy;
       });
     }
+    if (widget.closeWhenReady && specs.every((s) => states[s.id]?.status == FileStatus.ready) && !busy && !checkNeeded) {
+      if (check == SetupCheckResult.passed || check == SetupCheckResult.none) {
+        // After the frame: a route must not pop while widgets build.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_closing) {
+            _closing = true;
+            Navigator.of(context).pop();
+          }
+        });
+      }
+    }
     final totalBytes = pending.fold<int>(0, (sum, s) => sum + s.sizeBytes);
     final blocked = _blocked;
     final notPersistent = ref.watch(modelStorePersistentProvider).value == false;
@@ -176,23 +206,37 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
       children: [
         Text(t.setupMessage),
         const SizedBox(height: DwinoSpacing.lg),
-        for (final spec in specs) ...[
+        if (helpers.isNotEmpty) ...[
           _FileCard(
-            spec: spec,
+            name: t.speechHelpersName,
+            description: t.speechHelpersDescription,
+            sizeBytes: helpers.fold<int>(0, (sum, s) => sum + s.sizeBytes),
+            state: combineFileStates(helpers, states),
+            onRetry: () => _start(),
+            onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
+          ),
+          const SizedBox(height: DwinoSpacing.md),
+        ],
+        for (final spec in others) ...[
+          _FileCard(
+            name: spec.id,
+            sizeBytes: spec.sizeBytes,
             state: states[spec.id],
             onRetry: () => _start(),
             onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
           ),
           const SizedBox(height: DwinoSpacing.md),
         ],
-        if (optional.isNotEmpty) ...[
+        if (optional.isNotEmpty || widget.showOnDeviceModel) ...[
           Text(t.optionalTitle, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: DwinoSpacing.sm),
+          // The built-in language model comes first, before the voice and search downloads.
+          if (widget.showOnDeviceModel) ...[const OnDeviceModelCard(), const SizedBox(height: DwinoSpacing.md)],
           for (final spec in optional) ...[
             if (downloading && states[spec.id]?.status == FileStatus.downloading)
               _FileCard(
-                spec: spec,
                 name: optionalFileName(t, spec.id),
+                sizeBytes: spec.sizeBytes,
                 state: states[spec.id],
                 onRetry: () => _start(),
                 onCancel: () => ref.read(modelPackStateProvider.notifier).cancel(),
@@ -371,12 +415,20 @@ class _CheckFailures extends ConsumerWidget {
 }
 
 class _FileCard extends StatelessWidget {
-  final ModelSpec spec;
-  final String? name;
+  final String name;
+  final String? description;
+  final int sizeBytes;
   final FileState? state;
   final VoidCallback onRetry;
   final VoidCallback onCancel;
-  const _FileCard({required this.spec, this.name, required this.state, required this.onRetry, required this.onCancel});
+  const _FileCard({
+    required this.name,
+    this.description,
+    required this.sizeBytes,
+    required this.state,
+    required this.onRetry,
+    required this.onCancel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -392,12 +444,13 @@ class _FileCard extends StatelessWidget {
     final speed = s?.bytesPerSecond;
     final remaining = s?.remaining;
     return DownloadCard(
-      name: name ?? spec.id,
+      name: name,
+      description: description,
       status: status,
       progress: s?.fraction,
       sizeLabel: status == DownloadStatus.downloading
-          ? t.sizeOfTotal(received: formatBytes(s!.received), total: formatBytes(spec.sizeBytes))
-          : formatBytes(spec.sizeBytes),
+          ? t.sizeOfTotal(received: formatBytes(s!.received), total: formatBytes(sizeBytes))
+          : formatBytes(sizeBytes),
       speedLabel: speed == null ? null : t.speed(speed: formatBytes(speed)),
       remainingLabel: remaining == null ? null : t.remaining(time: formatRemaining(remaining)),
       onCancel: onCancel,

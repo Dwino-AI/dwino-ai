@@ -49,6 +49,7 @@
 # TODO: Explain why we used a custom realtime pipeline instead of gemini live: Use the latest most capable gemini model (e.g. 4 hydrogen), flexibility to alow the user to use a local free tts model (ideal for student) or the latest gemini tts models.
 # TODO: configure apple and google oauth (gcp & apple dev account & xcode capability)
 # TODO: how I used kiro (agent in specs mode, then default to implement, then bug-fix.), skils, steering, mcp...
+# TODO: mention the tutor memory, observations, session summaries, and how they are used to provide context in different places
 
 An AI-powered e-learning platform built around a human-like STEM tutor.
 

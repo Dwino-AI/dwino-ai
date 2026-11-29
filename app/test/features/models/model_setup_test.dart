@@ -1,3 +1,5 @@
+import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/models/model_store.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../core/models/fake_fetcher.dart';
+import '../../helpers/fake_hybrid_bridge.dart';
 import '../../helpers/pump_app.dart';
 
 class _Space implements FreeSpaceProbe {
@@ -41,6 +44,7 @@ void main() {
       ProviderScope(
         overrides: [
           modelPackSpecsProvider.overrideWithValue(specs ?? [spec]),
+          hybridBridgeProvider.overrideWithValue(FakeHybridBridge(status: const HybridUnsupported())),
           meteredCheckProvider.overrideWithValue(() async => false),
           modelFileStoreProvider.overrideWith((ref) async => store),
           modelProvisionerProvider.overrideWith((ref) async => provisioner),

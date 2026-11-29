@@ -41,7 +41,7 @@ final class ModelSetupFlowProvider
   }
 }
 
-String _$modelSetupFlowHash() => r'8d22cf31796c233af13a105f66ee0434ee0a5123';
+String _$modelSetupFlowHash() => r'd05706f7bdc194baf008555fc85433ed0917ff26';
 
 abstract class _$ModelSetupFlow extends $Notifier<ModelSetupFlowState> {
   ModelSetupFlowState build();
@@ -207,3 +207,50 @@ final class VoiceCheckNeededProvider
 }
 
 String _$voiceCheckNeededHash() => r'eae125763a52a5c365a41e673301ee494cdbde20';
+
+/// Runs [prepareVoiceModels] at start-up (watched by the app) and again when Remote_Config changes the listed files.
+
+@ProviderFor(voiceModelsStartup)
+final voiceModelsStartupProvider = VoiceModelsStartupProvider._();
+
+/// Runs [prepareVoiceModels] at start-up (watched by the app) and again when Remote_Config changes the listed files.
+
+final class VoiceModelsStartupProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Runs [prepareVoiceModels] at start-up (watched by the app) and again when Remote_Config changes the listed files.
+  VoiceModelsStartupProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'voiceModelsStartupProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$voiceModelsStartupHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return voiceModelsStartup(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$voiceModelsStartupHash() =>
+    r'4ceccef6447dea064640557eb24ed3d91b591665';

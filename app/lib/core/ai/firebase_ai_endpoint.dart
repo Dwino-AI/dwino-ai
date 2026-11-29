@@ -3,17 +3,24 @@ import 'dart:typed_data';
 
 import 'package:dwino_ai/core/ai/ai_types.dart' as ai;
 import 'package:dwino_ai/core/ai/cloud_client.dart';
+import 'package:dwino_ai/core/config/app_config.dart' show AiBackend;
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:http/http.dart' as http show ClientException;
 
-/// Firebase AI Logic (Gemini Developer API) with limited-use App Check tokens, so a captured token cannot be
+/// Firebase AI Logic (Gemini Developer API in dev, Agent Platform elsewhere) with limited-use App Check tokens, so a captured token cannot be
 /// replayed (design: Security and privacy).
 class FirebaseAiEndpoint implements ModelEndpoint {
   final FirebaseAI _ai;
-  FirebaseAiEndpoint([FirebaseAI? ai]) : _ai = ai ?? FirebaseAI.googleAI(useLimitedUseAppCheckTokens: true);
+  FirebaseAiEndpoint([FirebaseAI? ai]) : _ai = ai ?? forBackend(AiBackend.googleAi, '');
+
+  /// The SDK entry point of [backend]; [location] is the Agent Platform location.
+  static FirebaseAI forBackend(AiBackend backend, String location) => switch (backend) {
+    AiBackend.googleAi => FirebaseAI.googleAI(useLimitedUseAppCheckTokens: true),
+    AiBackend.agentPlatform => FirebaseAI.agentPlatform(location: location, useLimitedUseAppCheckTokens: true),
+  };
 
   GenerativeModel _model(ModelEntry entry, ai.AiRequest request) => _ai.generativeModel(
     model: entry.modelId,

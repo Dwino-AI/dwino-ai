@@ -382,7 +382,17 @@
     "checkTurnInconclusive": "We couldn't check smart turn detection. Without it, the tutor waits for a short pause before it answers.",
     "checkNeeded": "Voice needs a quick check on this device before you can use it.",
     "checkAction": "Check now",
-    "checkNeededPrompt": "Voice needs a quick check before the tutor can hear you."
+    "checkNeededPrompt": "Voice needs a quick check before the tutor can hear you.",
+    "speechHelpersName": "Speech helpers",
+    "speechHelpersDescription": "Voice Activity Detector and Turn Detector. They tell when you start and stop speaking, so the tutor knows when to listen and when to answer.",
+    "onDeviceStateChecking": "Checking",
+    "onDeviceStateUnavailable": "Unavailable",
+    "onDeviceStateDownloadable": "Ready to download",
+    "onDeviceStateDownloading": "Downloading",
+    "onDeviceStateReady": "Ready",
+    "onDeviceStateFailed": "Failed",
+    "onDeviceStateNeedsSetup": "Needs setup",
+    "onDeviceUnavailableHint": "Availability depends on your operating system and device capability."
   },
   "turn": {
     "listening": "Listening",

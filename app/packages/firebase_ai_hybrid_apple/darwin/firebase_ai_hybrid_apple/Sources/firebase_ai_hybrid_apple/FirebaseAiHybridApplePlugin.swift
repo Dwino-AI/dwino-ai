@@ -90,7 +90,11 @@ public final class FirebaseAiHybridApplePlugin: NSObject, FlutterPlugin {
   /// A session for one request, with the mode and the cloud model Dart chose. A new session per call: a session
   /// keeps history, and every call is self-contained.
   static func session(_ args: [String: Any]) -> GenerativeModelSession {
-    let ai = FirebaseAI.firebaseAI(backend: .googleAI(), useLimitedUseAppCheckTokens: true)
+    // The backend Dart chose: Agent Platform (with its location) or the Gemini Developer API.
+    let backend: Backend =
+      args["backend"] as? String == "agent_platform"
+      ? .agentPlatform(location: args["location"] as? String ?? "global") : .googleAI()
+    let ai = FirebaseAI.firebaseAI(backend: backend, useLimitedUseAppCheckTokens: true)
     let cloud = args["cloudModel"] as? String ?? ""
     let model: any LanguageModelProvider
     switch args["mode"] as? String {

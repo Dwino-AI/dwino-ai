@@ -6,8 +6,9 @@ import 'package:dwino_ai/core/ai/hybrid/unsupported_hybrid_bridge.dart';
 
 /// Android has the Kotlin handler, iOS and macOS the `firebase_ai_hybrid_apple` plugin; other native platforms have
 /// no hybrid SDK.
-HybridBridge createPlatformHybridBridge() {
-  if (Platform.isAndroid) return ChannelHybridBridge();
-  if (Platform.isIOS || Platform.isMacOS) return ChannelHybridBridge(capabilities: kAppleHybridCapabilities);
+/// [backend] (`google_ai` | `agent_platform`) and [location] choose the Firebase AI Logic backend.
+HybridBridge createPlatformHybridBridge({required String backend, required String location}) {
+  if (Platform.isAndroid) return ChannelHybridBridge(backend: backend, location: location);
+  if (Platform.isIOS || Platform.isMacOS) return ChannelHybridBridge(capabilities: kAppleHybridCapabilities, backend: backend, location: location);
   return const UnsupportedHybridBridge();
 }

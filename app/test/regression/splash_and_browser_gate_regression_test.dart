@@ -8,6 +8,7 @@
 //
 // Harness and seams are the ones of startup_bugfix_exploration_test.dart, browser_gate_exploration_test.dart and
 // loading_and_browser_screens_test.dart; this file only pins the reported symptoms.
+import 'package:dwino_ai/features/models/model_setup_flow.dart';
 import 'dart:async';
 
 import 'package:dwino_ai/app.dart';
@@ -130,6 +131,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, {String? userAgent, GuardIn
       if (inputs != null) guardInputsProvider.overrideWith((ref) => ref.watch(_inputs)),
       if (probes != null) probeRunnerProvider.overrideWithValue(probes.run),
       routeScreensProvider.overrideWithValue(_screens()),
+      voiceModelsStartupProvider.overrideWith((ref) {}),
       appVersionProvider.overrideWith((ref) async => '99.0.0'),
       authSnapshotProvider.overrideWith((ref) => Stream.value(const AuthSnapshot.signedOut())),
       authSessionWatcherProvider.overrideWith(_NoAuthWatcher.new),
