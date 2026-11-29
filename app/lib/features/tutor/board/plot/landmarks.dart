@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:dwino_ai/features/tutor/board/model/elements.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
+import 'package:dwino_ai/features/tutor/board/plot/expression.dart';
 import 'package:dwino_ai/features/tutor/board/plot/plot_geometry.dart';
 
 abstract final class Landmarks {
@@ -17,6 +18,7 @@ abstract final class Landmarks {
     'extrema',
     'vertex',
     'inflection_points',
+    'intersections',
   ];
 
   /// A root counts only when the function is this close to zero there. Rejects the poles of tan(x) or 1/x,
@@ -44,6 +46,7 @@ abstract final class Landmarks {
       'minima' => _extrema(frame, watch, budget, maxima: false, minima: true),
       'extrema' || 'vertex' => _extrema(frame, watch, budget, maxima: true, minima: true),
       'inflection_points' => _inflections(frame, watch, budget),
+      'intersections' => _intersections(frame, watch, budget),
       _ => const <(double, double)>[],
     };
     final markers = <Marker>[];
@@ -67,6 +70,34 @@ abstract final class Landmarks {
     return rounded == rounded.roundToDouble() && rounded.abs() < 1e6
         ? rounded.toInt().toString()
         : rounded.toString();
+  }
+
+  /// Where the functions of a plot cross each other: the roots of every pairwise difference, placed on the first
+  /// function of the pair. A plot of one function has none.
+  static List<(double, double)> _intersections(PlotFrame f, Stopwatch watch, Duration budget) {
+    final fs = f.expressions;
+    final out = <(double, double)>[];
+    final tolerance = (f.xMax - f.xMin) * 1e-6;
+    for (var i = 0; i < fs.length; i++) {
+      for (var j = i + 1; j < fs.length; j++) {
+        final a = fs[i], b = fs[j];
+        final diff = PlotFrame(
+          expression: PlotExpression.fromFunction('${a.source}-(${b.source})', (x) => a(x) - b(x)),
+          rect: f.rect,
+          xMin: f.xMin,
+          xMax: f.xMax,
+          yMin: f.yMin,
+          yMax: f.yMax,
+        );
+        for (final (x, _) in _roots(diff, watch, budget)) {
+          if (out.any((p) => (p.$1 - x).abs() <= tolerance)) continue;
+          final y = a(x);
+          if (y.isFinite) out.add((x, y));
+        }
+      }
+    }
+    out.sort((p, q) => p.$1.compareTo(q.$1));
+    return out;
   }
 
   static List<(double, double)> _yIntercept(PlotFrame frame) {

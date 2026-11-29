@@ -63,7 +63,13 @@ class RichElementView extends StatelessWidget {
             ? const SizedBox.shrink() // invalid or too slow: skipped
             : CustomPaint(
                 size: Size(e.rect.width, e.rect.height),
-                painter: PlotPainter(geometry, resolveBoardColor(e.argb, palette), colors.hairline),
+                painter: PlotPainter(
+                  geometry,
+                  resolveBoardColor(e.argb, palette),
+                  colors.hairline,
+                  extraColors: [for (final s in e.extra) resolveBoardColor(s.argb, palette)],
+                  labels: [for (final s in e.series) s.label],
+                ),
               );
       case LandmarkElement():
         return Positioned.fill(

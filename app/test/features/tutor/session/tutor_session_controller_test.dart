@@ -23,7 +23,7 @@ FunctionCallPart _write(String id, {String? speech}) => FunctionCallPart('write_
   'x': 100,
   'y': 100,
   'text': 'x+1',
-  'accompanying_speech': ?speech,
+  'explanation_speech': ?speech,
 });
 
 void main() {

@@ -237,7 +237,7 @@ final class BoardState {
       default:
         final rect = BoardGeometry.clampRect(e.bounds);
         if (rect == null) return null;
-        if (e is PlotElement && PlotExpression.parse(e.expression) == null) return null;
+        if (e is PlotElement && e.series.any((s) => PlotExpression.parse(s.expression) == null)) return null;
         if (e is PlotElement && !(e.xMin.isFinite && e.xMax.isFinite && e.xMin < e.xMax)) return null;
         if (e is PlotElement && (!(e.yMin?.isFinite ?? true) || !(e.yMax?.isFinite ?? true))) return null;
         if (e is TextElement && !e.size.isFinite) return null;

@@ -201,15 +201,20 @@ class LandmarkPainter extends CustomPainter {
       !identical(old.element, element) || old.color != color || old.labelColor != labelColor;
 }
 
-/// A sampled plot: axes where they fall inside the range, then the curve. Coordinates are board units.
+/// A sampled plot: axes where they fall inside the range, then the curves. Coordinates are board units.
+/// [color] is the colour of the first function and [extraColors] those of the others; [labels] name the functions
+/// in a small legend when the plot holds several.
 class PlotPainter extends CustomPainter {
   final PlotGeometry geometry;
   final Color color;
   final Color axisColor;
-  const PlotPainter(this.geometry, this.color, this.axisColor);
+  final List<Color> extraColors;
+  final List<String?> labels;
+  const PlotPainter(this.geometry, this.color, this.axisColor, {this.extraColors = const [], this.labels = const []});
 
   static const double curveWidth = 3;
   static const double axisWidth = 1.5;
+  static const double legendSize = 22;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -227,22 +232,50 @@ class PlotPainter extends CustomPainter {
       final x = f.toBoardX(0);
       canvas.drawLine(Offset(x, f.rect.top), Offset(x, f.rect.bottom), axis);
     }
-    final curve = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = curveWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    for (final line in geometry.polylines) {
-      final path = Path()..moveTo(line.first.x, line.first.y);
-      for (var i = 1; i < line.length; i++) {
-        path.lineTo(line[i].x, line[i].y);
+    final colors = [color, ...extraColors];
+    final lines = geometry.lines;
+    for (var s = 0; s < lines.length; s++) {
+      final curve = Paint()
+        ..color = s < colors.length ? colors[s] : color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = curveWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      for (final line in lines[s]) {
+        final path = Path()..moveTo(line.first.x, line.first.y);
+        for (var i = 1; i < line.length; i++) {
+          path.lineTo(line[i].x, line[i].y);
+        }
+        canvas.drawPath(path, curve);
       }
-      canvas.drawPath(path, curve);
+    }
+    if (lines.length > 1) _legend(canvas, f.rect, colors);
+  }
+
+  void _legend(Canvas canvas, BRect rect, List<Color> colors) {
+    var y = rect.top + 6;
+    for (var s = 0; s < labels.length && s < colors.length; s++) {
+      final label = labels[s];
+      if (label == null || label.trim().isEmpty) continue;
+      final painter = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(color: colors[s], fontSize: legendSize, fontWeight: FontWeight.w600),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: rect.width / 2);
+      painter.paint(canvas, Offset(rect.right - painter.width - 8, y));
+      y += painter.height + 2;
     }
   }
 
   @override
   bool shouldRepaint(PlotPainter old) =>
-      !identical(old.geometry, geometry) || old.color != color || old.axisColor != axisColor;
+      !identical(old.geometry, geometry) ||
+      old.color != color ||
+      old.axisColor != axisColor ||
+      old.extraColors.length != extraColors.length ||
+      Iterable<int>.generate(extraColors.length).any((i) => old.extraColors[i] != extraColors[i]);
 }

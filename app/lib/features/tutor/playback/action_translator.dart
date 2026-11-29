@@ -62,6 +62,23 @@ class ContentPolicy {
   static bool _yes(String _) => true;
 }
 
+/// The colours that further functions of a plot get when the Tutor names none, after the first one's.
+const List<BoardColor> _seriesPalette = [BoardColor.blue, BoardColor.red, BoardColor.green, BoardColor.orange];
+
+/// The functions of a plot as stored series. A function without a colour takes the next palette colour that the
+/// plot does not use yet; the first function takes [first].
+List<PlotSeries> _seriesOf(List<PlotSeriesSpec> specs, BoardColor first) {
+  final used = <int>{};
+  final out = <PlotSeries>[];
+  for (var i = 0; i < specs.length; i++) {
+    var color = specs[i].color ?? (i == 0 ? first : null);
+    color ??= _seriesPalette.firstWhere((c) => !used.contains(c.code), orElse: () => _seriesPalette[i % _seriesPalette.length]);
+    used.add(color.code);
+    out.add(PlotSeries(expression: specs[i].expression, argb: color.code, label: specs[i].label));
+  }
+  return out;
+}
+
 const Duration _fast = Duration(milliseconds: 300);
 const Duration _medium = Duration(milliseconds: 400);
 const Duration _slow = Duration(milliseconds: 600);
@@ -148,19 +165,23 @@ ActionEffect translateAction(
     case PlotFunction():
       final bad = checkNew(action.elementId);
       if (bad != null) return bad;
-      if (PlotExpression.parse(action.expression) == null) return const RejectedEffect('bad_expression');
+      final specs = [PlotSeriesSpec(expression: action.expression, color: action.color, label: action.label), ...action.extra];
+      if (specs.any((s) => PlotExpression.parse(s.expression) == null)) return const RejectedEffect('bad_expression');
       final rect = BoardGeometry.clampRect(action.rect);
       if (rect == null) return const RejectedEffect('invalid');
+      final series = _seriesOf(specs, action.color);
       final e = PlotElement(
         id: action.elementId,
         origin: Origin.tutor,
         rect: rect,
-        expression: action.expression,
+        expression: series.first.expression,
         xMin: action.xMin,
         xMax: action.xMax,
         yMin: action.yMin,
         yMax: action.yMax,
-        argb: action.color.code,
+        argb: series.first.argb,
+        label: series.first.label,
+        extra: series.skip(1).toList(),
       );
       return OpsEffect(
         [AddElement(e, turn: turn)],
@@ -267,6 +288,7 @@ ActionEffect _edit(EditTutorElement a, BoardState state, int turn) {
       if (a.latex != null ||
           a.svg != null ||
           a.expression != null ||
+          a.expressions != null ||
           a.xMin != null ||
           a.xMax != null ||
           a.yMin != null ||
@@ -286,6 +308,7 @@ ActionEffect _edit(EditTutorElement a, BoardState state, int turn) {
       if (a.text != null ||
           a.svg != null ||
           a.expression != null ||
+          a.expressions != null ||
           a.xMin != null ||
           a.xMax != null ||
           a.yMin != null ||
@@ -305,6 +328,7 @@ ActionEffect _edit(EditTutorElement a, BoardState state, int turn) {
       if (a.text != null ||
           a.latex != null ||
           a.expression != null ||
+          a.expressions != null ||
           a.size != null ||
           a.color != null ||
           a.xMin != null ||
@@ -319,24 +343,39 @@ ActionEffect _edit(EditTutorElement a, BoardState state, int turn) {
       if (a.text != null || a.latex != null || a.svg != null || a.size != null) {
         mismatch = true;
       } else if (a.expression != null ||
+          a.expressions != null ||
           a.xMin != null ||
           a.xMax != null ||
           a.yMin != null ||
           a.yMax != null ||
           a.color != null) {
-        if (a.expression != null && PlotExpression.parse(a.expression!) == null) {
+        final specs = a.expressions ?? (a.expression == null ? null : [PlotSeriesSpec(expression: a.expression!)]);
+        if (specs != null && specs.any((s) => PlotExpression.parse(s.expression) == null)) {
           return const RejectedEffect('bad_expression');
         }
+        // New functions replace the old ones; a colour alone recolours the first function.
+        final series = specs == null
+            ? null
+            : _seriesOf([
+                for (var i = 0; i < specs.length; i++)
+                  PlotSeriesSpec(
+                    expression: specs[i].expression,
+                    color: specs[i].color ?? (i == 0 ? a.color : null),
+                    label: specs[i].label,
+                  ),
+              ], a.color ?? BoardColor.fromCode(current.argb) ?? BoardColor.ink);
         replacement = PlotElement(
           id: current.id,
           origin: Origin.tutor,
           rect: target,
-          expression: a.expression ?? current.expression,
+          expression: series?.first.expression ?? current.expression,
           xMin: a.xMin ?? current.xMin,
           xMax: a.xMax ?? current.xMax,
           yMin: a.yMin ?? current.yMin,
           yMax: a.yMax ?? current.yMax,
-          argb: colorOf(a.color) ?? current.argb,
+          argb: series?.first.argb ?? colorOf(a.color) ?? current.argb,
+          label: series == null ? current.label : series.first.label,
+          extra: series == null ? current.extra : series.skip(1).toList(),
         );
       }
     default:

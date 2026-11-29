@@ -18,6 +18,7 @@ import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
 import 'package:dwino_ai/core/sessions/stored_reply.dart';
 import 'package:dwino_ai/features/tutor/ai/text_edits.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
+import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 import 'package:dwino_ai/features/tutor/ai/transcription_scheduler.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
@@ -81,6 +82,7 @@ class TutorSessionController {
   final WorkspaceGuidance? Function() _guidance;
   final List<PromptPart> Function() _takeAttachments;
   final ObservationSearch? _search;
+  final BRect? Function(String elementId)? _boundsOf;
   final Duration _transcriptWait;
 
   final ValueNotifier<TutorTurnState> state = ValueNotifier(const TutorTurnState(TutorPhase.idle));
@@ -125,6 +127,7 @@ class TutorSessionController {
     WorkspaceGuidance? Function()? guidance,
     List<PromptPart> Function()? takeAttachments,
     ObservationSearch? search,
+    BRect? Function(String elementId)? boundsOf,
     Duration transcriptWait = kTranscriptWait,
   }) : _locale = locale,
        _openCalls = openCalls,
@@ -144,6 +147,7 @@ class TutorSessionController {
        _guidance = guidance ?? (() => null),
        _takeAttachments = takeAttachments ?? (() => const []),
        _search = search,
+       _boundsOf = boundsOf,
        _transcriptWait = transcriptWait {
     _scheduler = TranscriptionScheduler(transcribe: _transcribe, persist: _persistTranscript);
   }
@@ -374,6 +378,7 @@ class TutorSessionController {
         history: entries,
         videoWindow: window,
         withSearch: withSearch,
+        boundsOf: _boundsOf,
       ),
     );
   }

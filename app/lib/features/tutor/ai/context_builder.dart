@@ -8,6 +8,7 @@ import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/sessions/stored_reply.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
+import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_prompt.dart';
 
 /// The text that stands for an earlier Student_Turn whose transcript never arrived (Requirement 25.5).
@@ -94,6 +95,13 @@ class ContextInput {
 
   /// Offers the search tool. False for the single follow-up after a search (Requirement 25.9).
   final bool withSearch;
+
+  /// The bounds of an element that is on the board now, or null. The responses of the Tutor's board calls in the
+  /// history carry them, so the Tutor places new content in free space.
+  final BRect? Function(String elementId)? boundsOf;
+
+  /// The current time, for the date in the instruction. The clock when null.
+  final DateTime? now;
   const ContextInput({
     required this.locale,
     required this.personalWorkspace,
@@ -104,6 +112,8 @@ class ContextInput {
     required this.history,
     this.videoWindow = kDefaultVideoWindow,
     this.withSearch = true,
+    this.boundsOf,
+    this.now,
   });
 }
 
@@ -167,7 +177,8 @@ class ContextBuilder {
           }
           turns.add(PromptTurn.user(parts));
         case TutorEntry(:final items):
-          final reply = replyHistoryOf(items);
+          final bounds = input.boundsOf;
+          final reply = replyHistoryOf(bounds == null ? items : withBoardBounds(items, bounds));
           if (pending.isNotEmpty) {
             turns.add(PromptTurn.user(pending));
             pending = [];
@@ -226,6 +237,65 @@ String _interruptionText(InterruptionContext c) {
   return b.toString();
 }
 
+/// Board tools that create or change an element named by `element_id`.
+const _elementTools = {
+  ToolNames.writeText,
+  ToolNames.writeMath,
+  ToolNames.drawSvg,
+  ToolNames.plotFunction,
+  ToolNames.editElement,
+};
+
+/// The stored [items] of a reply with the bounding box of every element its board calls put on the board, as
+/// `bbox: [x1, y1, x2, y2]` in board units, read from the board as it is now. An element that is not on the board
+/// (rejected, or removed since) gets `on_board: false`.
+List<Map<String, Object?>> withBoardBounds(List<Map<String, Object?>> items, BRect? Function(String id) boundsOf) {
+  BRect? union(Iterable<String> ids) {
+    double? l, t, r, b;
+    for (final id in ids) {
+      final rect = boundsOf(id);
+      if (rect == null) continue;
+      l = l == null || rect.left < l ? rect.left : l;
+      t = t == null || rect.top < t ? rect.top : t;
+      r = r == null || rect.right > r ? rect.right : r;
+      b = b == null || rect.bottom > b ? rect.bottom : b;
+    }
+    return l == null ? null : BRect.fromLTRB(l, t!, r!, b!);
+  }
+
+  return [
+    for (final item in items)
+      () {
+        final response = item['response'];
+        final args = item['args'];
+        if (item['type'] != 'call' || response is! Map || response['ok'] != true || args is! Map) return item;
+        final name = item['name'];
+        final Iterable<String> ids;
+        if (_elementTools.contains(name)) {
+          final id = args['element_id'];
+          ids = id is String ? [id] : const [];
+        } else if (name == ToolNames.markLandmarks) {
+          final target = args['element_id'], names = args['landmarks'];
+          ids = target is String && names is List ? [for (final n in names) '$target~$n'] : const [];
+        } else {
+          return item;
+        }
+        if (ids.isEmpty) return item;
+        final box = union(ids);
+        return {
+          ...item,
+          'response': {
+            ...response.cast<String, Object?>(),
+            if (box == null)
+              'on_board': false
+            else
+              'bbox': [box.left.round(), box.top.round(), box.right.round(), box.bottom.round()],
+          },
+        };
+      }(),
+  ];
+}
+
 String _dateOnly(DateTime d) {
   final u = d.toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
@@ -234,6 +304,7 @@ String _dateOnly(DateTime d) {
 
 String _systemInstruction(ContextInput input) {
   final b = StringBuffer(kTutorPrompt.trim());
+  b.write('\n\nCurrent date: ${_dateOnly(input.now ?? DateTime.now())}.');
   b.write('\n\n# Language\nSpeak and write in the language with tag "${input.locale}".');
 
   final memory = input.studentMemory?.trim();

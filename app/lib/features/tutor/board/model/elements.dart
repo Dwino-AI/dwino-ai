@@ -97,6 +97,11 @@ sealed class BoardElement {
             yMin: (json['y0'] as num?)?.toDouble(),
             yMax: (json['y1'] as num?)?.toDouble(),
             argb: json['c'] as int,
+            label: json['l'] as String?,
+            extra: [
+              for (final raw in (json['ex'] as List? ?? const []))
+                ?PlotSeries.fromJson(raw),
+            ],
           );
         case 'landmark':
           final markers = <Marker>[];
@@ -341,6 +346,32 @@ final class SvgElement extends BoardElement {
   int get hashCode => Object.hash(id, origin, rect, svg);
 }
 
+/// One function drawn on a plot. [argb] is a palette code, like every board colour.
+final class PlotSeries {
+  final String expression;
+  final int argb;
+  final String? label;
+  const PlotSeries({required this.expression, required this.argb, this.label});
+
+  Map<String, Object?> toJson() => {'e': expression, 'c': argb, if (label != null) 'l': label};
+
+  static PlotSeries? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final e = json['e'], c = json['c'], l = json['l'];
+    if (e is! String || c is! int) return null;
+    return PlotSeries(expression: e, argb: c, label: l is String ? l : null);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlotSeries && other.expression == expression && other.argb == argb && other.label == label;
+
+  @override
+  int get hashCode => Object.hash(expression, argb, label);
+}
+
+/// A plot of one or more functions of x on shared axes. [expression], [argb] and [label] describe the first
+/// function; [extra] holds the others, so a plot of one function stores exactly what it always did.
 final class PlotElement extends BoardElement {
   @override
   final String id;
@@ -353,6 +384,8 @@ final class PlotElement extends BoardElement {
   final double? yMin;
   final double? yMax;
   final int argb;
+  final String? label;
+  final List<PlotSeries> extra;
   const PlotElement({
     required this.id,
     required this.origin,
@@ -363,6 +396,8 @@ final class PlotElement extends BoardElement {
     this.yMin,
     this.yMax,
     required this.argb,
+    this.label,
+    this.extra = const [],
   });
 
   @override
@@ -370,6 +405,9 @@ final class PlotElement extends BoardElement {
 
   @override
   BRect get bounds => rect;
+
+  /// Every function of the plot, the first one first.
+  List<PlotSeries> get series => [PlotSeries(expression: expression, argb: argb, label: label), ...extra];
 
   @override
   BoardElement withRect(BRect rect) => PlotElement(
@@ -382,6 +420,8 @@ final class PlotElement extends BoardElement {
     yMin: yMin,
     yMax: yMax,
     argb: argb,
+    label: label,
+    extra: extra,
   );
 
   @override
@@ -396,6 +436,8 @@ final class PlotElement extends BoardElement {
     if (yMin != null) 'y0': yMin,
     if (yMax != null) 'y1': yMax,
     'c': argb,
+    if (label != null) 'l': label,
+    if (extra.isNotEmpty) 'ex': [for (final s in extra) s.toJson()],
   };
 
   @override
@@ -409,10 +451,13 @@ final class PlotElement extends BoardElement {
       other.xMax == xMax &&
       other.yMin == yMin &&
       other.yMax == yMax &&
-      other.argb == argb;
+      other.argb == argb &&
+      other.label == label &&
+      other.extra.length == extra.length &&
+      Iterable<int>.generate(extra.length).every((i) => extra[i] == other.extra[i]);
 
   @override
-  int get hashCode => Object.hash(id, origin, rect, expression, xMin, xMax, yMin, yMax, argb);
+  int get hashCode => Object.hash(id, origin, rect, expression, xMin, xMax, yMin, yMax, argb, label, extra.length);
 }
 
 /// Computed markers on another Tutor element. The markers are computed on the device from [name].

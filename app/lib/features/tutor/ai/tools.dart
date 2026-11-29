@@ -31,6 +31,7 @@ abstract final class ToolLimits {
   static const int maxSvg = 64 * 1024; // Requirement 27.10
   static const int maxExpression = 256; // Requirement 27.12
   static const int maxSpeech = 1000;
+  static const int maxSeries = 6;
   static const int maxLabel = 80;
   static const int maxEdits = 10;
   static const int maxEditText = 2000;
@@ -104,15 +105,27 @@ final class DrawSvg extends BoardAction {
   String get name => ToolNames.drawSvg;
 }
 
+/// One function of a plot call. [color] is null when the Tutor left it out and the plot picks one.
+final class PlotSeriesSpec {
+  final String expression;
+  final BoardColor? color;
+  final String? label;
+  const PlotSeriesSpec({required this.expression, this.color, this.label});
+}
+
 final class PlotFunction extends BoardAction {
   final String elementId;
   final BRect rect;
+
+  /// The first function, its colour and its legend label. [extra] holds the others, drawn on the same axes.
   final String expression;
   final double xMin;
   final double xMax;
   final double? yMin;
   final double? yMax;
   final BoardColor color;
+  final String? label;
+  final List<PlotSeriesSpec> extra;
   const PlotFunction({
     required this.elementId,
     required this.rect,
@@ -122,6 +135,8 @@ final class PlotFunction extends BoardAction {
     this.yMin,
     this.yMax,
     required this.color,
+    this.label,
+    this.extra = const [],
     String? speech,
   }) : super(speech);
   @override
@@ -154,6 +169,9 @@ final class EditTutorElement extends BoardAction {
   final String? latex;
   final String? svg;
   final String? expression;
+
+  /// Replaces every function of a plot.
+  final List<PlotSeriesSpec>? expressions;
   final double? xMin;
   final double? xMax;
   final double? yMin;
@@ -170,6 +188,7 @@ final class EditTutorElement extends BoardAction {
     this.latex,
     this.svg,
     this.expression,
+    this.expressions,
     this.xMin,
     this.xMax,
     this.yMin,
@@ -187,6 +206,7 @@ final class EditTutorElement extends BoardAction {
       latex != null ||
       svg != null ||
       expression != null ||
+      expressions != null ||
       xMin != null ||
       xMax != null ||
       yMin != null ||
@@ -270,6 +290,24 @@ final Map<String, Object?> _color = {
   'description': 'Colour name. Default ink (black on light boards, white on dark ones).',
 };
 
+final Map<String, Object?> _series = {
+  'type': 'array',
+  'minItems': 1,
+  'maxItems': ToolLimits.maxSeries,
+  'description':
+      'The functions of x to draw on this plot: one item for a single function, several items for functions '
+      'drawn together on shared axes.',
+  'items': {
+    'type': 'object',
+    'properties': {
+      'expression': _str('The expression in x, at most 256 characters, for example "x^2 - 4".'),
+      'color': _color,
+      'label': _str('Short legend label, for example "f" or "g".'),
+    },
+    'required': ['expression'],
+  },
+};
+
 final Map<String, Object?> _speech = _str(
   'Optional words to say while this step is drawn. Keep it to one or two short sentences.',
 );
@@ -308,9 +346,9 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'text': _str('The text.'),
       'size': _num('Font size in board units.', min: ToolLimits.minTextSize, max: ToolLimits.maxTextSize),
       'color': _color,
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['size', 'color', 'accompanying_speech'],
+    optional: const ['size', 'color', 'explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.writeMath,
@@ -322,9 +360,9 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'latex': _str('LaTeX source, at most 2048 characters.'),
       'size': _num('Font size in board units.', min: ToolLimits.minTextSize, max: ToolLimits.maxTextSize),
       'color': _color,
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['size', 'color', 'accompanying_speech'],
+    optional: const ['size', 'color', 'explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.drawSvg,
@@ -338,14 +376,17 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'width': _num('Width.', min: 1, max: BoardSpec.width),
       'height': _num('Height.', min: 1, max: BoardSpec.height),
       'svg': _str('SVG markup, at most 64 KiB.'),
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['accompanying_speech'],
+    optional: const ['explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.plotFunction,
     description:
-        'Plot y = f(x). The app computes every point; give only the expression and the range. Allowed: '
+        'Plot one or more functions y = f(x) on shared axes. The app computes every point; give only the '
+        'expressions and the range. To compare functions or show where they cross, pass them all in ONE call as '
+        'several items of expressions (separate plot calls get separate axes), then call mark_landmarks with '
+        '"intersections" on the plot. Give each function a distinct colour and a short label. Allowed: '
         'numbers, x, pi, e, + - * / ^, parentheses and sin cos tan asin acos atan sinh cosh tanh sqrt cbrt abs ln '
         'log log2 exp floor ceil round sign. $_coords',
     parameters: {
@@ -354,21 +395,22 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'y': _num('Top edge of the plot area.', min: 0, max: BoardSpec.height),
       'width': _num('Width of the plot area.', min: 20, max: BoardSpec.width),
       'height': _num('Height of the plot area.', min: 20, max: BoardSpec.height),
-      'expression': _str('The expression in x, at most 256 characters, for example "x^2 - 4".'),
+      'expressions': _series,
       'x_min': _num('Smallest x shown.'),
       'x_max': _num('Largest x shown.'),
       'y_min': _num('Smallest y shown. Leave out both y bounds to fit the curve.'),
       'y_max': _num('Largest y shown.'),
       'color': _color,
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['y_min', 'y_max', 'color', 'accompanying_speech'],
+    optional: const ['y_min', 'y_max', 'color', 'explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.markLandmarks,
     description:
-        'Mark points of one of your plots. The app computes their positions. The marks get the id '
-        '"<element_id>~<names joined by +>".',
+        'Mark points of one of your plots. The app computes their positions; never work them out yourself. '
+        'Except "intersections" (where the functions of a multi-function plot cross each other), the names refer '
+        'to the first function. The marks get the id "<element_id>~<names joined by +>".',
     parameters: {
       'element_id': _str('Id of a plot you created.'),
       'landmarks': {
@@ -387,13 +429,14 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
             'extrema',
             'vertex',
             'inflection_points',
+            'intersections',
           ],
         },
       },
       'color': _color,
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['color', 'accompanying_speech'],
+    optional: const ['color', 'explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.editElement,
@@ -409,18 +452,18 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'text': _str('New text (text elements).'),
       'latex': _str('New LaTeX (formulas).'),
       'svg': _str('New SVG (diagrams).'),
-      'expression': _str('New expression (plots).'),
+      'expressions': _series,
       'x_min': _num('New smallest x (plots).'),
       'x_max': _num('New largest x (plots).'),
       'y_min': _num('New smallest y (plots).'),
       'y_max': _num('New largest y (plots).'),
       'size': _num('New font size (text and formulas).', min: ToolLimits.minTextSize, max: ToolLimits.maxTextSize),
       'color': _color,
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
     optional: const [
-      'x', 'y', 'width', 'height', 'text', 'latex', 'svg', 'expression', //
-      'x_min', 'x_max', 'y_min', 'y_max', 'size', 'color', 'accompanying_speech',
+      'x', 'y', 'width', 'height', 'text', 'latex', 'svg', 'expressions', //
+      'x_min', 'x_max', 'y_min', 'y_max', 'size', 'color', 'explanation_speech',
     ],
   ),
   ToolDeclaration(
@@ -436,9 +479,9 @@ List<ToolDeclaration> tutorTools({required bool withMemory, bool withSearch = tr
       'y': _num('Point y.', min: 0, max: BoardSpec.height),
       'element_id': _str('Id of one of your elements, instead of x and y.'),
       'label': _str('Optional short label, at most 80 characters.'),
-      'accompanying_speech': _speech,
+      'explanation_speech': _speech,
     },
-    optional: const ['x', 'y', 'element_id', 'label', 'accompanying_speech'],
+    optional: const ['x', 'y', 'element_id', 'label', 'explanation_speech'],
   ),
   ToolDeclaration(
     name: ToolNames.focusViewport,
@@ -506,6 +549,9 @@ final class _Reject implements Exception {
   const _Reject(this.error, [this.detail]);
 }
 
+/// Models sometimes send a line break as the two characters backslash and n.
+String _lineBreaks(String text) => text.replaceAll(r'\n', '\n');
+
 String _typeName(Object? v) => v == null ? 'null' : v.runtimeType.toString();
 
 /// Reads arguments strictly: wrong types are errors, never coerced, so a bad call cannot do something else.
@@ -570,8 +616,39 @@ final class _Args {
   }
 
   String? speech() {
-    final s = optStr('accompanying_speech', max: ToolLimits.maxSpeech);
+    // `accompanying_speech` is what earlier prompts called it.
+    final s = optStr('explanation_speech', max: ToolLimits.maxSpeech) ?? optStr('accompanying_speech', max: ToolLimits.maxSpeech);
     return s == null || s.trim().isEmpty ? null : s.trim();
+  }
+
+  /// The functions of a plot: `expressions` (items are objects, or bare strings), or the single `expression` that
+  /// earlier calls used. Null when neither is given.
+  List<PlotSeriesSpec>? series() {
+    final v = raw['expressions'];
+    if (v == null) {
+      final one = optStr('expression', max: ToolLimits.maxExpression);
+      return one == null ? null : [PlotSeriesSpec(expression: one)];
+    }
+    if (v is! List) throw _Reject(ToolDecodeError.badType, 'expressions: expected list, got ${_typeName(v)}');
+    if (v.isEmpty || v.length > ToolLimits.maxSeries) {
+      throw _Reject(ToolDecodeError.badValue, 'expressions: length ${v.length} not in 1..${ToolLimits.maxSeries}');
+    }
+    return [
+      for (final item in v)
+        if (item is String)
+          PlotSeriesSpec(expression: _Args({'expression': item}).str('expression', max: ToolLimits.maxExpression))
+        else if (item is Map)
+          () {
+            final i = _Args(item.cast<String, Object?>());
+            return PlotSeriesSpec(
+              expression: i.str('expression', max: ToolLimits.maxExpression),
+              color: i.optColor(),
+              label: i.optStr('label', max: ToolLimits.maxLabel),
+            );
+          }()
+        else
+          throw _Reject(ToolDecodeError.badType, 'expressions[]: expected object, got ${_typeName(item)}'),
+    ];
   }
 
   List<Edit> edits() {
@@ -615,7 +692,7 @@ DecodedCall decodeToolCall(String name, Map<String, Object?> args) {
       ToolNames.writeText => WriteText(
         elementId: a.id('element_id'),
         at: Pt(a.number('x'), a.number('y')),
-        text: a.str('text'),
+        text: _lineBreaks(a.str('text')),
         size: a.size(ToolLimits.defaultTextSize),
         color: a.color(),
         speech: a.speech(),
@@ -659,15 +736,19 @@ PlotFunction _plot(_Args a) {
   if ((yMin == null) != (yMax == null) || (yMin != null && !(yMin < yMax!))) {
     throw const _Reject(ToolDecodeError.badValue, 'y_min/y_max must be given together with y_min < y_max');
   }
+  final series = a.series();
+  if (series == null) throw const _Reject(ToolDecodeError.missingArgument, 'expressions: missing');
   return PlotFunction(
     elementId: a.id('element_id'),
     rect: BRect.fromXYWH(a.number('x'), a.number('y'), a.positive('width'), a.positive('height')),
-    expression: a.str('expression', max: ToolLimits.maxExpression),
+    expression: series.first.expression,
     xMin: xMin,
     xMax: xMax,
     yMin: yMin,
     yMax: yMax,
-    color: a.color(),
+    color: series.first.color ?? a.color(),
+    label: series.first.label,
+    extra: series.skip(1).toList(),
     speech: a.speech(),
   );
 }
@@ -697,10 +778,10 @@ EditTutorElement _edit(_Args a) {
     y: a.optNumber('y'),
     width: a.optPositive('width'),
     height: a.optPositive('height'),
-    text: a.optStr('text'),
+    text: a.optStr('text') == null ? null : _lineBreaks(a.optStr('text')!),
     latex: a.optStr('latex', max: ToolLimits.maxLatex),
     svg: a.optStr('svg', max: ToolLimits.maxSvg),
-    expression: a.optStr('expression', max: ToolLimits.maxExpression),
+    expressions: a.series(),
     xMin: a.optNumber('x_min'),
     xMax: a.optNumber('x_max'),
     yMin: a.optNumber('y_min'),

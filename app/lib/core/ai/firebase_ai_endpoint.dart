@@ -29,6 +29,8 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       maxOutputTokens: entry.maxOutputTokens > 0 ? entry.maxOutputTokens : null,
       responseMimeType: request.responseSchema == null ? null : 'application/json',
       responseJsonSchema: request.responseSchema,
+      // Only the Tutor reasons: the speech, transcription and summary calls stay fast and cheap.
+      thinkingConfig: request.role == ModelRole.tutorLlm ? ThinkingConfig.withThinkingLevel(.medium) : null,
       responseModalities: request.audioOutput == null ? null : [ResponseModalities.audio],
       speechConfig: request.audioOutput == null
           ? null

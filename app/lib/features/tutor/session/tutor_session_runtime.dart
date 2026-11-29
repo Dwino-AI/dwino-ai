@@ -305,6 +305,7 @@ class TutorSessionRuntime {
       videoWindow: () => _c.read(thresholdsConfigProvider).transcriptionThreshold,
       pastObservations: () => _past,
       takeAttachments: _takeAttachments,
+      boundsOf: (id) => board.committedState.elements.where((e) => e.id == id).firstOrNull?.bounds,
       search: SessionObservationSearch(
         service: () => _c.read(retrievalServiceProvider.future),
         listPage: (after) => repo.list(workspaceId, _uid, after: after),

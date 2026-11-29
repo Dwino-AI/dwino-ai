@@ -54,7 +54,7 @@ void main() {
                 'x_min': -2,
                 'x_max': 2,
                 'color': 'blue',
-                'accompanying_speech': '  Here is the parabola. ',
+                'explanation_speech': '  Here is the parabola. ',
               }).action
               as PlotFunction;
       expect(

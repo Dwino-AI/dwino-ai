@@ -23,6 +23,9 @@ final class PlotExpression {
   /// Value at [x]; NaN or infinite where the expression is undefined.
   double call(double x) => _eval(x);
 
+  /// An expression made of a function, such as the difference of two plotted functions.
+  factory PlotExpression.fromFunction(String source, double Function(double x) f) => PlotExpression._(source, f);
+
   /// Parses [source], or returns null when it is empty, too long or outside the grammar.
   static PlotExpression? parse(String source) {
     if (source.trim().isEmpty || source.length > kMaxExpressionLength) return null;
