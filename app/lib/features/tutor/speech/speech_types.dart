@@ -1,4 +1,5 @@
 // Types of the speech output (design "Speech output"). Pure Dart.
+import 'dart:async';
 import 'dart:typed_data';
 
 /// When a word of a chunk is spoken, from the start of the chunk. Local_TTS reports these; Cloud_TTS does not.
@@ -73,4 +74,44 @@ abstract interface class SpeechRunner {
 
   /// Stops the audio and ends the run in progress. The caption is cleared.
   Future<void> cancel();
+}
+
+/// Optional capability of a [SpeechSynthesizer]: whether the text of a step is split into sentences before it is
+/// synthesised. Synthesizers without it are split.
+abstract interface class TextSplitPolicy {
+  bool get splitsText;
+}
+
+/// The audio of the first chunk of a step, being synthesised ahead of time. [ready] completes when that audio exists
+/// or its synthesis failed; it never throws.
+class SpeechPrefetch {
+  final List<String> chunks;
+  final Future<SynthesizedChunk?> first;
+  final Completer<SynthesizedChunk?> _abandoned;
+  SpeechPrefetch(this.chunks, this.first, this._abandoned);
+
+  Future<void> get ready => first.then((_) {});
+
+  /// Stops waiting for the synthesis, which a halt does.
+  void abandon() {
+    if (!_abandoned.isCompleted) _abandoned.complete(null);
+  }
+}
+
+/// A [SpeechRunner] that can start synthesising a step before it is spoken, so the board and the voice of a step
+/// start together, and the next step's voice is ready when the previous one ends.
+abstract interface class PrefetchingSpeech implements SpeechRunner {
+  /// Whether the text of a step is split into sentences. Cloud speech is not split, to send fewer requests.
+  bool get splitsText;
+
+  /// Starts synthesising the first of [chunks]. Null when there is nothing to speak.
+  SpeechPrefetch? prefetch(List<String> chunks);
+
+  /// Like [SpeechRunner.speak]; [prefetched] is what [prefetch] returned for the same [chunks].
+  @override
+  Future<SpeechOutcome> speak(
+    List<String> chunks, {
+    void Function(SpokenChunk chunk)? onSpoken,
+    SpeechPrefetch? prefetched,
+  });
 }

@@ -11,13 +11,14 @@ Duration captionOnlyDuration(String chunk) {
   return Duration(milliseconds: ms < 1200 ? 1200 : ms);
 }
 
-class SpeechPipeline implements SpeechRunner {
+class SpeechPipeline implements PrefetchingSpeech {
   final SpeechSynthesizer _synth;
   final ChunkPlayer _player;
   final void Function(SpeechCaption? caption) _onCaption;
   final void Function(SpokenChunk chunk)? _onSpoken;
   final DateTime Function() _now;
   _Run? _run;
+  final List<SpeechPrefetch> _prefetches = [];
 
   SpeechPipeline({
     required SpeechSynthesizer synthesizer,
@@ -33,24 +34,49 @@ class SpeechPipeline implements SpeechRunner {
 
   bool get isSpeaking => _run != null;
 
+  @override
+  bool get splitsText {
+    final synth = _synth;
+    return synth is TextSplitPolicy ? (synth as TextSplitPolicy).splitsText : true;
+  }
+
+  Future<SynthesizedChunk?> _synthesize(String chunk) async {
+    try {
+      return await _synth.synthesize(chunk);
+    } on Object {
+      return null; // shown as a caption instead
+    }
+  }
+
+  @override
+  SpeechPrefetch? prefetch(List<String> chunks) {
+    if (chunks.isEmpty) return null;
+    final abandoned = Completer<SynthesizedChunk?>();
+    final first = Future.any([_synthesize(chunks.first), abandoned.future]);
+    final prefetch = SpeechPrefetch(List.unmodifiable(chunks), first, abandoned);
+    _prefetches.add(prefetch);
+    return prefetch;
+  }
+
   /// Speaks [chunks] in order. At most one run is active: a new call cancels the previous one.
   @override
-  Future<SpeechOutcome> speak(List<String> chunks, {void Function(SpokenChunk chunk)? onSpoken}) async {
-    await cancel();
+  Future<SpeechOutcome> speak(
+    List<String> chunks, {
+    void Function(SpokenChunk chunk)? onSpoken,
+    SpeechPrefetch? prefetched,
+  }) async {
+    await _cancelRun();
     final run = _Run();
     _run = run;
     var finished = 0;
     int? interrupted;
     Future<SynthesizedChunk?> start(int i) async {
       if (i >= chunks.length) return null;
-      try {
-        return await _synth.synthesize(chunks[i]);
-      } on Object {
-        return null; // shown as a caption instead
-      }
+      return _synthesize(chunks[i]);
     }
 
-    var next = start(0);
+    final usable = prefetched != null && _prefetches.remove(prefetched) && _sameChunks(prefetched.chunks, chunks);
+    var next = usable ? prefetched.first : start(0);
     for (var i = 0; i < chunks.length; i++) {
       final audio = await Future.any([next, run.cancelled.future.then((_) => null)]);
       if (run.isCancelled) {
@@ -83,9 +109,28 @@ class SpeechPipeline implements SpeechRunner {
     return SpeechOutcome(completed: interrupted == null, finishedChunks: finished, interruptedChunk: interrupted);
   }
 
-  /// Stops the audio and ends the current run. The caption is cleared.
+  static bool _sameChunks(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Stops the audio and ends the current run, and drops every synthesis that was started ahead. The caption is
+  /// cleared.
   @override
   Future<void> cancel() async {
+    final ahead = _prefetches.toList();
+    _prefetches.clear();
+    for (final p in ahead) {
+      p.abandon();
+    }
+    if (ahead.isNotEmpty && _run == null) _synth.cancel();
+    await _cancelRun();
+  }
+
+  Future<void> _cancelRun() async {
     final run = _run;
     if (run == null) return;
     run.cancel();

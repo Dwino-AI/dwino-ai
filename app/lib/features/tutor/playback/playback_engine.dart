@@ -13,6 +13,9 @@ import 'package:dwino_ai/features/tutor/playback/action_translator.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_chunker.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 
+/// How long a step waits for its own voice before it appears on the board anyway.
+const Duration kSpeechReadyTimeout = Duration(seconds: 8);
+
 /// What the engine does to the board and the camera. The session screen implements it with the board controller,
 /// the camera director and the reveal animations; tests use a fake.
 abstract interface class PlaybackBoard {
@@ -126,24 +129,29 @@ class PlaybackEngine {
 
   /// The steps of [items]: spoken text and board actions. Other tools (notes, search, resume) are handled by the
   /// session controller, not played.
-  static List<PlayStep> stepsOf(List<ReplyItem> items) {
+  ///
+  /// With [split] false the text of a step is one chunk, which sends cloud speech one request per step.
+  static List<PlayStep> stepsOf(List<ReplyItem> items, {bool split = true}) {
+    List<String> chunksOf(String text) => split ? SpeechChunker.split(text) : [if (text.trim().isNotEmpty) text.trim()];
     final steps = <PlayStep>[];
     for (var i = 0; i < items.length; i++) {
       final item = items[i];
       if (item is ReplySpeech) {
-        steps.add(PlayStep(i, item, SpeechChunker.split(item.text)));
+        steps.add(PlayStep(i, item, chunksOf(item.text)));
       } else if (item is ReplyAction && item.action is BoardAction) {
         final speech = (item.action as BoardAction).speech;
-        steps.add(PlayStep(i, item, speech == null ? const [] : SpeechChunker.split(speech)));
+        steps.add(PlayStep(i, item, speech == null ? const [] : chunksOf(speech)));
       }
     }
     return steps;
   }
 
+  PrefetchingSpeech? get _prefetching => _speech is PrefetchingSpeech ? _speech : null;
+
   /// Plays [items], then [thenResume] when given (a `resume_explanation` re-enters the suspended steps after the
   /// reply's own).
   Future<PlaybackResult> play(List<ReplyItem> items, {int turn = 0, SuspendedPlayback? thenResume}) {
-    final plan = [for (final s in stepsOf(items)) _Planned(s)];
+    final plan = [for (final s in stepsOf(items, split: _prefetching?.splitsText ?? true)) _Planned(s)];
     final resumed = thenResume;
     if (resumed != null) {
       for (var i = 0; i < resumed.steps.length; i++) {
@@ -195,6 +203,7 @@ class PlaybackEngine {
       for (var i = 0; i < plan.length; i++) {
         if (run.halted) return _halted(plan, i, done, applied, skipped);
         final step = plan[i];
+        _prefetchAhead(plan, i + 1);
         await _step(run, step, turn, applied, skipped);
         // A step that had finished when the halt came is not played again.
         final finished = step.applied && step.chunk >= step.step.chunks.length;
@@ -233,6 +242,9 @@ class PlaybackEngine {
     final action = (item as ReplyAction).action as BoardAction;
     var animation = Future<void>.value();
     if (!p.applied) {
+      // The voice of this step starts being made now, while the camera moves, so the step and its voice start
+      // together. A step without explanation_speech does not wait for anything.
+      _ensurePrefetch(p);
       final effect = translateAction(action, _board.state, turn: turn, policy: _policy);
       switch (effect) {
         case RejectedEffect(:final code):
@@ -241,11 +253,14 @@ class PlaybackEngine {
           p.applied = true;
         case CameraEffect(:final rect):
           p.applied = true;
-          await _board.frame(rect);
+          await _awaitVoice(p);
+          if (run.halted) return;
           applied.add(action.name);
           onApplied?.call(action.name, p.step.itemIndex);
+          animation = _board.frame(rect);
         case PointerEffect(:final at, :final label, :final frame):
           await _board.frame(frame);
+          await _awaitVoice(p);
           if (run.halted) return;
           _board.showPointer(at, label);
           p.applied = true;
@@ -257,6 +272,7 @@ class PlaybackEngine {
           return;
         case OpsEffect(:final ops, :final frame, :final revealIds, :final reveal):
           if (frame != null) await _board.frame(frame);
+          await _awaitVoice(p);
           if (run.halted) return;
           var any = false;
           for (final op in ops) {
@@ -280,12 +296,38 @@ class PlaybackEngine {
     await Future.wait([animation, _speak(run, p)]);
   }
 
+  /// Starts making the voice of the step after [index], when the speech is not split: its audio is one request and
+  /// can be ready by the time the step before it ends.
+  void _prefetchAhead(List<_Planned> plan, int index) {
+    if (index >= plan.length) return;
+    final pf = _prefetching;
+    if (pf == null || pf.splitsText) return; // local synthesis runs one chunk at a time
+    _ensurePrefetch(plan[index]);
+  }
+
+  void _ensurePrefetch(_Planned p) {
+    final pf = _prefetching;
+    if (pf == null || p.prefetch != null || p.chunk >= p.step.chunks.length) return;
+    p.prefetch = pf.prefetch(p.step.chunks.sublist(p.chunk));
+  }
+
+  /// Waits until the first audio of the step exists (or failed, or took too long). Steps without speech do not wait.
+  Future<void> _awaitVoice(_Planned p) async {
+    final prefetch = p.prefetch;
+    if (prefetch == null) return;
+    await prefetch.ready.timeout(kSpeechReadyTimeout, onTimeout: () {});
+  }
+
   Future<void> _speak(_Run run, _Planned p) async {
     if (p.chunk >= p.step.chunks.length) return;
-    final outcome = await _speech.speak(
-      p.step.chunks.sublist(p.chunk),
-      onSpoken: (c) => onSpoken?.call(c, p.step.itemIndex),
-    );
+    final chunks = p.step.chunks.sublist(p.chunk);
+    final prefetch = p.prefetch;
+    p.prefetch = null;
+    void spoken(SpokenChunk c) => onSpoken?.call(c, p.step.itemIndex);
+    final speech = _speech;
+    final outcome = speech is PrefetchingSpeech
+        ? await speech.speak(chunks, onSpoken: spoken, prefetched: prefetch)
+        : await speech.speak(chunks, onSpoken: spoken);
     if (outcome.completed) {
       p.chunk = p.step.chunks.length;
     } else {
@@ -299,6 +341,9 @@ class _Planned {
   final PlayStep step;
   int chunk;
   bool applied;
+
+  /// The voice of the step, being made ahead of time.
+  SpeechPrefetch? prefetch;
   _Planned(this.step, {this.chunk = 0, this.applied = false});
 }
 

@@ -77,7 +77,7 @@ class _SwitchableVoice implements TurnVoiceDriver {
 }
 
 /// Picks Local_TTS, Cloud_TTS or captions for each chunk (Property 36).
-class _SwitchingSynthesizer implements SpeechSynthesizer {
+class _SwitchingSynthesizer implements SpeechSynthesizer, TextSplitPolicy {
   final SpeechEngine Function() _engine;
   final SpeechSynthesizer _local;
   final SpeechSynthesizer _cloud;
@@ -85,6 +85,12 @@ class _SwitchingSynthesizer implements SpeechSynthesizer {
   final void Function() _onFailure;
   final void Function(SpeechEngine engine) _onEngine;
   _SwitchingSynthesizer(this._engine, this._local, this._cloud, this._inputs, this._onFailure, this._onEngine);
+
+  /// Cloud speech gets the whole text of a step as one request, because every sentence was a request and the
+  /// shared API rate limit was hit during the beta.
+  // TODO(rate-limit): split cloud speech into sentences again once the rate limit problem is solved.
+  @override
+  bool get splitsText => _engine() != SpeechEngine.cloud;
 
   @override
   Future<SynthesizedChunk> synthesize(String chunk) async {
