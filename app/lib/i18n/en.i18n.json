@@ -51,6 +51,7 @@
     "signedOutAccountDisabled": "You were signed out because this account is disabled or was deleted."
   },
   "errors": {
+    "cancelled": "Stopped.",
     "networkUnavailable": "No connection. Check your network and try again.",
     "rateLimited": "Too many requests. Please wait a moment and try again.",
     "timeout": "This is taking too long. Please try again.",

@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridCancelToken;
 import 'package:dwino_ai/core/data/repositories/credit_service.dart' show SettlementResult;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
@@ -85,6 +86,7 @@ class TutorClient {
     required AiBundle bundle,
     List<PromptTurn> followUp = const [],
     CostConfirmation? confirm,
+    HybridCancelToken? cancel,
   }) async {
     final request = AiRequest(
       role: ModelRole.tutorLlm,
@@ -96,6 +98,7 @@ class TutorClient {
       reason: LedgerReason.tutorTurn,
       flag: Flag.tutor,
       tools: prompt.tools,
+      cancel: cancel,
     );
     final watch = _stopwatch()..start();
     for (var attempt = 0; ; attempt++) {
@@ -112,6 +115,7 @@ class TutorClient {
         case AiDeclined():
           return const TutorDeclined();
         case AiFailure(:final error, :final requiredMicro, :final availableMicro):
+          if (error is Cancelled) return TutorFailed(error);
           if (_transient(error) && _backoff.allows(attempt + 1)) {
             await _sleep(_backoff.delay(attempt, _random));
             continue;

@@ -276,6 +276,15 @@ class TutorSessionController {
       final prompt = await _prompt(turn, withSearch: true);
       final result = await calls.send(prompt);
       switch (result) {
+        case TutorFailed(error: Cancelled()):
+          // Stopped by the Student or by leaving: no error to show, nothing was charged, and the stored turn can be
+          // sent again.
+          await calls.close();
+          if (identical(_calls, calls)) _calls = null;
+          if (!_disposed) {
+            state.value = TutorTurnState(TutorPhase.idle, canRetry: _pendingSeq != null);
+            _voice.turnDone();
+          }
         case TutorFailed(:final error, :final requiredMicro, :final availableMicro):
           // The board and the stored turn stay as they are; the Student can send again.
           AppLog.warning(LogCode.tutorTurnFailed, error: error);
@@ -685,6 +694,7 @@ class TutorSessionController {
 
   /// The Student taps stop: audio and drawing halt, the suspended explanation is dropped and captions clear.
   Future<void> stop() async {
+    _calls?.cancel();
     await _engine.suspend();
     _suspended = null;
     _haltedByVoice = false;
@@ -696,6 +706,7 @@ class TutorSessionController {
       await s.cancel();
     }
     _batcher.dispose();
+    _calls?.cancel(); // leaving the session does not leave a request running
     await _engine.suspend();
     await _calls?.close();
     state.dispose();

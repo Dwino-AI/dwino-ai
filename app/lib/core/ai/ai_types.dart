@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridCancelToken;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 
@@ -136,6 +137,9 @@ class AiRequest {
 
   /// Set for a speech request: the model answers with audio.
   final AudioOutput? audioOutput;
+
+  /// Cancelling it stops the call in flight. A cancelled call is not charged and fails with `Cancelled`.
+  final HybridCancelToken? cancel;
   const AiRequest({
     required this.role,
     required this.turns,
@@ -150,6 +154,7 @@ class AiRequest {
     this.extraOutputEstimate = const {},
     this.tools = const [],
     this.audioOutput,
+    this.cancel,
   });
 
   /// Every input part, for estimates. Tool declarations and function parts count as their JSON text.

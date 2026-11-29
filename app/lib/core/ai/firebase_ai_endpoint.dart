@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dwino_ai/core/ai/abortable_client.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart' as ai;
 import 'package:dwino_ai/core/ai/cloud_client.dart';
 import 'package:dwino_ai/core/config/app_config.dart' show AiBackend;
@@ -8,7 +9,7 @@ import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
-import 'package:http/http.dart' as http show ClientException;
+import 'package:http/http.dart' as http show Client, ClientException;
 
 /// Firebase AI Logic (Gemini Developer API in dev, Agent Platform elsewhere) with limited-use App Check tokens, so a captured token cannot be
 /// replayed (design: Security and privacy).
@@ -22,8 +23,9 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     AiBackend.agentPlatform => FirebaseAI.agentPlatform(location: location, useLimitedUseAppCheckTokens: true),
   };
 
-  GenerativeModel _model(ModelEntry entry, ai.AiRequest request) => _ai.generativeModel(
+  GenerativeModel _model(ModelEntry entry, ai.AiRequest request, [http.Client? client]) => _ai.generativeModel(
     model: entry.modelId,
+    httpClient: client,
     systemInstruction: request.systemInstruction == null ? null : Content.system(request.systemInstruction!),
     generationConfig: GenerationConfig(
       maxOutputTokens: entry.maxOutputTokens > 0 ? entry.maxOutputTokens : null,
@@ -132,13 +134,45 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       ]),
   ];
 
-  @override
-  Future<ai.ModelResponse> generate(ModelEntry entry, ModelRole role, ai.AiRequest request) async {
+  /// Runs [call] with an HTTP client that aborts its request when the request is cancelled or [timeout] passes, so the
+  /// service stops generating. A cancelled request fails with `Cancelled`; the client is closed afterwards.
+  Future<T> _abortable<T>(
+    ai.AiRequest request,
+    Duration timeout,
+    Future<T> Function(http.Client client) call,
+  ) async {
+    final token = request.cancel;
+    if (token != null && token.isCancelled) throw const ModelCallException(Cancelled(detail: 'cancelled before the call'));
+    final abort = Completer<void>();
+    void stop() {
+      if (!abort.isCompleted) abort.complete();
+    }
+
+    final detach = token?.onCancel(stop);
+    final client = AbortableClient(abort.future);
     try {
-      final response = await _model(
-        entry,
-        request,
-      ).generateContent(contents(request)).timeout(Duration(milliseconds: entry.timeoutMs));
+      return await call(client).timeout(
+        timeout,
+        onTimeout: () {
+          stop(); // the service stops too, not only the wait
+          throw TimeoutException('model call timed out', timeout);
+        },
+      );
+    } catch (e, s) {
+      if (token != null && token.isCancelled) {
+        throw ModelCallException(Cancelled(detail: 'cancelled during the call', cause: e, causeStack: s));
+      }
+      throw mapError(e, s);
+    } finally {
+      detach?.call();
+      client.close();
+    }
+  }
+
+  @override
+  Future<ai.ModelResponse> generate(ModelEntry entry, ModelRole role, ai.AiRequest request) {
+    return _abortable(request, Duration(milliseconds: entry.timeoutMs), (client) async {
+      final response = await _model(entry, request, client).generateContent(contents(request));
       return ai.ModelResponse(
         text: response.text ?? '',
         modelId: entry.modelId,
@@ -147,14 +181,20 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         audio: _audio(response),
         parts: answerParts(response),
       );
-    } catch (e, s) {
-      throw mapError(e, s);
-    }
+    });
   }
 
   @override
   Stream<ai.ModelChunk> generateStream(ModelEntry entry, ModelRole role, ai.AiRequest request) async* {
-    final stream = _model(entry, request).generateContentStream(contents(request));
+    final token = request.cancel;
+    final abort = Completer<void>();
+    void stop() {
+      if (!abort.isCompleted) abort.complete();
+    }
+
+    final detach = token?.onCancel(stop);
+    final client = AbortableClient(abort.future);
+    final stream = _model(entry, request, client).generateContentStream(contents(request));
     try {
       // The timeout applies to the gap between chunks, so a long reply that keeps streaming is not cut off.
       await for (final chunk in stream.timeout(Duration(milliseconds: entry.timeoutMs))) {
@@ -162,7 +202,12 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         yield ai.ModelChunk(text: chunk.text ?? '', usage: usage == null ? null : usageOf(usage), audio: _audio(chunk));
       }
     } catch (e, s) {
+      stop();
+      if (token != null && token.isCancelled) throw ModelCallException(Cancelled(cause: e, causeStack: s));
       throw mapError(e, s);
+    } finally {
+      detach?.call();
+      client.close();
     }
   }
 

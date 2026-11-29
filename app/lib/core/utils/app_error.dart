@@ -173,6 +173,17 @@ final class ValidationError extends AppError {
   String message(Translations t) => t.errors.validation;
 }
 
+/// The caller stopped the request (Stop, an interruption, a cancelled job). Nothing is charged and nothing is shown.
+final class Cancelled extends AppError {
+  const Cancelled({super.detail, super.cause, super.causeStack});
+
+  @override
+  String get code => 'cancelled';
+
+  @override
+  String message(Translations t) => t.errors.cancelled;
+}
+
 final class Unknown extends AppError {
   const Unknown({super.detail, super.cause, super.causeStack});
   @override

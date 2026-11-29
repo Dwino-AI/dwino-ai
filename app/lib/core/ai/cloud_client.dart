@@ -160,6 +160,7 @@ class CloudClient {
   Future<ModelResponse> generate(ModelSelection selection, AiRequest request) async {
     _report(selection, request.sessionId);
     for (var attempt = 0; ; attempt++) {
+      if (request.cancel?.isCancelled ?? false) throw const ModelCallException(Cancelled(detail: 'cancelled before the call'));
       try {
         final response = await _endpoint.generate(selection.entry, selection.served, request);
         _succeeded(selection.served);

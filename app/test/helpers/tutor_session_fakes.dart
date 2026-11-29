@@ -47,6 +47,7 @@ class FakeCalls implements TutorTurnCalls {
   final List<TutorResult> script;
   final prompts = <TutorPrompt>[];
   bool closed = false;
+  bool cancelled = false;
   FakeCalls(this.script);
   @override
   AiBundle? get bundle => null;
@@ -62,6 +63,8 @@ class FakeCalls implements TutorTurnCalls {
     transcribed.add([for (final t in turns) t.seq]);
     return {for (final t in turns) t.seq: 'said ${t.seq}'};
   }
+  @override
+  void cancel() => cancelled = true;
   @override
   Future<void> close() async => closed = true;
 }

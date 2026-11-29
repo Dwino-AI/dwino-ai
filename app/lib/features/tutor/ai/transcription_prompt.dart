@@ -3,6 +3,7 @@
 import 'dart:convert';
 
 import 'package:dwino_ai/core/ai/ai_types.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridCancelToken;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 
@@ -70,6 +71,7 @@ AiRequest batchTranscriptionRequest(
   required String workspaceId,
   required String actorId,
   String? sessionId,
+  HybridCancelToken? cancel,
 }) => AiRequest(
   role: ModelRole.transcriptionLlm,
   turns: batchTranscriptionTurns(turns),
@@ -80,6 +82,7 @@ AiRequest batchTranscriptionRequest(
   reason: LedgerReason.transcription,
   flag: Flag.tutor,
   responseSchema: kTranscriptionSchema,
+  cancel: cancel,
 );
 
 /// The transcripts of an answer to [batchTranscriptionRequest], by sequence number. Items that are malformed or

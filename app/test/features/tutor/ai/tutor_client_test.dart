@@ -67,6 +67,12 @@ void main() {
     expect(result.requiredMicro, 5);
   });
 
+  test('a cancelled request is not retried and fails with Cancelled', () async {
+    final g = _Gateway([const AiFailure(Cancelled())]);
+    final result = await _client(g).send(_prompt, bundle: g) as TutorFailed;
+    expect(result.error, isA<Cancelled>());
+    expect(g.requests, hasLength(1));
+  });
   test('the sentinel reply parses as ignore', () async {
     final g = _Gateway([_ok(kIgnoreTurnSentinel)]);
     final result = await _client(g).send(_prompt, bundle: g) as TutorReplied;

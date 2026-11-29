@@ -3,6 +3,7 @@
 // turn, makes every call of the turn through it (the Tutor call, the search follow-up, the background transcription
 // and, through `CloudSpeech`, the speech chunks) and closes it once, which settles the whole turn as one debit.
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridCancelToken;
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
@@ -15,6 +16,9 @@ abstract interface class TutorTurnCalls {
   /// Transcribes [turns] in one request. The transcripts that were made, by sequence number.
   Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns);
 
+  /// Stops the request of the turn that is in flight. The turn then fails with `Cancelled` and nothing is charged.
+  void cancel();
+
   /// Ends the turn's bundle and settles it. Safe to call more than once.
   Future<void> close();
 }
@@ -23,6 +27,7 @@ class BundleTutorCalls implements TutorTurnCalls {
   final TutorClient _client;
   final AiBundle _bundle;
   final CostConfirmation? _confirm;
+  final HybridCancelToken _cancel = HybridCancelToken();
 
   BundleTutorCalls(this._client, this._bundle, {CostConfirmation? confirm}) : _confirm = confirm;
 
@@ -30,7 +35,11 @@ class BundleTutorCalls implements TutorTurnCalls {
   AiBundle get bundle => _bundle;
 
   @override
-  Future<TutorResult> send(TutorPrompt prompt) => _client.send(prompt, bundle: _bundle, confirm: _confirm);
+  Future<TutorResult> send(TutorPrompt prompt) =>
+      _client.send(prompt, bundle: _bundle, confirm: _confirm, cancel: _cancel);
+
+  @override
+  void cancel() => _cancel.cancel();
 
   @override
   Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns) =>

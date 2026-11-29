@@ -425,8 +425,11 @@ class AiBundle {
           response = await _g._cloud.generate(p.selection, request);
         } on ModelCallException catch (e) {
           await _g._markers.discardPart(id, part.partId); // failed before any response: nothing is charged
-          _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
-          _logFailed(id, part, request, p, 'cloud', watch, e);
+          // A call the caller stopped is not an error to report.
+          if (e.error is! Cancelled) {
+            _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
+            _logFailed(id, part, request, p, 'cloud', watch, e);
+          }
           return AiFailure(e.error);
         }
         _logReceived(id, part, request, p, 'cloud', watch, usage: response.usage, chars: response.text.length);

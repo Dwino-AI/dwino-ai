@@ -201,6 +201,9 @@ class Translations$errors$en {
 
   // Translations
 
+  /// en: 'Stopped.'
+  String get cancelled => 'Stopped.';
+
   /// en: 'No connection. Check your network and try again.'
   String get networkUnavailable => 'No connection. Check your network and try again.';
 
@@ -2730,6 +2733,7 @@ extension on Translations {
           'auth.welcome.invitation' => 'Sign in to start learning',
           'auth.welcomeBack' => ({required Object name}) => 'Welcome back, ${name}',
           'auth.signedOutAccountDisabled' => 'You were signed out because this account is disabled or was deleted.',
+          'errors.cancelled' => 'Stopped.',
           'errors.networkUnavailable' => 'No connection. Check your network and try again.',
           'errors.rateLimited' => 'Too many requests. Please wait a moment and try again.',
           'errors.timeout' => 'This is taking too long. Please try again.',
@@ -3266,10 +3270,10 @@ extension on Translations {
           'settings.voiceFilesTitle' => 'Voice files',
           'settings.localVoiceTitle' => 'On-device voice',
           'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
-          'settings.localVoiceToggle' => 'Use on-device voice',
           _ => null,
         } ??
         switch (path) {
+          'settings.localVoiceToggle' => 'Use on-device voice',
           'settings.localVoiceDownload' => 'Download the voice',
           'settings.searchTitle' => 'Search by meaning',
           'settings.searchDescription' => ({

@@ -198,7 +198,7 @@ class InferenceRouter {
   static bool _deviceCanStandIn(AppError e) =>
       e is InsufficientCredits || e is DailyCapReached || e is NetworkUnavailable;
 
-  AiRequest _request(InferenceJob job) => AiRequest(
+  AiRequest _request(InferenceJob job, [HybridCancelToken? cancel]) => AiRequest(
     role: job.task.role,
     turns: [
       PromptTurn.user([TextPart(job.prompt), ?job.image]),
@@ -210,6 +210,7 @@ class InferenceRouter {
     reason: job.task.reason,
     flag: job.task.flag,
     responseSchema: job.responseSchema,
+    cancel: cancel,
   );
 
   HybridRequest _hybrid(InferenceJob job, HybridMode mode, ModelEntry? cloud) => HybridRequest(
@@ -230,7 +231,7 @@ class InferenceRouter {
     final plan = job.image != null && !_bridge.capabilities.supportsImage
         ? const CloudClientPlan()
         : _plan(job.task, checkPassed: true);
-    if (plan is CloudClientPlan) return _result(await _generateCloud(_request(job), confirm: confirm));
+    if (plan is CloudClientPlan) return _result(await _generateCloud(_request(job, cancel), confirm: confirm));
     final mode = (plan as BridgePlan).mode;
     final outcome = await _generateHybrid(
       _request(job),

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart';
+import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart' show HybridCancelToken;
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
@@ -35,6 +36,9 @@ class CloudSpeech implements SpeechSynthesizer {
   /// Told why a chunk failed (for example no credits left), so the screen can say so once.
   final void Function(AppError error)? onError;
 
+  /// Stops every synthesis in flight when [cancel] is called; each call after it gets a new token.
+  HybridCancelToken _cancel = HybridCancelToken();
+
   CloudSpeech({
     required AiBundle Function() bundle,
     required this.workspaceId,
@@ -49,6 +53,7 @@ class CloudSpeech implements SpeechSynthesizer {
 
   @override
   Future<SynthesizedChunk> synthesize(String chunk) async {
+    final cancel = _cancel;
     final outcome = await _bundle().generate(
       AiRequest(
         role: ModelRole.tutorTts,
@@ -61,6 +66,7 @@ class CloudSpeech implements SpeechSynthesizer {
         reason: LedgerReason.tts,
         flag: Flag.cloudTts,
         audioOutput: AudioOutput(voiceName: voiceName, languageCode: languageCode),
+        cancel: cancel,
       ),
       // The reply is already on screen when its speech is made, so asking then would interrupt it. The user chose
       // the voice in settings, and the balance check still runs.
@@ -74,7 +80,8 @@ class CloudSpeech implements SpeechSynthesizer {
         }
         return chunkFromAudio(audio);
       case AiFailure(:final error):
-        onError?.call(error);
+        // A synthesis that was stopped (Stop, an interruption) is not a failure to tell the Student about.
+        if (error is! Cancelled) onError?.call(error);
         throw CloudSpeechUnavailable(error);
       case AiDeclined():
         throw const CloudSpeechUnavailable(Unknown(detail: 'the cost confirmation for cloud TTS was declined'));
@@ -98,5 +105,8 @@ class CloudSpeech implements SpeechSynthesizer {
   }
 
   @override
-  void cancel() {}
+  void cancel() {
+    _cancel.cancel();
+    _cancel = HybridCancelToken();
+  }
 }

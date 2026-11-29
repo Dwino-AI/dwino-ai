@@ -75,7 +75,7 @@ class SessionProcessing extends _$SessionProcessing {
               final outcome = await ref
                   .read(aiGatewayProvider)
                   .generate(
-                    batchTranscriptionRequest(items, workspaceId: workspaceId, actorId: actor, sessionId: id),
+                    batchTranscriptionRequest(items, workspaceId: workspaceId, actorId: actor, sessionId: id, cancel: cancel),
                     confirm: (_) async => true,
                   );
               return outcome is AiSuccess ? parseBatchTranscripts(outcome.response.text) : const <int, String>{};

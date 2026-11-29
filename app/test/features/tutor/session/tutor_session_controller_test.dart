@@ -138,6 +138,19 @@ void main() {
     expect(toggles, [true, false]);
     expect(controller.state.value.phase, TutorPhase.idle);
   });
+  test('a cancelled request shows no error, can be sent again, and leaving the session cancels it', () async {
+    await build();
+    bundles.add(FakeCalls([const TutorFailed(Cancelled())]));
+    outcomes.add(readyTurn(1));
+    await settle();
+    expect(controller.state.value.phase, TutorPhase.idle);
+    expect(controller.state.value.error, isNull);
+    expect(controller.state.value.canRetry, isTrue);
+    expect(bundles.single.closed, isTrue);
+    expect(stored().whereType<TutorReplyPayload>(), isEmpty);
+    await controller.stop();
+    expect(bundles.single.cancelled, isFalse, reason: 'the finished turn has no request to cancel');
+  });
   test('a failed request leaves the board alone and a retry sends the stored turn again', () async {
     await build();
     bundles.add(FakeCalls([const TutorFailed(ServerError())]));

@@ -19,6 +19,7 @@ import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/device_id.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:dwino_ai/core/utils/app_error.dart' show Cancelled;
 import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
 import 'package:dwino_ai/features/tutor/ai/content_policy.dart';
@@ -105,6 +106,8 @@ class _SwitchingSynthesizer implements SpeechSynthesizer, TextSplitPolicy {
         ),
       };
     } on Object catch (e, st) {
+      // A synthesis that Stop or an interruption cancelled is no failure.
+      if (e is CloudSpeechUnavailable && e.error is Cancelled) rethrow;
       // The pipeline falls back to a caption; without this line the failure is invisible.
       AppLog.warning(
         LogCode.speechSynthesisFailed,
