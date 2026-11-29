@@ -311,6 +311,8 @@ class TutorSessionRuntime {
       videoWindow: () => _c.read(thresholdsConfigProvider).transcriptionThreshold,
       pastObservations: () => _past,
       takeAttachments: _takeAttachments,
+      // The microphone pauses while the older turns are transcribed; the Student's own mute stays.
+      onOptimizing: (optimizing) => _voiceController?.setMuted(optimizing || muted.value),
       boundsOf: (id) => board.committedState.elements.where((e) => e.id == id).firstOrNull?.bounds,
       search: SessionObservationSearch(
         service: () => _c.read(retrievalServiceProvider.future),

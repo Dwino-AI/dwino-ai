@@ -10,6 +10,7 @@ import 'package:dwino_ai/core/data/repositories/memory_repository.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart' show ModelRole;
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
 import 'package:dwino_ai/features/tutor/session/tutor_turn_calls.dart';
@@ -55,8 +56,12 @@ class FakeCalls implements TutorTurnCalls {
     return script[prompts.length - 1];
   }
 
+  final transcribed = <List<int>>[];
   @override
-  Future<String?> transcribe(VideoPart video, {List<PromptPart> attachments = const []}) async => null;
+  Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns) async {
+    transcribed.add([for (final t in turns) t.seq]);
+    return {for (final t in turns) t.seq: 'said ${t.seq}'};
+  }
   @override
   Future<void> close() async => closed = true;
 }

@@ -121,27 +121,17 @@ class TutorClient {
     }
   }
 
-  /// Transcribes one Student_Turn video on the `transcription_llm` role, charged as its own request. Returns the
-  /// transcript, or null on any failure (the Tutor turn never depends on it).
-  Future<String?> transcribe(
-    VideoPart video, {
-    required AiBundle bundle,
-    List<PromptPart> attachments = const [],
-  }) async {
-    final request = AiRequest(
-      role: ModelRole.transcriptionLlm,
-      turns: transcriptionTurns(video, attachments: attachments),
-      systemInstruction: kTranscriptionInstruction,
-      workspaceId: workspaceId,
-      actorId: actorId,
-      sessionId: sessionId,
-      reason: LedgerReason.transcription,
-      flag: Flag.tutor,
+  /// Transcribes several Student_Turn videos in one request on the `transcription_llm` role, charged as its own
+  /// request. Returns the transcripts that were made, by sequence number; empty on any failure (the Tutor turn never
+  /// depends on it).
+  Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns, {required AiBundle bundle}) async {
+    if (turns.isEmpty) return const {};
+    final outcome = await bundle.generate(
+      batchTranscriptionRequest(turns, workspaceId: workspaceId, actorId: actorId, sessionId: sessionId),
     );
-    final outcome = await bundle.generate(request);
     return switch (outcome) {
-      AiSuccess(:final response) => parseTranscript(response.text),
-      _ => null,
+      AiSuccess(:final response) => parseBatchTranscripts(response.text),
+      _ => const {},
     };
   }
 }

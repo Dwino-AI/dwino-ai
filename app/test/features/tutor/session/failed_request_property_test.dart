@@ -104,7 +104,6 @@ void main() {
         studentInk: const Stream.empty(),
         voice: voice,
         startedAt: DateTime.utc(2026),
-        transcriptWait: Duration.zero,
       );
       await controller.start();
       final video = Uint8List(4); // what `readyTurn` carries

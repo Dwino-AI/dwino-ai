@@ -25,8 +25,15 @@ class ProcessingEnv {
   final Future<SessionSummary?> Function(String sessionId) loadSummary;
   final Future<List<SessionEvent>> Function(String sessionId, int afterSeq) conversationEvents;
 
-  /// The newest Student_Turns of a session, to see pending transcripts resolve.
-  final Future<List<SessionEvent>> Function(String sessionId) recentStudentTurns;
+  /// Transcribes [turns] of a session in batches and stores the transcripts on their events. Completes when done;
+  /// a failure leaves those turns without a transcript.
+  final Future<void> Function(
+    String sessionId,
+    String workspaceId,
+    List<({int seq, int durationMs})> turns,
+    HybridCancelToken cancel,
+  )
+  transcribeTurns;
   final Future<InferenceResult> Function(InferenceJob job, HybridCancelToken cancel) infer;
 
   /// Stores the summary and sets `hasSummary` in one batch. The service does not wait for its acknowledgement.
@@ -42,7 +49,7 @@ class ProcessingEnv {
     required this.loadSession,
     required this.loadSummary,
     required this.conversationEvents,
-    required this.recentStudentTurns,
+    required this.transcribeTurns,
     required this.infer,
     required this.storeSummary,
     required this.indexDocument,
@@ -209,7 +216,18 @@ class SessionProcessingService {
     final afterSeq = previous?.sourceSeq ?? 0;
     final update = previous != null && previous.sourceSeq != null;
     var events = await _env.conversationEvents(id, update ? afterSeq : 0);
-    events = await _waitForTranscripts(id, events, token);
+    final untranscribed = turnsWithoutTranscript(events);
+    if (untranscribed.isNotEmpty) {
+      // The turns of a session that were never transcribed, in batches, so the summary reads the student's words.
+      _stage(job, ProcessingStage.optimizing);
+      try {
+        await _env.transcribeTurns(id, session.workspaceId, untranscribed, token);
+      } on Object catch (error, stack) {
+        _env.log('transcribeFailed', error: error, stack: stack, detail: id);
+      }
+      if (token.isCancelled) return const ProcessingCancelled();
+      events = await _env.conversationEvents(id, update ? afterSeq : 0);
+    }
     if (token.isCancelled) return const ProcessingCancelled();
     if (!hasProcessableEvents(events) && !update) return const ProcessingFailed(ProcessingFailure.nothingToProcess);
 
@@ -304,23 +322,6 @@ class SessionProcessingService {
     final r = _queue.running;
     final job = r != null && r.sessionId == sessionId ? r : null;
     return ProcessingProcessed(produced: job?.produced, cloudModelName: job?.cloudModelName);
-  }
-
-  /// Waits up to [kTranscriptWait] for Student_Turns whose transcript is still pending, polling with a growing pause,
-  /// then goes on with the transcripts that exist (Requirement 55.2).
-  Future<List<SessionEvent>> _waitForTranscripts(String id, List<SessionEvent> events, HybridCancelToken token) async {
-    var current = events;
-    var waited = Duration.zero;
-    var pause = const Duration(seconds: 1);
-    while (pendingTranscriptSeqs(current).isNotEmpty && waited < kTranscriptWait && !token.isCancelled) {
-      final step = pause + waited > kTranscriptWait ? kTranscriptWait - waited : pause;
-      await _env.delay(step);
-      waited += step;
-      pause *= 2;
-      final fresh = {for (final e in await _env.recentStudentTurns(id)) e.seq: e};
-      current = [for (final e in current) fresh[e.seq] ?? e];
-    }
-    return current;
   }
 
   /// The first pass of the reduction: the summary of each part of a long session, as lines of a smaller transcript.

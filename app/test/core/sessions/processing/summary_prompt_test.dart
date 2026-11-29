@@ -80,9 +80,9 @@ void main() {
       expect(hasProcessableEvents(const []), isFalse);
     });
 
-    test('pending transcripts are the student turns with status pending', () {
-      final events = [_student(1, status: TranscriptStatus.pending), _student(2), _tutor(3, 'x')];
-      expect(pendingTranscriptSeqs(events), [1]);
+    test('the turns without a transcript are the student turns with none, with their video length', () {
+      final events = [_student(1, status: TranscriptStatus.pending), _student(2, transcript: 'said'), _tutor(3, 'x')];
+      expect(turnsWithoutTranscript(events), [(seq: 1, durationMs: 1)]);
     });
   });
 

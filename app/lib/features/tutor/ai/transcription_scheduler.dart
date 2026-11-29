@@ -1,10 +1,13 @@
 // ignore_for_file: prefer_initializing_formals
-// Transcribes every Student_Turn once, as soon as it is sent (design "Transcription of every turn", Requirement 25.2
-// to 25.6, Property 14). The turn keeps its video too. Pure Dart: the request itself is injected.
+// Transcribes Student_Turns in batches (design "Transcription of every turn", Requirement 25.2 to 25.6). A turn keeps
+// its video too. One request carries several turns, so a session makes far fewer calls to the shared API. Pure Dart:
+// the request itself is injected.
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:dwino_ai/core/data/models/enums.dart';
+
+/// The most turns one request carries.
+const int kMaxTranscriptionBatch = 10;
 
 /// What the stored metadata says about one Student_Turn.
 class TurnTranscriptState {
@@ -12,120 +15,68 @@ class TurnTranscriptState {
   final TranscriptStatus status;
   final String? transcript;
   const TurnTranscriptState(this.seq, this.status, [this.transcript]);
+
+  bool get hasTranscript => transcript?.trim().isNotEmpty ?? false;
 }
 
-/// Runs the transcription request of one turn. Returns the transcript, or null when it failed. Must not throw
-/// content into logs.
-typedef TranscribeTurn = Future<String?> Function(int seq);
+/// Runs the transcription request of [seqs] (one request). Returns the transcripts that were made, by sequence
+/// number. A turn that is missing from the result failed. Must not throw content into logs.
+typedef TranscribeBatch = Future<Map<int, String>> Function(List<int> seqs);
 
 /// Writes the status (and the transcript, when done) to the turn's metadata event.
 typedef PersistTranscript = Future<void> Function(int seq, TranscriptStatus status, {String? transcript});
 
-class TranscriptionScheduler {
-  final TranscribeTurn _transcribe;
+class TranscriptionBatcher {
+  final TranscribeBatch _transcribe;
   final PersistTranscript _persist;
-
-  final Map<int, String> _done = {};
-  final Set<int> _inFlight = {}; // queued or running in this run
-  final Map<int, int> _failedAtSend = {};
-  final Map<int, List<Completer<String?>>> _waiters = {};
-  final Queue<int> _queue = Queue();
-  final List<int> _requests = []; // every request made, for tests and diagnostics
-  int _sends = 0;
-  bool _running = false;
+  Future<void>? _running;
   bool _disposed = false;
 
-  TranscriptionScheduler({
-    required TranscribeTurn transcribe,
-    required PersistTranscript persist,
-  }) : _transcribe = transcribe,
-       _persist = persist;
+  TranscriptionBatcher({required TranscribeBatch transcribe, required PersistTranscript persist})
+    : _transcribe = transcribe,
+      _persist = persist;
 
-  /// Every turn a request was made for, in order. A turn appears once per attempt.
-  List<int> get requested => List.unmodifiable(_requests);
+  /// The turns that still need a transcript, oldest first. Includes turns whose last attempt failed.
+  static List<int> missing(Iterable<TurnTranscriptState> turns) =>
+      ([for (final t in turns) if (!t.hasTranscript) t.seq]..sort());
 
-  /// Call when a Student_Turn is sent. [turns] is every Student_Turn of the session, oldest first, the new one
-  /// included. Schedules every turn without a transcript, the new one included, each at most once: a turn that is
-  /// queued, running or done is skipped, and a turn that failed is retried only at a later send.
-  void onSend(List<TurnTranscriptState> turns) {
-    _sends++;
-    _schedule(turns);
+  /// Whether a batch is due: [window] or more turns have not been tried yet. A turn that failed does not count, so
+  /// a failing service is asked again with the next batch and not after every turn.
+  static bool due(Iterable<TurnTranscriptState> turns, int window) =>
+      turns.where((t) => !t.hasTranscript && t.status != TranscriptStatus.failed).length >= window;
+
+  /// Transcribes [seqs], at most [kMaxTranscriptionBatch] to a request, one request at a time. Completes when every
+  /// request has finished. A call while another run is going waits for that run and then does nothing.
+  Future<void> run(List<int> seqs) {
+    final running = _running;
+    if (running != null) return running;
+    final future = _run(seqs).whenComplete(() => _running = null);
+    return _running = future;
   }
 
-  /// Call when a session is resumed: fills in missing transcripts, oldest first, one at a time.
-  void backfill(List<TurnTranscriptState> turns) => _schedule(turns);
-
-  void _schedule(List<TurnTranscriptState> turns) {
-    if (_disposed) return;
-    final sorted = [...turns]..sort((a, b) => a.seq.compareTo(b.seq));
-    // Learn finished transcripts from the stored state.
-    for (final t in sorted) {
-      if (t.status == TranscriptStatus.done && (t.transcript?.isNotEmpty ?? false)) _done[t.seq] = t.transcript!;
-    }
-    for (final turn in sorted) {
-      final seq = turn.seq;
-      if (_done.containsKey(seq) || _inFlight.contains(seq)) continue;
-      final failedAt = _failedAtSend[seq];
-      if (failedAt != null && failedAt >= _sends) continue; // retried at a later send
-      _inFlight.add(seq);
-      _queue.add(seq);
-    }
-    _pump();
-  }
-
-  /// The transcript of [seq] as soon as it is available. Completes at once with the known transcript, or with
-  /// null when the turn is not being transcribed. While it is queued or running, completes when it finishes.
-  Future<String?> awaitTranscript(int seq) {
-    final known = _done[seq];
-    if (known != null) return Future.value(known);
-    if (!_inFlight.contains(seq)) return Future.value();
-    final c = Completer<String?>();
-    (_waiters[seq] ??= []).add(c);
-    return c.future;
-  }
-
-  void _pump() {
-    if (_running) return;
-    _running = true;
-    unawaited(_run());
-  }
-
-  Future<void> _run() async {
-    while (_queue.isNotEmpty && !_disposed) {
-      final seq = _queue.removeFirst();
-      _requests.add(seq);
-      unawaited(_persist(seq, TranscriptStatus.pending).catchError((Object _) {}));
-      String? text;
+  Future<void> _run(List<int> seqs) async {
+    for (var i = 0; i < seqs.length && !_disposed; i += kMaxTranscriptionBatch) {
+      final batch = seqs.sublist(i, i + kMaxTranscriptionBatch > seqs.length ? seqs.length : i + kMaxTranscriptionBatch);
+      for (final seq in batch) {
+        unawaited(_persist(seq, TranscriptStatus.pending).catchError((Object _) {}));
+      }
+      Map<int, String> made;
       try {
-        text = await _transcribe(seq);
+        made = await _transcribe(batch);
       } on Object {
-        text = null;
+        made = const {};
       }
-      if (_disposed) break;
-      final ok = text != null && text.trim().isNotEmpty;
-      if (ok) {
-        _done[seq] = text.trim();
-        unawaited(_persist(seq, TranscriptStatus.done, transcript: text.trim()).catchError((Object _) {}));
-      } else {
-        _failedAtSend[seq] = _sends;
-        unawaited(_persist(seq, TranscriptStatus.failed).catchError((Object _) {}));
-      }
-      _inFlight.remove(seq);
-      for (final c in _waiters.remove(seq) ?? const <Completer<String?>>[]) {
-        c.complete(ok ? text.trim() : null);
+      if (_disposed) return;
+      for (final seq in batch) {
+        final text = made[seq]?.trim();
+        if (text != null && text.isNotEmpty) {
+          unawaited(_persist(seq, TranscriptStatus.done, transcript: text).catchError((Object _) {}));
+        } else {
+          unawaited(_persist(seq, TranscriptStatus.failed).catchError((Object _) {}));
+        }
       }
     }
-    _running = false;
   }
 
-  void dispose() {
-    _disposed = true;
-    _queue.clear();
-    for (final list in _waiters.values) {
-      for (final c in list) {
-        if (!c.isCompleted) c.complete();
-      }
-    }
-    _waiters.clear();
-  }
+  void dispose() => _disposed = true;
 }

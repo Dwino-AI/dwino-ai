@@ -399,6 +399,7 @@
     "capturing": "Hearing you",
     "sending": "Sending",
     "thinking": "Thinking",
+    "optimizing": "Optimizing Session",
     "muted": "Microphone off",
     "voiceOff": "Voice off",
     "preparing": "Getting voice ready…",
@@ -582,6 +583,7 @@
   },
   "processingBar": {
     "preparing": "Preparing",
+    "optimizing": "Optimizing Session",
     "summarizing": "Summarizing",
     "indexing": "Indexing",
     "waiting": "+{count} waiting",

@@ -73,28 +73,27 @@ void main() {
     expect(result.reply, isA<IgnoreReply>());
   });
 
-  test('transcription uses its own role and reason and reads the fenced block', () async {
-    final g = _Gateway([_ok('noise\n```transcript\nthe student said hi\n```')]);
-    final text = await _client(g).transcribe(
-      VideoPart(Uint8List(3), mimeType: 'video/mp4', duration: const Duration(seconds: 3)),
-      bundle: g,
-    );
-    expect(text, 'the student said hi');
+  test('a batch transcription is one call of its own role and reason and reads the JSON answer', () async {
+    final g = _Gateway([_ok('{"transcripts": [{"seq": 3, "transcript": "hi"}, {"seq": "5", "transcript": " bye "}]}')]);
+    final turns = [
+      for (final seq in [3, 5]) TurnToTranscribe(seq, VideoPart(Uint8List(3), mimeType: 'video/mp4', duration: const Duration(seconds: 3))),
+    ];
+    final made = await _client(g).transcribeBatch(turns, bundle: g);
+    expect(made, {3: 'hi', 5: 'bye'});
+    expect(g.requests, hasLength(1));
     expect(g.requests.single.role, ModelRole.transcriptionLlm);
     expect(g.requests.single.reason, LedgerReason.transcription);
+    expect(g.requests.single.responseSchema, isNotNull);
   });
-
-  test('a failed transcription gives null', () async {
+  test('a failed transcription gives nothing', () async {
     final g = _Gateway([const AiFailure(ServerError())]);
-    final text = await _client(g).transcribe(
-      VideoPart(Uint8List(3), mimeType: 'video/mp4', duration: const Duration(seconds: 3)),
-      bundle: g,
-    );
-    expect(text, isNull);
+    final made = await _client(g).transcribeBatch([
+      TurnToTranscribe(1, VideoPart(Uint8List(3), mimeType: 'video/mp4', duration: const Duration(seconds: 3))),
+    ], bundle: g);
+    expect(made, isEmpty);
   });
-
-  test('parseTranscript falls back to the whole answer without a fence', () {
-    expect(parseTranscript('  plain  '), 'plain');
-    expect(parseTranscript('   '), isNull);
+  test('parseBatchTranscripts skips malformed and empty items and reads a fenced answer', () {
+    expect(parseBatchTranscripts('```json\n{"transcripts": [{"seq": 1, "transcript": "a"}, {"seq": 2}, {"seq": 3, "transcript": " "}]}\n```'), {1: 'a'});
+    expect(parseBatchTranscripts('not json'), isEmpty);
   });
 }

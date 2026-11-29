@@ -1,6 +1,5 @@
 // The states, stages and job queue of Session_Processing (Requirement 55, design "Session processing"). Pure Dart.
 import 'package:dwino_ai/core/ai/model_variant.dart';
-import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 
 /// What the session list shows for a session (Requirement 55.11).
@@ -12,7 +11,7 @@ ProcessingState processingStateOf({required bool hasSummary, required bool hasJo
     hasJob ? ProcessingState.processing : (hasSummary ? ProcessingState.processed : ProcessingState.unprocessed);
 
 /// The stages of a job, in order (Requirement 55.2).
-enum ProcessingStage { preparing, summarizing, indexing }
+enum ProcessingStage { preparing, optimizing, summarizing, indexing }
 
 /// Why a job ended without a result (Requirement 55.9). The session stays as it was.
 enum ProcessingFailure { offline, insufficientCredits, modelFailed, timeout, storageFailed, nothingToProcess }
@@ -86,11 +85,12 @@ bool shouldProcessOnClose({
 bool hasProcessableEvents(Iterable<SessionEvent> events) =>
     events.any((e) => e.payload is StudentTurnPayload || e.payload is TutorReplyPayload);
 
-/// The sequence numbers of Student_Turns whose transcript is still being made (Requirement 55.2).
-List<int> pendingTranscriptSeqs(Iterable<SessionEvent> events) => [
+/// The Student_Turns of [events] that have no transcript, with the length of their video: what Session_Processing
+/// transcribes in one batch before it summarizes (Requirement 55.2).
+List<({int seq, int durationMs})> turnsWithoutTranscript(Iterable<SessionEvent> events) => [
   for (final e in events)
-    if (e.payload case StudentTurnPayload(:final transcriptStatus) when transcriptStatus == TranscriptStatus.pending)
-      e.seq,
+    if (e.payload case StudentTurnPayload(:final transcript, :final durationMs) when transcript?.trim().isEmpty ?? true)
+      (seq: e.seq, durationMs: durationMs),
 ];
 
 /// One session waiting for or in a job.

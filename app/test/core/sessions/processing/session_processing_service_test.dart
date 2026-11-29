@@ -144,37 +144,15 @@ void main() {
   });
 
   group('preparing', () {
-    test('waits for pending transcripts, at most 30 seconds in all', () async {
+    test('transcribes the turns that have no transcript first, in the optimizing stage, and uses the result', () async {
       h.addSession(
         'a',
         withEvents: [
-          studentEvent(1, status: TranscriptStatus.pending),
-          tutorEvent(2, 'Hi'),
+          studentEvent(1, status: TranscriptStatus.none),
+          studentEvent(2, transcript: 'Already there'),
+          tutorEvent(3, 'Hi'),
         ],
       );
-      h.recentTurns['a'] = [
-        [studentEvent(1, status: TranscriptStatus.pending)],
-      ];
-      h.autoAnswer = kAnswer;
-      h.request('a');
-      await h.settle();
-      final total = h.delays.fold(Duration.zero, (a, b) => a + b);
-      expect(total, kTranscriptWait);
-      expect(h.stored, hasLength(1), reason: 'it goes on with the transcripts that exist');
-    });
-
-    test('stops waiting as soon as the transcript arrives and uses it', () async {
-      h.addSession(
-        'a',
-        withEvents: [
-          studentEvent(1, status: TranscriptStatus.pending),
-          tutorEvent(2, 'Hi'),
-        ],
-      );
-      h.recentTurns['a'] = [
-        [studentEvent(1, status: TranscriptStatus.pending)],
-        [studentEvent(1, transcript: 'Late words')],
-      ];
       late String prompt;
       h.autoResult = (job) {
         prompt = job.prompt;
@@ -182,10 +160,30 @@ void main() {
       };
       h.request('a');
       await h.settle();
-      expect(h.delays, [const Duration(seconds: 1), const Duration(seconds: 2)]);
-      expect(prompt, contains('Student: Late words'));
+      expect(h.transcribeRequests, [
+        [1],
+      ]);
+      expect(h.snapshots.any((s) => s.current?.stage == ProcessingStage.optimizing), isTrue);
+      expect(prompt, contains('Student: said 1'));
+      expect(prompt, contains('Student: Already there'));
     });
-
+    test('does not transcribe when every turn has a transcript', () async {
+      h.addSession('a');
+      h.autoAnswer = kAnswer;
+      h.request('a');
+      await h.settle();
+      expect(h.transcribeRequests, isEmpty);
+      expect(h.snapshots.any((s) => s.current?.stage == ProcessingStage.optimizing), isFalse);
+    });
+    test('goes on with the transcripts that exist when the transcription fails', () async {
+      h.addSession('a', withEvents: [studentEvent(1, status: TranscriptStatus.none), tutorEvent(2, 'Hi')]);
+      h.transcribeError = StateError('offline');
+      h.autoAnswer = kAnswer;
+      h.request('a');
+      await h.settle();
+      expect(h.stored, hasLength(1));
+      expect(h.logs, contains('transcribeFailed'));
+    });
     test('a session without a Student_Turn or Tutor reply is nothing to process', () async {
       h.addSession('a', withEvents: []);
       h.autoResult = (_) => fail('no call expected');

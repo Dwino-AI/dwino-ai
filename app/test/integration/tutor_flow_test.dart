@@ -39,8 +39,8 @@ import '../helpers/tutor_session_fakes.dart';
 class RecordedModel implements ModelEndpoint {
   final List<List<PromptPart>> replies = [];
 
-  /// Calls of the Tutor role. The background transcription of each turn is a second call of the same bundle; it gets
-  /// a fixed transcript and does not use up a recorded reply.
+  /// Calls of the Tutor role. A batch transcription is a call of its own; it gets a fixed transcript for turn 1 and
+  /// does not use up a recorded reply.
   int calls = 0;
   int transcriptions = 0;
 
@@ -49,7 +49,7 @@ class RecordedModel implements ModelEndpoint {
     if (role == ModelRole.transcriptionLlm) {
       transcriptions++;
       return ModelResponse(
-        text: '```transcript\nthe student said something\n```',
+        text: '{"transcripts": [{"seq": 1, "transcript": "the student said something"}]}',
         modelId: entry.modelId,
         servedRole: role,
         usage: const ModelUsage(prompt: {Modality.text: 300}, candidates: {Modality.text: 30}),
@@ -147,7 +147,6 @@ void main() {
     voice: voice,
     startedAt: DateTime.utc(2026),
     observation: '',
-    transcriptWait: Duration.zero,
   );
 
   setUp(() async {
@@ -337,12 +336,11 @@ void main() {
       ]);
       expect(controller.pendingTurnSeq, isNull);
       expect(stored().whereType<TutorReplyPayload>(), hasLength(1));
-      // The Tutor reply is charged once. The turn that never had a transcript is transcribed when the session
-      // reopens, which is a call of its own and its own entry (Requirement 25.2, 25.6).
+      // The Tutor reply is charged once. One turn is fewer than the video window, so nothing is transcribed yet.
       final reasons = [for (final d in (await db.collection('workspaces/$ws/ledger').get()).docs) d.data()['reason']];
-      expect(reasons..sort(), ['transcription', 'tutor_turn']);
+      expect(reasons, ['tutor_turn']);
       expect(model.calls, 1);
-      expect(model.transcriptions, 1);
+      expect(model.transcriptions, 0);
       // A third start finds the reply and offers nothing.
       await controller.dispose();
       controller = newController(turns: const Stream.empty());

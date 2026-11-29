@@ -579,7 +579,9 @@ class _BannersState extends ConsumerState<_Banners> {
     stream: mic.states,
     initialData: mic.state,
     builder: (context, snap) {
-      final indicator = tutor.phase == TutorPhase.thinking
+      final indicator = tutor.phase == TutorPhase.optimizing
+          ? TurnIndicator.optimizing
+          : tutor.phase == TutorPhase.thinking
           ? TurnIndicator.thinking
           : turnIndicatorOf(
               _r.turnState.value,

@@ -33,8 +33,9 @@ abstract interface class EventRepository {
   /// reads these only, not the board events.
   Future<List<SessionEvent>> conversationEvents(String sessionId, {int afterSeq = 0});
 
-  /// The binary payload of a heavy event (all its parts joined), or null when it does not exist.
-  Future<Uint8List?> loadHeavy(String sessionId, int seq);
+  /// The binary payload of a heavy event (all its parts joined), or null when it does not exist. With [cacheFirst] the
+  /// device's own copy is read before the server is asked, which a session that was just open always has.
+  Future<Uint8List?> loadHeavy(String sessionId, int seq, {bool cacheFirst = false});
 
   /// Highest sequence number stored, for a lease takeover. Zero when there are no events.
   Future<int> highestSeq(String sessionId);

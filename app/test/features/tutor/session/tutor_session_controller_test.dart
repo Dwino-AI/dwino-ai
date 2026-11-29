@@ -40,7 +40,11 @@ void main() {
   late List<FakeCalls> bundles;
   late TutorSessionController controller;
 
-  Future<TutorSessionController> build({bool personal = true, String observation = ''}) async {
+  Future<TutorSessionController> build({
+    bool personal = true,
+    String observation = '',
+    void Function(bool optimizing)? onOptimizing,
+  }) async {
     events = FakeEventRepository();
     sessions = FakeSessionRepository();
     memory = FakeMemory();
@@ -76,7 +80,7 @@ void main() {
       voice: voice,
       startedAt: DateTime.utc(2026),
       observation: observation,
-      transcriptWait: Duration.zero,
+      onOptimizing: onOptimizing,
     );
     await controller.start();
     return controller;
@@ -117,6 +121,23 @@ void main() {
     expect(prompt.tools.map((t) => t.name), contains('update_memory'));
   });
 
+  test('once as many turns as the video window have no transcript they are transcribed in one request', () async {
+    final toggles = <bool>[];
+    await build(onOptimizing: toggles.add);
+    bundles.add(FakeCalls([for (var i = 0; i < 7; i++) fakeReply([const TextPart('ok')])]));
+    for (var seq = 1; seq <= 6; seq++) {
+      outcomes.add(readyTurn(seq));
+      await settle();
+    }
+    expect(bundles.single.transcribed, isEmpty);
+    outcomes.add(readyTurn(7));
+    await settle();
+    expect(bundles.single.transcribed, [
+      [1, 2, 3, 4, 5, 6, 7],
+    ]);
+    expect(toggles, [true, false]);
+    expect(controller.state.value.phase, TutorPhase.idle);
+  });
   test('a failed request leaves the board alone and a retry sends the stored turn again', () async {
     await build();
     bundles.add(FakeCalls([const TutorFailed(ServerError())]));

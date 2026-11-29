@@ -53,8 +53,9 @@ class ProcessingHarness {
   final Map<String, SessionSummary> summaries = {};
   final Map<String, List<SessionEvent>> events = {};
 
-  /// What the polling read of the newest Student_Turns returns per call (the last one repeats).
-  final Map<String, List<List<SessionEvent>>> recentTurns = {};
+  /// The sequence numbers each transcription request was asked for.
+  final List<List<int>> transcribeRequests = [];
+  Object? transcribeError;
   final List<(SessionSummary, bool)> stored = [];
   final List<IndexDocument> indexed = [];
   final List<Duration> delays = [];
@@ -82,10 +83,17 @@ class ProcessingHarness {
           for (final e in events[id] ?? const <SessionEvent>[])
             if (e.seq > after) e,
         ],
-        recentStudentTurns: (id) async {
-          final list = recentTurns[id];
-          if (list == null || list.isEmpty) return const [];
-          return list.length > 1 ? list.removeAt(0) : list.first;
+        transcribeTurns: (id, workspaceId, turns, cancel) async {
+          transcribeRequests.add([for (final t in turns) t.seq]);
+          if (transcribeError != null) throw transcribeError!;
+          // The transcripts land on the stored events, which the service reads again.
+          events[id] = [
+            for (final e in events[id] ?? const <SessionEvent>[])
+              if (e.payload is StudentTurnPayload && turns.any((t) => t.seq == e.seq))
+                studentEvent(e.seq, transcript: 'said ${e.seq}')
+              else
+                e,
+          ];
         },
         infer: (job, token) async {
           inFlight++;

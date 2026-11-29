@@ -19,6 +19,7 @@ import 'package:dwino_ai/core/sessions/stored_reply.dart';
 import 'package:dwino_ai/features/tutor/ai/text_edits.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
 import 'package:dwino_ai/features/tutor/board/model/geometry.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
 import 'package:dwino_ai/features/tutor/ai/transcription_scheduler.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
@@ -29,7 +30,8 @@ import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 import 'package:dwino_ai/features/tutor/voice/voice_turn_controller.dart';
 import 'package:flutter/foundation.dart';
 
-enum TutorPhase { idle, thinking, speaking, failed }
+/// [optimizing]: the older turns are being transcribed in one batch before the conversation goes on.
+enum TutorPhase { idle, thinking, speaking, failed, optimizing }
 
 /// What the session screen shows about the Tutor.
 @immutable
@@ -83,7 +85,9 @@ class TutorSessionController {
   final List<PromptPart> Function() _takeAttachments;
   final ObservationSearch? _search;
   final BRect? Function(String elementId)? _boundsOf;
-  final Duration _transcriptWait;
+
+  /// Told when the batch transcription starts and ends, so the microphone can pause meanwhile.
+  final void Function(bool optimizing)? _onOptimizing;
 
   final ValueNotifier<TutorTurnState> state = ValueNotifier(const TutorTurnState(TutorPhase.idle));
   final List<_Entry> _log = [];
@@ -92,7 +96,7 @@ class TutorSessionController {
   /// The files attached to each turn sent in this run, for its transcription. Lost on restart: a resumed session
   /// transcribes from the video alone.
   final Map<int, List<PromptPart>> _turnAttachments = {};
-  late final TranscriptionScheduler _scheduler;
+  late final TranscriptionBatcher _batcher;
   final List<StreamSubscription<Object?>> _subs = [];
   String _observation;
   SuspendedPlayback? _suspended;
@@ -128,7 +132,7 @@ class TutorSessionController {
     List<PromptPart> Function()? takeAttachments,
     ObservationSearch? search,
     BRect? Function(String elementId)? boundsOf,
-    Duration transcriptWait = kTranscriptWait,
+    void Function(bool optimizing)? onOptimizing,
   }) : _locale = locale,
        _openCalls = openCalls,
        _events = events,
@@ -148,8 +152,8 @@ class TutorSessionController {
        _takeAttachments = takeAttachments ?? (() => const []),
        _search = search,
        _boundsOf = boundsOf,
-       _transcriptWait = transcriptWait {
-    _scheduler = TranscriptionScheduler(transcribe: _transcribe, persist: _persistTranscript);
+       _onOptimizing = onOptimizing {
+    _batcher = TranscriptionBatcher(transcribe: _transcribeBatch, persist: _persistTranscript);
   }
 
   /// Files already sent in this session, oldest first, each distinct file (name, type, size) once. Only metadata is
@@ -186,13 +190,14 @@ class TutorSessionController {
 
   // ---- start ----
 
-  /// Reads the stored conversation, starts listening to the turn pipeline, and backfills missing transcripts.
+  /// Reads the stored conversation once, starts listening to the turn pipeline, and transcribes the older turns of a
+  /// resumed session when a batch is due.
   Future<void> start() async {
     await _load();
     _subs.add(_outcomes.listen(_onOutcome));
     _subs.add(_signals.listen(_onSignal));
     _subs.add(_studentInk.listen((_) => _onInk()));
-    _scheduler.backfill(_turnStates());
+    _queue(_optimizeIfDue);
     if (_pendingSeq != null) state.value = const TutorTurnState(TutorPhase.idle, canRetry: true);
   }
 
@@ -268,7 +273,6 @@ class TutorSessionController {
     state.value = const TutorTurnState(TutorPhase.thinking);
     final calls = _calls = _openCalls();
     try {
-      _scheduler.onSend(_turnStates());
       final prompt = await _prompt(turn, withSearch: true);
       final result = await calls.send(prompt);
       switch (result) {
@@ -297,6 +301,7 @@ class TutorSessionController {
         case TutorReplied():
           _voice.turnDone(); // the microphone listens again while the reply plays, for barge-in
           await _handleReplied(result, turn, calls);
+          await _optimizeIfDue();
       }
     } on Object {
       await calls.close();
@@ -316,7 +321,7 @@ class TutorSessionController {
     final cached = _videos[seq];
     if (cached != null) return cached;
     try {
-      final bytes = await _events.loadHeavy(sessionId, seq);
+      final bytes = await _events.loadHeavy(sessionId, seq, cacheFirst: true);
       if (bytes != null) {
         _videos[seq] = bytes;
         // Only the newest turns of the window stay in memory.
@@ -367,7 +372,7 @@ class TutorSessionController {
     }
     String? memory;
     if (personal) memory = (await _memory.get(ownerId))?.text;
-    return ContextBuilder(awaitTranscript: _scheduler.awaitTranscript, transcriptWait: _transcriptWait).build(
+    return const ContextBuilder().build(
       ContextInput(
         locale: _locale(),
         personalWorkspace: personal,
@@ -385,24 +390,45 @@ class TutorSessionController {
 
   // ---- transcription ----
 
-  Future<String?> _transcribe(int seq) async {
-    final bytes = await _video(seq);
-    if (bytes == null) return null;
-    final student = _log.whereType<_Student>().where((s) => s.seq == seq).firstOrNull;
-    final video = VideoPart(
-      bytes,
-      mimeType: 'video/mp4',
-      duration: Duration(milliseconds: student?.durationMs ?? 0),
-    );
-    final open = _calls;
-    final attachments = _turnAttachments[seq] ?? const <PromptPart>[];
-    if (open != null) return open.transcribe(video, attachments: attachments);
-    // No turn is running: the transcription settles as a bundle of its own.
-    final own = _openCalls();
+  /// When as many turns as the video window have no transcript, the Tutor pauses and they are transcribed in one
+  /// request, so every turn that leaves the window already has its transcript. The microphone is paused meanwhile.
+  Future<void> _optimizeIfDue() async {
+    if (_disposed) return;
+    final turns = _turnStates();
+    final window = _videoWindow().clamp(1, kMaxVideoWindow);
+    if (!TranscriptionBatcher.due(turns, window)) return;
+    state.value = const TutorTurnState(TutorPhase.optimizing);
+    _onOptimizing?.call(true);
     try {
-      return await own.transcribe(video, attachments: attachments);
+      await _batcher.run(TranscriptionBatcher.missing(turns));
+    } on Object catch (e, s) {
+      AppLog.warning(LogCode.tutorTurnFailed, error: e, stackTrace: s, detail: 'batch transcription failed');
     } finally {
-      await own.close();
+      _onOptimizing?.call(false);
+      if (!_disposed) state.value = TutorTurnState(TutorPhase.idle, canRetry: _pendingSeq != null);
+    }
+  }
+
+  Future<Map<int, String>> _transcribeBatch(List<int> seqs) async {
+    final items = <TurnToTranscribe>[];
+    for (final seq in seqs) {
+      final bytes = await _video(seq);
+      if (bytes == null) continue;
+      final student = _log.whereType<_Student>().where((s) => s.seq == seq).firstOrNull;
+      items.add(
+        TurnToTranscribe(
+          seq,
+          VideoPart(bytes, mimeType: 'video/mp4', duration: Duration(milliseconds: student?.durationMs ?? 0)),
+          attachments: _turnAttachments[seq] ?? const <PromptPart>[],
+        ),
+      );
+    }
+    // The transcription settles as a bundle of its own.
+    final calls = _openCalls();
+    try {
+      return await calls.transcribeBatch(items);
+    } finally {
+      await calls.close();
     }
   }
 
@@ -669,7 +695,7 @@ class TutorSessionController {
     for (final s in _subs) {
       await s.cancel();
     }
-    _scheduler.dispose();
+    _batcher.dispose();
     await _engine.suspend();
     await _calls?.close();
     state.dispose();

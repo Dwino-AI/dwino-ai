@@ -69,7 +69,7 @@ class FakeEventRepository implements EventRepository {
   ]..sort((a, b) => a.seq.compareTo(b.seq));
 
   @override
-  Future<Uint8List?> loadHeavy(String sessionId, int seq) async {
+  Future<Uint8List?> loadHeavy(String sessionId, int seq, {bool cacheFirst = false}) async {
     final parts = <Uint8List>[];
     for (var p = 0; ; p++) {
       final e = docs['${seq.toString().padLeft(10, '0')}-${p.toString().padLeft(2, '0')}'];

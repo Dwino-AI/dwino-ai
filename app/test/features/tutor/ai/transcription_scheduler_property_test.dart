@@ -4,112 +4,83 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kiri_check/kiri_check.dart';
 
 void main() {
-  // An operation: 0 a turn is sent, 1 the session is resumed (backfill).
-  final ops = list(integer(min: 0, max: 1), minLength: 1, maxLength: 25);
-  final failing = list(integer(min: 1, max: 30), maxLength: 8);
+  List<TurnTranscriptState> turns(int count, {Set<int> done = const {}, Set<int> failed = const {}}) => [
+    for (var s = 1; s <= count; s++)
+      TurnTranscriptState(
+        s,
+        done.contains(s)
+            ? TranscriptStatus.done
+            : failed.contains(s)
+            ? TranscriptStatus.failed
+            : TranscriptStatus.none,
+        done.contains(s) ? 't$s' : null,
+      ),
+  ];
 
-  // Feature: dwino-ai-platform, Property 14: Each turn is transcribed at most once
-  property('Feature: dwino-ai-platform, Property 14: a turn is requested once while pending or done, and again only after a failure and a later send', () {
-    forAll(combine2(ops, failing), (v) async {
-      final (sequence, failSeqs) = v;
-      final fails = failSeqs.toSet();
-      final status = <int, TranscriptStatus>{};
-      final text = <int, String>{};
-      final requests = <(int seq, int sends)>[];
-      var sends = 0;
-      var turns = 0;
-
-      final scheduler = TranscriptionScheduler(
-        transcribe: (seq) async {
-          requests.add((seq, sends));
-          await Future<void>.delayed(Duration.zero);
-          return fails.contains(seq) ? null : 'text-$seq';
-        },
-        persist: (seq, s, {transcript}) async {
-          status[seq] = s;
-          if (transcript != null) text[seq] = transcript;
-        },
-      );
-
-      List<TurnTranscriptState> states() => [
-        for (var s = 1; s <= turns; s++) TurnTranscriptState(s, status[s] ?? TranscriptStatus.none, text[s]),
-      ];
-
-      for (final op in sequence) {
-        if (op == 0) {
-          turns++;
-          sends++;
-          scheduler.onSend(states());
-        } else {
-          scheduler.backfill(states());
-        }
-        for (var i = 0; i < 6; i++) {
-          await Future<void>.delayed(Duration.zero);
-        }
-      }
-
-      // Let the queue run out: requests go one at a time.
-      for (var i = 0; i < 4 * (turns + 2); i++) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      // Every sent turn is asked for, the newest included.
-      expect({for (final (seq, _) in requests) seq}, {for (var s = 1; s <= turns; s++) s});
-      final bySeq = <int, List<int>>{};
-      for (final (seq, at) in requests) {
-        (bySeq[seq] ??= []).add(at);
-      }
-      for (final MapEntry(key: seq, value: at) in bySeq.entries) {
-        expect(seq <= turns, isTrue);
-        if (!fails.contains(seq)) {
-          expect(at, hasLength(1), reason: 'turn $seq succeeded, so it is asked for once');
-        } else {
-          // A failed turn is retried only at a later send.
-          for (var i = 1; i < at.length; i++) {
-            expect(at[i] > at[i - 1], isTrue, reason: 'turn $seq retried without a new send');
-          }
-        }
-      }
-      scheduler.dispose();
+  // Feature: dwino-ai-platform, Property 14: Turns are transcribed in batches
+  property('Feature: dwino-ai-platform, Property 14: a batch is due once as many turns as the window have no transcript', () {
+    forAll(combine2(integer(min: 1, max: 10), integer(min: 0, max: 30)), (v) {
+      final (window, count) = v;
+      expect(TranscriptionBatcher.due(turns(count), window), count >= window);
     });
   });
 
-  property(
-    'Feature: dwino-ai-platform, Property 14: a transcript that is done is never requested again, even after a resume',
-    () {
-      forAll(integer(min: 3, max: 12), (count) async {
-        final done = <int>{};
-        final requested = <int>[];
-        TranscriptionScheduler make() => TranscriptionScheduler(
-          transcribe: (seq) async {
-            requested.add(seq);
-            return 't$seq';
-          },
-          persist: (seq, s, {transcript}) async {
-            if (s == TranscriptStatus.done) done.add(seq);
-          },
-        );
-        List<TurnTranscriptState> states() => [
-          for (var s = 1; s <= count; s++)
-            TurnTranscriptState(
-              s,
-              done.contains(s) ? TranscriptStatus.done : TranscriptStatus.none,
-              done.contains(s) ? 't$s' : null,
-            ),
-        ];
-        final first = make()..onSend(states());
-        for (var i = 0; i < count + 4; i++) {
+  test('a turn that failed or is done does not count towards a batch, a failed one is still asked for', () {
+    final states = turns(8, done: {1, 2}, failed: {3});
+    expect(TranscriptionBatcher.due(states, 5), isTrue); // 4, 5, 6, 7, 8 are untried
+    expect(TranscriptionBatcher.due(states, 6), isFalse);
+    expect(TranscriptionBatcher.missing(states), [3, 4, 5, 6, 7, 8]);
+  });
+
+  property('Feature: dwino-ai-platform, Property 14: every missing turn is requested once, ten to a request, in order', () {
+    forAll(combine2(integer(min: 1, max: 35), list(integer(min: 1, max: 35), maxLength: 10)), (v) async {
+      final (count, failList) = v;
+      final fails = failList.toSet();
+      final requests = <List<int>>[];
+      final status = <int, TranscriptStatus>{};
+      final batcher = TranscriptionBatcher(
+        transcribe: (seqs) async {
+          requests.add(seqs);
           await Future<void>.delayed(Duration.zero);
-        }
-        requested.clear();
-        // A restart: a new scheduler learns from the stored metadata and asks for nothing again.
-        final second = make()..backfill(states());
-        for (var i = 0; i < count + 4; i++) {
-          await Future<void>.delayed(Duration.zero);
-        }
-        expect(requested, isEmpty);
-        first.dispose();
-        second.dispose();
-      });
-    },
-  );
+          return {
+            for (final s in seqs)
+              if (!fails.contains(s)) s: 'text-$s',
+          };
+        },
+        persist: (seq, s, {transcript}) async => status[seq] = s,
+      );
+      final all = [for (var s = 1; s <= count; s++) s];
+      await batcher.run(all);
+      expect([for (final r in requests) ...r], all);
+      expect(requests.every((r) => r.length <= kMaxTranscriptionBatch), isTrue);
+      for (final s in all) {
+        expect(status[s], fails.contains(s) ? TranscriptStatus.failed : TranscriptStatus.done);
+      }
+      batcher.dispose();
+    });
+  });
+
+  test('a run while another is going does not start a second request', () async {
+    var requests = 0;
+    final batcher = TranscriptionBatcher(
+      transcribe: (seqs) async {
+        requests++;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return {for (final s in seqs) s: 't'};
+      },
+      persist: (seq, s, {transcript}) async {},
+    );
+    await Future.wait([batcher.run([1, 2, 3]), batcher.run([1, 2, 3])]);
+    expect(requests, 1);
+  });
+
+  test('a request that throws marks the turns failed', () async {
+    final status = <int, TranscriptStatus>{};
+    final batcher = TranscriptionBatcher(
+      transcribe: (_) async => throw StateError('offline'),
+      persist: (seq, s, {transcript}) async => status[seq] = s,
+    );
+    await batcher.run([1, 2]);
+    expect(status, {1: TranscriptStatus.failed, 2: TranscriptStatus.failed});
+  });
 }

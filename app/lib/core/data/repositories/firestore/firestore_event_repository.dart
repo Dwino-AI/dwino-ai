@@ -80,9 +80,21 @@ class FirestoreEventRepository implements EventRepository {
   }
 
   @override
-  Future<Uint8List?> loadHeavy(String sessionId, int seq) async {
+  Future<Uint8List?> loadHeavy(String sessionId, int seq, {bool cacheFirst = false}) async {
     final events = _refs.events(sessionId);
-    final first = (await events.doc(EventId.heavy(seq, 0)).get()).data();
+    Future<SessionEvent?> read(String id) async {
+      if (cacheFirst) {
+        try {
+          final cached = (await events.doc(id).get(const GetOptions(source: Source.cache))).data();
+          if (cached != null) return cached;
+        } on FirebaseException {
+          // Not in the local copy: ask the server.
+        }
+      }
+      return (await events.doc(id).get()).data();
+    }
+
+    final first = await read(EventId.heavy(seq, 0));
     if (first == null) return null;
     Uint8List bytesOf(SessionEvent e) => switch (e.payload) {
       TurnVideoPayload(:final video) => video,
@@ -95,7 +107,7 @@ class FirestoreEventRepository implements EventRepository {
     };
     final parts = <Uint8List>[bytesOf(first)];
     for (var part = 1; part < total; part++) {
-      final next = (await events.doc(EventId.heavy(seq, part)).get()).data();
+      final next = await read(EventId.heavy(seq, part));
       if (next == null) return null; // an incomplete payload is treated as missing
       parts.add(bytesOf(next));
     }

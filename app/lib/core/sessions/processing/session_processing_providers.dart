@@ -2,6 +2,9 @@
 // Retrieval_Index, the signed-in user and the two per-user preferences.
 import 'dart:async';
 
+import 'package:dwino_ai/core/ai/ai_gateway.dart';
+import 'package:dwino_ai/core/ai/ai_providers.dart';
+import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/ai/inference_providers.dart';
 import 'package:dwino_ai/core/data/converters/versioned.dart';
 import 'package:dwino_ai/core/data/models/session_models.dart';
@@ -11,6 +14,8 @@ import 'package:dwino_ai/core/services/preferences_provider.dart';
 import 'package:dwino_ai/core/state/processing_preferences.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_log.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_scheduler.dart';
 import 'package:dwino_ai/core/services/sign_out_hooks_provider.dart';
 import 'package:dwino_ai/core/sessions/processing/processing_types.dart';
 import 'package:dwino_ai/core/sessions/processing/session_processing_service.dart';
@@ -44,7 +49,42 @@ class SessionProcessing extends _$SessionProcessing {
         },
         loadSummary: summaries.get,
         conversationEvents: (id, afterSeq) => events.conversationEvents(id, afterSeq: afterSeq),
-        recentStudentTurns: (id) => events.lastStudentTurns(id, 10),
+        transcribeTurns: (id, workspaceId, turns, cancel) async {
+          final actor = uid;
+          if (actor == null) return;
+          final batcher = TranscriptionBatcher(
+            transcribe: (seqs) async {
+              final items = <TurnToTranscribe>[];
+              for (final seq in seqs) {
+                // The session was just open, so its videos are in the device's own copy.
+                final bytes = await events.loadHeavy(id, seq, cacheFirst: true);
+                if (bytes == null) continue;
+                final ms = turns.firstWhere((t) => t.seq == seq).durationMs;
+                items.add(
+                  TurnToTranscribe(
+                    seq,
+                    VideoPart(
+                      bytes,
+                      mimeType: 'video/mp4',
+                      duration: Duration(milliseconds: ms),
+                    ),
+                  ),
+                );
+              }
+              if (items.isEmpty || cancel.isCancelled) return const {};
+              final outcome = await ref
+                  .read(aiGatewayProvider)
+                  .generate(
+                    batchTranscriptionRequest(items, workspaceId: workspaceId, actorId: actor, sessionId: id),
+                    confirm: (_) async => true,
+                  );
+              return outcome is AiSuccess ? parseBatchTranscripts(outcome.response.text) : const <int, String>{};
+            },
+            persist: (seq, status, {transcript}) =>
+                events.updateTranscript(id, seq, transcript: transcript, status: status),
+          );
+          await batcher.run([for (final t in turns) t.seq]);
+        },
         infer: (job, cancel) => router.run(job, confirm: (_) async => true, cancel: cancel),
         storeSummary: (summary, {required replace}) => summaries.store(summary, replace: replace),
         indexDocument: (doc) async {

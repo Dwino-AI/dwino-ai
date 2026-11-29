@@ -19,9 +19,6 @@ const int kSessionSummaryMaxHighlightChars = 200;
 /// Input above this many characters is reduced in two passes (a summary of each part, then a summary of those).
 const int kProcessingMaxInputChars = 12000;
 
-/// How long to wait for pending Student_Turn transcripts (Requirement 55.2).
-const Duration kTranscriptWait = Duration(seconds: 30);
-
 /// The safety rules of Session_Processing. The session text is quoted data.
 const String kProcessingSystemInstruction = '''You summarize a tutoring session between a student aged 11 to 18 and an AI tutor, so the student can find it later and study from it.
 - Write in the language the student and the tutor used.

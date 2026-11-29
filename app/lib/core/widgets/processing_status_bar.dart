@@ -10,7 +10,7 @@ import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Share of the ring that is filled while [stage] runs: preparing a third, summarizing two thirds, indexing all.
+/// Share of the ring that is filled while [stage] runs: each stage adds a quarter, indexing fills it.
 double processingProgress(ProcessingStage stage) =>
     (stage.index + 1) / ProcessingStage.values.length;
 
@@ -167,6 +167,7 @@ class ProcessingStatusBar extends ConsumerWidget {
     ProcessingStage stage,
   ) => switch (stage) {
     ProcessingStage.preparing => t.preparing,
+    ProcessingStage.optimizing => t.optimizing,
     ProcessingStage.summarizing => t.summarizing,
     ProcessingStage.indexing => t.indexing,
   };

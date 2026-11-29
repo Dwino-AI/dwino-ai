@@ -5,7 +5,7 @@ import 'package:dwino_ai/features/tutor/voice/turn_state_machine.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 
-enum TurnIndicator { listening, capturing, sending, thinking, muted, preparing, unavailable }
+enum TurnIndicator { listening, capturing, sending, thinking, optimizing, muted, preparing, unavailable }
 
 /// What the status pill shows. A muted microphone wins over everything except a turn that is already in flight,
 /// because the Student must still see that the Tutor is working on the last turn.
@@ -49,11 +49,12 @@ class TurnStatusIndicator extends StatelessWidget {
       TurnIndicator.capturing => (Icons.graphic_eq, t.capturing, c.brandText),
       TurnIndicator.sending => (Icons.arrow_upward, t.sending, c.infoText),
       TurnIndicator.thinking => (Icons.more_horiz, t.thinking, c.infoText),
+      TurnIndicator.optimizing => (Icons.auto_fix_high, t.optimizing, c.infoText),
       TurnIndicator.muted => (Icons.mic_off_outlined, t.muted, c.warningText),
       TurnIndicator.preparing => (Icons.mic_none, t.preparing, c.infoText),
       TurnIndicator.unavailable => (Icons.mic_off_outlined, t.voiceOff, c.warningText),
     };
-    final busy = indicator == TurnIndicator.preparing;
+    final busy = indicator == TurnIndicator.preparing || indicator == TurnIndicator.optimizing;
     return Semantics(
       liveRegion: true,
       label: label,

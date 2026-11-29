@@ -3,8 +3,8 @@
 // turn, makes every call of the turn through it (the Tutor call, the search follow-up, the background transcription
 // and, through `CloudSpeech`, the speech chunks) and closes it once, which settles the whole turn as one debit.
 import 'package:dwino_ai/core/ai/ai_gateway.dart';
-import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
+import 'package:dwino_ai/features/tutor/ai/transcription_prompt.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 
 abstract interface class TutorTurnCalls {
@@ -12,7 +12,8 @@ abstract interface class TutorTurnCalls {
   AiBundle? get bundle;
 
   Future<TutorResult> send(TutorPrompt prompt);
-  Future<String?> transcribe(VideoPart video, {List<PromptPart> attachments = const []});
+  /// Transcribes [turns] in one request. The transcripts that were made, by sequence number.
+  Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns);
 
   /// Ends the turn's bundle and settles it. Safe to call more than once.
   Future<void> close();
@@ -32,8 +33,8 @@ class BundleTutorCalls implements TutorTurnCalls {
   Future<TutorResult> send(TutorPrompt prompt) => _client.send(prompt, bundle: _bundle, confirm: _confirm);
 
   @override
-  Future<String?> transcribe(VideoPart video, {List<PromptPart> attachments = const []}) =>
-      _client.transcribe(video, bundle: _bundle, attachments: attachments);
+  Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns) =>
+      _client.transcribeBatch(turns, bundle: _bundle);
 
   @override
   Future<void> close() async {

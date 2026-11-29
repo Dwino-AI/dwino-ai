@@ -1150,6 +1150,9 @@ class Translations$turn$en {
   /// en: 'Thinking'
   String get thinking => 'Thinking';
 
+  /// en: 'Optimizing Session'
+  String get optimizing => 'Optimizing Session';
+
   /// en: 'Microphone off'
   String get muted => 'Microphone off';
 
@@ -1745,6 +1748,9 @@ class Translations$processingBar$en {
 
   /// en: 'Preparing'
   String get preparing => 'Preparing';
+
+  /// en: 'Optimizing Session'
+  String get optimizing => 'Optimizing Session';
 
   /// en: 'Summarizing'
   String get summarizing => 'Summarizing';
@@ -3047,6 +3053,7 @@ extension on Translations {
           'turn.capturing' => 'Hearing you',
           'turn.sending' => 'Sending',
           'turn.thinking' => 'Thinking',
+          'turn.optimizing' => 'Optimizing Session',
           'turn.muted' => 'Microphone off',
           'turn.voiceOff' => 'Voice off',
           'turn.preparing' => 'Getting voice ready…',
@@ -3219,10 +3226,10 @@ extension on Translations {
           'settings.autoProcessDescription' => 'When you leave a session, the app can summarize it so you can search it and so the companion tools know what you studied. You can always process a session yourself from its menu.',
           'settings.autoProcessToggle' => 'Process sessions automatically',
           'processingIntro.title' => 'Make your sessions searchable',
-          'processingIntro.body' => 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.',
           _ => null,
         } ??
         switch (path) {
+          'processingIntro.body' => 'After a session, Dwino AI can process it. Processing makes the session searchable and lets the companion tools adapt to what you studied.',
           'processingIntro.switchNote' => 'Sessions are processed automatically when you leave them. You can turn this off with the switch "Process sessions automatically" in Settings, and still process a session yourself from its menu.',
           'processingIntro.confirm' => 'Got it',
           'processingGuard.title' => 'This session is being processed',
@@ -3232,6 +3239,7 @@ extension on Translations {
           'processingGuard.cancelProcessing' => 'Cancel processing',
           'processingGuard.continueProcessing' => 'Continue processing',
           'processingBar.preparing' => 'Preparing',
+          'processingBar.optimizing' => 'Optimizing Session',
           'processingBar.summarizing' => 'Summarizing',
           'processingBar.indexing' => 'Indexing',
           'processingBar.waiting' => ({required Object count}) => '+${count} waiting',
