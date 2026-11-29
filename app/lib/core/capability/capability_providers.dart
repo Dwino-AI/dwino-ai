@@ -154,6 +154,11 @@ class CapabilityController extends _$CapabilityController {
       _conclusive.remove(feature);
       await _forget(feature);
       await ensure(feature);
+      // A Retry that passes ends a runtime demotion: the feature works again.
+      if (state.outcomes[feature]?.result == SelfTestResult.passed && _demotion.demoted.contains(feature)) {
+        _demotion.clear(feature);
+        state = state.copyWith(demoted: _demotion.demoted);
+      }
     } finally {
       _retrying.remove(feature);
       state = state.copyWith(
@@ -337,9 +342,7 @@ class CapabilityController extends _$CapabilityController {
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
-    await _exclusive(
-      () => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome),
-    );
+    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome));
   }
 
   Iterable<SelfTestCase> _casesOf(Iterable<Feature> features) {
@@ -441,12 +444,11 @@ class CapabilityController extends _$CapabilityController {
     ];
     if (cases.isEmpty) return;
     final cache = await _selfTestCache();
-    await _exclusive(
-      () => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome),
-    );
+    await _exclusive(() => SelfTestRunner(cache: cache).run(cases, forceFor: _takeFresh(cases), onOutcome: _onOutcome));
   }
 
-  /// A feature failed at runtime. After 3 in a row it is demoted for the run and tested again at the next start.
+  /// A feature failed at runtime. After 3 in a row it is demoted for the run (until a Retry passes) and tested again at
+  /// the next start.
   Future<void> reportFailure(Feature feature) async {
     if (!_demotion.reportFailure(feature)) return;
     state = state.copyWith(demoted: _demotion.demoted);

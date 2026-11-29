@@ -62,6 +62,7 @@ void main() {
   late FakeEndpoint endpoint;
   late CloudClient client;
   late List<ModelFallback> fallbacks;
+  var clock = DateTime.utc(2026, 1, 1);
   var models = ModelsConfig(
     roles: {
       ModelRole.tutorLlm: _entry('main', fallback: ModelRole.summaryLlm),
@@ -87,6 +88,7 @@ void main() {
       pricing: () => pricing,
       rateLimitBackoff: const Backoff(base: Duration(milliseconds: 1), cap: Duration(milliseconds: 8), maxAttempts: 3),
       sleep: (_) async {},
+      now: () => clock,
     );
     client.fallbacks.listen(fallbacks.add);
   });
@@ -136,6 +138,49 @@ void main() {
       client.generate(client.resolve(ModelRole.tutorLlm)!, _request),
       throwsA(isA<ModelCallException>()),
     );
+  });
+
+  test('one rate-limited request is one failure, not one per retry', () async {
+    endpoint.errors.addAll(List.filled(3, const ModelCallException(RateLimited(), countsAsFailure: true)));
+    await expectLater(client.generate(client.resolve(ModelRole.tutorLlm)!, _request), throwsA(anything));
+    expect(endpoint.calls, hasLength(3));
+    expect(client.failures[ModelRole.tutorLlm], 1);
+    expect(client.resolve(ModelRole.tutorLlm)!.served, ModelRole.tutorLlm);
+  });
+
+  test('failures expire, so the role returns to its own model', () async {
+    for (var i = 0; i < 3; i++) {
+      endpoint.errors.add(const ModelCallException(ServerError(), countsAsFailure: true));
+      await expectLater(client.generate(client.resolve(ModelRole.tutorLlm)!, _request), throwsA(anything));
+    }
+    expect(client.resolve(ModelRole.tutorLlm)!.served, ModelRole.summaryLlm);
+    clock = clock.add(kFailureCooldown);
+    expect(client.resolve(ModelRole.tutorLlm)!.served, ModelRole.tutorLlm);
+    expect(client.failures, isEmpty);
+  });
+
+  test('a role without a fallback is never left without a model by failures or a missing-model report', () async {
+    models = ModelsConfig(roles: {ModelRole.tutorLlm: _entry('main')});
+    for (var i = 0; i < 3; i++) {
+      endpoint.errors.add(const ModelCallException(ServerError(), countsAsFailure: true));
+      await expectLater(client.generate(client.resolve(ModelRole.tutorLlm)!, _request), throwsA(anything));
+    }
+    expect(client.resolve(ModelRole.tutorLlm)!.served, ModelRole.tutorLlm);
+    endpoint.errors.add(const ModelCallException(ModelUnavailable(), notFound: true));
+    await expectLater(client.generate(client.resolve(ModelRole.tutorLlm)!, _request), throwsA(anything));
+    final response = await client.generate(client.resolve(ModelRole.tutorLlm)!, _request);
+    expect(response.text, 'ok');
+    models = ModelsConfig(
+      roles: {
+        ModelRole.tutorLlm: _entry('main', fallback: ModelRole.summaryLlm),
+        ModelRole.summaryLlm: _entry('backup'),
+      },
+    );
+  });
+
+  test('a message that only contains "generate" is not a rate limit', () {
+    expect(FirebaseAiEndpoint.mapError(fai.ServerException('failed to generate content')).error, isA<ServerError>());
+    expect(FirebaseAiEndpoint.mapError(fai.ServerException('Resource exhausted (429)')).error, isA<RateLimited>());
   });
 
   test('a disabled role uses its fallback and reports it; no fallback means unavailable', () async {

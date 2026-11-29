@@ -250,7 +250,7 @@ final class CapabilityControllerProvider
 }
 
 String _$capabilityControllerHash() =>
-    r'a79df4e0f7e94d453bc94af5924bdd4a591f110f';
+    r'721a296e14393cbb6a3aab11d3dd4bf844264512';
 
 /// Capability probes, self-tests and runtime demotion (Requirement 32). Nothing runs at start-up: a feature's probes
 /// and Self_Test run when it is about to be used (`ensure`), off the route-guard path.

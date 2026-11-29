@@ -62,6 +62,16 @@ class _CountingSelfTest extends SelfTestCase {
   }
 }
 
+class _FailingSelfTest extends SelfTestCase {
+  _FailingSelfTest(this.feature);
+  @override
+  final Feature feature;
+  bool pass = false;
+
+  @override
+  Future<Verdict> run() async => pass ? const Verdict.pass() : const Verdict.fail('failed');
+}
+
 Future<ProviderContainer> _container(_Runner runner, {List<SelfTestCase> cases = const []}) async {
   SharedPreferences.setMockInitialValues({});
   PackageInfo.setMockInitialValues(
@@ -234,6 +244,30 @@ void main() {
       resolution = c.read(capabilityControllerProvider).resolution(Feature.videoEncoder);
       expect(resolution.state, FeatureState.demoted);
     });
+
+    test('a Retry that passes ends a runtime demotion; one that does not pass keeps it', () async {
+      final runner = _Runner([
+        {Probe.webCodecsVideoH264: _Outcome.available, Probe.webCodecsAudioOpus: _Outcome.available},
+      ]);
+      final failing = _FailingSelfTest(Feature.videoEncoder);
+      final c = await _container(runner, cases: [failing]);
+      addTearDown(c.dispose);
+      final controller = c.read(capabilityControllerProvider.notifier);
+      FeatureState state() => c.read(capabilityControllerProvider).resolution(Feature.videoEncoder).state;
+      for (var i = 0; i < 3; i++) {
+        await controller.reportFailure(Feature.videoEncoder);
+      }
+      expect(state(), FeatureState.demoted);
+
+      await controller.retry(Feature.videoEncoder);
+      expect(state(), FeatureState.demoted, reason: 'the check did not pass');
+
+      failing.pass = true;
+      await controller.retry(Feature.videoEncoder);
+      expect(state(), FeatureState.available);
+      expect(c.read(capabilityControllerProvider).demoted, isEmpty);
+      expect(c.read(capabilityControllerProvider).reports[Feature.videoEncoder]?.reasonCode, '');
+    });
   });
 
   group('Self_Tests run lazily', () {
@@ -274,7 +308,7 @@ void main() {
       expect(test.runs, 0);
     });
 
-    test('start-up code never runs a probe or a Self_Test; the Tutor session open does', () {
+    test('the app start-up code runs no probe itself; the setup flow does them before a session, the session open runs none', () {
       String read(String path) => File(path).readAsStringSync();
       for (final startup in ['lib/bootstrap/bootstrap.dart', 'lib/app.dart', 'lib/core/routing/app_router.dart']) {
         final source = read(startup);
@@ -283,7 +317,11 @@ void main() {
       }
       expect(read('lib/core/capability/capability_providers.dart'), isNot(contains('Future<void> start(')));
       final session = read('lib/features/tutor/session/tutor_session_runtime.dart');
-      expect(session, contains('capability.ensure(Feature.videoEncoder)'));
+      // The checks run in the setup flow (start-up run and the home screen's sheet), never in the session itself.
+      expect(session, isNot(contains('.ensure(')));
+      expect(session, isNot(contains('.restore(')));
+      expect(session, isNot(contains('.retry(')));
+      expect(read('lib/features/models/model_setup_flow.dart'), contains('capability.ensure(Feature.videoEncoder)'));
     });
   });
 }

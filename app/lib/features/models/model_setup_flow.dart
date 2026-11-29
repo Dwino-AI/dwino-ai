@@ -6,6 +6,9 @@ import 'dart:async';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart' show ModelSpec;
+import 'package:dwino_ai/core/remote_config/config_types.dart' show Flag;
+import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart' show flagEnabledProvider;
+import 'package:dwino_ai/core/state/device_preferences.dart' show devicePreferencesControllerProvider;
 import 'package:dwino_ai/core/models/model_provisioner.dart';
 import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding;
@@ -73,10 +76,11 @@ class ModelSetupFlow extends _$ModelSetupFlow {
     return result;
   }
 
-  /// Background preparation of the required voice models, run at start-up and whenever Remote_Config lists the pack:
-  /// downloads what is missing (never on mobile data without a confirmation, and never when storage is short; the
-  /// setup sheet then asks), then reads the stored passes and checks the models that have none. While it runs
-  /// [ModelSetupFlowState.running] is true, so the setup sheet shows its progress instead of starting a second run.
+  /// Everything a session needs, done before it opens (at start-up in the background, and by the setup sheet of the
+  /// home screen): downloads the missing voice models (never on mobile data without a confirmation, and never when
+  /// storage is short; the sheet then asks), reads the stored passes and checks the models that have none, and runs
+  /// the video encoder check and the stored Local_TTS pass. The session screen runs no check of its own. While this
+  /// runs [ModelSetupFlowState.running] is true, so the sheet shows its progress instead of starting a second run.
   Future<void> prepareVoiceModels() async {
     if (state.running) return;
     state = ModelSetupFlowState(running: true, checked: state.checked);
@@ -85,23 +89,34 @@ class ModelSetupFlow extends _$ModelSetupFlow {
       await ref.read(modelPackStateProvider.notifier).refresh();
       if (!ref.read(modelPackReadyProvider)) {
         // A browser that cannot keep the files would download them again at every start.
-        if (await ref.read(modelStorePersistentProvider.future) == false) return;
-        await _downloadAndCheck(optional: const {}, confirmedMetered: false);
-        return;
+        if (await ref.read(modelStorePersistentProvider.future) != false) {
+          await _downloadAndCheck(optional: const {}, confirmedMetered: false);
+        }
+      } else {
+        final capability = ref.read(capabilityControllerProvider.notifier);
+        for (final f in kVoiceFeatures) {
+          await capability.restore(f);
+        }
+        final unchecked = {
+          for (final f in kVoiceFeatures)
+            if (ref.read(capabilityControllerProvider).resolution(f).state == FeatureState.unverified) f,
+        };
+        if (unchecked.isNotEmpty) await _check(kVoiceFeatures);
       }
-      final capability = ref.read(capabilityControllerProvider.notifier);
-      for (final f in kVoiceFeatures) {
-        await capability.restore(f);
-      }
-      final unchecked = {
-        for (final f in kVoiceFeatures)
-          if (ref.read(capabilityControllerProvider).resolution(f).state == FeatureState.unverified) f,
-      };
-      if (unchecked.isNotEmpty) await _check(kVoiceFeatures);
+      await _prepareSessionFeatures();
     } on Object {
       // Best effort: the setup sheet offers the download and the check again.
     } finally {
       state = ModelSetupFlowState(checked: state.checked);
+    }
+  }
+
+  /// The features of a session that are not voice models: the video encoder (no model) and the stored Local_TTS pass.
+  Future<void> _prepareSessionFeatures() async {
+    final capability = ref.read(capabilityControllerProvider.notifier);
+    await capability.ensure(Feature.videoEncoder);
+    if (ref.read(flagEnabledProvider(Flag.localTts)) && ref.read(devicePreferencesControllerProvider).localVoice) {
+      await capability.restore(Feature.localTts);
     }
   }
 
@@ -180,10 +195,15 @@ bool voiceCheckNeeded(Ref ref) {
 /// The voice models are not ready to use yet: a file is missing or downloading, a check is running or needed. The
 /// screens that open a session show the setup first, so the session starts with everything ready.
 bool voiceModelsNeedSetup(WidgetRef ref) {
+  // Nothing listed in Remote_Config: there is nothing to set up.
+  if (ref.read(modelPackSpecsProvider).every((s) => !s.required)) return false;
   if (!ref.read(modelPackReadyProvider)) return true;
   if (ref.read(modelSetupFlowProvider).running) return true;
   final capability = ref.read(capabilityControllerProvider);
-  if (kVoiceFeatures.any(capability.checking.contains)) return true;
+  const needed = {...kVoiceFeatures, Feature.videoEncoder};
+  if (needed.any(capability.checking.contains)) return true;
+  // A feature whose stored result was never read (the start-up run has not reached it): the sheet runs it.
+  if (!needed.every(capability.probed.contains)) return true;
   return ref.read(voiceCheckNeededProvider);
 }
 

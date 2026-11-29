@@ -153,6 +153,7 @@ class TutorSessionRuntime {
 
   /// The voice stack is being set up (checks, models, recorder). The screen shows it instead of "Voice off".
   final ValueNotifier<bool> voicePreparing = ValueNotifier(false);
+
   /// How the voice is produced now (cloud or on device), following the active speech engine and changing on a
   /// runtime fallback. Null when replies show as captions only. Display only.
   final ValueNotifier<ModelVariant?> voiceVariant = ValueNotifier(null);
@@ -260,7 +261,14 @@ class TutorSessionRuntime {
       languageCode: _locale,
     );
     speech = SpeechPipeline(
-      synthesizer: _SwitchingSynthesizer(_engineNow, _localSpeech, cloud, _engineInputsDescription, _noteSpeechUnavailable, _noteEngine),
+      synthesizer: _SwitchingSynthesizer(
+        _engineNow,
+        _localSpeech,
+        cloud,
+        _engineInputsDescription,
+        _noteSpeechUnavailable,
+        _noteEngine,
+      ),
       player: AudioplayersChunkPlayer(),
       onCaption: (c) => caption.value = c,
     );
@@ -353,14 +361,8 @@ class TutorSessionRuntime {
 
   /// Loads the stored conversation and the Observations of earlier sessions, then starts the Tutor loop.
   Future<void> start() async {
-    // The video encoder check (no model) runs now, when the session opens, and not at start-up (Requirement 2.11b).
-    // Checks of downloaded models never run here: Local_TTS uses its stored pass, else the cloud voice.
-    final capability = _c.read(capabilityControllerProvider.notifier);
-    await Future.wait([
-      capability.ensure(Feature.videoEncoder),
-      if (_c.read(flagEnabledProvider(Flag.localTts)) && _c.read(devicePreferencesControllerProvider).localVoice)
-        capability.restore(Feature.localTts),
-    ]);
+    // No check runs here: the home screen's setup (and the start-up run) did them all before the session opened. The
+    // session only reads their results; Local_TTS uses its stored pass, else the cloud voice.
     _noteEngine(_engineNow());
     await tutor.start();
     unawaited(_loadPast());
@@ -394,6 +396,11 @@ class TutorSessionRuntime {
     board.readOnly.value = !holding;
     if (holding && !was) writer.resync();
     if (holding) {
+      // A VAD demoted while voice runs (its windows keep failing): stop it, so a Retry that passes starts it again
+      // with a fresh model state.
+      if (_voiceController != null && !_c.read(capabilityControllerProvider).resolution(Feature.vad).usable) {
+        await _stopVoice();
+      }
       await _startVoice();
     } else {
       await _stopVoice();
@@ -408,12 +415,9 @@ class TutorSessionRuntime {
     voicePreparing.value = true;
     try {
       await _voiceStop; // a stop in progress ends first
-      // The voice checks never run here: they run in the model setup right after the download, and their passes are
-      // kept. Without a stored pass voice stays off and the screen offers the check; when it passes, the screen
-      // calls `reconcile` again. A check still running is waited for.
-      final capability = _c.read(capabilityControllerProvider.notifier);
-      await Future.wait([capability.restore(Feature.vad), capability.restore(Feature.turnDetector)]);
-      if (_disposed || !_holding || !_featureOk(Feature.vad)) return;
+      // No check runs here. Voice starts when the VAD passed its check in the setup before the session opened; without
+      // it voice stays off and the screen offers the setup, and when that passes the screen calls `reconcile` again.
+      if (_disposed || !_holding || !_c.read(capabilityControllerProvider).resolution(Feature.vad).usable) return;
       final thresholds = _c.read(thresholdsConfigProvider);
       final limits = _c.read(limitsConfigProvider);
       final vadModel = await _c.read(vadResourceProvider).acquire();
@@ -467,6 +471,8 @@ class TutorSessionRuntime {
             unawaited(_c.read(capabilityControllerProvider.notifier).reportFailure(Feature.videoEncoder)),
         onEncoderSuccess: () => _c.read(capabilityControllerProvider.notifier).reportSuccess(Feature.videoEncoder),
       );
+      // The VAD model is shared and kept warm between sessions: start from a fresh recurrent state.
+      await voice.reset();
       _voiceController = voice;
       _pipeline = pipeline;
       _voice.current = voice;

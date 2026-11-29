@@ -110,12 +110,23 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
 
   bool get _inSheet => widget.closeLock != null;
 
+  /// The sheet that gates a session ran the preparation (downloads, checks) once; only then may it close by itself.
+  bool _prepared = false;
+
   @override
   void initState() {
     super.initState();
     if (widget.checkVoiceOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(ref.read(modelSetupFlowProvider.notifier).checkVoice());
+      });
+    }
+    if (widget.closeWhenReady) {
+      // Does what the start-up run has not finished yet, or shows its progress when it is still running.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        await ref.read(modelSetupFlowProvider.notifier).prepareVoiceModels();
+        if (mounted) setState(() => _prepared = true);
       });
     }
   }
@@ -185,7 +196,11 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
         if (mounted) lock.value = !busy;
       });
     }
-    if (widget.closeWhenReady && specs.every((s) => states[s.id]?.status == FileStatus.ready) && !busy && !checkNeeded) {
+    if (widget.closeWhenReady &&
+        _prepared &&
+        specs.every((s) => states[s.id]?.status == FileStatus.ready) &&
+        !busy &&
+        !checkNeeded) {
       if (check == SetupCheckResult.passed || check == SetupCheckResult.none) {
         // After the frame: a route must not pop while widgets build.
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -321,10 +336,7 @@ class _ModelSetupContentState extends ConsumerState<ModelSetupContent> {
       ];
     }
     return [
-      StatusBanner(
-        kind: StatusKind.success,
-        message: check == SetupCheckResult.passed ? t.models.checkPassed : t.models.allReady,
-      ),
+      StatusBanner(kind: StatusKind.success, message: t.models.checkPassed),
       if (_inSheet) ...[
         const SizedBox(height: DwinoSpacing.md),
         Align(

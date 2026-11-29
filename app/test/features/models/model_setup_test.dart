@@ -61,7 +61,12 @@ void main() {
     expect(find.byType(DownloadCard), findsOneWidget);
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
-    expect(find.text('Voice is ready.'), findsOneWidget);
+    // Ready is shown as "Voice is ready." or, once the compatibility check passed too, as "All set.".
+    expect(
+      find.text('Voice is ready.').evaluate().length +
+          find.text('All set. Voice works on this device.').evaluate().length,
+      1,
+    );
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
   });
 

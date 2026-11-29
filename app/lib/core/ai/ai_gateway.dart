@@ -156,6 +156,12 @@ class AiGateway {
     }
     final selection = _cloud.resolve(request.role);
     if (selection == null) {
+      AppLog.warning(
+        LogCode.aiCallFailed,
+        detail:
+            'no model resolves for role=${request.role.wire} request=${request.requestId ?? '-'} '
+            'failures=${_cloud.failures.map((k, v) => MapEntry(k.wire, v))}',
+      );
       return AiFailure(
         ModelUnavailable(
           detail: 'no model resolves for role ${request.role.wire} (disabled, not found or no fallback)',
@@ -412,15 +418,18 @@ class AiBundle {
       PendingPart? part;
       try {
         part = await _startPart(request, p);
+        final watch = Stopwatch()..start();
+        _logSent(id, part, request, p, 'cloud');
         final ModelResponse response;
         try {
           response = await _g._cloud.generate(p.selection, request);
         } on ModelCallException catch (e) {
           await _g._markers.discardPart(id, part.partId); // failed before any response: nothing is charged
           _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
-          AppLog.error(LogCode.aiCallFailed, error: e);
+          _logFailed(id, part, request, p, 'cloud', watch, e);
           return AiFailure(e.error);
         }
+        _logReceived(id, part, request, p, 'cloud', watch, usage: response.usage, chars: response.text.length);
         // The selection is the model that served the request (fallback happens before the call), so it is the
         // one billed.
         await _finishPart(request, p, part, response.usage);
@@ -448,6 +457,8 @@ class AiBundle {
       await _g._markers.inFlight.acquire();
       try {
         final part = await _startPart(request, p);
+        final watch = Stopwatch()..start();
+        _logSent(id, part, request, p, 'hybrid');
         final HybridResponse answer;
         try {
           answer = await call(p.selection.entry);
@@ -459,10 +470,21 @@ class AiBundle {
           final error = e.code == kHybridTimeout
               ? Timeout(detail: detail, cause: e, causeStack: e.causeStack ?? s)
               : ServerError(detail: detail, cause: e, causeStack: e.causeStack ?? s);
-          AppLog.error(LogCode.aiCallFailed, error: error);
+          _logFailed(id, part, request, p, 'hybrid', watch, error);
           return AiFailure(error);
         }
         final onDevice = answer.source == InferenceSource.onDevice;
+        _logReceived(
+          id,
+          part,
+          request,
+          p,
+          'hybrid',
+          watch,
+          usage: answer.usage,
+          chars: answer.text.length,
+          onDevice: onDevice,
+        );
         if (onDevice) {
           await _g._markers.discardPart(id, part.partId);
         } else {
@@ -527,6 +549,9 @@ class AiBundle {
 
       try {
         final part = await _startPart(request, p);
+        final watch = Stopwatch()..start();
+        int? firstChunkMs;
+        _logSent(id, part, request, p, 'stream');
         yield AiStreamStarted(
           requestId: id,
           modelId: p.selection.entry.modelId,
@@ -538,6 +563,7 @@ class AiBundle {
         AppError? error;
         try {
           await for (final chunk in _g._cloud.generateStream(p.selection, request)) {
+            firstChunkMs ??= watch.elapsedMilliseconds;
             if (chunk.usage != null) usage = chunk.usage;
             if (chunk.text.isNotEmpty) {
               outputChars += chunk.text.length;
@@ -548,7 +574,20 @@ class AiBundle {
         } on ModelCallException catch (e) {
           error = e.error;
           _g._event(AppErrorEvent(code: e.error.code, area: 'ai_${request.role.wire}', requestId: id));
-          AppLog.error(LogCode.aiCallFailed, error: e);
+          _logFailed(id, part, request, p, 'stream', watch, e);
+        }
+        if (error == null) {
+          _logReceived(
+            id,
+            part,
+            request,
+            p,
+            'stream',
+            watch,
+            usage: usage,
+            chars: outputChars,
+            firstChunkMs: firstChunkMs,
+          );
         }
         if (usage == null && outputChars == 0) {
           await _g._markers.discardPart(id, part.partId);
@@ -613,3 +652,62 @@ class _Prepared {
   final int overrunPct;
   const _Prepared(this.selection, this.price, this.maxCost, this.overrunPct);
 }
+
+int _sum(Iterable<int> values) => values.fold(0, (a, b) => a + b);
+
+/// What the log says about a call before it goes out: ids, the role asked for and the model that serves it.
+String _callDetail(String bundleId, PendingPart part, AiRequest request, _Prepared p, String path) =>
+    'bundle=$bundleId part=${part.partId} role=${request.role.wire} served=${p.selection.served.wire} '
+    'model=${p.selection.entry.modelId} path=$path'
+    '${p.selection.isFallback ? ' fallback=${p.selection.skipped.map((e) => '${e.$1.wire}:${e.$2.name}').join(',')}' : ''}'
+    ' session=${request.sessionId ?? '-'}';
+
+void _logSent(String bundleId, PendingPart part, AiRequest request, _Prepared p, String path) => AppLog.info(
+  LogCode.aiRequestSent,
+  detail: _callDetail(bundleId, part, request, p, path),
+  fields: {'maxCostMicro': p.maxCost, 'timeoutMs': p.selection.entry.timeoutMs, 'turns': request.turns.length},
+);
+
+void _logReceived(
+  String bundleId,
+  PendingPart part,
+  AiRequest request,
+  _Prepared p,
+  String path,
+  Stopwatch watch, {
+  ModelUsage? usage,
+  int chars = 0,
+  bool onDevice = false,
+  int? firstChunkMs,
+  bool partial = false,
+}) => AppLog.info(
+  LogCode.aiResponseReceived,
+  detail:
+      '${_callDetail(bundleId, part, request, p, path)} source=${onDevice ? 'device' : 'cloud'}'
+      '${partial ? ' partial=true' : ''}',
+  fields: {
+    'elapsedMs': watch.elapsedMilliseconds,
+    'firstChunkMs': ?firstChunkMs,
+    'chars': chars,
+    if (usage != null) ...{
+      'promptTokens': _sum(usage.prompt.values),
+      'outputTokens': _sum(usage.candidates.values),
+      'thoughtTokens': usage.thoughts,
+    },
+  },
+);
+
+void _logFailed(
+  String bundleId,
+  PendingPart part,
+  AiRequest request,
+  _Prepared p,
+  String path,
+  Stopwatch watch,
+  Object error,
+) => AppLog.error(
+  LogCode.aiCallFailed,
+  error: error,
+  detail: _callDetail(bundleId, part, request, p, path),
+  fields: {'elapsedMs': watch.elapsedMilliseconds},
+);

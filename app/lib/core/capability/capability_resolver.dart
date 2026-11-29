@@ -69,8 +69,8 @@ abstract final class CapabilityResolver {
   };
 }
 
-/// Counts consecutive runtime failures per feature; the third demotes it for the rest of the run
-/// (Requirement 32.11).
+/// Counts consecutive runtime failures per feature; the third demotes it for the rest of the run, or until a Retry
+/// passes (Requirement 32.11).
 class RuntimeDemotion {
   static const int threshold = 3;
   final Map<Feature, int> _failures = {};
@@ -91,4 +91,10 @@ class RuntimeDemotion {
   }
 
   void reportSuccess(Feature feature) => _failures.remove(feature);
+
+  /// A Retry passed: the feature works again, so the demotion and its failure count are dropped.
+  void clear(Feature feature) {
+    _failures.remove(feature);
+    _demoted.remove(feature);
+  }
 }

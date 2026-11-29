@@ -30,6 +30,11 @@ enum LogCode {
   tutorCallRejected,
   tutorTurnFailed,
   aiCallFailed,
+  aiRequestSent,
+  aiResponseReceived,
+  aiRequestRetry,
+  aiRoleFallback,
+  aiRoleLastResort,
   voiceStartFailed,
   microphoneFailed,
   tutorWriteRejected,
@@ -139,15 +144,17 @@ abstract final class AppLog {
     String? detail,
     Map<String, num> fields = const {},
   }) {
+    final line = format(code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
+    if (!_logger.isLoggable(level)) {
+      // Below the level of this environment: not eligible for Crashlytics, but still written to the local console, so
+      // a local run of any environment shows every line.
+      dev.log(line, time: DateTime.now(), level: level.value, name: _logger.name);
+      return;
+    }
     // The breadcrumb sink gets the redacted line; the full line stays on the device console.
     final sink = breadcrumbSink;
-    if (sink != null && _logger.isLoggable(level)) sink(formatRedacted(code, error: error, fields: fields));
-    _logger.log(
-      level,
-      format(code, error: error, stackTrace: stackTrace, detail: detail, fields: fields),
-      error,
-      stackTrace,
-    );
+    if (sink != null) sink(formatRedacted(code, error: error, fields: fields));
+    _logger.log(level, line, error, stackTrace);
   }
 
   static void _emit(LogRecord record) {

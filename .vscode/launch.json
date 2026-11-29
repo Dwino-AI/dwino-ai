@@ -52,6 +52,8 @@
       "args": [
         "--flavor",
         "production",
+        "--web-port=8080",
+        "--web-hostname=localhost",
         "--web-browser-flag=--user-data-dir=/Users/sitatech/.flutter_chrome_ai_profile",
         // Local speech-model server (run app/startserver.sh first).
         // Without these defines the app defaults to the production release URLs.

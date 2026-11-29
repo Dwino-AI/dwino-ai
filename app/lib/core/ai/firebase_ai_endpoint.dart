@@ -14,7 +14,7 @@ import 'package:http/http.dart' as http show ClientException;
 /// replayed (design: Security and privacy).
 class FirebaseAiEndpoint implements ModelEndpoint {
   final FirebaseAI _ai;
-  FirebaseAiEndpoint([FirebaseAI? ai]) : _ai = ai ?? forBackend(AiBackend.googleAi, '');
+  FirebaseAiEndpoint([FirebaseAI? ai]) : _ai = ai ?? forBackend(AiBackend.googleAi, 'global');
 
   /// The SDK entry point of [backend]; [location] is the Agent Platform location.
   static FirebaseAI forBackend(AiBackend backend, String location) => switch (backend) {
@@ -244,7 +244,7 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       if (m.contains('not found') || m.contains('404') || m.contains('is not supported')) {
         return wrap((d) => ModelUnavailable(detail: d, cause: e, causeStack: s), 'model not found or unsupported', notFound: true);
       }
-      if (m.contains('429') || m.contains('resource exhausted') || m.contains('rate')) {
+      if (m.contains('429') || m.contains('resource exhausted') || m.contains('rate limit') || m.contains('quota')) {
         return wrap((d) => RateLimited(detail: d, cause: e, causeStack: s), 'service rate limit', failure: true);
       }
       if (m.contains('too large') || m.contains('payload') || m.contains('413')) {
