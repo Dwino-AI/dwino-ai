@@ -21,6 +21,12 @@ const spookyDisplayFont = 'GrenzeGotisch';
 TextTheme _textTheme(DwinoColors c, UiStyle style) {
   TextStyle s(double size, FontWeight weight, {double height = 1.4, double letterSpacing = 0, Color? color}) =>
       TextStyle(
+        // Not inheriting, like the styles Flutter builds from its typography: when the theme animates between the
+        // styles, Flutter interpolates them, and that fails between an inheriting and a non-inheriting style.
+        inherit: false,
+        textBaseline: TextBaseline.alphabetic,
+        decoration: TextDecoration.none,
+        leadingDistribution: TextLeadingDistribution.even,
         fontFamily: _fontFamily,
         fontSize: size,
         fontWeight: weight,
@@ -31,6 +37,10 @@ TextTheme _textTheme(DwinoColors c, UiStyle style) {
   final standard = TextTheme(
     displayLarge: s(44, FontWeight.w600, height: 1.15, letterSpacing: -0.5),
     displayMedium: s(36, FontWeight.w600, height: 1.2, letterSpacing: -0.4),
+    // Material 3 default sizes. Every role is set, so the two styles define the same roles and the animated switch
+    // between them never meets a role that only one of them sets.
+    displaySmall: s(36, FontWeight.w400, height: 44 / 36),
+    headlineSmall: s(24, FontWeight.w400, height: 32 / 24),
     headlineLarge: s(30, FontWeight.w600, height: 1.2, letterSpacing: -0.3),
     headlineMedium: s(26, FontWeight.w600, height: 1.25, letterSpacing: -0.2),
     titleLarge: s(20, FontWeight.w600),
@@ -50,6 +60,10 @@ TextTheme _textTheme(DwinoColors c, UiStyle style) {
   // such as tutor replies, summaries and quiz text stays easy to read. A glyph the gothic face lacks falls back to
   // the plain face.
   TextStyle g(double size, int weight, {double height = 1.25, double letterSpacing = 0.3, Color? color}) => TextStyle(
+    inherit: false, // see [s] above
+    textBaseline: TextBaseline.alphabetic,
+    decoration: TextDecoration.none,
+    leadingDistribution: TextLeadingDistribution.even,
     fontFamily: spookyDisplayFont,
     fontFamilyFallback: const [_fontFamily],
     fontSize: size,
