@@ -354,7 +354,10 @@ class TutorSessionRuntime {
       ),
     );
 
-    // The Student's pen halts the Tutor; only the Student's own ops count as a board change (Requirement 24.10).
+    // The Student's pen strokes are forwarded so the controller can track ink
+    // during a voice-halted turn (prevents auto-resume after a false trigger
+    // that was followed by drawing). Only the Student's own ops count
+    // (Requirement 24.10).
     _subs.add(board.studentInk.listen((_) => _studentInk.add(null)));
 
     final cloudClient = _c.read(cloudClientProvider);

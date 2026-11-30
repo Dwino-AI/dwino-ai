@@ -688,8 +688,11 @@ class TutorSessionController {
   }
 
   void _onInk() {
+    // Board interaction (ink, shapes, plots) does not interrupt the Tutor's
+    // turn — only the student's voice does (Requirement 24.10).
+    // We still track ink here so a false voice-trigger that was followed by
+    // drawing is not automatically resumed as if nothing happened.
     if (_haltedByVoice) _inkSinceHalt = true;
-    if (_engine.isPlaying) unawaited(_halt(byVoice: false));
   }
 
   Future<void> _halt({required bool byVoice}) async {

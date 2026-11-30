@@ -219,7 +219,7 @@ class InferenceRouter {
     mode: mode,
     cloudModel: cloud?.modelId,
     maxOutputTokens: cloud?.maxOutputTokens,
-    timeout: Duration(milliseconds: cloud == null || cloud.timeoutMs <= 0 ? 30000 : cloud.timeoutMs),
+    // timeout: Duration(milliseconds: cloud == null || cloud.timeoutMs <= 0 ? 30000 : cloud.timeoutMs),
   );
 
   Future<InferenceResult> run(InferenceJob job, {CostConfirmation? confirm, HybridCancelToken? cancel}) async {

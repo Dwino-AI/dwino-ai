@@ -50,8 +50,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
-bool get _mobile =>
-    !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
 /// Web and macOS get keyboard shortcuts for the non-drawing controls (Requirement 21.11).
 bool get _hasKeyboardShortcuts => kIsWeb || defaultTargetPlatform == TargetPlatform.macOS;
@@ -102,10 +100,6 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (_mobile) {
-      const landscape = [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight];
-      SystemChrome.setPreferredOrientations(landscape);
-    }
     unawaited(_init());
   }
 
@@ -188,7 +182,6 @@ class _TutorSessionViewState extends ConsumerState<TutorSessionView>
     WidgetsBinding.instance.removeObserver(this);
     if (widget.activity?.value == _runtime?.tutor.state) widget.activity?.value = null;
     if (widget.voiceVariant?.value == _runtime?.voiceVariant) widget.voiceVariant?.value = null;
-    if (_mobile) SystemChrome.setPreferredOrientations(const []);
     final runtime = _runtime;
     final board = _board;
     final adapter = _adapter;

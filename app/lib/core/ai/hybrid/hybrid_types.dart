@@ -149,7 +149,7 @@ final class HybridRequest {
     this.image,
     this.cloudModel,
     this.maxOutputTokens,
-    this.timeout = const Duration(seconds: 30),
+    this.timeout = const Duration(seconds: 150),
   });
 }
 
