@@ -1,5 +1,6 @@
 // Self_Test of the turn video encoder: two frames and one second of audio must give a valid MP4
 // (Requirement 32.8, 32.9). On failure turns are sent audio-only (Requirement 23.6, 32.10).
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -17,6 +18,19 @@ class EncoderSelfTest extends SelfTestCase {
   @override
   Future<Verdict> run() async {
     final encoder = create();
+    try {
+      // Shorter than the runner's timeout, so a stuck native encoder is aborted (and its singleton freed) before the
+      // runner gives up on the test.
+      return await _run(encoder).timeout(_timeout);
+    } on TimeoutException {
+      await encoder.abort();
+      rethrow;
+    }
+  }
+
+  static const _timeout = Duration(seconds: 7);
+
+  Future<Verdict> _run(TurnVideoEncoder encoder) async {
     const tier = EncoderTierSpec.t2; // the smallest frames keep the test cheap
     try {
       await encoder.setup(tier);

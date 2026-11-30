@@ -107,6 +107,10 @@ dev_dependencies:
   kiri_check: ^1.4.0
 
 dependency_overrides:
+  # Local copy of flutter_quick_video_encoder 1.7.2 with an Android fix: the original blocked the main thread
+  # (ANR) when the AAC encoder's output was not drained. See packages/flutter_quick_video_encoder/CHANGELOG.md.
+  flutter_quick_video_encoder:
+    path: packages/flutter_quick_video_encoder
   firebase_ui_auth:
     git:
       url: https://github.com/sitatec/FirebaseUI-Flutter.git
