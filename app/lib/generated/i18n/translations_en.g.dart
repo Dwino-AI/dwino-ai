@@ -1324,8 +1324,8 @@ class Translations$session$en {
   /// en: 'Exit full screen'
   String get exitFullscreen => 'Exit full screen';
 
-  /// en: 'Stop the tutor'
-  String get stop => 'Stop the tutor';
+  /// en: 'Stop'
+  String get stop => 'Stop';
 
   /// en: 'Send again'
   String get sendAgain => 'Send again';
@@ -1447,8 +1447,9 @@ class Translations$uiStyle$en {
   /// en: 'Spider companion'
   String get spiderTitle => 'Spider companion';
 
-  /// en: 'A small spider follows your pointer. On a touch screen, press and hold to call it.'
-  String get spiderDescription => 'A small spider follows your pointer. On a touch screen, press and hold to call it.';
+  /// en: 'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.'
+  String get spiderDescription =>
+      'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.';
 
   /// en: 'The spider won't be visible because animations are disabled in your system or browser.'
   String get spiderReducedMotion =>
@@ -3185,7 +3186,7 @@ extension on Translations {
           'session.controls' => 'Session controls',
           'session.fullscreen' => 'Full screen',
           'session.exitFullscreen' => 'Exit full screen',
-          'session.stop' => 'Stop the tutor',
+          'session.stop' => 'Stop',
           'session.sendAgain' => 'Send again',
           'session.unanswered' => 'Your last message wasn\'t answered yet.',
           'session.rejectedTooLarge' => 'That turn was too long to send. Try saying less at a time.',
@@ -3224,7 +3225,7 @@ extension on Translations {
           'uiStyle.spookyDescription' => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.',
           'uiStyle.spiderTitle' => 'Spider companion',
           'uiStyle.spiderDescription' =>
-            'A small spider follows your pointer. On a touch screen, press and hold to call it.',
+            'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.',
           'uiStyle.spiderReducedMotion' =>
             'The spider won\'t be visible because animations are disabled in your system or browser.',
           'uiStyle.reducedMotionNote' =>

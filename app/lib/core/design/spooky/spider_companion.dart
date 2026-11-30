@@ -3,22 +3,23 @@ import 'dart:math' as math;
 
 import 'package:dwino_ai/core/design/spooky/spider_motion.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// How long a touch or stylus contact must stay down before the spider appears (Hold_Press).
-const Duration spiderHoldDelay = Duration(milliseconds: 200);
+const double _fadeInSeconds = 0.4;
 
-const double _fadeInSeconds = 0.2;
-const double _fadeOutSeconds = 0.4;
+/// How long the spider rests between two wander legs, and how long it stays next to a click before it wanders again.
+const double _restMinSeconds = 1;
+const double _restMaxSeconds = 4;
+const Duration _clickStay = Duration(seconds: 4);
 
-/// A small drawn spider that follows the pointer over [child]. It is a layer above the content: it ignores pointer
-/// input, is not in the semantics tree and only listens to the pointer events that reach it from the content.
+/// A small drawn spider that wanders around over [child] on its own. When the user clicks or taps, it runs to a spot
+/// next to that point (never on top of it) and stays there for a few seconds before it wanders on. It is a layer above
+/// the content: it ignores pointer input, is not in the semantics tree and only listens to the pointer events that
+/// reach it from the content, without taking them.
 ///
-/// A mouse is followed while it is over the app. A touch or stylus contact shows the spider after a Hold_Press and
-/// the spider follows it until it is released. The ticker runs only while the spider moves or fades, and not while the
-/// app is in the background. With [enabled] false nothing is shown and nothing ticks.
+/// The ticker runs only while the spider moves or fades; while it rests, a timer wakes it for the next leg. Nothing
+/// ticks while the app is in the background. With [enabled] false nothing is shown and nothing ticks.
 class SpiderCompanionLayer extends StatefulWidget {
   final bool enabled;
   final Widget child;
@@ -39,29 +40,36 @@ class _SpiderScene extends ChangeNotifier {
 class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _scene = _SpiderScene();
+  final _random = math.Random();
   late final Ticker _ticker = createTicker(_tick);
   Duration? _last;
 
-  Offset _pointer = Offset.zero;
-  bool _wantVisible = false;
+  /// The point the spider is walking to on a wander leg.
+  Offset _waypoint = Offset.zero;
 
-  /// After a mouse left the app the spider first walks to its last target, then fades.
-  bool _arriveBeforeFade = false;
+  /// The last click or tap while the spider heads for it or stays next to it; null while it wanders.
+  Offset? _click;
+  Timer? _rest;
+  bool _visible = false;
   bool _background = false;
-
-  int? _touchId;
-  Timer? _hold;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // The size is only known after the first layout.
+    if (widget.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _begin();
+      });
+    }
   }
 
   @override
   void didUpdateWidget(SpiderCompanionLayer old) {
     super.didUpdateWidget(old);
-    if (!widget.enabled) _reset();
+    if (widget.enabled == old.enabled) return;
+    widget.enabled ? _begin() : _reset();
   }
 
   @override
@@ -69,24 +77,31 @@ class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
     final background = state != AppLifecycleState.resumed;
     if (background == _background) return;
     _background = background;
-    if (background) _reset();
+    background ? _reset() : _begin();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _hold?.cancel();
+    _rest?.cancel();
     _ticker.dispose();
     _scene.dispose();
     super.dispose();
   }
 
-  /// Hides the spider at once and stops the ticker.
+  bool get _active => widget.enabled && !_background;
+
+  /// The size of the layer, or empty before the first layout.
+  Size get _size {
+    final box = context.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size : Size.zero;
+  }
+
+  /// Hides the spider at once and stops the ticker and the timer.
   void _reset() {
-    _hold?.cancel();
-    _touchId = null;
-    _wantVisible = false;
-    _arriveBeforeFade = false;
+    _rest?.cancel();
+    _visible = false;
+    _click = null;
     _ticker.stop();
     _last = null;
     if (_scene.opacity != 0) {
@@ -95,24 +110,42 @@ class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
     }
   }
 
-  bool get _active => widget.enabled && !_background;
-
-  void _follow(Offset at) {
+  /// Shows the spider at a random place and sets it wandering. Waits for the first layout when the size is not known.
+  void _begin() {
     if (!_active) return;
-    _pointer = at;
-    _arriveBeforeFade = false;
-    if (!_wantVisible || _scene.opacity == 0) {
-      // Appearing from nothing: start beside the pointer. A spider still fading out keeps walking from where it is.
-      if (_scene.opacity == 0) _scene.pose = SpiderPose.nextTo(at);
-      _wantVisible = true;
+    final size = _size;
+    if (size.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _begin();
+      });
+      return;
     }
+    _reset();
+    _visible = true;
+    final start = Offset(
+      spiderEdgeMargin + _random.nextDouble() * math.max(0, size.width - 2 * spiderEdgeMargin),
+      spiderEdgeMargin + _random.nextDouble() * math.max(0, size.height - 2 * spiderEdgeMargin),
+    );
+    _scene.pose = SpiderPose(position: start, heading: (_random.nextDouble() - 0.5) * 2 * math.pi);
+    _wander();
+  }
+
+  /// Picks the next wander leg and starts walking it.
+  void _wander() {
+    _rest?.cancel();
+    if (!_active || !_visible) return;
+    final size = _size;
+    _click = null;
+    _waypoint = spiderWanderTarget(_scene.pose.position, size.width, size.height, _random);
     _wake();
   }
 
-  void _leave({required bool arriveFirst}) {
-    _wantVisible = false;
-    _arriveBeforeFade = arriveFirst;
-    if (_active) _wake();
+  /// Waits, then calls [then]; the ticker is stopped meanwhile.
+  void _restFor(Duration d, VoidCallback then) {
+    _rest?.cancel();
+    _rest = Timer(d, () {
+      if (mounted) then();
+    });
   }
 
   void _wake() {
@@ -121,87 +154,69 @@ class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
     _ticker.start();
   }
 
+  Offset _target() {
+    final click = _click;
+    return click == null ? _waypoint : spiderTarget(click, _scene.pose);
+  }
+
   void _tick(Duration elapsed) {
     final last = _last;
     _last = elapsed;
     final dt = last == null ? 0.0 : (elapsed - last).inMicroseconds / Duration.microsecondsPerSecond;
+    final target = _target();
     // A long frame (for example after a pause) is not a long step: the spring only integrates short steps.
-    final pose = spiderStep(_scene.pose, _pointer, dt);
+    final pose = spiderStepTo(_scene.pose, target, dt, maxSpeed: _click == null ? spiderWanderSpeed : spiderMaxSpeed);
     _scene.pose = pose;
-    final settled = spiderSettled(_pointer, pose);
+    final settled = spiderSettledAt(_target(), pose);
 
-    final show = _wantVisible || (_arriveBeforeFade && !settled);
-    final goal = show ? 1.0 : 0.0;
+    final goal = _visible ? 1.0 : 0.0;
     if (_scene.opacity < goal) {
       _scene.opacity = math.min(goal, _scene.opacity + dt / _fadeInSeconds);
-    } else if (_scene.opacity > goal) {
-      _scene.opacity = math.max(goal, _scene.opacity - dt / _fadeOutSeconds);
     }
     _scene.changed();
 
     if (settled && _scene.opacity == goal) {
       _ticker.stop();
       _last = null;
+      if (_click != null) {
+        _restFor(_clickStay, _wander);
+      } else {
+        final seconds = _restMinSeconds + _random.nextDouble() * (_restMaxSeconds - _restMinSeconds);
+        _restFor(Duration(milliseconds: (seconds * 1000).round()), _wander);
+      }
     }
   }
 
+  /// A click or tap anywhere: the spider runs to the spot next to it.
   void _onPointerDown(PointerDownEvent e) {
-    if (e.kind == PointerDeviceKind.mouse) return _follow(e.localPosition);
-    if (_touchId != null) return;
-    _touchId = e.pointer;
-    _pointer = e.localPosition;
-    _hold?.cancel();
-    _hold = Timer(spiderHoldDelay, () {
-      if (_touchId == e.pointer && mounted) _follow(_pointer);
-    });
-  }
-
-  void _onPointerMove(PointerMoveEvent e) {
-    if (e.kind == PointerDeviceKind.mouse) return _follow(e.localPosition);
-    if (e.pointer != _touchId) return;
-    _pointer = e.localPosition;
-    if (_wantVisible) _wake();
-  }
-
-  void _onTouchEnd(PointerEvent e) {
-    if (e.kind == PointerDeviceKind.mouse || e.pointer != _touchId) return;
-    _touchId = null;
-    _hold?.cancel();
-    _leave(arriveFirst: false);
+    if (!_active || !_visible) return;
+    _rest?.cancel();
+    _click = e.localPosition;
+    _wake();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return MouseRegion(
-      onEnter: (e) => _follow(e.localPosition),
-      onExit: (_) => _leave(arriveFirst: true),
-      child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerHover: (e) {
-          if (e.kind == PointerDeviceKind.mouse) _follow(e.localPosition);
-        },
-        onPointerDown: _onPointerDown,
-        onPointerMove: _onPointerMove,
-        onPointerUp: _onTouchEnd,
-        onPointerCancel: _onTouchEnd,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            widget.child,
-            Positioned.fill(
-              child: ExcludeSemantics(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _SpiderPainter(_scene, body: c.textPrimary, leg: c.textSecondary, eye: c.brand),
-                    ),
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onPointerDown,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _SpiderPainter(_scene, body: c.textPrimary, leg: c.textSecondary, eye: c.brand),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

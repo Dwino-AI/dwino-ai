@@ -19,8 +19,18 @@ const double spiderTrailDistance = 30 * spiderSize;
 /// out without overshooting.
 const double spiderStiffness = 55;
 
-/// The spider never runs faster than this (logical pixels per second).
+/// The spider never runs faster than this (logical pixels per second). It runs when it goes to a click.
 const double spiderMaxSpeed = 900;
+
+/// The pace of the spider while it wanders around on its own (logical pixels per second).
+const double spiderWanderSpeed = 80;
+
+/// A wander leg is at least this long and at most [spiderWanderMaxLeg] (logical pixels).
+const double spiderWanderMinLeg = 120;
+const double spiderWanderMaxLeg = 380;
+
+/// How close to the edges of the screen the spider wanders (logical pixels).
+const double spiderEdgeMargin = 40;
 
 /// The strongest acceleration (logical pixels per second squared), so a far target is approached with a gentle start.
 const double spiderMaxAccel = 4000;
@@ -52,13 +62,6 @@ class SpiderPose {
   const SpiderPose({required this.position, this.velocity = Offset.zero, this.heading = 0, this.legPhase = 0});
 
   double get speed => velocity.distance;
-
-  /// A resting spider placed [spiderTrailDistance] behind [pointer] (at its lower left), so it does not start on top
-  /// of the pointer.
-  factory SpiderPose.nextTo(Offset pointer) {
-    final away = Offset(-math.cos(math.pi / 4), math.sin(math.pi / 4));
-    return SpiderPose(position: pointer + away * spiderTrailDistance, heading: -math.pi / 4);
-  }
 }
 
 /// [angle] wrapped into (-pi, pi].
@@ -82,21 +85,48 @@ Offset spiderTarget(Offset pointer, SpiderPose pose) {
 }
 
 /// Whether the spider has arrived at its target and stands still.
-bool spiderSettled(Offset pointer, SpiderPose pose) =>
-    pose.speed == 0 && (spiderTarget(pointer, pose) - pose.position).distance < _arriveDistance;
+bool spiderSettled(Offset pointer, SpiderPose pose) => spiderSettledAt(spiderTarget(pointer, pose), pose);
 
-/// One step of [dt] seconds towards the target for [pointer]: a critically damped spring (smooth acceleration and
-/// deceleration, no jump), a speed limit, a heading that turns along the shortest arc and is held while the spider is
+/// Whether the spider stands still at [target].
+bool spiderSettledAt(Offset target, SpiderPose pose) =>
+    pose.speed == 0 && (target - pose.position).distance < _arriveDistance;
+
+/// One step of [dt] seconds towards the point next to [pointer] (see [spiderTarget]), at running speed.
+SpiderPose spiderStep(SpiderPose pose, Offset pointer, double dt) =>
+    spiderStepTo(pose, spiderTarget(pointer, pose), dt);
+
+/// A point to wander to from [from]: a leg of [spiderWanderMinLeg] to [spiderWanderMaxLeg] in a random direction,
+/// inside a [width] x [height] area with [spiderEdgeMargin] to its edges. A direction that would leave the area is
+/// skipped; when none fits, the spider heads for the middle of the area.
+Offset spiderWanderTarget(Offset from, double width, double height, math.Random random) {
+  final minX = spiderEdgeMargin, maxX = width - spiderEdgeMargin;
+  final minY = spiderEdgeMargin, maxY = height - spiderEdgeMargin;
+  if (maxX <= minX || maxY <= minY) return from;
+  bool inside(Offset p) => p.dx >= minX && p.dx <= maxX && p.dy >= minY && p.dy <= maxY;
+  for (var i = 0; i < 12; i++) {
+    final angle = random.nextDouble() * _tau;
+    final length = spiderWanderMinLeg + random.nextDouble() * (spiderWanderMaxLeg - spiderWanderMinLeg);
+    final p = from + Offset(math.cos(angle), math.sin(angle)) * length;
+    if (inside(p)) return p;
+  }
+  final middle = Offset(width / 2, height / 2);
+  final toMiddle = middle - from;
+  final d = toMiddle.distance;
+  if (d <= spiderWanderMaxLeg) return middle;
+  return from + toMiddle / d * spiderWanderMaxLeg;
+}
+
+/// One step of [dt] seconds towards [target]: a critically damped spring (smooth acceleration and deceleration, no
+/// jump), a speed limit of [maxSpeed], a heading that turns along the shortest arc and is held while the spider is
 /// slow, and a leg phase that follows the distance travelled.
-SpiderPose spiderStep(SpiderPose pose, Offset pointer, double dt) {
+SpiderPose spiderStepTo(SpiderPose pose, Offset target, double dt, {double maxSpeed = spiderMaxSpeed}) {
   final h = dt.clamp(0.0, spiderMaxStep);
   if (h == 0) return pose;
-  final target = spiderTarget(pointer, pose);
   final damping = 2 * math.sqrt(spiderStiffness);
   var accel = (target - pose.position) * spiderStiffness - pose.velocity * damping;
   if (accel.distance > spiderMaxAccel) accel = accel / accel.distance * spiderMaxAccel;
   var velocity = pose.velocity + accel * h;
-  if (velocity.distance > spiderMaxSpeed) velocity = velocity / velocity.distance * spiderMaxSpeed;
+  if (velocity.distance > maxSpeed) velocity = velocity / velocity.distance * maxSpeed;
   var position = pose.position + velocity * h;
 
   if ((target - position).distance < _arriveDistance && velocity.distance < _arriveSpeed) {

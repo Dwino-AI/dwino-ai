@@ -454,7 +454,7 @@
     "controls": "Session controls",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen",
-    "stop": "Stop the tutor",
+    "stop": "Stop",
     "sendAgain": "Send again",
     "unanswered": "Your last message wasn't answered yet.",
     "rejectedTooLarge": "That turn was too long to send. Try saying less at a time.",
@@ -492,7 +492,7 @@
     "standardDescription": "The clean, everyday look of the app.",
     "spookyDescription": "Gothic type, torn edges, drifting fog and flickering light. Always dark.",
     "spiderTitle": "Spider companion",
-    "spiderDescription": "A small spider follows your pointer. On a touch screen, press and hold to call it.",
+    "spiderDescription": "A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.",
     "spiderReducedMotion": "The spider won't be visible because animations are disabled in your system or browser.",
     "reducedMotionNote": "The look will change, but animations are disabled in your system or browser, so the movement won't show.",
     "saveFailed": "Your look changed, but we couldn't save your choice. It may go back to the previous look next time."
