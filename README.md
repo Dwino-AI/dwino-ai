@@ -37,7 +37,7 @@
 
 Learning STEM is learning to do: sketching diagrams, plotting functions, solving problems step by step. Yet the help available to most students does not work that way:
 
-- At home, many students have no one who can help them with studies and homework.
+- At home, many students have no one who can help them with STEM studies and homework.
 - General-purpose AI chatbots aren't good enough for a struggling student.
 - Human tutoring works, but can be expensive, scheduled in advance, and sometimes unavailable exactly when they are needed most.
 
