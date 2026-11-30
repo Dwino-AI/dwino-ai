@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dwino_ai/core/services/networking/http_client/http_client.dart';
 import 'package:dwino_ai/features/tutor/capture/encoder/turn_video_encoder_factory.dart' show cleanTurnEncodingFiles;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/app.dart';

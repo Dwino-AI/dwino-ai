@@ -4,29 +4,14 @@ import 'package:cronet_http/cronet_http.dart';
 import 'package:cupertino_http/cupertino_http.dart';
 import 'package:http/http.dart';
 import 'package:http/io_client.dart';
-import 'package:path_provider/path_provider.dart';
 
 const _diskCacheMaxSize = 100 * 1024 * 1024; // 100 MB
-Directory? _cacheDir;
-
-Future<void> setupInternal() async {
-  if (Platform.isAndroid) {
-    _cacheDir = await getApplicationCacheDirectory();
-  }
-}
 
 Client createHttpClient({String? userAgent}) {
   // We disable cache for the client, we will used a dedicated cache library to have more control instead.
   if (Platform.isAndroid) {
-    if (_cacheDir == null) {
-      throw StateError("Httpp client not setup properly, please call TexaHttpClient.setup first");
-    }
-
-    final cronetPath = Directory('${_cacheDir!.path}/cronet_cache')..createSync(recursive: true);
 
     final engine = CronetEngine.build(
-      cacheMode: CacheMode.disk,
-      storagePath: cronetPath.path,
       cacheMaxSize: _diskCacheMaxSize,
       enableQuic: true,
       enableHttp2: true,

@@ -32,7 +32,7 @@ List<ModelSpec> modelPackSpecs(Ref ref) => modelSpecs(ref.watch(appSectionProvid
 Future<ModelProvisioner> modelProvisioner(Ref ref) async {
   final provisioner = ModelProvisioner(
     store: await ref.watch(modelFileStoreProvider.future),
-    fetcher: HttpRangeFetcher(TexaHttpClient.create()),
+    fetcher: HttpRangeFetcher(DwinoHttpClient.create()),
     space: createFreeSpaceProbe(),
     onEvent: ref.read(analyticsServiceProvider).log,
   );

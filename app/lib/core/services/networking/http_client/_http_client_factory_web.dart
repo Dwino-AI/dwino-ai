@@ -1,8 +1,6 @@
 import 'package:fetch_client/fetch_client.dart';
 import 'package:http/http.dart';
 
-Future<void> setupInternal() async {}
-
 Client createHttpClient({String? userAgent}) => _FetchClientWithDefaultHeaders(userAgent: userAgent);
 
 class _FetchClientWithDefaultHeaders extends FetchClient {
