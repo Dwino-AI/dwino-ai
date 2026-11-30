@@ -1,0 +1,28 @@
+PODS:
+  - desktop_webview_auth (0.0.1):
+    - Flutter
+  - Flutter (1.0.0)
+  - flutter_quick_video_encoder (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - desktop_webview_auth (from `.symlinks/plugins/desktop_webview_auth/ios`)
+  - Flutter (from `Flutter`)
+  - flutter_quick_video_encoder (from `.symlinks/plugins/flutter_quick_video_encoder/ios`)
+
+EXTERNAL SOURCES:
+  desktop_webview_auth:
+    :path: ".symlinks/plugins/desktop_webview_auth/ios"
+  Flutter:
+    :path: Flutter
+  flutter_quick_video_encoder:
+    :path: ".symlinks/plugins/flutter_quick_video_encoder/ios"
+
+SPEC CHECKSUMS:
+  desktop_webview_auth: 4cf620136c3d79796496eef85e59508e3a1a003d
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
+  flutter_quick_video_encoder: c012b1523f40093feeffa90cebfe71b32b7b6d25
+
+PODFILE CHECKSUM: c0915517eae1a513480956f02c7781054ca94770
+
+COCOAPODS: 1.16.2
