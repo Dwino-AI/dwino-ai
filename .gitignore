@@ -3,6 +3,7 @@ firestore-debug.log
 ui-debug.log
 
 .firebaserc
+.firebase
 firebase-debug.log
 # Local copies of the browser runtimes (see app/web/README.md); fetched per developer
 app/web/mediapipe/

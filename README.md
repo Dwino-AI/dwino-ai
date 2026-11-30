@@ -10,7 +10,7 @@
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | **Platforms**         | Android 9+ (API 28), iOS 16+, macOS 14+, Web (Chrome 113+, Chrome Desktop 139+ for Web on-device Gemini Nano)            |
 | **AI & ML Stack**     | Firebase AI Logic Hybrid Inference (Cloud + On-Device LLMs), Google MediaPipe for on-device Text-To-Speech and Embedding |
-| **Firebase Services** | Firebase AI Logic, Firestore, Firebase Auth, Remote Config, Firebase Analytics, Crashlytics, App Check                   |
+| **Firebase Services** | Firebase AI Logic, Firestore, Firebase Auth, Remote Config, Firebase Analytics, Crashlytics, App Check, Firebase Hosting                   |
 | **Development Stack** | Firebase Agent Skills, Flutter/Dart MCP server, Kiro IDE                                                                 |
 | **Product Specs**     | [Requirements](.kiro/specs/01-dwino-ai-platform/requirements.md) · [Design](.kiro/specs/01-dwino-ai-platform/design.md)  |
 | **License**           | [Apache License 2.0](LICENSE)                                                                                            |
