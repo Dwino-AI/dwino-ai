@@ -1,8 +1,10 @@
 # Dwino AI
 
-> An AI-powered STEM learning platform built around a human-like AI tutor that teaches the student on a whiteboard (draws, plots, speaks...). The experience is like a human tutor on a video call with the student, both having access to a collaborative whiteboard — powered by **Firebase AI Logic**, **Gemini**, **Google MediaPipe**, and **Firebase Services**.
-
 ![Dwino AI](branding/logo_full_animated_light.svg)
+
+## About
+
+**Dwino AI** is an AI-powered STEM learning platform built around a human-like AI tutor that teaches the student on a whiteboard (draws, plots, speaks...). The experience is like a human tutor on a video call with the student, both having access to a collaborative whiteboard — powered by **Firebase AI Logic**, **Gemini**, **Google MediaPipe**, and **Firebase Services**.
 
 |                       |                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -164,11 +166,11 @@ Dwino AI is made possible by **Firebase AI Logic** (Cloud + Hybrid Inference), *
 
 ### Why a Custom Real-Time Pipeline?
 
-Instead of relying solely on a fixed end-to-end live audio API, Dwino AI uses a custom real-time pipeline so we can:
+Dwino AI uses a custom real-time pipeline instead of gemini live to:
 
-- Run the most capable reasoning model (`gemini-4-hydrogen`) with 1 FPS whiteboard video + audio understanding.
-- Give students the choice between **free on-device MediaPipe Phonon TTS** and **cloud Gemini TTS**, while keeping VAD, turn-end detection, and barge-in local and responsive.
-- Pair **Session Observations**, **Hybrid-summarized Session Summaries**, and **Student Memory** with local MediaPipe semantic search so context flows effortlessly between the tutor and companion tools.
+- Leverage the latest most capable Gemini models (like `gemini-4-hydrogen`).
+- Eliminate the 2 minutes estimated limit of session duration.
+- Give students the choice between **free local TTS powered by Google MediaPipe** and **cloud Gemini TTS**.
 
 ---
 

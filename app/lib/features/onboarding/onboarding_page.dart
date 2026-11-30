@@ -27,8 +27,8 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Three steps: who you are, how the tutor runs, consent. A user who only has to accept a newer terms or privacy
-/// version sees the consent step alone.
+/// Four steps: who you are, how the tutor runs, consent, the look of the app. A user who only has to accept a newer
+/// terms or privacy version sees the consent step alone.
 class OnboardingPage extends ConsumerStatefulWidget {
   const OnboardingPage({super.key});
 
@@ -88,6 +88,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         consentAge: consent.consentAge,
         reacceptOnly: reacceptOnly,
       ),
+      OnboardingStep.theme => const _ThemeStep(),
     };
 
     final canContinue = switch (step) {
@@ -99,6 +100,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             (band != AgeBand.minor ||
                 !draft.guardianConfirmed ||
                 draft.guardianComplete),
+      OnboardingStep.theme => true,
     };
 
     Future<void> next() async {
@@ -108,7 +110,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         case OnboardingStep.preferences:
           controller.update((d) => d.copyWith(preferencesDone: true));
           setState(() => _step = OnboardingStep.consent);
-        case OnboardingStep.consent:
+        case OnboardingStep.consent when !reacceptOnly:
+          setState(() => _step = OnboardingStep.theme);
+        case OnboardingStep.consent || OnboardingStep.theme:
           setState(() => _saving = true);
           try {
             await controller.complete();
@@ -124,7 +128,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
     final index = reacceptOnly ? 0 : step.index;
     final total = reacceptOnly ? 1 : OnboardingStep.values.length;
-    final last = step == OnboardingStep.consent;
+    // The step that finishes onboarding: the look step, or the consent step alone when only a new version is accepted.
+    final last = step == OnboardingStep.theme || reacceptOnly;
     final page = Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -150,7 +155,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 const SizedBox(height: DwinoSpacing.xl),
                 Row(
                   children: [
-                    // The last step has no way back to steps 1 and 2 (Requirement 9.17).
+                    // The last step has no way back to the earlier steps (Requirement 9.17).
                     if (index > 0 && !last)
                       TextAction(
                         label: t.back,
@@ -162,7 +167,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                       ),
                     const Spacer(),
                     PrimaryButton(
-                      label: step == OnboardingStep.consent ? t.finish : t.next,
+                      label: last ? t.finish : t.next,
                       loading: _saving,
                       onPressed: canContinue && !_saving ? next : null,
                     ),
@@ -174,7 +179,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ),
       ),
     );
-    // Steps 1 and 2 are Standard-only screens. The last step follows the app-wide look and keeps the user on it when
+    // Steps 1 to 3 are Standard-only screens. The last step follows the app-wide look and keeps the user on it when
     // the platform or browser back action is used (Requirement 9.18).
     return last
         ? PopScope(canPop: false, child: page)
@@ -351,7 +356,6 @@ class _ConsentStep extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.onboarding;
     final theme = Theme.of(context);
-    final style = ref.watch(uiStyleChoiceProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -485,43 +489,54 @@ class _ConsentStep extends ConsumerWidget {
             ),
           ),
         ],
-        if (!reacceptOnly) ...[
-          const SizedBox(height: DwinoSpacing.xl),
-          // The look applies at once, so the choice can be judged on the screen it is made on. The pending look is
-          // written to the profile when onboarding completes.
-          Semantics(
-            header: true,
-            child: Text(
-              context.tr.uiStyle.title,
-              style: theme.textTheme.titleMedium,
-            ),
+      ],
+    );
+  }
+}
+
+/// The look of the app. It applies at once, so the choice can be judged on the screen it is made on. The pending look
+/// is written to the profile when onboarding completes.
+class _ThemeStep extends ConsumerWidget {
+  const _ThemeStep();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final style = ref.watch(uiStyleChoiceProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            context.tr.uiStyle.title,
+            style: theme.textTheme.headlineSmall,
           ),
+        ),
+        const SizedBox(height: DwinoSpacing.md),
+        OptionCard(
+          icon: Symbols.palette,
+          title: context.tr.uiStyle.standard,
+          description: context.tr.uiStyle.standardDescription,
+          selected: style == UiStyle.standard,
+          onTap: () =>
+              ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
+        ),
+        const SizedBox(height: DwinoSpacing.md),
+        OptionCard(
+          icon: Symbols.skull,
+          title: context.tr.uiStyle.spooky,
+          description: context.tr.uiStyle.spookyDescription,
+          selected: style == UiStyle.spooky,
+          onTap: () =>
+              ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
+        ),
+        if (spookyStill(context)) ...[
           const SizedBox(height: DwinoSpacing.md),
-          OptionCard(
-            icon: Symbols.palette,
-            title: context.tr.uiStyle.standard,
-            description: context.tr.uiStyle.standardDescription,
-            selected: style == UiStyle.standard,
-            onTap: () =>
-                ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.standard),
+          Text(
+            context.tr.uiStyle.reducedMotionNote,
+            style: theme.textTheme.bodySmall,
           ),
-          const SizedBox(height: DwinoSpacing.md),
-          OptionCard(
-            icon: Symbols.skull,
-            title: context.tr.uiStyle.spooky,
-            description: context.tr.uiStyle.spookyDescription,
-            selected: style == UiStyle.spooky,
-            onTap: () =>
-                ref.read(uiStyleChoiceProvider.notifier).set(UiStyle.spooky),
-          ),
-          if (spookyStill(context)) ...[
-            const SizedBox(height: DwinoSpacing.md),
-            Text(
-              context.tr.uiStyle.reducedMotionNote,
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-          const SizedBox(height: DwinoSpacing.xl),
         ],
       ],
     );

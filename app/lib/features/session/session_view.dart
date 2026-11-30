@@ -37,6 +37,7 @@ import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_error.dart';
 import 'package:dwino_ai/features/tutor/voice/microphone_providers.dart';
+import 'package:dwino_ai/features/tutor/playback/playback_engine.dart' show TutorActivity;
 import 'package:dwino_ai/features/tutor/voice/turn_status.dart';
 import 'package:dwino_ai/core/capability/capability_providers.dart';
 import 'package:dwino_ai/core/capability/capability_types.dart';
@@ -589,7 +590,15 @@ class _BannersState extends ConsumerState<_Banners> {
               mic: snap.data ?? MicState.closed,
               preparing: preparing,
             );
-      return TurnStatusIndicator(indicator: indicator);
+      return ValueListenableBuilder<TutorActivity?>(
+        valueListenable: _r.engine.activity,
+        builder: (context, activity, _) => TurnStatusIndicator(
+          indicator: indicator,
+          thought: indicator == TurnIndicator.thinking && tutor.phase == TutorPhase.thinking ? tutor.thought : null,
+          // The Student's own turn (heard, being sent) wins over the Tutor's playback.
+          activity: indicator == TurnIndicator.capturing || indicator == TurnIndicator.sending ? null : activity,
+        ),
+      );
     },
   );
 

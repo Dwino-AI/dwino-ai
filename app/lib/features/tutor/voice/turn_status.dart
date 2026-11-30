@@ -1,5 +1,6 @@
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:dwino_ai/features/tutor/playback/playback_engine.dart' show TutorActivity;
 import 'package:dwino_ai/features/tutor/voice/microphone_controller.dart';
 import 'package:dwino_ai/features/tutor/voice/turn_state_machine.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
@@ -38,21 +39,40 @@ TurnIndicator turnIndicatorOf(TurnState turn, {required bool muted, required Mic
 /// change (Requirement 39.9).
 class TurnStatusIndicator extends StatelessWidget {
   final TurnIndicator indicator;
-  const TurnStatusIndicator({super.key, required this.indicator});
+
+  /// The heading of the Tutor's latest thought, shown with the thinking state.
+  final String? thought;
+
+  /// What the Tutor is doing on the board or out loud. When set it is shown instead of [indicator].
+  final TutorActivity? activity;
+  const TurnStatusIndicator({super.key, required this.indicator, this.thought, this.activity});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tr.turn;
     final c = context.colors;
-    final (icon, label, color) = switch (indicator) {
+    final (icon, label, color) = switch (activity) {
+      TutorActivity.speaking => (Icons.volume_up_outlined, t.speaking, c.brandText),
+      TutorActivity.writingText => (Icons.edit_outlined, t.writingText, c.brandText),
+      TutorActivity.writingMath => (Icons.functions, t.writingMath, c.brandText),
+      TutorActivity.plotting => (Icons.show_chart, t.plotting, c.brandText),
+      TutorActivity.drawing => (Icons.draw_outlined, t.drawing, c.brandText),
+      TutorActivity.editing => (Icons.auto_fix_normal, t.editing, c.brandText),
+      TutorActivity.pointing => (Icons.ads_click, t.pointing, c.brandText),
+      null => switch (indicator) {
       TurnIndicator.listening => (Icons.mic_none, t.listening, c.successText),
       TurnIndicator.capturing => (Icons.graphic_eq, t.capturing, c.brandText),
       TurnIndicator.sending => (Icons.arrow_upward, t.sending, c.infoText),
-      TurnIndicator.thinking => (Icons.more_horiz, t.thinking, c.infoText),
+      TurnIndicator.thinking => (
+        Icons.more_horiz,
+        thought == null || thought!.trim().isEmpty ? t.thinking : t.thinkingAbout(heading: thought!.trim()),
+        c.infoText,
+      ),
       TurnIndicator.optimizing => (Icons.auto_fix_high, t.optimizing, c.infoText),
       TurnIndicator.muted => (Icons.mic_off_outlined, t.muted, c.warningText),
       TurnIndicator.preparing => (Icons.mic_none, t.preparing, c.infoText),
       TurnIndicator.unavailable => (Icons.mic_off_outlined, t.voiceOff, c.warningText),
+      },
     };
     final busy = indicator == TurnIndicator.preparing || indicator == TurnIndicator.optimizing;
     return Semantics(

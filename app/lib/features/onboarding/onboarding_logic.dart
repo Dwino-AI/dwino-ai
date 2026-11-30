@@ -70,7 +70,7 @@ class ConsentState {
 /// Whether a user of [band] may use the Tutor, Companion_Tools, analytics and credit requests.
 bool minorBlocked(AgeBand band, ConsentState consent) => band == AgeBand.minor && !consent.parentalConsent;
 
-enum OnboardingStep { profile, preferences, consent }
+enum OnboardingStep { profile, preferences, consent, theme }
 
 /// What the user entered so far. Persisted locally so a restart resumes at the first incomplete step.
 class OnboardingDraft {

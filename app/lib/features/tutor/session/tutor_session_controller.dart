@@ -45,7 +45,17 @@ class TutorTurnState {
 
   /// A stored Student_Turn waits for its reply and can be sent again (Requirement 24.18, 34.5, 13.4).
   final bool canRetry;
-  const TutorTurnState(this.phase, {this.error, this.requiredMicro, this.availableMicro, this.canRetry = false});
+
+  /// The heading of the Tutor's latest thought while [phase] is [TutorPhase.thinking], when the model reports one.
+  final String? thought;
+  const TutorTurnState(
+    this.phase, {
+    this.error,
+    this.requiredMicro,
+    this.availableMicro,
+    this.canRetry = false,
+    this.thought,
+  });
 }
 
 /// One hit of the search over earlier Session_Observations.
@@ -231,9 +241,11 @@ class TutorSessionController {
         _videos[outcome.seq] = outcome.video;
         final attachments = _takeAttachments();
         if (attachments.isNotEmpty) _turnAttachments[outcome.seq] = attachments;
-        _current = _Turn(outcome.seq, interruption: outcome.extras.interruption, attachments: attachments);
+        // The job keeps its own turn: `_current` moves on when the Student speaks again while a turn is queued, and
+        // reading it at run time would answer the newest turn twice and the queued one never.
+        final turn = _current = _Turn(outcome.seq, interruption: outcome.extras.interruption, attachments: attachments);
         _pendingSeq = outcome.seq;
-        _queue(() => _runTurn(_current!));
+        _queue(() => _runTurn(turn));
       case TurnRejected():
         // The screen reads the rejection from the pipeline; the Tutor loop has nothing to send.
         _voice.turnDone();
@@ -269,12 +281,18 @@ class TutorSessionController {
     return _chain;
   }
 
+  /// Shows the heading of the Tutor's latest thought, only while the turn is still waiting for the reply.
+  void _showThought(String heading) {
+    if (_disposed || state.value.phase != TutorPhase.thinking) return;
+    state.value = TutorTurnState(TutorPhase.thinking, thought: heading);
+  }
+
   Future<void> _runTurn(_Turn turn) async {
     state.value = const TutorTurnState(TutorPhase.thinking);
     final calls = _calls = _openCalls();
     try {
       final prompt = await _prompt(turn, withSearch: true);
-      final result = await calls.send(prompt);
+      final result = await calls.send(prompt, onThought: _showThought);
       switch (result) {
         case TutorFailed(error: Cancelled()):
           // Stopped by the Student or by leaving: no error to show, nothing was charged, and the stored turn can be
@@ -355,6 +373,8 @@ class TutorSessionController {
     await Future.wait([for (final s in newest) _video(s.seq)]);
     final entries = <HistoryEntry>[];
     for (final e in _log) {
+      // Turns that came after the one being answered get their own request.
+      if (e is _Student && e.seq > current.seq) break;
       switch (e) {
         case _Student():
           final bytes = newest.any((n) => n.seq == e.seq) ? _videos[e.seq] : null;
@@ -460,7 +480,7 @@ class TutorSessionController {
     for (var round = 0; round < 2; round++) {
       final reply = current.reply;
       if (reply is IgnoreReply) {
-        await _persistReply([const StoredText(kIgnoreTurnSentinel)], current, 'ignore');
+        await _persistReply([const StoredText(kIgnoreTurnSentinel)], current, 'ignore', turn: turn.seq);
         ignored = play.isEmpty;
         break;
       }
@@ -487,7 +507,7 @@ class TutorSessionController {
         );
         _noteSkipped(r.code, tool: r.call.name);
       }
-      await _persistReply(stored, current, 'reply');
+      await _persistReply(stored, current, 'reply', turn: turn.seq);
       var search = false;
       for (final item in reply.items) {
         final action = item is ReplyAction ? item.action : null;
@@ -502,7 +522,7 @@ class TutorSessionController {
       if (!search || round == 1) break;
       // One follow-up per turn: the search results go back to the model, which then answers (Requirement 25.9).
       final prompt = await _prompt(turn, withSearch: false);
-      final next = await calls.send(prompt);
+      final next = await calls.send(prompt, onThought: _showThought);
       if (next is! TutorReplied) break; // play what the first reply held
       current = next;
     }
@@ -563,10 +583,18 @@ class TutorSessionController {
     return results;
   }
 
-  Future<void> _persistReply(List<StoredReplyItem> stored, TutorReplied r, String kind) async {
+  /// Stores the reply to the Student_Turn [turn]. In the log it goes right after that turn (and its earlier replies),
+  /// not at the end: a Student who spoke again while the Tutor was answering already has a newer turn in the log, and
+  /// a reply after it would end that turn's prompt with a model turn, which the model API rejects.
+  Future<void> _persistReply(List<StoredReplyItem> stored, TutorReplied r, String kind, {required int turn}) async {
     final items = [for (final s in stored) s.toJson()];
-    _log.add(_Reply(items));
-    _pendingSeq = null;
+    final later = _log.indexWhere((e) => e is _Student && e.seq > turn);
+    if (later < 0) {
+      _log.add(_Reply(items));
+    } else {
+      _log.insert(later, _Reply(items));
+    }
+    if (_pendingSeq == turn) _pendingSeq = null;
     // The reply is stored before it is played (Requirement 20.8).
     await _append([
       EventPayload.tutorReply(items: items, responseKind: kind, model: r.response.modelId, latencyMs: r.latencyMs),

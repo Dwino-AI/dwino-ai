@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dwino_ai/core/ai/ai_types.dart';
 import 'package:dwino_ai/core/data/models/session_event.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
 import 'package:dwino_ai/features/tutor/ai/tutor_client.dart';
 import 'package:dwino_ai/features/tutor/capture/turn_pipeline.dart';
@@ -119,6 +120,28 @@ void main() {
     final prompt = bundles.single.prompts.single;
     expect(prompt.systemInstruction, contains('"en"'));
     expect(prompt.tools.map((t) => t.name), contains('update_memory'));
+  });
+
+  test('turns spoken while a reply is pending are each answered once, and every prompt ends with a user turn', () async {
+    await build();
+    final first = Completer<void>();
+    final calls = _GatedCalls([for (var i = 0; i < 3; i++) fakeReply([TextPart('reply $i')])], first.future);
+    bundles.add(calls);
+    outcomes.add(readyTurn(1));
+    await settle();
+    // Two more turns arrive while the first one still waits for its reply.
+    outcomes.add(readyTurn(2));
+    outcomes.add(readyTurn(3));
+    await settle();
+    first.complete();
+    await settle();
+    expect(calls.prompts, hasLength(3));
+    for (final p in calls.prompts) {
+      expect(p.turns.last.fromModel, isFalse);
+    }
+    // Each prompt ends with the turn it answers: 1, then 2, then 3 (never 3 twice).
+    expect([for (final p in calls.prompts) p.turns.where((t) => !t.fromModel).length], [1, 2, 3]);
+    expect(stored().whereType<TutorReplyPayload>(), hasLength(3));
   });
 
   test('once as many turns as the video window have no transcript they are transcribed in one request', () async {
@@ -383,4 +406,17 @@ void main() {
     expect(again.state.value.canRetry, isTrue);
     await again.dispose();
   });
+}
+
+/// Scripted calls whose first reply waits for [gate], so later turns arrive while it is pending.
+class _GatedCalls extends FakeCalls {
+  final Future<void> gate;
+  _GatedCalls(super.script, this.gate);
+
+  @override
+  Future<TutorResult> send(TutorPrompt prompt, {void Function(String heading)? onThought}) async {
+    final result = super.send(prompt, onThought: onThought);
+    if (prompts.length == 1) await gate;
+    return result;
+  }
 }

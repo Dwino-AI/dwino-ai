@@ -12,7 +12,8 @@ abstract interface class TutorTurnCalls {
   /// The bundle, for the cloud speech of the turn. Null for fakes.
   AiBundle? get bundle;
 
-  Future<TutorResult> send(TutorPrompt prompt);
+  /// [onThought] gets the heading of each thought summary while the model reasons.
+  Future<TutorResult> send(TutorPrompt prompt, {void Function(String heading)? onThought});
   /// Transcribes [turns] in one request. The transcripts that were made, by sequence number.
   Future<Map<int, String>> transcribeBatch(List<TurnToTranscribe> turns);
 
@@ -35,8 +36,8 @@ class BundleTutorCalls implements TutorTurnCalls {
   AiBundle get bundle => _bundle;
 
   @override
-  Future<TutorResult> send(TutorPrompt prompt) =>
-      _client.send(prompt, bundle: _bundle, confirm: _confirm, cancel: _cancel);
+  Future<TutorResult> send(TutorPrompt prompt, {void Function(String heading)? onThought}) =>
+      _client.send(prompt, bundle: _bundle, confirm: _confirm, cancel: _cancel, onThought: onThought);
 
   @override
   void cancel() => _cancel.cancel();

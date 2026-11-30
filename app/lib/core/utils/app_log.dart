@@ -64,10 +64,10 @@ abstract final class AppLog {
     Logger.root.onRecord.listen(_emit);
   }
 
-  static void debug(LogCode code, {String? detail, Map<String, num> fields = const {}}) =>
+  static void debug(LogCode code, {String? detail, Map<String, dynamic> fields = const {}}) =>
       _log(Level.FINE, code, detail: detail, fields: fields);
 
-  static void info(LogCode code, {String? detail, Map<String, num> fields = const {}}) =>
+  static void info(LogCode code, {String? detail, Map<String, dynamic> fields = const {}}) =>
       _log(Level.INFO, code, detail: detail, fields: fields);
 
   static void warning(
@@ -75,7 +75,7 @@ abstract final class AppLog {
     Object? error,
     StackTrace? stackTrace,
     String? detail,
-    Map<String, num> fields = const {},
+    Map<String, dynamic> fields = const {},
   }) => _log(Level.WARNING, code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
 
   /// Lines and breadcrumbs hold the full error, its cause chain and stack traces.
@@ -84,7 +84,7 @@ abstract final class AppLog {
     Object? error,
     StackTrace? stackTrace,
     String? detail,
-    Map<String, num> fields = const {},
+    Map<String, dynamic> fields = const {},
   }) => _log(Level.SEVERE, code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
 
   /// Longest stack (in lines) added to a line, so one error cannot flood the Crashlytics log buffer.
@@ -97,7 +97,7 @@ abstract final class AppLog {
     Object? error,
     StackTrace? stackTrace,
     String? detail,
-    Map<String, num> fields = const {},
+    Map<String, dynamic> fields = const {},
   }) {
     final buffer = StringBuffer(code.name);
     if (detail != null) buffer.write(' detail="$detail"');
@@ -119,7 +119,7 @@ abstract final class AppLog {
   }
 
   /// The form that may leave the device (Crashlytics breadcrumbs): code, error type and code, numeric fields.
-  static String formatRedacted(LogCode code, {Object? error, Map<String, num> fields = const {}}) {
+  static String formatRedacted(LogCode code, {Object? error, Map<String, dynamic> fields = const {}}) {
     final buffer = StringBuffer(code.name);
     if (error != null) {
       final d = describeError(error);
@@ -142,7 +142,7 @@ abstract final class AppLog {
     Object? error,
     StackTrace? stackTrace,
     String? detail,
-    Map<String, num> fields = const {},
+    Map<String, dynamic> fields = const {},
   }) {
     final line = format(code, error: error, stackTrace: stackTrace, detail: detail, fields: fields);
     if (!_logger.isLoggable(level)) {

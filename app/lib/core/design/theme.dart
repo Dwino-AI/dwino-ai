@@ -177,7 +177,7 @@ ThemeData buildTheme(DwinoColors c, Brightness brightness, {UiStyle style = UiSt
       },
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.surface,
+      backgroundColor: c.surfaceRaised,
       foregroundColor: c.textPrimary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,

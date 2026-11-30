@@ -11,6 +11,7 @@ import 'package:dwino_ai/core/upload/upload_types.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// Types the picker offers. The content is checked again from its bytes, not its extension (Requirement 28.5).
@@ -94,7 +95,13 @@ class _UploadSheetContentState extends State<UploadSheetContent> {
           StatusBanner(kind: StatusKind.danger, message: _error!),
         ],
         const SizedBox(height: DwinoSpacing.lg),
-        PrimaryButton(label: t.uploadChoose, loading: _busy, onPressed: _busy ? null : _choose),
+        Wrap(
+          alignment: .spaceBetween,
+          children: [
+            PrimaryButton(label: t.uploadChoose, loading: _busy, onPressed: _busy ? null : _choose),
+            PrimaryButton(label: t.done, loading: _busy, onPressed: () => context.pop()),
+          ],
+        ),
         // Files already sent in this session. Only their metadata is kept (Requirement 28.11).
         ValueListenableBuilder(
           valueListenable: widget.runtime.tutor.state,

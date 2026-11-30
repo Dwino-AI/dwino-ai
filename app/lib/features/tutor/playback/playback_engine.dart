@@ -4,6 +4,8 @@
 // injected.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
 import 'package:dwino_ai/features/tutor/ai/tools.dart';
 import 'package:dwino_ai/features/tutor/board/model/board_op.dart';
@@ -83,6 +85,23 @@ class SuspendedPlayback {
   int get stepsRemaining => steps.length - 1;
 }
 
+/// What the Tutor is doing on the board or out loud right now, for the status pill.
+enum TutorActivity { speaking, writingText, writingMath, plotting, drawing, editing, pointing }
+
+/// The activity of a step while its board action runs, or null for a camera move (it has no activity of its own).
+TutorActivity? activityOf(ReplyItem item) => switch (item) {
+  ReplyAction(action: final BoardAction a) => switch (a) {
+    WriteText() => TutorActivity.writingText,
+    WriteMath() => TutorActivity.writingMath,
+    PlotFunction() => TutorActivity.plotting,
+    DrawSvg() || MarkLandmarks() => TutorActivity.drawing,
+    EditTutorElement() || RemoveTutorElement() => TutorActivity.editing,
+    PointAt() => TutorActivity.pointing,
+    FocusViewport() => null,
+  },
+  _ => TutorActivity.speaking,
+};
+
 class PlaybackResult {
   /// Every step ran to its end.
   final bool completed;
@@ -113,6 +132,15 @@ class PlaybackEngine {
   final void Function(SpokenChunk chunk, int itemIndex)? onSpoken;
   _Run? _run;
   Future<PlaybackResult>? _running;
+
+  final ValueNotifier<TutorActivity?> _activity = ValueNotifier(null);
+
+  /// What the playing step does now, or null when nothing plays.
+  ValueListenable<TutorActivity?> get activity => _activity;
+
+  void _setActivity(_Run run, TutorActivity? value) {
+    if (_run == run && !run.halted) _activity.value = value;
+  }
 
   PlaybackEngine({
     required PlaybackBoard board,
@@ -189,6 +217,7 @@ class PlaybackEngine {
     final running = _running;
     if (run == null || running == null) return null;
     run.halt();
+    _activity.value = null;
     await _speech.cancel();
     _board.freeze();
     _board.clearPointer();
@@ -212,7 +241,10 @@ class PlaybackEngine {
       }
       return PlaybackResult(completed: true, applied: applied, skipped: skipped);
     } finally {
-      if (_run == run) _run = null;
+      if (_run == run) {
+        _run = null;
+        _activity.value = null;
+      }
     }
   }
 
@@ -234,12 +266,17 @@ class PlaybackEngine {
 
   Future<void> _step(_Run run, _Planned p, int turn, List<String> applied, List<String> skipped) async {
     final item = p.step.item;
+    final hasSpeech = p.chunk < p.step.chunks.length;
     if (item is ReplySpeech) {
       p.applied = true; // nothing to apply to the board
+      _setActivity(run, TutorActivity.speaking);
       await _speak(run, p);
       return;
     }
     final action = (item as ReplyAction).action as BoardAction;
+    // A step already applied before a halt only has its speech left; a camera move shows as speaking.
+    final speaking = hasSpeech ? TutorActivity.speaking : null;
+    _setActivity(run, p.applied ? speaking : (activityOf(item) ?? speaking));
     var animation = Future<void>.value();
     if (!p.applied) {
       // The voice of this step starts being made now, while the camera moves, so the step and its voice start
@@ -292,8 +329,12 @@ class PlaybackEngine {
           }
       }
     }
-    // The action's speech runs while it animates; both finish before the next step.
-    await Future.wait([animation, _speak(run, p)]);
+    // The action's speech runs while it animates; both finish before the next step. Once the drawing is done and
+    // the Tutor is still talking, the status says so.
+    final drawn = animation.then((_) {
+      if (p.chunk < p.step.chunks.length) _setActivity(run, TutorActivity.speaking);
+    });
+    await Future.wait([drawn, _speak(run, p)]);
   }
 
   /// Starts making the voice of the step after [index], when the speech is not split: its audio is one request and

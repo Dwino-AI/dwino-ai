@@ -12,6 +12,7 @@ import 'package:dwino_ai/core/data/repositories/credit_service.dart' show Settle
 import 'package:dwino_ai/core/data/models/enums.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/core/utils/backoff.dart';
 import 'package:dwino_ai/features/tutor/ai/context_builder.dart';
 import 'package:dwino_ai/features/tutor/ai/reply_parser.dart';
@@ -52,6 +53,23 @@ final class TutorDeclined extends TutorResult {
   const TutorDeclined();
 }
 
+/// [turns] without the model turns at its end. The model API rejects a request that ends with a model turn; one only
+/// gets here through a bug in how the history is put together, so it is logged with the order of the turns.
+List<PromptTurn> withoutTrailingModelTurns(List<PromptTurn> turns) {
+  var end = turns.length;
+  while (end > 0 && turns[end - 1].fromModel) {
+    end--;
+  }
+  if (end == turns.length) return turns;
+  AppLog.error(
+    LogCode.tutorTurnFailed,
+    detail:
+        'Tutor history ended with ${turns.length - end} model turn(s); they were dropped before the call. '
+        'roles=${[for (final t in turns) t.fromModel ? 'model' : 'user'].join(',')}',
+  );
+  return turns.sublist(0, end);
+}
+
 class TutorClient {
   final String workspaceId;
   final String actorId;
@@ -87,10 +105,12 @@ class TutorClient {
     List<PromptTurn> followUp = const [],
     CostConfirmation? confirm,
     HybridCancelToken? cancel,
+    void Function(String heading)? onThought,
   }) async {
+    final turns = withoutTrailingModelTurns([...prompt.turns, ...followUp]);
     final request = AiRequest(
       role: ModelRole.tutorLlm,
-      turns: [...prompt.turns, ...followUp],
+      turns: turns,
       systemInstruction: prompt.systemInstruction,
       workspaceId: workspaceId,
       actorId: actorId,
@@ -99,6 +119,7 @@ class TutorClient {
       flag: Flag.tutor,
       tools: prompt.tools,
       cancel: cancel,
+      onThought: onThought,
     );
     final watch = _stopwatch()..start();
     for (var attempt = 0; ; attempt++) {

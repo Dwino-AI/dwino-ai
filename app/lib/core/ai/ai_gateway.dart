@@ -432,7 +432,7 @@ class AiBundle {
           }
           return AiFailure(e.error);
         }
-        _logReceived(id, part, request, p, 'cloud', watch, usage: response.usage, chars: response.text.length);
+        _logReceived(id, part, request, p, 'cloud', watch, usage: response.usage, text: response.text);
         // The selection is the model that served the request (fallback happens before the call), so it is the
         // one billed.
         await _finishPart(request, p, part, response.usage);
@@ -485,7 +485,7 @@ class AiBundle {
           'hybrid',
           watch,
           usage: answer.usage,
-          chars: answer.text.length,
+          text: answer.text,
           onDevice: onDevice,
         );
         if (onDevice) {
@@ -562,14 +562,14 @@ class AiBundle {
           maxCostMicro: p.maxCost,
         );
         ModelUsage? usage;
-        var outputChars = 0;
+        var outputText = '';
         AppError? error;
         try {
           await for (final chunk in _g._cloud.generateStream(p.selection, request)) {
             firstChunkMs ??= watch.elapsedMilliseconds;
             if (chunk.usage != null) usage = chunk.usage;
             if (chunk.text.isNotEmpty) {
-              outputChars += chunk.text.length;
+              outputText += chunk.text;
               yield AiStreamText(chunk.text);
             }
             if (chunk.audio != null) yield AiStreamAudio(chunk.audio!);
@@ -588,11 +588,11 @@ class AiBundle {
             'stream',
             watch,
             usage: usage,
-            chars: outputChars,
+            text: outputText,
             firstChunkMs: firstChunkMs,
           );
         }
-        if (usage == null && outputChars == 0) {
+        if (usage == null && outputText.isEmpty) {
           await _g._markers.discardPart(id, part.partId);
           yield AiStreamDone(
             error: error ?? const Unknown(detail: 'stream ended with no usage and no text, and no error was reported'),
@@ -603,7 +603,7 @@ class AiBundle {
         // A broken stream without reported usage is billed for the estimated input and the text delivered.
         final billedUsage =
             usage ??
-            CostEstimator(_g._pricing().tokenRatios).partialUsage(request, p.price, outputCharacters: outputChars);
+            CostEstimator(_g._pricing().tokenRatios).partialUsage(request, p.price, outputCharacters: outputText.length);
         await _finishPart(request, p, part, billedUsage);
         release();
         leave();
@@ -679,24 +679,25 @@ void _logReceived(
   String path,
   Stopwatch watch, {
   ModelUsage? usage,
-  int chars = 0,
+  String text = '',
   bool onDevice = false,
   int? firstChunkMs,
   bool partial = false,
 }) => AppLog.info(
   LogCode.aiResponseReceived,
   detail:
-      '${_callDetail(bundleId, part, request, p, path)} source=${onDevice ? 'device' : 'cloud'}'
+      '\n${_callDetail(bundleId, part, request, p, path)} source=${onDevice ? 'device' : 'cloud'}'
       '${partial ? ' partial=true' : ''}',
   fields: {
     'elapsedMs': watch.elapsedMilliseconds,
     'firstChunkMs': ?firstChunkMs,
-    'chars': chars,
+    'chars': text.length,
     if (usage != null) ...{
       'promptTokens': _sum(usage.prompt.values),
       'outputTokens': _sum(usage.candidates.values),
       'thoughtTokens': usage.thoughts,
     },
+    'responseTextSnippet': text.substring(0, min(300, text.length)),
   },
 );
 

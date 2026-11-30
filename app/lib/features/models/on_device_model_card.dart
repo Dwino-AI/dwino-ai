@@ -5,11 +5,15 @@ import 'dart:async';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_codec.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_providers.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
+import 'package:dwino_ai/core/capability/browser/browser_parser.dart';
+import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
+import 'package:dwino_ai/core/constants.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -30,7 +34,8 @@ class _OnDeviceModelCardState extends ConsumerState<OnDeviceModelCard> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final bridge = ref.read(hybridBridgeProvider);
-      if (bridge.available && bridge.status is HybridUnknown) unawaited(bridge.refresh());
+      if (bridge.available && bridge.status is HybridUnknown)
+        unawaited(bridge.refresh());
     });
   }
 
@@ -48,16 +53,33 @@ class _OnDeviceModelCardState extends ConsumerState<OnDeviceModelCard> {
     void prepare() => unawaited(bridge.prepare());
     final unavailable = status is HybridUnsupported;
     final (String label, IconData icon, Color color) = switch (status) {
-      HybridUnknown() => (m.onDeviceStateChecking, Symbols.progress_activity, c.textSecondary),
-      HybridUnsupported() => (m.onDeviceStateUnavailable, Symbols.block, c.textSecondary),
-      HybridDownloadable() => (m.onDeviceStateDownloadable, Symbols.download, c.info),
-      HybridDownloading() => (m.onDeviceStateDownloading, Symbols.progress_activity, c.info),
-      HybridReady() => (m.onDeviceStateReady, Symbols.check_circle, c.successText),
-      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) => (
-        m.onDeviceStateNeedsSetup,
-        Symbols.settings,
-        c.warningText,
+      HybridUnknown() => (
+        m.onDeviceStateChecking,
+        Symbols.progress_activity,
+        c.textSecondary,
       ),
+      HybridUnsupported() => (
+        m.onDeviceStateUnavailable,
+        Symbols.block,
+        c.textSecondary,
+      ),
+      HybridDownloadable() => (
+        m.onDeviceStateDownloadable,
+        Symbols.download,
+        c.info,
+      ),
+      HybridDownloading() => (
+        m.onDeviceStateDownloading,
+        Symbols.progress_activity,
+        c.info,
+      ),
+      HybridReady() => (
+        m.onDeviceStateReady,
+        Symbols.check_circle,
+        c.successText,
+      ),
+      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) =>
+        (m.onDeviceStateNeedsSetup, Symbols.settings, c.warningText),
       HybridFailed() => (m.onDeviceStateFailed, Symbols.error, c.dangerText),
     };
     final (String message, Widget? trailing) = switch (status) {
@@ -71,13 +93,31 @@ class _OnDeviceModelCardState extends ConsumerState<OnDeviceModelCard> {
         },
         null,
       ),
-      HybridDownloadable() => (t.onDeviceDownloadable, SecondaryButton(label: t.onDevicePrepare, onPressed: prepare)),
-      HybridDownloading(:final progress) => (t.onDeviceDownloading, ProgressRing(value: progress)),
+      HybridDownloadable() => (
+        t.onDeviceDownloadable,
+        SecondaryButton(label: t.onDevicePrepare, onPressed: prepare),
+      ),
+      HybridDownloading(:final progress) => (
+        t.onDeviceDownloading,
+        ProgressRing(value: progress),
+      ),
       HybridReady() => (t.onDeviceReady, null),
       // Only the user can turn it on; the OS then downloads the model.
-      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) => (t.onDeviceAppleIntelligence, null),
-      HybridFailed() => (t.onDeviceFailed, SecondaryButton(label: context.tr.common.retry, onPressed: prepare)),
+      HybridFailed(failure: HybridFailure(code: kHybridAppleIntelligenceOff)) =>
+        (t.onDeviceAppleIntelligence, null),
+      HybridFailed() => (
+        t.onDeviceFailed,
+        SecondaryButton(label: context.tr.common.retry, onPressed: prepare),
+      ),
     };
+    final browserInfo = ref.watch(browserInfoProvider);
+    final isChrome =
+        kIsWeb &&
+        browserInfo != null &&
+        parseBrowser(browserInfo).family == .chrome;
+    final isAndroid = defaultTargetPlatform == .android && !kIsWeb;
+    final isApple = kIsApple && !kIsWeb;
+
     return SectionCard(
       child: Padding(
         padding: const EdgeInsets.all(DwinoSpacing.lg),
@@ -92,24 +132,47 @@ class _OnDeviceModelCardState extends ConsumerState<OnDeviceModelCard> {
                     Wrap(
                       spacing: DwinoSpacing.sm,
                       runSpacing: DwinoSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.start,
                       children: [
-                        Text(t.onDeviceModelTitle, style: theme.textTheme.titleSmall),
+                        Column(
+                          mainAxisSize: .min,
+                          crossAxisAlignment: .start,
+                          children: [
+                            Text(
+                              t.onDeviceModelTitle,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            if (isApple || isAndroid || isChrome)
+                              Text(
+                                isApple ? t.appleFoundationModel : t.geminiNano,
+                                style: theme.textTheme.labelSmall,
+                              ),
+                          ],
+                        ),
                         _StateChip(label: label, icon: icon, color: color),
                       ],
                     ),
                     const SizedBox(height: DwinoSpacing.xs),
-                    Text(t.onDeviceModelDescription, style: theme.textTheme.bodySmall),
+                    Text(
+                      t.onDeviceModelDescription,
+                      style: theme.textTheme.bodySmall,
+                    ),
                     const SizedBox(height: DwinoSpacing.xs),
                     Text(message, style: theme.textTheme.bodyMedium),
                     if (unavailable) ...[
                       const SizedBox(height: DwinoSpacing.xs),
-                      Text(m.onDeviceUnavailableHint, style: theme.textTheme.bodySmall),
+                      Text(
+                        m.onDeviceUnavailableHint,
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ],
                 ),
               ),
-              if (trailing != null) ...[const SizedBox(width: DwinoSpacing.md), trailing],
+              if (trailing != null) ...[
+                const SizedBox(width: DwinoSpacing.md),
+                trailing,
+              ],
             ],
           ),
         ),
@@ -123,7 +186,11 @@ class _StateChip extends StatelessWidget {
   final String label;
   final IconData icon;
   final Color color;
-  const _StateChip({required this.label, required this.icon, required this.color});
+  const _StateChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -143,13 +210,20 @@ class _StateChip extends StatelessWidget {
               ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: DwinoSpacing.sm, vertical: DwinoSpacing.xs),
+        padding: const EdgeInsets.symmetric(
+          horizontal: DwinoSpacing.sm,
+          vertical: DwinoSpacing.xs,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: DwinoSpacing.xs),
-            Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color)),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: color),
+            ),
           ],
         ),
       ),

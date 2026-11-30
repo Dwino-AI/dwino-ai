@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:dwino_ai/core/utils/run_at_base_url.dart';
 import 'package:dwino_ai/features/tutor/speech/speech_types.dart';
+import 'package:dwino_ai/features/tutor/speech/tts_number_text.dart';
 import 'package:dwino_ai/features/tutor/speech/wav.dart';
 import 'package:mediapipe_audio/mediapipe_audio.dart';
 
@@ -20,11 +21,13 @@ String? localTtsVoiceFor(String languageTag) {
 }
 
 /// Whether Local_TTS can speak [languageTag].
-bool localTtsCovers(String languageTag) => localTtsVoiceFor(languageTag) != null;
+bool localTtsCovers(String languageTag) =>
+    localTtsVoiceFor(languageTag) != null;
 
 /// Opens Phonon from [modelPath], the file the app's model store holds. The package never downloads anything.
-Future<TextToSpeech> openPhonon({required String modelPath}) =>
-    runAtBaseUrl(() => TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath, defaultVoiceId: 'freya')));
+Future<TextToSpeech> openPhonon({required String modelPath}) => runAtBaseUrl(
+  () => TextToSpeech.create(TextToSpeechOptions(modelPath: modelPath)),
+);
 
 /// Clears the old package model cache once. [clear] runs only when [alreadyCleared] is false; [markCleared] runs
 /// after it succeeded. A throw is swallowed and leaves the flag unset, so the next call tries again.
@@ -46,7 +49,11 @@ class PhononSpeech implements SpeechSynthesizer {
   final String? locale;
   Future<TextToSpeech>? _task;
 
-  PhononSpeech({required Future<TextToSpeech> Function() open, required this.voiceId, this.locale}) : _open = open;
+  PhononSpeech({
+    required Future<TextToSpeech> Function() open,
+    required this.voiceId,
+    this.locale,
+  }) : _open = open;
 
   /// A failed open is not kept: the next call opens again (a retry must not see the old error).
   Future<TextToSpeech> get _tts {
@@ -75,18 +82,28 @@ class PhononSpeech implements SpeechSynthesizer {
   }
 
   @override
-  Future<SynthesizedChunk> synthesize(String chunk) async {
+  Future<SynthesizedChunk> synthesize(String text) async {
+    // A number that ends the sentence is spoken as words; the voice reads "1." as a thousand. Word offsets refer
+    // to the text the voice was given.
+    final chunk = spellEndingNumber(text);
     final tts = await _tts;
     final samples = <double>[];
     final words = <WordTiming>[];
     var rate = 0;
-    await for (final piece in tts.synthesizeStream(chunk, voiceId: voiceId, locale: locale)) {
+    await for (final piece in tts.synthesizeStream(
+      chunk,
+      voiceId: voiceId,
+      locale: locale,
+    )) {
       rate = piece.sampleRateHz;
       samples.addAll(piece.samples);
       for (final w in piece.wordTimestamps) {
         words.add(
           WordTiming(
-            chunk.substring(w.start.clamp(0, chunk.length), w.end.clamp(0, chunk.length)),
+            chunk.substring(
+              w.start.clamp(0, chunk.length),
+              w.end.clamp(0, chunk.length),
+            ),
             Duration(microseconds: (w.startSeconds * 1e6).round()),
             Duration(microseconds: (w.endSeconds * 1e6).round()),
           ),
@@ -95,7 +112,11 @@ class PhononSpeech implements SpeechSynthesizer {
     }
     if (samples.isEmpty || rate <= 0) throw StateError('no_audio');
     final pcm = pcm16FromFloat(samples);
-    return SynthesizedChunk(wav: wavFromPcm16(pcm, rate), duration: pcm16Duration(pcm.length, rate), words: words);
+    return SynthesizedChunk(
+      wav: wavFromPcm16(pcm, rate),
+      duration: pcm16Duration(pcm.length, rate),
+      words: words,
+    );
   }
 
   /// The samples of [text] with their rate, for the Self_Test. Plays nothing.
@@ -103,7 +124,11 @@ class PhononSpeech implements SpeechSynthesizer {
     final tts = await _tts;
     final out = <double>[];
     var rate = 0;
-    await for (final piece in tts.synthesizeStream(text, voiceId: voiceId, locale: locale)) {
+    await for (final piece in tts.synthesizeStream(
+      spellEndingNumber(text),
+      voiceId: voiceId,
+      locale: locale,
+    )) {
       rate = piece.sampleRateHz;
       out.addAll(piece.samples);
     }

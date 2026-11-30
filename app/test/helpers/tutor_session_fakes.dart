@@ -52,7 +52,7 @@ class FakeCalls implements TutorTurnCalls {
   @override
   AiBundle? get bundle => null;
   @override
-  Future<TutorResult> send(TutorPrompt prompt) async {
+  Future<TutorResult> send(TutorPrompt prompt, {void Function(String heading)? onThought}) async {
     prompts.add(prompt);
     return script[prompts.length - 1];
   }

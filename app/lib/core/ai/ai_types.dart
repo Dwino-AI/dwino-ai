@@ -140,6 +140,10 @@ class AiRequest {
 
   /// Cancelling it stops the call in flight. A cancelled call is not charged and fails with `Cancelled`.
   final HybridCancelToken? cancel;
+
+  /// Called with the heading of each thought summary while the model reasons. A request with a listener is read as a
+  /// stream so the headings arrive early; the result is the same complete response.
+  final void Function(String heading)? onThought;
   const AiRequest({
     required this.role,
     required this.turns,
@@ -155,6 +159,7 @@ class AiRequest {
     this.tools = const [],
     this.audioOutput,
     this.cancel,
+    this.onThought,
   });
 
   /// Every input part, for estimates. Tool declarations and function parts count as their JSON text.

@@ -122,8 +122,8 @@ class Translations$common$en {
   /// en: 'Teacher'
   String get teacherWorkspace => 'Teacher';
 
-  /// en: 'Switch workspace'
-  String get workspaceSwitcher => 'Switch workspace';
+  /// en: 'Switch workspace (Coming soon with Teacher features)'
+  String get workspaceSwitcher => 'Switch workspace (Coming soon with Teacher features)';
 
   /// en: 'Ready'
   String get downloadReady => 'Ready';
@@ -1025,9 +1025,9 @@ class Translations$localVoicePrompt$en {
   /// en: 'Use the on-device voice'
   String get voiceTitle => 'Use the on-device voice';
 
-  /// en: 'During the beta, the tutor's thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.'
+  /// en: 'The tutor's thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.'
   String get voiceBody =>
-      'During the beta, the tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.';
+      'The tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.';
 
   /// en: 'Download and use'
   String get downloadAndUse => 'Download and use';
@@ -1198,6 +1198,30 @@ class Translations$turn$en {
   /// en: 'Thinking'
   String get thinking => 'Thinking';
 
+  /// en: 'Thinking: {heading}'
+  String thinkingAbout({required Object heading}) => 'Thinking: ${heading}';
+
+  /// en: 'Speaking'
+  String get speaking => 'Speaking';
+
+  /// en: 'Writing text'
+  String get writingText => 'Writing text';
+
+  /// en: 'Writing a math formula'
+  String get writingMath => 'Writing a math formula';
+
+  /// en: 'Plotting a function'
+  String get plotting => 'Plotting a function';
+
+  /// en: 'Drawing…'
+  String get drawing => 'Drawing…';
+
+  /// en: 'Editing the board'
+  String get editing => 'Editing the board';
+
+  /// en: 'Pointing'
+  String get pointing => 'Pointing';
+
   /// en: 'Optimizing Session'
   String get optimizing => 'Optimizing Session';
 
@@ -1326,6 +1350,9 @@ class Translations$session$en {
 
   /// en: 'Choose files'
   String get uploadChoose => 'Choose files';
+
+  /// en: 'Done'
+  String get done => 'Done';
 
   /// en: 'Remove {name}'
   String uploadRemove({required Object name}) => 'Remove ${name}';
@@ -1657,6 +1684,12 @@ class Translations$settings$en {
 
   /// en: 'On-device language model'
   String get onDeviceModelTitle => 'On-device language model';
+
+  /// en: 'Gemini Nano'
+  String get geminiNano => 'Gemini Nano';
+
+  /// en: 'Apple Foundation Model'
+  String get appleFoundationModel => 'Apple Foundation Model';
 
   /// en: 'This is the on-device language model for companion tools and summaries. It is separate from the voice and search models.'
   String get onDeviceModelDescription =>
@@ -2541,14 +2574,14 @@ class Translations$companion$result$en {
 
   // Translations
 
-  /// en: 'Made on this device'
-  String get onDevice => 'Made on this device';
+  /// en: 'Made with On-Device Model'
+  String get onDevice => 'Made with On-Device Model';
 
   /// en: 'Made in the cloud by {model}'
   String cloudModel({required Object model}) => 'Made in the cloud by ${model}';
 
-  /// en: 'Made in the cloud'
-  String get cloud => 'Made in the cloud';
+  /// en: 'Made with Cloud Model'
+  String get cloud => 'Made with Cloud Model';
 
   /// en: 'Saved when you are back online.'
   String get savePending => 'Saved when you are back online.';
@@ -2703,7 +2736,7 @@ extension on Translations {
           'common.errorTitle' => 'Something went wrong',
           'common.personalWorkspace' => 'Personal',
           'common.teacherWorkspace' => 'Teacher',
-          'common.workspaceSwitcher' => 'Switch workspace',
+          'common.workspaceSwitcher' => 'Switch workspace (Coming soon with Teacher features)',
           'common.downloadReady' => 'Ready',
           'common.downloadVerifying' => 'Verifying…',
           'common.downloadFailed' => 'Download failed',
@@ -3058,7 +3091,7 @@ extension on Translations {
           'localVoicePrompt.tipTitle' => 'Find a quiet spot',
           'localVoicePrompt.tipBody' => 'Sit somewhere quiet and don\'t talk to other people while your microphone is on. The tutor can tell when you are not talking to it, but every voice it hears is another request, and that can reach the beta\'s rate limit quickly.',
           'localVoicePrompt.voiceTitle' => 'Use the on-device voice',
-          'localVoicePrompt.voiceBody' => 'During the beta, the tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.',
+          'localVoicePrompt.voiceBody' => 'The tutor\'s thinking and voice use the same online service, which limits how many requests it accepts. The on-device voice speaks without that service, so your session is less likely to hit the limit, and it uses no credits.',
           'localVoicePrompt.downloadAndUse' => 'Download and use',
           'localVoicePrompt.closeWhileDownloading' => 'The download goes on if you close this.',
           'localVoicePrompt.notNow' => 'Not now',
@@ -3113,6 +3146,14 @@ extension on Translations {
           'turn.capturing' => 'Hearing you',
           'turn.sending' => 'Sending',
           'turn.thinking' => 'Thinking',
+          'turn.thinkingAbout' => ({required Object heading}) => 'Thinking: ${heading}',
+          'turn.speaking' => 'Speaking',
+          'turn.writingText' => 'Writing text',
+          'turn.writingMath' => 'Writing a math formula',
+          'turn.plotting' => 'Plotting a function',
+          'turn.drawing' => 'Drawing…',
+          'turn.editing' => 'Editing the board',
+          'turn.pointing' => 'Pointing',
           'turn.optimizing' => 'Optimizing Session',
           'turn.muted' => 'Microphone off',
           'turn.voiceOff' => 'Voice off',
@@ -3153,6 +3194,7 @@ extension on Translations {
           'session.uploadTitle' => 'Files for your next message',
           'session.uploadHint' => 'They are sent with your next message and then removed.',
           'session.uploadChoose' => 'Choose files',
+          'session.done' => 'Done',
           'session.uploadRemove' => ({required Object name}) => 'Remove ${name}',
           'session.uploadEmpty' => 'No files chosen yet.',
           'session.uploadSentTitle' => 'Sent in this session',
@@ -3252,9 +3294,14 @@ extension on Translations {
             'The tutor always runs in the cloud. This choice is for companion tools and summaries.',
           'settings.inferenceSaveFailed' => 'Your choice couldn\'t be saved. Please try again.',
           'settings.onDeviceModelTitle' => 'On-device language model',
+          'settings.geminiNano' => 'Gemini Nano',
+          'settings.appleFoundationModel' => 'Apple Foundation Model',
           'settings.onDeviceModelDescription' => 'This is the on-device language model for companion tools and summaries. It is separate from the voice and search models.',
           'settings.onDeviceChecking' => 'Checking the on-device language model…',
           'settings.onDeviceUnsupported' => 'This device or browser has no on-device model, so the cloud is used.',
+          _ => null,
+        } ??
+        switch (path) {
           'settings.onDeviceNoPromptApi' =>
             'This browser doesn\'t offer an on-device language model, so the cloud is used.',
           'settings.onDeviceNotEligible' =>
@@ -3270,9 +3317,6 @@ extension on Translations {
           'settings.voiceFilesTitle' => 'Voice files',
           'settings.localVoiceTitle' => 'On-device voice',
           'settings.localVoiceDescription' => 'The tutor speaks with a voice that runs on your device, which is free. Without it the tutor uses cloud voice, which costs credits.',
-          _ => null,
-        } ??
-        switch (path) {
           'settings.localVoiceToggle' => 'Use on-device voice',
           'settings.localVoiceDownload' => 'Download the voice',
           'settings.searchTitle' => 'Search by meaning',
@@ -3475,9 +3519,9 @@ extension on Translations {
           }) => 'Using your recent sessions as context: ${titles}',
           'companion.studyContext.none' => 'No context is provided, so the questions may fit less well.',
           'companion.studyContext.hint' => 'They fit better after you complete and process a study session, so the AI knows your level and what you studied.',
-          'companion.result.onDevice' => 'Made on this device',
+          'companion.result.onDevice' => 'Made with On-Device Model',
           'companion.result.cloudModel' => ({required Object model}) => 'Made in the cloud by ${model}',
-          'companion.result.cloud' => 'Made in the cloud',
+          'companion.result.cloud' => 'Made with Cloud Model',
           'companion.result.savePending' => 'Saved when you are back online.',
           'companion.saved.title' => 'Saved results',
           'companion.saved.none' => 'Nothing saved yet.',

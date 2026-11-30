@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dwino_ai/core/ai/abortable_client.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart' as ai;
 import 'package:dwino_ai/core/ai/cloud_client.dart';
+import 'package:dwino_ai/core/ai/thought_headings.dart';
 import 'package:dwino_ai/core/config/app_config.dart' show AiBackend;
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
@@ -15,43 +16,70 @@ import 'package:http/http.dart' as http show Client, ClientException;
 /// replayed (design: Security and privacy).
 class FirebaseAiEndpoint implements ModelEndpoint {
   final FirebaseAI _ai;
-  FirebaseAiEndpoint([FirebaseAI? ai]) : _ai = ai ?? forBackend(AiBackend.googleAi, 'global');
+  FirebaseAiEndpoint([FirebaseAI? ai])
+    : _ai = ai ?? forBackend(AiBackend.googleAi, 'global');
 
   /// The SDK entry point of [backend]; [location] is the Agent Platform location.
-  static FirebaseAI forBackend(AiBackend backend, String location) => switch (backend) {
-    AiBackend.googleAi => FirebaseAI.googleAI(useLimitedUseAppCheckTokens: true),
-    AiBackend.agentPlatform => FirebaseAI.agentPlatform(location: location, useLimitedUseAppCheckTokens: true),
-  };
+  static FirebaseAI forBackend(AiBackend backend, String location) =>
+      switch (backend) {
+        AiBackend.googleAi => FirebaseAI.googleAI(
+          useLimitedUseAppCheckTokens: true,
+        ),
+        AiBackend.agentPlatform => FirebaseAI.agentPlatform(
+          location: location,
+          useLimitedUseAppCheckTokens: true,
+        ),
+      };
 
-  GenerativeModel _model(ModelEntry entry, ai.AiRequest request, [http.Client? client]) => _ai.generativeModel(
+  GenerativeModel _model(
+    ModelEntry entry,
+    ai.AiRequest request, [
+    http.Client? client,
+  ]) => _ai.generativeModel(
     model: entry.modelId,
     httpClient: client,
-    systemInstruction: request.systemInstruction == null ? null : Content.system(request.systemInstruction!),
+    systemInstruction: request.systemInstruction == null
+        ? null
+        : Content.system(request.systemInstruction!),
     generationConfig: GenerationConfig(
       maxOutputTokens: entry.maxOutputTokens > 0 ? entry.maxOutputTokens : null,
-      responseMimeType: request.responseSchema == null ? null : 'application/json',
+      responseMimeType: request.responseSchema == null
+          ? null
+          : 'application/json',
       responseJsonSchema: request.responseSchema,
       // Only the Tutor reasons: the speech, transcription and summary calls stay fast and cheap.
-      thinkingConfig: request.role == ModelRole.tutorLlm ? ThinkingConfig.withThinkingLevel(.medium) : null,
-      responseModalities: request.audioOutput == null ? null : [ResponseModalities.audio],
+      thinkingConfig: request.role == ModelRole.tutorLlm
+          ? ThinkingConfig.withThinkingLevel(.low, includeThoughts: true)
+          : null,
+      responseModalities: request.audioOutput == null
+          ? null
+          : [ResponseModalities.audio],
       speechConfig: request.audioOutput == null
           ? null
-          : SpeechConfig(voiceName: request.audioOutput!.voiceName, languageCode: request.audioOutput!.languageCode),
+          : SpeechConfig(
+              voiceName: request.audioOutput!.voiceName,
+              languageCode: request.audioOutput!.languageCode,
+            ),
     ),
     tools: request.tools.isEmpty
         ? null
         : [
-            Tool.functionDeclarations([for (final t in request.tools) declaration(t)]),
+            Tool.functionDeclarations([
+              for (final t in request.tools) declaration(t),
+            ]),
           ],
   );
 
   /// A pure [ai.ToolDeclaration] as an SDK declaration.
-  static FunctionDeclaration declaration(ai.ToolDeclaration t) => FunctionDeclaration(
-    t.name,
-    t.description,
-    parameters: {for (final e in t.parameters.entries) e.key: jsonSchema(e.value)},
-    optionalParameters: t.optional,
-  );
+  static FunctionDeclaration declaration(ai.ToolDeclaration t) =>
+      FunctionDeclaration(
+        t.name,
+        t.description,
+        parameters: {
+          for (final e in t.parameters.entries) e.key: jsonSchema(e.value),
+        },
+        optionalParameters: t.optional,
+      );
 
   /// A JSON Schema map (type, description, enum, items, properties, required, minimum, maximum) as [JSONSchema].
   static JSONSchema jsonSchema(Map<String, Object?> s) {
@@ -61,7 +89,11 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       case 'string':
         final values = s['enum'];
         if (values is List) {
-          return JSONSchema.enumString(enumValues: values.cast<String>(), description: description, nullable: nullable);
+          return JSONSchema.enumString(
+            enumValues: values.cast<String>(),
+            description: description,
+            nullable: nullable,
+          );
         }
         return JSONSchema.string(description: description, nullable: nullable);
       case 'integer':
@@ -89,10 +121,14 @@ class FirebaseAiEndpoint implements ModelEndpoint {
           maxItems: s['maxItems'] as int?,
         );
       case 'object':
-        final properties = (s['properties'] as Map? ?? const {}).cast<String, Object?>();
+        final properties = (s['properties'] as Map? ?? const {})
+            .cast<String, Object?>();
         final required = (s['required'] as List? ?? const []).cast<String>();
         return JSONSchema.object(
-          properties: {for (final e in properties.entries) e.key: jsonSchema((e.value as Map).cast<String, Object?>())},
+          properties: {
+            for (final e in properties.entries)
+              e.key: jsonSchema((e.value as Map).cast<String, Object?>()),
+          },
           optionalProperties: [
             for (final k in properties.keys)
               if (!required.contains(k)) k,
@@ -115,21 +151,34 @@ class FirebaseAiEndpoint implements ModelEndpoint {
         for (final part in turn.parts)
           switch (part) {
             ai.TextPart(:final text, :final signature) =>
-              signature == null ? TextPart(text) : _signed({'text': text}, signature),
-            ai.FunctionCallPart(:final name, :final args, :final id, :final signature) =>
+              signature == null
+                  ? TextPart(text)
+                  : _signed({'text': text}, signature),
+            ai.FunctionCallPart(
+              :final name,
+              :final args,
+              :final id,
+              :final signature,
+            ) =>
               signature == null
                   ? FunctionCall(name, args, id: id)
                   : _signed({
                       'functionCall': {'name': name, 'args': args, 'id': ?id},
                     }, signature),
-            ai.FunctionResponsePart(:final name, :final response, :final id) => FunctionResponse(
-              name,
-              response,
-              id: id,
+            ai.FunctionResponsePart(:final name, :final response, :final id) =>
+              FunctionResponse(name, response, id: id),
+            ai.ImagePart(:final bytes, :final mimeType) => InlineDataPart(
+              mimeType,
+              bytes,
             ),
-            ai.ImagePart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
-            ai.AudioPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
-            ai.VideoPart(:final bytes, :final mimeType) => InlineDataPart(mimeType, bytes),
+            ai.AudioPart(:final bytes, :final mimeType) => InlineDataPart(
+              mimeType,
+              bytes,
+            ),
+            ai.VideoPart(:final bytes, :final mimeType) => InlineDataPart(
+              mimeType,
+              bytes,
+            ),
           },
       ]),
   ];
@@ -142,7 +191,10 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     Future<T> Function(http.Client client) call,
   ) async {
     final token = request.cancel;
-    if (token != null && token.isCancelled) throw const ModelCallException(Cancelled(detail: 'cancelled before the call'));
+    if (token != null && token.isCancelled)
+      throw const ModelCallException(
+        Cancelled(detail: 'cancelled before the call'),
+      );
     final abort = Completer<void>();
     void stop() {
       if (!abort.isCompleted) abort.complete();
@@ -160,9 +212,15 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       );
     } catch (e, s) {
       if (token != null && token.isCancelled) {
-        throw ModelCallException(Cancelled(detail: 'cancelled during the call', cause: e, causeStack: s));
+        throw ModelCallException(
+          Cancelled(
+            detail: 'cancelled during the call',
+            cause: e,
+            causeStack: s,
+          ),
+        );
       }
-      throw mapError(e, s);
+      throw mapError(e, s, request.role);
     } finally {
       detach?.call();
       client.close();
@@ -170,9 +228,19 @@ class FirebaseAiEndpoint implements ModelEndpoint {
   }
 
   @override
-  Future<ai.ModelResponse> generate(ModelEntry entry, ModelRole role, ai.AiRequest request) {
-    return _abortable(request, Duration(milliseconds: entry.timeoutMs), (client) async {
-      final response = await _model(entry, request, client).generateContent(contents(request));
+  Future<ai.ModelResponse> generate(
+    ModelEntry entry,
+    ModelRole role,
+    ai.AiRequest request,
+  ) {
+    return _abortable(request, Duration(milliseconds: entry.timeoutMs), (
+      client,
+    ) async {
+      final model = _model(entry, request, client);
+      if (request.onThought != null) {
+        return _generateReadingThoughts(model, entry, role, request);
+      }
+      final response = await model.generateContent(contents(request));
       return ai.ModelResponse(
         text: response.text ?? '',
         modelId: entry.modelId,
@@ -184,8 +252,57 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     });
   }
 
+  /// The same complete response as `generateContent`, read as a stream so the heading of each thought summary is
+  /// reported to [ai.AiRequest.onThought] while the model is still reasoning.
+  Future<ai.ModelResponse> _generateReadingThoughts(
+    GenerativeModel model,
+    ModelEntry entry,
+    ModelRole role,
+    ai.AiRequest request,
+  ) async {
+    final headings = ThoughtHeadings();
+    final parts = <ai.PromptPart>[];
+    final text = StringBuffer();
+    final audio = BytesBuilder(copy: false);
+    UsageMetadata? usage;
+    await for (final chunk in model.generateContentStream(contents(request))) {
+      if (chunk.usageMetadata != null) usage = chunk.usageMetadata;
+      text.write(chunk.text ?? '');
+      for (final piece in chunk.candidates.firstOrNull?.content.parts ?? const <Part>[]) {
+        if (piece is TextPart && piece.isThought == true) {
+          for (final h in headings.add(piece.text)) {
+            request.onThought!(h);
+          }
+        }
+      }
+      for (final part in answerParts(chunk)) {
+        final last = parts.lastOrNull;
+        if (part is ai.TextPart && last is ai.TextPart) {
+          // The stream cuts text anywhere: the pieces are one text part again, with the newest signature.
+          parts[parts.length - 1] = ai.TextPart(last.text + part.text, signature: part.signature ?? last.signature);
+        } else {
+          parts.add(part);
+        }
+      }
+      final bytes = _audio(chunk);
+      if (bytes != null) audio.add(bytes);
+    }
+    return ai.ModelResponse(
+      text: text.toString(),
+      modelId: entry.modelId,
+      servedRole: role,
+      usage: usageOf(usage),
+      audio: audio.isEmpty ? null : audio.takeBytes(),
+      parts: parts,
+    );
+  }
+
   @override
-  Stream<ai.ModelChunk> generateStream(ModelEntry entry, ModelRole role, ai.AiRequest request) async* {
+  Stream<ai.ModelChunk> generateStream(
+    ModelEntry entry,
+    ModelRole role,
+    ai.AiRequest request,
+  ) async* {
     final token = request.cancel;
     final abort = Completer<void>();
     void stop() {
@@ -194,17 +311,28 @@ class FirebaseAiEndpoint implements ModelEndpoint {
 
     final detach = token?.onCancel(stop);
     final client = AbortableClient(abort.future);
-    final stream = _model(entry, request, client).generateContentStream(contents(request));
+    final stream = _model(
+      entry,
+      request,
+      client,
+    ).generateContentStream(contents(request));
     try {
       // The timeout applies to the gap between chunks, so a long reply that keeps streaming is not cut off.
-      await for (final chunk in stream.timeout(Duration(milliseconds: entry.timeoutMs))) {
+      await for (final chunk in stream.timeout(
+        Duration(milliseconds: entry.timeoutMs),
+      )) {
         final usage = chunk.usageMetadata;
-        yield ai.ModelChunk(text: chunk.text ?? '', usage: usage == null ? null : usageOf(usage), audio: _audio(chunk));
+        yield ai.ModelChunk(
+          text: chunk.text ?? '',
+          usage: usage == null ? null : usageOf(usage),
+          audio: _audio(chunk),
+        );
       }
     } catch (e, s) {
       stop();
-      if (token != null && token.isCancelled) throw ModelCallException(Cancelled(cause: e, causeStack: s));
-      throw mapError(e, s);
+      if (token != null && token.isCancelled)
+        throw ModelCallException(Cancelled(cause: e, causeStack: s));
+      throw mapError(e, s, role);
     } finally {
       detach?.call();
       client.close();
@@ -216,19 +344,27 @@ class FirebaseAiEndpoint implements ModelEndpoint {
   static List<ai.PromptPart> answerParts(GenerateContentResponse r) {
     final content = r.candidates.firstOrNull?.content;
     if (content == null) return const [];
-    String? signature(Part p) => (p.toJson() as Map<String, Object?>)['thoughtSignature'] as String?;
+    String? signature(Part p) =>
+        (p.toJson() as Map<String, Object?>)['thoughtSignature'] as String?;
     return [
       for (final p in content.parts)
         if (p.isThought != true)
           if (p is TextPart)
             ai.TextPart(p.text, signature: signature(p))
           else if (p is FunctionCall)
-            ai.FunctionCallPart(p.name, p.args, id: p.id, signature: signature(p)),
+            ai.FunctionCallPart(
+              p.name,
+              p.args,
+              id: p.id,
+              signature: signature(p),
+            ),
     ];
   }
 
-  static Uint8List? _audio(GenerateContentResponse r) =>
-      r.inlineDataParts.where((p) => p.mimeType.startsWith('audio/')).firstOrNull?.bytes;
+  static Uint8List? _audio(GenerateContentResponse r) => r.inlineDataParts
+      .where((p) => p.mimeType.startsWith('audio/'))
+      .firstOrNull
+      ?.bytes;
 
   /// The SDK does not export its modality type, so counts travel as (name, count) pairs.
   static Modality? _modality(String name) => switch (name) {
@@ -239,7 +375,10 @@ class FirebaseAiEndpoint implements ModelEndpoint {
     _ => null,
   };
 
-  static Map<Modality, int> _byModality(Iterable<(String, int)>? details, {int? total}) {
+  static Map<Modality, int> _byModality(
+    Iterable<(String, int)>? details, {
+    int? total,
+  }) {
     final out = <Modality, int>{};
     for (final (name, count) in details ?? const <(String, int)>[]) {
       final m = _modality(name) ?? Modality.text;
@@ -276,42 +415,101 @@ class FirebaseAiEndpoint implements ModelEndpoint {
 
   /// SDK and transport errors to categories. The original error and stack travel on the [AppError] so logs show why
   /// the call failed (beta: messages are not dropped).
-  static ModelCallException mapError(Object e, [StackTrace? s]) {
+  static ModelCallException mapError(
+    Object e, [
+    StackTrace? s,
+    ModelRole? modelRole,
+  ]) {
     if (e is ModelCallException) return e;
-    ModelCallException wrap(AppError Function(String detail) build, String why, {bool failure = false, bool notFound = false}) =>
-        ModelCallException(build(why), countsAsFailure: failure, notFound: notFound);
+    ModelCallException wrap(
+      AppError Function(String detail) build,
+      String why, {
+      bool failure = false,
+      bool notFound = false,
+    }) => ModelCallException(
+      build("$why | model_role: $modelRole"),
+      countsAsFailure: failure,
+      notFound: notFound,
+    );
     if (e is TimeoutException) {
-      return wrap((d) => Timeout(detail: d, cause: e, causeStack: s), 'model call timed out', failure: true);
+      return wrap(
+        (d) => Timeout(detail: d, cause: e, causeStack: s),
+        'model call timed out',
+        failure: true,
+      );
     }
     if (e is QuotaExceeded) {
-      return wrap((d) => RateLimited(detail: d, cause: e, causeStack: s), 'quota exceeded', failure: true);
+      return wrap(
+        (d) => RateLimited(detail: d, cause: e, causeStack: s),
+        'quota exceeded',
+        failure: true,
+      );
     }
     if (e is ServerException) {
       final m = e.message.toLowerCase();
-      if (m.contains('not found') || m.contains('404') || m.contains('is not supported')) {
-        return wrap((d) => ModelUnavailable(detail: d, cause: e, causeStack: s), 'model not found or unsupported', notFound: true);
+      if (m.contains('not found') ||
+          m.contains('404') ||
+          m.contains('is not supported')) {
+        return wrap(
+          (d) => ModelUnavailable(detail: d, cause: e, causeStack: s),
+          'model not found or unsupported',
+          notFound: true,
+        );
       }
-      if (m.contains('429') || m.contains('resource exhausted') || m.contains('rate limit') || m.contains('quota')) {
-        return wrap((d) => RateLimited(detail: d, cause: e, causeStack: s), 'service rate limit', failure: true);
+      if (m.contains('429') ||
+          m.contains('resource exhausted') ||
+          m.contains('rate limit') ||
+          m.contains('quota')) {
+        return wrap(
+          (d) => RateLimited(detail: d, cause: e, causeStack: s),
+          'service rate limit',
+          failure: true,
+        );
       }
-      if (m.contains('too large') || m.contains('payload') || m.contains('413')) {
-        return wrap((d) => PayloadTooLarge(detail: d, cause: e, causeStack: s), 'payload too large');
+      if (m.contains('too large') ||
+          m.contains('payload') ||
+          m.contains('413')) {
+        return wrap(
+          (d) => PayloadTooLarge(detail: d, cause: e, causeStack: s),
+          'payload too large',
+        );
       }
       if (m.contains('app check') || m.contains('appcheck')) {
-        return wrap((d) => ServerError(detail: d, cause: e, causeStack: s), 'App Check rejected the call');
+        return wrap(
+          (d) => ServerError(detail: d, cause: e, causeStack: s),
+          'App Check rejected the call',
+        );
       }
-      return wrap((d) => ServerError(detail: d, cause: e, causeStack: s), 'service error', failure: true);
+      return wrap(
+        (d) => ServerError(detail: d, cause: e, causeStack: s),
+        'service error',
+        failure: true,
+      );
     }
-    if (e is InvalidApiKey || e is ServiceApiNotEnabled || e is UnsupportedUserLocation) {
-      return wrap((d) => ModelUnavailable(detail: d, cause: e, causeStack: s), 'API key, API enablement or location problem');
+    if (e is InvalidApiKey ||
+        e is ServiceApiNotEnabled ||
+        e is UnsupportedUserLocation) {
+      return wrap(
+        (d) => ModelUnavailable(detail: d, cause: e, causeStack: s),
+        'API key, API enablement or location problem',
+      );
     }
     // The http package reports socket failures as ClientException on every platform.
     if (e is http.ClientException) {
-      return wrap((d) => NetworkUnavailable(detail: d, cause: e, causeStack: s), 'http client exception');
+      return wrap(
+        (d) => NetworkUnavailable(detail: d, cause: e, causeStack: s),
+        'http client exception',
+      );
     }
     if (e is FirebaseException && e.code == 'unavailable') {
-      return wrap((d) => NetworkUnavailable(detail: d, cause: e, causeStack: s), 'firebase unavailable');
+      return wrap(
+        (d) => NetworkUnavailable(detail: d, cause: e, causeStack: s),
+        'firebase unavailable',
+      );
     }
-    return wrap((d) => Unknown(detail: d, cause: e, causeStack: s), 'unmapped error from the model call');
+    return wrap(
+      (d) => Unknown(detail: d, cause: e, causeStack: s),
+      'unmapped error from the model call',
+    );
   }
 }
