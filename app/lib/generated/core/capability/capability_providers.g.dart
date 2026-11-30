@@ -118,7 +118,7 @@ final class SelfTestCasesProvider
   }
 }
 
-String _$selfTestCasesHash() => r'f733d9d36ca1f9b6207bb8c045a22afd12d94668';
+String _$selfTestCasesHash() => r'328b06bcbec03e09a9ca8f70ec8f4d3c2b88303e';
 
 /// Whether the model of [feature] is on the device and verified: the file is `ready` in the Model_Pack, or the hybrid
 /// bridge is ready. A feature without a model is always installed.

@@ -81,9 +81,9 @@ void main() {
       expect(d, endsWith('…'));
     });
 
-    test('quiz count is clamped to 3..20 in the spec', () {
+    test('quiz count is clamped to 3..15 in the spec', () {
       expect(CompanionSpec.quiz('m', count: 1).prompt(), contains('exactly 3 multiple-choice'));
-      expect(CompanionSpec.quiz('m', count: 99).prompt(), contains('exactly 20 multiple-choice'));
+      expect(CompanionSpec.quiz('m', count: 99).prompt(), contains('exactly 15 multiple-choice'));
     });
   });
 

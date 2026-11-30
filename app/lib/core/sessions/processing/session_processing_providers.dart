@@ -80,8 +80,18 @@ class SessionProcessing extends _$SessionProcessing {
                   );
               return outcome is AiSuccess ? parseBatchTranscripts(outcome.response.text) : const <int, String>{};
             },
-            persist: (seq, status, {transcript}) =>
-                events.updateTranscript(id, seq, transcript: transcript, status: status),
+            // Written as soon as a batch returns, whatever the summary does later. A rejected write is logged here
+            // (the batcher itself ignores it), so a rules denial does not pass unseen.
+            persist: (seq, status, {transcript}) => events
+                .updateTranscript(id, seq, transcript: transcript, status: status)
+                .catchError((Object error, StackTrace stack) {
+                  AppLog.error(
+                    LogCode.sessionProcessingIssue,
+                    error: error,
+                    stackTrace: stack,
+                    detail: 'transcriptPersistFailed $id/$seq',
+                  );
+                }),
           );
           await batcher.run([for (final t in turns) t.seq]);
         },

@@ -110,8 +110,9 @@ void main() {
       ]);
       s.answer(0, 5);
       expect(s.isAnswered(0), isFalse);
-      s.answer(0, 1);
       s.answer(0, 0);
+      expect(s.score, 0);
+      s.answer(0, 1); // an answer can be changed
       expect(s.score, 1);
     });
 

@@ -354,33 +354,36 @@ class _GamePageState extends ConsumerState<GamePage> {
     final gate = ref.watch(companionRunGateProvider);
     final viewing = _viewing;
     return ContentFrame(
-      child: ListView(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(DwinoSpacing.lg),
-        children: [
-          ToolHeader(title: t.game, hint: t.gameHint),
-          const SizedBox(height: DwinoSpacing.lg),
-          if (!gate.online) ...[
-            StatusBanner(kind: StatusKind.warning, message: t.offlineCloud),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ToolHeader(workspaceId: _workspaceId, title: t.game, hint: t.gameHint),
             const SizedBox(height: DwinoSpacing.lg),
-          ],
-          if (_error != null) ...[
-            StatusBanner(kind: StatusKind.danger, message: _error!, onDismiss: () => setState(() => _error = null)),
-            const SizedBox(height: DwinoSpacing.lg),
-          ],
-          if (viewing != null)
-            _review(viewing.result, viewing.round)
-          else ...[
-            _scoreCard(),
-            const SizedBox(height: DwinoSpacing.lg),
-            if (_feedback != null && !_busy) ...[
-              _ClaimCard(claim: _feedback!),
+            if (!gate.online) ...[
+              StatusBanner(kind: StatusKind.warning, message: t.offlineCloud),
               const SizedBox(height: DwinoSpacing.lg),
             ],
-            _playArea(gate),
+            if (_error != null) ...[
+              StatusBanner(kind: StatusKind.danger, message: _error!, onDismiss: () => setState(() => _error = null)),
+              const SizedBox(height: DwinoSpacing.lg),
+            ],
+            if (viewing != null)
+              _review(viewing.result, viewing.round)
+            else ...[
+              _scoreCard(),
+              const SizedBox(height: DwinoSpacing.lg),
+              if (_feedback != null && !_busy) ...[
+                _ClaimCard(claim: _feedback!),
+                const SizedBox(height: DwinoSpacing.lg),
+              ],
+              _playArea(gate),
+            ],
+            const SizedBox(height: DwinoSpacing.xl),
+            SavedResultsSection(workspaceId: _workspaceId, tool: CompanionTool.game, onOpen: _open),
           ],
-          const SizedBox(height: DwinoSpacing.xl),
-          SavedResultsSection(workspaceId: _workspaceId, tool: CompanionTool.game, onOpen: _open),
-        ],
+        ),
       ),
     );
   }

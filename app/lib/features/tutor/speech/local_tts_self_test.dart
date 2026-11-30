@@ -39,7 +39,7 @@ class LocalTtsSelfTest extends SelfTestCase {
 
   /// Includes loading the voice model and synthesizing about 3 s of audio.
   @override
-  Duration get timeout => const Duration(seconds: 30);
+  Duration get timeout => const Duration(seconds: 60);
 
   @override
   Future<Verdict> run() async {

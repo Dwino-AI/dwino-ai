@@ -242,7 +242,8 @@ service cloud.firestore {
           (request.resource.data.kind != 'turn_video' || request.resource.data.video.size() <= 921600) &&
           (request.resource.data.kind != 'board_checkpoint' || request.resource.data.data.size() <= 921600) &&
           request.resource.data.createdAt == request.time;
-        allow update: if isUser(sessionOf(sid).ownerId) && holdsLease(sid) &&
+        // No lease needed: transcripts are also written after the session ended (processing of a closed session).
+        allow update: if isUser(sessionOf(sid).ownerId) &&
           resource.data.kind == 'student_turn' && changed().hasOnly(['transcript', 'transcriptStatus']);
         allow delete: if isUser(sessionOf(sid).ownerId);       // deletion of a session does not need the lease
       }

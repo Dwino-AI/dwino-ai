@@ -245,8 +245,7 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <!-- flutter_onnxruntime on the web needs onnxruntime-web before the Flutter bootstrap (VAD and Smart Turn). -->
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.min.js"></script>
+  <!-- onnxruntime-web is loaded by the app before the first ONNX model opens (see lib/core/utils/web_runtimes.dart). -->
   <script src="flutter_bootstrap.js" async=""></script>
 
 

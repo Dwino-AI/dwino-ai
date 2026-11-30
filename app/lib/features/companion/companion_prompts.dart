@@ -8,7 +8,7 @@ const int kSummaryMaxWords = 300;
 
 /// The number of multiple-choice questions a quiz may have (Requirement 42.7).
 const int kQuizMinQuestions = 3;
-const int kQuizMaxQuestions = 20;
+const int kQuizMaxQuestions = 15;
 const int kQuizOptionCount = 4;
 
 /// The safety rules shared by every Companion_Tool (Requirement 27.2 to 27.5 and 27.8 apply to them, Requirement 42.11).

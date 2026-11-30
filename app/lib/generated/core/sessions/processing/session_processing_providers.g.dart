@@ -44,7 +44,7 @@ final class SessionProcessingProvider
   }
 }
 
-String _$sessionProcessingHash() => r'c7ed9a2fc78a8c5d7d8fdff7a1ac551a308bd5bf';
+String _$sessionProcessingHash() => r'6eeefae9ee28c327e0873246272af9dd0b1a2e7a';
 
 /// The processing jobs of this device. The state is what the status bar and the session list read.
 

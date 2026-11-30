@@ -7,6 +7,7 @@ import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart' show SpookyKind;
 import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
 import 'package:dwino_ai/core/widgets/choices.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
@@ -19,17 +20,28 @@ import 'package:dwino_ai/features/companion/study_context.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 /// The plain-language message of an input problem.
-String inputProblemMessage(Translations t, InputException e) => switch (e.problem) {
-  InputProblem.empty => e.fileName.isEmpty ? t.companion.input.empty : t.companion.input.emptyFile(name: e.fileName),
-  InputProblem.tooLong => t.companion.input.tooLong(limit: kCompanionMaxInputChars),
-  InputProblem.unsupportedFile => t.companion.input.unsupportedFile(name: e.fileName),
-  InputProblem.fileTooLarge => t.companion.input.fileTooLarge(name: e.fileName),
-  InputProblem.imageNotAllowed => t.companion.input.imageNotAllowed,
-};
+String inputProblemMessage(Translations t, InputException e) =>
+    switch (e.problem) {
+      InputProblem.empty =>
+        e.fileName.isEmpty
+            ? t.companion.input.empty
+            : t.companion.input.emptyFile(name: e.fileName),
+      InputProblem.tooLong => t.companion.input.tooLong(
+        limit: kCompanionMaxInputChars,
+      ),
+      InputProblem.unsupportedFile => t.companion.input.unsupportedFile(
+        name: e.fileName,
+      ),
+      InputProblem.fileTooLarge => t.companion.input.fileTooLarge(
+        name: e.fileName,
+      ),
+      InputProblem.imageNotAllowed => t.companion.input.imageNotAllowed,
+    };
 
 /// The name of a translation language, in the language of the app.
 String languageLabel(Translations t, CompanionLanguage l) {
@@ -60,26 +72,52 @@ String toolLabel(Translations t, CompanionTool tool) => switch (tool) {
   CompanionTool.unknown => '',
 };
 
-/// Title and one-sentence description at the top of a tool screen.
+/// Back button, title and one-sentence description at the top of a tool screen. The back button returns to the home
+/// screen of the workspace, like the back button of a settings section.
 class ToolHeader extends StatelessWidget {
+  final String workspaceId;
   final String title;
   final String hint;
-  const ToolHeader({super.key, required this.title, required this.hint});
+  const ToolHeader({
+    super.key,
+    required this.workspaceId,
+    required this.title,
+    required this.hint,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: context.isSpooky
-              ? SpookyHeading(title, style: theme.textTheme.headlineSmall)
-              : Text(title, style: theme.textTheme.headlineSmall),
+        IconAction(
+          icon: Icons.arrow_back,
+          tooltip: context.tr.nav.back,
+          onPressed: () => context.go(AppPaths.home(workspaceId)),
         ),
-        const SizedBox(height: DwinoSpacing.xs),
-        Text(hint, style: theme.textTheme.bodyMedium),
+        const SizedBox(width: DwinoSpacing.xs),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: DwinoSpacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: context.isSpooky
+                      ? SpookyHeading(
+                          title,
+                          style: theme.textTheme.headlineSmall,
+                        )
+                      : Text(title, style: theme.textTheme.headlineSmall),
+                ),
+                const SizedBox(height: DwinoSpacing.xs),
+                Text(hint, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -95,7 +133,9 @@ class ProducedByBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tr.companion.result;
     final onDevice = producedBy == ProducedBy.onDevice;
-    final label = onDevice ? t.onDevice : (modelId == null ? t.cloud : t.cloudModel(model: modelId!));
+    final label = onDevice
+        ? t.onDevice
+        : (modelId == null ? t.cloud : t.cloudModel(model: modelId!));
     return Chip(
       avatar: Icon(onDevice ? Symbols.smartphone : Symbols.cloud),
       label: Text(label),
@@ -119,16 +159,25 @@ class ResultHeader extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Semantics(header: true, child: Text(title, style: theme.textTheme.titleMedium)),
+              child: Semantics(
+                header: true,
+                child: Text(title, style: theme.textTheme.titleMedium),
+              ),
             ),
             Flexible(
-              child: ProducedByBadge(producedBy: result.producedBy, modelId: result.modelId),
+              child: ProducedByBadge(
+                producedBy: result.producedBy,
+                modelId: result.modelId,
+              ),
             ),
           ],
         ),
         if (result.id.isEmpty) ...[
           const SizedBox(height: DwinoSpacing.xs),
-          Text(context.tr.companion.result.savePending, style: theme.textTheme.bodySmall),
+          Text(
+            context.tr.companion.result.savePending,
+            style: theme.textTheme.bodySmall,
+          ),
         ],
       ],
     );
@@ -188,7 +237,11 @@ class CompanionInputCard extends StatelessWidget {
             maxLines: minLines + 8,
             maxLength: maxLength,
             keyboardType: TextInputType.multiline,
-            decoration: InputDecoration(labelText: label, alignLabelWithHint: true, errorText: errorText),
+            decoration: InputDecoration(
+              labelText: label,
+              alignLabelWithHint: true,
+              errorText: errorText,
+            ),
             onChanged: (_) => onChanged(),
           )
         else
@@ -211,7 +264,8 @@ class CompanionInputCard extends StatelessWidget {
                           : Image.memory(
                               imagePreview!,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Icon(Symbols.image),
+                              errorBuilder: (_, _, _) =>
+                                  const Icon(Symbols.image),
                             ),
                     ),
                   ),
@@ -220,8 +274,13 @@ class CompanionInputCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(t.fileChosen(name: image!.fileName), maxLines: 2, overflow: TextOverflow.ellipsis),
-                        if (imageNote != null) Text(imageNote!, style: theme.textTheme.bodySmall),
+                        Text(
+                          t.fileChosen(name: image!.fileName),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (imageNote != null)
+                          Text(imageNote!, style: theme.textTheme.bodySmall),
                       ],
                     ),
                   ),
@@ -258,7 +317,12 @@ class SavedResultsSection extends ConsumerWidget {
   final String workspaceId;
   final CompanionTool tool;
   final void Function(CompanionResult result) onOpen;
-  const SavedResultsSection({super.key, required this.workspaceId, required this.tool, required this.onOpen});
+  const SavedResultsSection({
+    super.key,
+    required this.workspaceId,
+    required this.tool,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -270,19 +334,29 @@ class SavedResultsSection extends ConsumerWidget {
       title: t.title,
       child: results.when(
         loading: () => const SkeletonList(itemCount: 2),
-        error: (_, _) =>
-            ErrorState(message: t.failed, onRetry: () => ref.invalidate(companionResultsProvider(workspaceId, tool))),
+        error: (_, _) => ErrorState(
+          message: t.failed,
+          onRetry: () =>
+              ref.invalidate(companionResultsProvider(workspaceId, tool)),
+        ),
         data: (items) => items.isEmpty
             ? Text(t.none)
             : Column(
                 children: [
                   for (final r in items)
                     ListRow(
-                      title: r.input.isEmpty ? toolLabel(context.tr, tool) : r.input,
+                      title: r.input.isEmpty
+                          ? toolLabel(context.tr, tool)
+                          : r.input,
                       subtitle: r.createdAt == null
                           ? null
-                          : DateFormat.yMMMd(locale).add_Hm().format(r.createdAt!.toLocal()),
-                      trailing: ProducedByBadge(producedBy: r.producedBy, modelId: r.modelId),
+                          : DateFormat.yMMMd(locale)
+                                .add_Hm()
+                                .format(r.createdAt!.toLocal()),
+                      trailing: ProducedByBadge(
+                        producedBy: r.producedBy,
+                        modelId: r.modelId,
+                      ),
                       onTap: () => onOpen(r),
                     ),
                 ],
@@ -297,7 +371,12 @@ class TranslationView extends StatelessWidget {
   final String source;
   final String translation;
   final bool imageSource;
-  const TranslationView({super.key, required this.source, required this.translation, this.imageSource = false});
+  const TranslationView({
+    super.key,
+    required this.source,
+    required this.translation,
+    this.imageSource = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -311,7 +390,10 @@ class TranslationView extends StatelessWidget {
         SelectableText(body, style: theme.textTheme.bodyLarge),
       ],
     );
-    final original = pane(imageSource ? t.imageSourceTitle : t.sourceTitle, source);
+    final original = pane(
+      imageSource ? t.imageSourceTitle : t.sourceTitle,
+      source,
+    );
     final translated = pane(t.resultTitle, translation);
     return WindowSizeBuilder(
       builder: (context, size) => size.isCompact
@@ -340,7 +422,11 @@ class TranslationView extends StatelessWidget {
 class QuizPlayer extends StatefulWidget {
   final List<QuizQuestion> questions;
   final VoidCallback onNewQuiz;
-  const QuizPlayer({super.key, required this.questions, required this.onNewQuiz});
+  const QuizPlayer({
+    super.key,
+    required this.questions,
+    required this.onNewQuiz,
+  });
 
   @override
   State<QuizPlayer> createState() => _QuizPlayerState();
@@ -364,7 +450,8 @@ class _QuizPlayerState extends State<QuizPlayer> {
   });
 
   @override
-  Widget build(BuildContext context) => _finished ? _results(context) : _question(context);
+  Widget build(BuildContext context) =>
+      _finished ? _results(context) : _question(context);
 
   Widget _question(BuildContext context) {
     final t = context.tr.companion.quizTool;
@@ -478,17 +565,27 @@ class _ReviewCard extends StatelessWidget {
                 color: correct ? colors.successText : colors.dangerText,
               ),
               const SizedBox(width: DwinoSpacing.sm),
-              Text(correct ? t.correct : t.wrong, style: theme.textTheme.labelLarge),
+              Text(
+                correct ? t.correct : t.wrong,
+                style: theme.textTheme.labelLarge,
+              ),
             ],
           ),
           const SizedBox(height: DwinoSpacing.sm),
-          Text('$number. ${question.question}', style: context.tokens.emphasisSmall),
+          Text(
+            '$number. ${question.question}',
+            style: context.tokens.emphasisSmall,
+          ),
           const SizedBox(height: DwinoSpacing.sm),
-          if (!correct && chosen != null) Text('${t.yourAnswer}: ${question.options[chosen!]}'),
+          if (!correct && chosen != null)
+            Text('${t.yourAnswer}: ${question.options[chosen!]}'),
           Text('${t.correctAnswer}: ${question.options[question.answerIndex]}'),
           if (question.explanation.isNotEmpty) ...[
             const SizedBox(height: DwinoSpacing.xs),
-            Text(t.explanation(text: question.explanation), style: theme.textTheme.bodySmall),
+            Text(
+              t.explanation(text: question.explanation),
+              style: theme.textTheme.bodySmall,
+            ),
           ],
         ],
       ),
@@ -505,21 +602,47 @@ class CompanionToolsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tr.companion;
     final spooky = context.isSpooky;
-    final title = Text(t.toolsTitle, style: Theme.of(context).textTheme.titleSmall);
+    final title = Text(
+      t.toolsTitle,
+      style: Theme.of(context).textTheme.titleSmall,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(header: true, child: spooky ? SpookyHeading(t.toolsTitle) : title),
+        Semantics(
+          header: true,
+          child: spooky ? SpookyHeading(t.toolsTitle) : title,
+        ),
         SizedBox(height: spooky ? DwinoSpacing.md : DwinoSpacing.sm),
         Wrap(
           spacing: spooky ? DwinoSpacing.md : DwinoSpacing.sm,
           runSpacing: spooky ? DwinoSpacing.md : DwinoSpacing.sm,
           children: [
             for (final (i, (tool, icon, kind, spookyIcon)) in [
-              (CompanionTool.quiz, Symbols.quiz, SpookyKind.ghost, Symbols.question_mark),
-              (CompanionTool.game, Symbols.rule, SpookyKind.coffin, Symbols.skull),
-              (CompanionTool.summarize, Symbols.notes, SpookyKind.pumpkin, Symbols.candle),
-              (CompanionTool.translate, Symbols.translate, SpookyKind.bat, Symbols.translate),
+              (
+                CompanionTool.quiz,
+                Symbols.quiz,
+                SpookyKind.ghost,
+                Symbols.question_mark,
+              ),
+              (
+                CompanionTool.game,
+                Symbols.rule,
+                SpookyKind.coffin,
+                Symbols.skull,
+              ),
+              (
+                CompanionTool.summarize,
+                Symbols.notes,
+                SpookyKind.pumpkin,
+                Symbols.candle,
+              ),
+              (
+                CompanionTool.translate,
+                Symbols.translate,
+                SpookyKind.bat,
+                Symbols.translate,
+              ),
             ].indexed)
               if (spooky)
                 SpookyToolChip(
@@ -530,7 +653,12 @@ class CompanionToolsBar extends StatelessWidget {
                   onTap: () => onOpen(tool),
                 )
               else
-                ActionChip(avatar: Icon(icon), label: Text(toolLabel(context.tr, tool)), onPressed: () => onOpen(tool)),
+                ActionChip(
+                  avatar: Icon(icon),
+                  label: Text(toolLabel(context.tr, tool)),
+                  onPressed: () => onOpen(tool),
+                  backgroundColor: context.colors.surfaceRaised,
+                ),
           ],
         ),
       ],
@@ -562,14 +690,20 @@ class StudyContextLine extends ConsumerWidget {
   final String workspaceId;
   final bool enabled;
   final ValueChanged<bool> onChanged;
-  const StudyContextLine({super.key, required this.workspaceId, required this.enabled, required this.onChanged});
+  const StudyContextLine({
+    super.key,
+    required this.workspaceId,
+    required this.enabled,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tr.companion.studyContext;
     final recent = ref.watch(recentStudyContextProvider(workspaceId));
     final StudyContext data = recent.value ?? StudyContext.none;
-    if (recent.isLoading && !recent.hasValue) return const LinearProgressIndicator();
+    if (recent.isLoading && !recent.hasValue)
+      return const LinearProgressIndicator();
     if (data.isEmpty) {
       return StatusBanner(message: '${t.none} ${t.hint}');
     }

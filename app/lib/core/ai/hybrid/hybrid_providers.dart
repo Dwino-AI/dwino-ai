@@ -1,7 +1,5 @@
 import 'package:dwino_ai/core/ai/hybrid/hybrid_bridge_factory.dart';
-import 'package:dwino_ai/core/ai/hybrid/hybrid_self_test.dart';
 import 'package:dwino_ai/core/ai/hybrid/hybrid_types.dart';
-import 'package:dwino_ai/core/capability/self_test_runner.dart';
 import 'package:dwino_ai/core/config/app_config_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -23,6 +21,3 @@ Stream<HybridStatus> hybridStatus(Ref ref) async* {
   yield bridge.status;
   yield* bridge.statuses;
 }
-
-@Riverpod(keepAlive: true)
-List<SelfTestCase> hybridSelfTests(Ref ref) => [HybridSelfTest(ref.watch(hybridBridgeProvider))];

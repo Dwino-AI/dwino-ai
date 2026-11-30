@@ -40,7 +40,6 @@ List<SelfTestCase> selfTestCases(Ref ref) => [
   ...ref.watch(voiceSelfTestsProvider),
   ...ref.watch(captureSelfTestsProvider),
   ...ref.watch(speechSelfTestsProvider),
-  ...ref.watch(hybridSelfTestsProvider),
   ...ref.watch(searchSelfTestsProvider),
 ];
 

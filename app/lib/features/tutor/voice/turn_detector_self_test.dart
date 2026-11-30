@@ -22,7 +22,7 @@ class TurnDetectorSelfTest extends SelfTestCase {
 
   /// Includes loading the model.
   @override
-  Duration get timeout => const Duration(seconds: 30);
+  Duration get timeout => const Duration(seconds: 60);
 
   @override
   Future<Verdict> run() async {

@@ -91,7 +91,7 @@ class CompanionSpec {
         image: image,
       );
 
-  /// [count] is clamped to 3..20 (Requirement 42.7). [studyContext] is the recent study context of the topic source:
+  /// [count] is clamped to 3..15 (Requirement 42.7). [studyContext] is the recent study context of the topic source:
   /// background for a typed topic, or the subject material when [material] is empty (Requirement 42.14).
   factory CompanionSpec.quiz(String material, {required int count, StudyContext? studyContext}) {
     final n = count.clamp(kQuizMinQuestions, kQuizMaxQuestions);

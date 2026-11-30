@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dwino_ai/features/tutor/capture/encoder/turn_video_encoder_factory.dart' show cleanTurnEncodingFiles;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dwino_ai/app.dart';
+import 'package:dwino_ai/core/utils/web_runtimes.dart';
 import 'package:dwino_ai/bootstrap/app_check.dart';
 import 'package:dwino_ai/bootstrap/consent_storage.dart';
 import 'package:dwino_ai/bootstrap/telemetry.dart';
@@ -51,6 +52,7 @@ Future<void> bootstrap({
   }
   final config = AppConfig.current();
   usePathUrlStrategy(); // Removes the # prefix from URLs on web.
+  configureWebRuntimes(); // MediaPipe's browser runtime: its CDN, or web/mediapipe/ with LOCAL_WEB_RUNTIMES.
   final binding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: binding);
   GoRouter.optionURLReflectsImperativeAPIs = true;

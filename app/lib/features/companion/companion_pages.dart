@@ -169,33 +169,38 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
   }) {
     final t = context.tr.companion;
     return ContentFrame(
-      child: ListView(
+      // A scroll view with a column, not a lazy list: every section stays built, so nothing is rebuilt or changes
+      // height while scrolling.
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(DwinoSpacing.lg),
-        children: [
-          ToolHeader(title: title, hint: hint),
-          const SizedBox(height: DwinoSpacing.lg),
-          if (!gate.online) ...[
-            StatusBanner(kind: StatusKind.warning, message: needsCloud ? t.offlineCloud : context.tr.common.offline),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ToolHeader(workspaceId: workspaceId, title: title, hint: hint),
             const SizedBox(height: DwinoSpacing.lg),
-          ],
-          ...input,
-          const SizedBox(height: DwinoSpacing.lg),
-          if (result == null) ...[
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
-            ),
-            const SizedBox(height: DwinoSpacing.sm),
-          ],
-          runButton,
-          if (error != null) ...[
+            if (!gate.online) ...[
+              StatusBanner(kind: StatusKind.warning, message: needsCloud ? t.offlineCloud : context.tr.common.offline),
+              const SizedBox(height: DwinoSpacing.lg),
+            ],
+            ...input,
             const SizedBox(height: DwinoSpacing.lg),
-            StatusBanner(kind: StatusKind.danger, message: error!, onDismiss: () => setState(() => error = null)),
+            if (result == null) ...[
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
+              ),
+              const SizedBox(height: DwinoSpacing.sm),
+            ],
+            runButton,
+            if (error != null) ...[
+              const SizedBox(height: DwinoSpacing.lg),
+              StatusBanner(kind: StatusKind.danger, message: error!, onDismiss: () => setState(() => error = null)),
+            ],
+            if (result != null) ...[const SizedBox(height: DwinoSpacing.xl), result],
+            const SizedBox(height: DwinoSpacing.xl),
+            SavedResultsSection(workspaceId: workspaceId, tool: tool, onOpen: open),
           ],
-          if (result != null) ...[const SizedBox(height: DwinoSpacing.xl), result],
-          const SizedBox(height: DwinoSpacing.xl),
-          SavedResultsSection(workspaceId: workspaceId, tool: tool, onOpen: open),
-        ],
+        ),
       ),
     );
   }

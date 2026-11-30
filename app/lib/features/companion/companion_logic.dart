@@ -166,7 +166,7 @@ bool canStartRun({
   return !imageInput || deviceReadsImages;
 }
 
-/// The answers of one quiz and its score (Requirement 42.7). A question can be answered once.
+/// The answers of one quiz and its score (Requirement 42.7). An answer can be changed until the quiz ends.
 class QuizSession {
   final List<QuizQuestion> questions;
   final List<int?> _answers;
@@ -182,9 +182,9 @@ class QuizSession {
 
   bool get complete => _answers.every((a) => a != null);
 
-  /// Records the choice. Ignored when the question was answered already or [option] is not one of its options.
+  /// Records the choice, replacing an earlier one. Ignored when [option] is not one of its options.
   void answer(int i, int option) {
-    if (_answers[i] != null || option < 0 || option >= questions[i].options.length) return;
+    if (option < 0 || option >= questions[i].options.length) return;
     _answers[i] = option;
   }
 
