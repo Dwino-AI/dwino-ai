@@ -1,0 +1,20 @@
+{
+  "name": "dwinoai-blog",
+  "private": true,
+  "packageManager": "bun@1.3.10",
+  "workspaces": [
+    "websites/*"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/bun": "^1.3.10",
+    "eslint": "^10.3.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.59.3",
+    "vitest": "^4.1.10",
+    "wrangler": "^4.122.0"
+  }
+}

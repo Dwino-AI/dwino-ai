@@ -1,0 +1,21 @@
+---
+import { site } from "../lib/site";
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-line bg-paper">
+  <div class="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-2.5">
+      <img src="/logo.svg" alt="" class="h-7 w-auto" width="26" height="28" />
+      <div>
+        <p class="font-semibold">Dwino AI</p>
+        <p class="text-sm text-ink-soft">© {year} Dwino AI. All rights reserved.</p>
+      </div>
+    </div>
+    <nav class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft" aria-label="Footer">
+      <a class="hover:text-ink" href="/legal/privacy-policy">Privacy Policy</a>
+      <a class="hover:text-ink" href="/legal/terms-of-service">Terms of Service</a>
+      <a class="hover:text-ink" href={`mailto:${site.contactEmail}`}>Contact</a>
+    </nav>
+  </div>
+</footer>

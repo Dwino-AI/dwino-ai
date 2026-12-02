@@ -1,0 +1,429 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { site } from "../lib/site";
+
+const tutorFeatures = [
+  {
+    icon: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3",
+    title: "Just talk",
+    text: "No buttons to hold. Speak naturally and the tutor knows when you have finished.",
+    tint: "bg-brand-red/10 text-brand-red",
+  },
+  {
+    icon: "M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16l-1 4Zm9-13 3 3",
+    title: "A shared whiteboard",
+    text: "Sketch your working with a pen, finger or stylus. Undo, erase and zoom...",
+    tint: "bg-brand-orange/10 text-brand-orange",
+  },
+  {
+    icon: "M3 17l5-5 4 4 8-9M3 21h18",
+    title: "It draws back",
+    text: "The tutor writes equations, sketches diagrams, plots functions and interacts with the board like a real tutor.",
+    tint: "bg-brand-yellow/20 text-[#a87800]",
+  },
+  {
+    icon: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5",
+    title: "Bring your homework",
+    text: "Upload a worksheet, a photo or a PDF and work through it together, step by step.",
+    tint: "bg-brand-lime/20 text-[#6b8a00]",
+  },
+  {
+    icon: "M4 5h16v11H8l-4 4V5Z",
+    title: "Voice and captions",
+    text: "Hear a natural voice, turn on captions, and pick the language that suits you.",
+    tint: "bg-brand-green/10 text-brand-green",
+  },
+  {
+    icon: "M12 8v5l3 2M21 12a9 9 0 1 1-3-6.7L21 8m0-4v4h-4",
+    title: "Session history",
+    text: "Scroll back through what you said and what the tutor explained, including the drawings and the formulas.",
+    tint: "bg-brand-deep/10 text-brand-deep",
+  },
+];
+
+const tools = [
+  {
+    name: "Quiz",
+    text: "Choose 3 to 20 multiple-choice questions from your own notes. Every answer comes with an explanation.",
+    sample: "Q3. What is the derivative of x²?   A) x   B) 2x ✓   C) x²",
+  },
+  {
+    name: "True / False",
+    text: "A game for two directions. The tutor quizzes you, or you ask and judge whether its answer is true.",
+    sample: "“Light travels faster in water than in air.”  True or false?",
+  },
+  {
+    name: "Summarize",
+    text: "Paste text, upload a file or pick a past session and get a short, clear summary in your language.",
+    sample: "Photosynthesis turns light, water and CO₂ into glucose and oxygen…",
+  },
+  {
+    name: "Translate",
+    text: "Translate your material into more than ten languages and read it side by side with the original.",
+    sample: "La fotosíntesis convierte la luz, el agua y el CO₂ en glucosa…",
+  },
+];
+
+const safety = [
+  {
+    title: "Built for students of all ages",
+    text: "Younger students need a parent or guardian's consent before they can use the tutor. We only ask for a birth month and year.",
+  },
+  {
+    title: "A tutor that stays on topic",
+    text: "Dwino AI is built around STEM learning and is designed to keep conversations appropriate for young learners.",
+  },
+  {
+    title: "Your data stays yours",
+    text: "Export everything you have created, clear the tutor's memory, delete single sessions or delete your whole account at any time.",
+  },
+  {
+    title: "No ads, no tracking for ads",
+    text: "We do not show ads and we do not use advertising identifiers.",
+  },
+];
+
+const teacherFeatures = [
+  { title: "Class workspaces", text: "Create a workspace for each class and keep credits and sessions separate." },
+  { title: "Invite by code or link", text: "Students join with a short code or a link. No shared accounts." },
+  { title: "Groups", text: "Organise students into groups to target assignments and limits." },
+  {
+    title: "Assignments and guidance",
+    text: "Set the topic, instructions and reference documents so tutoring stays on your subject.",
+  },
+  { title: "Spending limits", text: "Cap how much credits each student, group or class can spend." },
+  {
+    title: "Review and replay",
+    text: "See summaries of your students' sessions and replay them like a video to find where they struggled.",
+  },
+];
+---
+
+<Layout>
+  <Header />
+
+  <main>
+    <!-- Hero -->
+    <section class="relative overflow-hidden">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -top-40 -right-32 h-[34rem] w-[34rem] rounded-full bg-brand-yellow/30 blur-3xl"
+      >
+      </div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute top-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-brand-lime/20 blur-3xl"
+      >
+      </div>
+
+      <div
+        class="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 lg:grid-cols-2 lg:pt-24 lg:pb-28"
+      >
+        <div>
+          <p
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-1.5 text-xs font-semibold tracking-wide text-ink-soft uppercase"
+          >
+            <span class="h-2 w-2 rounded-full bg-brand-green"></span>
+            Public beta is open
+          </p>
+          <h1 class="mt-6 text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl">
+            The STEM tutor that <span class="brand-gradient-text">talks, listens and draws</span> with you.
+          </h1>
+          <p class="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
+            Speak your question, sketch your working, and get an explanation spoken and written on a shared whiteboard,
+            just like sitting next to a patient teacher.
+          </p>
+          <div class="mt-9 flex flex-wrap items-center gap-4">
+            <a
+              href={site.appUrl}
+              class="rounded-full bg-ink px-7 py-3.5 text-base font-semibold text-cream shadow-lg shadow-brand-orange/20 transition hover:-translate-y-0.5 hover:bg-brand-red"
+            >
+              Start learning
+            </a>
+            <a href="#tutor" class="rounded-full px-5 py-3.5 text-base font-semibold text-ink hover:text-brand-red">
+              See how it works →
+            </a>
+          </div>
+          <p class="mt-6 text-sm text-ink-soft">Android · iOS · macOS · Web. One account, everywhere.</p>
+        </div>
+
+        <!-- Animated whiteboard mock -->
+        <div class="relative animate-float" aria-hidden="true">
+          <div class="rounded-3xl border border-line bg-paper p-3 shadow-2xl shadow-brand-orange/10">
+            <div class="flex items-center gap-2 px-3 py-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-brand-red/70"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-brand-yellow"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-brand-green/80"></span>
+              <span class="ml-3 text-xs font-medium text-ink-soft">Quadratics · Session</span>
+            </div>
+            <svg viewBox="0 0 480 340" class="w-full rounded-2xl bg-cream">
+              <defs>
+                <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M24 0H0V24" fill="none" stroke="#efe5d4" stroke-width="1"></path>
+                </pattern>
+              </defs>
+              <rect width="480" height="340" fill="url(#grid)"></rect>
+              <!-- axes -->
+              <path d="M20 240H270M50 30V320" stroke="#1b1712" stroke-width="2" fill="none" stroke-linecap="round"
+              ></path>
+              <!-- tutor parabola: y = (x-1)(x-3), 50px per unit, origin (50,240), crosses the axis at x=100 and x=200 -->
+              <path
+                class="draw-path"
+                style="--len:520; --delay:.4s"
+                d="M50 90Q150 490 250 90"
+                stroke="#f18500"
+                stroke-width="4"
+                fill="none"
+                stroke-linecap="round"></path>
+              <text x="285" y="140" font-size="25" font-weight="600" fill="#1b1712">y = x² − 4x + 3</text>
+              <!-- pointer on the second root -->
+              <circle cx="200" cy="240" r="9" fill="none" stroke="#2da800" stroke-width="3">
+                <animate attributeName="r" values="9;16;9" dur="2s" repeatCount="indefinite"></animate>
+                <animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"></animate>
+              </circle>
+            </svg>
+            <div class="mt-3 flex items-center gap-3 rounded-2xl bg-cream px-4 py-3">
+              <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-red text-white">
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3"></path>
+                </svg>
+              </span>
+              <p class="text-sm text-ink-soft">
+                “Look at the point I'm circling. What is <em>y</em> there?”
+                <span class="animate-blink ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 bg-ink-soft"></span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tutor -->
+    <section id="tutor" class="mx-auto max-w-6xl px-5 py-20">
+      <div class="reveal max-w-2xl">
+        <p class="text-sm font-semibold tracking-wide text-brand-red uppercase">Your AI tutor</p>
+        <h2 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">A real conversation, not a chat box.</h2>
+        <p class="mt-4 text-lg text-ink-soft">
+          Learn the way you would with a teacher at your side: talking, drawing and pointing at the problem together.
+        </p>
+      </div>
+      <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          tutorFeatures.map((f) => (
+            <article class="reveal rounded-3xl border border-line bg-paper p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-orange/10">
+              <span class={`flex h-12 w-12 items-center justify-center rounded-2xl ${f.tint}`}>
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-6 w-6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={f.icon} />
+                </svg>
+              </span>
+              <h3 class="mt-5 text-xl font-semibold">{f.title}</h3>
+              <p class="mt-2 leading-relaxed text-ink-soft">{f.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Memory & sessions -->
+    <section class="bg-ink text-cream">
+      <div class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2">
+        <div class="reveal">
+          <p class="text-sm font-semibold tracking-wide text-brand-yellow uppercase">It gets to know you</p>
+          <h2 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Every session builds on the last.</h2>
+          <p class="mt-5 text-lg leading-relaxed text-cream/70">
+            The tutor keeps a short private note about your level, goals and what confuses you, so its guidance gets
+            more personal over time. You can clear it whenever you like.
+          </p>
+        </div>
+        <ul class="reveal space-y-4">
+          <li class="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <p class="font-semibold text-brand-yellow">Automatic session summaries</p>
+            <p class="mt-1 text-cream/70">
+              When you leave a session, Dwino AI summarizes it so you can use it as context across tools & games.
+            </p>
+          </li>
+          <li class="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <p class="font-semibold text-brand-yellow">Search your own history</p>
+            <p class="mt-1 text-cream/70">
+              Find a past explanation by keyword or by meaning, even on the topic you only half remember.
+            </p>
+          </li>
+          <li class="rounded-2xl border border-white/10 bg-white/5 p-5">
+            <p class="font-semibold text-brand-yellow">Study tools that adapt</p>
+            <p class="mt-1 text-cream/70">
+              Quizzes and games can draw on what you studied recently, so questions fit your actual work.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Tools -->
+    <section id="tools" class="mx-auto max-w-6xl px-5 py-20">
+      <div class="reveal max-w-2xl">
+        <p class="text-sm font-semibold tracking-wide text-brand-green uppercase">Study tools</p>
+        <h2 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Four ways to study your own material.</h2>
+        <p class="mt-4 text-lg text-ink-soft">
+          Use pasted text, an uploaded file or a past tutoring session as the source.
+        </p>
+      </div>
+      <div class="mt-12 grid gap-5 md:grid-cols-2">
+        {
+          tools.map((t, i) => (
+            <article class="reveal group relative overflow-hidden rounded-3xl border border-line bg-paper p-7">
+              <span
+                class="absolute -top-6 -right-2 text-9xl font-bold text-line transition group-hover:text-brand-yellow/40"
+                aria-hidden="true"
+              >
+                {i + 1}
+              </span>
+              <h3 class="relative text-2xl font-semibold">{t.name}</h3>
+              <p class="relative mt-2 max-w-md leading-relaxed text-ink-soft">{t.text}</p>
+              <p class="relative mt-5 rounded-xl bg-cream px-4 py-3 text-sm text-ink-soft italic">{t.sample}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Look -->
+    <section class="mx-auto max-w-6xl px-5 pb-20">
+      <div
+        class="reveal grid items-center gap-8 overflow-hidden rounded-[2rem] bg-linear-to-br from-brand-red via-brand-orange to-brand-yellow p-8 text-white sm:p-12 lg:grid-cols-2"
+      >
+        <div>
+          <p class="text-sm font-semibold tracking-wide uppercase opacity-90">Make it yours</p>
+          <h2 class="mt-3 text-4xl font-bold tracking-tight">Standard or Spooky.</h2>
+          <p class="mt-4 max-w-md text-lg leading-relaxed text-white/90">
+            Yes its a learning platform, but it doesn't have to be boring.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-cream p-5 text-ink">
+            <p class="text-xs font-semibold tracking-wide text-ink-soft uppercase">Standard</p>
+            <p class="mt-6 text-2xl font-semibold">Clean &amp; calm</p>
+          </div>
+          <div class="rounded-2xl bg-[#14110f] p-5 text-[#e8dccb] ring-1 ring-white/10">
+            <p class="text-xs font-semibold tracking-wide text-[#8c7f6c] uppercase">Spooky</p>
+            <p class="mt-6 font-serif text-2xl italic">Dark &amp; fun 🕷️</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Safe -->
+    <section id="safe" class="mx-auto max-w-6xl px-5 pb-20">
+      <div class="reveal max-w-2xl">
+        <p class="text-sm font-semibold tracking-wide text-brand-deep uppercase">Safe &amp; private</p>
+        <h2 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Made for learners, and for their parents.</h2>
+      </div>
+      <div class="mt-12 grid gap-5 sm:grid-cols-2">
+        {
+          safety.map((s) => (
+            <article class="reveal rounded-3xl border border-line bg-paper p-7">
+              <h3 class="text-xl font-semibold">{s.title}</h3>
+              <p class="mt-2 leading-relaxed text-ink-soft">{s.text}</p>
+            </article>
+          ))
+        }
+      </div>
+      <p class="mt-6 text-sm text-ink-soft">
+        Read our <a class="underline underline-offset-4 hover:text-brand-red" href="/legal/privacy-policy"
+          >Privacy Policy</a
+        >
+        and <a class="underline underline-offset-4 hover:text-brand-red" href="/legal/terms-of-service"
+          >Terms of Service</a
+        >.
+      </p>
+    </section>
+
+    <!-- Credits -->
+    <section class="mx-auto max-w-6xl px-5 pb-20">
+      <div class="reveal rounded-[2rem] border border-line bg-paper p-8 sm:p-12">
+        <div class="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <p class="text-sm font-semibold tracking-wide text-brand-orange uppercase">Credits</p>
+            <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Simple, transparent usage.</h2>
+            <p class="mt-4 text-lg leading-relaxed text-ink-soft">
+              AI use is paid with credits. During the beta, new accounts start without credits: send a request from
+              inside the app and we will review it and grant free credits.<br> You always see your balance and a clear history of what was spent, when it was spent, and on which feature.
+            </p>
+          </div>
+          <ul class="space-y-3 text-ink-soft">
+            <li class="flex gap-3"><span class="mt-1 text-brand-green">✔</span> Live balance and itemised history</li>
+            <li class="flex gap-3"><span class="mt-1 text-brand-green">✔</span> Warning before you run low</li>
+            <li class="flex gap-3">
+              <span class="mt-1 text-brand-green">✔</span> You are only charged for what was used
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teachers -->
+    <section id="teachers" class="bg-linear-to-b from-cream to-[#fdf0d6]">
+      <div class="mx-auto max-w-6xl px-5 py-20">
+        <div class="reveal max-w-2xl">
+          <h2 class="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Dwino AI for teachers.</h2>
+          <span
+            class="inline-flex mt-1 items-center gap-2 rounded-full bg-brand-yellow/30 px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#8a6100] uppercase"
+          >
+            Coming soon · by the end of the beta
+          </span>
+          <p class="mt-4 text-lg text-ink-soft">
+            Help your students consolidates what was learned in class: Decide what they work on, keep spending under control and see where
+            they need help.
+          </p>
+        </div>
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {
+            teacherFeatures.map((f) => (
+              <article class="reveal rounded-3xl border border-dashed border-brand-orange/40 bg-paper/70 p-6">
+                <h3 class="text-lg font-semibold">{f.title}</h3>
+                <p class="mt-2 leading-relaxed text-ink-soft">{f.text}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="mx-auto max-w-4xl px-5 py-24 text-center">
+      <div class="reveal">
+        <img src="/logo.svg" alt="" class="mx-auto h-16 w-auto" width="61" height="64" />
+        <h2 class="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">Ready for your first session?</h2>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-ink-soft">
+          Create an account, open the whiteboard and say hello to your tutor.
+        </p>
+        <a
+          href={site.appUrl}
+          class="mt-8 inline-block rounded-full bg-ink px-8 py-4 text-base font-semibold text-cream transition hover:-translate-y-0.5 hover:bg-brand-red"
+        >
+          Try the beta
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

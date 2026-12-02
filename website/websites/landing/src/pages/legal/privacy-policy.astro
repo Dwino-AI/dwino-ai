@@ -1,0 +1,126 @@
+---
+import LegalLayout from "../../layouts/LegalLayout.astro";
+import { site } from "../../lib/site";
+---
+
+<LegalLayout
+  title="Privacy Policy"
+  description="What data Dwino AI collects, why, who receives it, how long we keep it and how to control it."
+>
+  <p>
+    This policy explains how Dwino AI ("we", "us") handles personal data in the Dwino AI app and website. Dwino AI is
+    in public beta, and this policy covers the beta.
+  </p>
+
+  <h2>1. Data we collect</h2>
+  <ul>
+    <li><strong>Account:</strong> email address, display name and sign-in method (email, Google or Apple).</li>
+    <li>
+      <strong>Age:</strong> birth month and year only, never the day. We use them to apply the right privacy rules.
+    </li>
+    <li>
+      <strong>Tutoring sessions:</strong> transcripts of what you say, short video clips of your whiteboard and
+      voice turns, whiteboard content, and the tutor's replies.
+    </li>
+    <li>
+      <strong>Study tools:</strong> the text you paste and the results Summarize, Translate, Quiz and True/False
+      produce.
+    </li>
+    <li>
+      <strong>Derived notes:</strong> session summaries, per-session notes and a short "student memory" (your level,
+      goals and confusions) that helps the tutor personalise help.
+    </li>
+    <li><strong>Credits:</strong> your balance, usage history and any credit requests you send us.</li>
+    <li>
+      <strong>Parental consent</strong> (for younger users): the guardian's name and email, and the time of consent.
+    </li>
+    <li>
+      <strong>Usage and crash data</strong> (analytics and crash reports): app events, error codes and device
+      information. These never include your speech, video, whiteboard content or files.
+    </li>
+  </ul>
+  <p>
+    Files you upload to the tutor are sent for processing and are not stored by us. We do not collect advertising
+    identifiers.
+  </p>
+
+  <h2>2. Why we use it</h2>
+  <ul>
+    <li>To provide the tutor, study tools, session history and search.</li>
+    <li>To keep your account secure and to count credits.</li>
+    <li>To fix bugs and improve the app, using usage and crash data.</li>
+    <li>To obtain and record parental consent where required.</li>
+  </ul>
+  <p>We do not sell personal data and we do not show ads.</p>
+
+  <h2>3. Who receives your data</h2>
+  <ul>
+    <li>
+      <strong>Google (Firebase):</strong> authentication, database storage, app integrity checks, analytics, crash
+      reporting and configuration. Data is stored on Google Cloud.
+    </li>
+    <li>
+      <strong>Google AI models</strong> (through Firebase AI Logic): to produce tutor replies, transcriptions, study
+      tool results and session summaries, we send them your text, your turn videos and uploaded files, and your
+      app language. We do not send your profile data such as name, email or age.
+    </li>
+  </ul>
+  <p>
+    Voice activity detection and, where you enable it, on-device speech and search run on your device. Some
+    features may run on-device instead of in the cloud, and the app shows you which one is in use.
+  </p>
+
+  <h2>4. Children and parental consent</h2>
+  <ul>
+    <li>You must be at least 13 to create an account.</li>
+    <li>
+      Users under 16 need a parent or guardian's consent before using the tutor, study tools or requesting credits.
+      Until consent is recorded those features stay blocked.
+    </li>
+    <li>For users under 16, analytics and crash reporting are switched off.</li>
+  </ul>
+  <p>
+    A parent or guardian who wants a child's data reviewed or deleted can write to
+    <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>.
+  </p>
+
+  <h2>5. How long we keep data</h2>
+  <ul>
+    <li>Account and session data: until you delete it or delete your account.</li>
+    <li>Usage counters: 90 days. Deletion records: 30 days.</li>
+    <li>Backups and point-in-time recovery data: up to 35 days.</li>
+    <li>Credit history of your personal workspace: deleted with your account.</li>
+  </ul>
+
+  <h2>6. Your controls</h2>
+  <ul>
+    <li><strong>Export:</strong> download your data (optionally including recordings) from the app.</li>
+    <li><strong>Delete:</strong> delete single sessions, clear the tutor's memory, or delete your account.</li>
+    <li>
+      <strong>Account deletion:</strong> removes your profile, sessions, memory, study results and credit history,
+      and completes within 24 hours.
+    </li>
+    <li>
+      <strong>Other rights:</strong> depending on where you live you may have rights to access, correct or object to
+      processing. Contact us and we will respond.
+    </li>
+  </ul>
+
+  <h2>7. Security</h2>
+  <p>
+    Data is transmitted over encrypted connections, access to each user's data is restricted to that user by
+    database security rules, and the app uses App Check to protect our services from abuse. During the beta,
+    detailed error logs are kept on your own device only.
+  </p>
+
+  <h2>8. Changes</h2>
+  <p>
+    If we make material changes we will update the date above and notify you in the app. For changes affecting
+    minors we will ask for consent again where required.
+  </p>
+
+  <h2>9. Contact</h2>
+  <p>
+    Questions or requests: <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>.
+  </p>
+</LegalLayout>

@@ -1,0 +1,25 @@
+{
+	"name": "landing",
+	"type": "module",
+	"version": "0.0.1",
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"scripts": {
+		"test": "vitest run",
+		"dev": "astro dev --mode dev",
+		"build:dev": "astro build --mode dev",
+		"build:staging": "astro build --mode staging",
+		"build:prod": "astro build --mode production",
+		"deploy:dev": "npm run build:dev && wrangler deploy --env dev",
+		"deploy:staging": "npm run build:staging && wrangler deploy --env staging",
+		"deploy:prod": "npm run build:prod && wrangler deploy --env production",
+		"generate-types": "wrangler types",
+		"cf-typegen": "wrangler types"
+	},
+	"dependencies": {
+		"@tailwindcss/vite": "^: 4.3.3",
+		"astro": "^7.2.1",
+		"tailwindcss": "^4.3.3"
+	}
+}
