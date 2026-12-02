@@ -4,16 +4,14 @@
 
 ## About
 
-**Dwino AI** is an AI-powered STEM learning platform built around a human-like AI tutor that teaches the student on a whiteboard (draws, plots, speaks...). The experience is like a human tutor on a video call with the student, both having access to a collaborative whiteboard — powered by **Firebase AI Logic**, **Gemini**, **Google MediaPipe**, and **Firebase Services**.
+**Dwino AI** is a cross-platform STEM learning platform built around a human-like AI tutor that teaches on a shared **collaborative whiteboard** — speaking, writing formulas, sketching diagrams, plotting functions, and pointing at student work in real time. Instead of typing math into a text box or getting handed final answers, students **draw and talk** while Dwino AI watches their work unfold, guides them step by step, and helps them review with built-in Companion Tools and study games.
 
-|                       |                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **Platforms**         | Android 9+ (API 28), iOS 16+, macOS 14+, Web (Chrome 113+, Chrome Desktop 139+ for Web on-device Gemini Nano)            |
-| **AI & ML Stack**     | Firebase AI Logic Hybrid Inference (Cloud + On-Device LLMs), Google MediaPipe for on-device Text-To-Speech and Embedding |
-| **Firebase Services** | Firebase AI Logic, Firestore, Firebase Auth, Remote Config, Firebase Analytics, Crashlytics, App Check, Firebase Hosting                   |
-| **Development Stack** | Firebase Agent Skills, Flutter/Dart MCP server, Kiro IDE                                                                 |
-| **Product Specs**     | [Requirements](.kiro/specs/01-dwino-ai-platform/requirements.md) · [Design](.kiro/specs/01-dwino-ai-platform/design.md)  |
-| **License**           | [Apache License 2.0](LICENSE)                                                                                            |
+|                         |                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Built with Kiro IDE** | Spec-Driven Development (`.kiro/specs/`), Property-Based Testing, Kiro Steering Docs, Flutter/Dart MCP Server, Firebase Agent Skills                                         |
+| **Platforms**           | Android 9+ (API 28), iOS 16+, macOS 14+, Web (Chrome 113+, Edge 113+, Firefox 130+, Safari 26+; Chrome Desktop 139+ for Web on-device AI)                                    |
+| **Product Specs**       | [Requirements](.kiro/specs/01-dwino-ai-platform/requirements.md) · [Design](.kiro/specs/01-dwino-ai-platform/design.md) · [Tasks](.kiro/specs/01-dwino-ai-platform/tasks.md) |
+| **License**             | [Apache License 2.0](LICENSE)                                                                                                                                                |
 
 ---
 
@@ -22,8 +20,8 @@
 - [Why Dwino AI?](#why-dwino-ai)
 - [Quick Start](#quick-start)
 - [Features](#features)
-- [AI Stack & Hybrid Architecture](#ai-stack--hybrid-architecture)
-- [Firebase AI Logic Hybrid Inference in Flutter](#firebase-ai-logic-hybrid-inference-in-flutter)
+- [How the Tutor & Architecture Work](#how-the-tutor--architecture-work)
+- [Built with Kiro](#built-with-kiro)
 - [Architecture Diagrams](#architecture-diagrams)
 - [Configuration & Data](#configuration--data)
 - [Troubleshooting](#troubleshooting)
@@ -97,14 +95,6 @@ APP_CHECK_DEBUG_TOKEN=your-app-check-debug-token
 
 > Register `APP_CHECK_DEBUG_TOKEN` in **Firebase Console → App Check → Manage debug tokens** so local requests are accepted. For `production`, replace `APP_CHECK_DEBUG_TOKEN` with `RECAPTCHA_SITE_KEY` for web.
 
-Generate `Env` and build artifacts:
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
-_(Use `./gen.sh` for watch mode, or `./gen.sh env` to regenerate only `Env`.)_
-
 ### 5. Run, Build & Check
 
 ```bash
@@ -137,52 +127,70 @@ dart run tool/check_translations.dart
 ## Features
 
 All student features in Dwino AI 1.0 are implemented across Android, iOS, macOS, and Web.
-
-| Feature                            | Description                                                                                                                                                                                                                                                                                                                  |
+| Feature | Description |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Human-like AI STEM Tutor**       | Interactive **1600 × 1200 shared whiteboard** and voice tutoring. Students draw and think aloud; the tutor responds with streaming voice and synchronized board actions (`write_text`, `write_math` LaTeX, `draw_svg`, `plot_function`, `mark_landmarks`, `point_at`, `focus_viewport`) and supports natural voice barge-in. |
-| **Companion Tools & Study Games**  | **Summarize**, **Translate** (text and images), **Quiz**, and a **True/False game** to help students review their own study material.                                                                                                                                                                                        |
-| **Tutor Memory & Semantic Search** | Tracks live `Session_Observation` notes, generates `Session_Summary` records, and maintains cross-session `Student_Memory`. Students can search across sessions and companion results using local **FTS5 keyword** and **on-device semantic vector search**.                                                                 |
-| **Flexible Voice Pipeline**        | On-device **Silero VAD** + **Smart Turn v3.2** detect speech and natural end-of-turn pauses. For tutor speech output, students can choose **free on-device TTS** (Phonon via MediaPipe) or **Cloud Gemini TTS**.                                                                                                             |
-| **Accounts, Privacy & Consent**    | Email, Google, and Apple sign-in; age-gated onboarding and parental consent for minors; separate opt-ins for Analytics and Crashlytics; on-device data export; and session/memory/account deletion.                                                                                                                          |
-| **Workspaces, Credits & Requests** | Personal workspaces with micro-credit accounting, daily caps, and an in-app credit request workflow.                                                                                                                                                                                                                         |
-| **Remote Config & Design System**  | Live-updatable model registry, pricing, limits, and feature flags (with safe bundled defaults), adaptive light/dark themes, responsive layouts, and localization.                                                                                                                                                            |
+| **Human-like AI STEM Tutor** | Interactive **1600 × 1200 shared whiteboard** and voice tutoring. Students draw and think aloud; the tutor responds with streaming voice and synchronized board actions (`write_text`, `write_math` LaTeX, `draw_svg`, `plot_function`, `mark_landmarks`, `point_at`, `focus_viewport`) with instant voice barge-in. |
+| **Companion Tools & Study Games** | **Summarize**, **Translate** (text and images), **Quiz**, and a **True/False game** to help students review their own study material, running on-device first with automatic cloud fallback. |
+| **Tutor Memory & Semantic Search** | Captures live `Session_Observation` notes, generates `Session_Summary` records, and maintains cross-session `Student_Memory`. Students search across sessions and study results via local **SQLite FTS5** and **on-device semantic vector search**. |
+| **Custom Real-Time Voice Pipeline**| On-device **Silero VAD** + **Smart Turn v3.2** detect speech and natural end-of-turn pauses. Tutor replies support **free on-device TTS** (Phonon) or **streaming Cloud TTS** with sentence-level prefetch and synchronized captions. |
+| **Accounts, Privacy & Consent** | Email, Google, and Apple sign-in; age-gated onboarding and parental consent for minors; separate opt-ins for Analytics and Crashlytics; on-device data export; and session/memory/account deletion. |
+| **Workspaces, Credits & Requests** | Personal workspaces with micro-credit accounting, daily caps, and an in-app credit request workflow. |
+| **Design System & Spooky Style** | Adaptive light/dark themes, responsive layouts, localization, and a dedicated **Spooky UI** style ([`spooky-ui-style`](.kiro/specs/spooky-ui-style/requirements.md)) with custom typography (`GrenzeGotisch`). |
 
 ---
 
-## AI Stack & Hybrid Architecture
+---
 
-Dwino AI is made possible by **Firebase AI Logic** (Cloud + Hybrid Inference), **Gemini** models, and **Google MediaPipe** on-device libraries—allowing one Flutter codebase to deliver rich multimodal reasoning alongside fast, zero-cost on-device AI.
+### 1. On-Device Voice & Turn Detection (Silero VAD + Smart Turn v3.2)
 
-| Capability                       | Provider / Model                                                                            | Where it Runs                    | Notes                                                                                                                                                                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **AI Tutor (Reasoning & Video)** | **Firebase AI Logic** → `gemini-4-hydrogen`                                                 | Cloud                            | Understands 1 FPS turn video (whiteboard + embedded mic audio), streams spoken explanations, and emits synchronized whiteboard tool calls.                                                                                                |
-| **AI Tutor Voice (Cloud)**       | **Firebase AI Logic** → `gemini-3.8-flash-lite-tts`                                         | Cloud                            | High-quality streaming cloud text-to-speech when selected or when local TTS is unavailable.                                                                                                                                               |
-| **AI Tutor Voice (Local)**       | **Google MediaPipe** (`mediapipe_audio`) → Phonon (`phonon_int8.litertlm`)                  | On-device                        | Free, low-latency streaming on-device TTS—ideal for students conserving credits.                                                                                                                                                          |
-| **Session Summaries**            | **Firebase AI Logic Hybrid Inference** (fallback: `gemini-3.5-flash-lite`)                  | On-device first → Cloud fallback | Summarizes each tutoring session to build cross-feature context for the tutor and search.                                                                                                                                                 |
-| **Companion Tools & Games**      | **Firebase AI Logic Hybrid Inference** (fallback: `gemini-3.5-flash-lite`)                  | On-device first → Cloud fallback | Powers Summarize, Translate (text & image), Quiz, and the True/False game using ML Kit Prompt API (Android), Apple Foundation Models (iOS/macOS), or Chrome Prompt API / Gemini Nano (Web 139+), falling back seamlessly to cloud Gemini. |
-| **Semantic Search Embeddings**   | **Google MediaPipe** (`mediapipe_retrieval`) → `embeddinggemma-2-text-vision-440m.litertlm` | On-device                        | Generates local vector embeddings stored in SQLite alongside FTS5 for private, offline-capable semantic search.                                                                                                                           |
-| **Turn & Voice Detection**       | **ONNX Runtime** (`flutter_onnxruntime`) → Silero VAD + Smart Turn v3.2                     | On-device                        | Detects speech vs. silence and distinguishes mid-thought pauses from completed turns locally.                                                                                                                                             |
+Instead of pushing raw microphone streams to the cloud or cutting students off mid-thought, Dwino AI runs a two-stage local audio pipeline via `flutter_onnxruntime`:
 
-### Why a Custom Real-Time Pipeline?
+- **Silero VAD** continuously classifies 16 kHz microphone frames into speech vs. silence on-device, buffering audio and triggering speech start/stop events.
+- **Smart Turn v3.2 (int8)** evaluates silence gaps (~1 s) to distinguish a student pausing to think (_"uh, let me check..."_) from a genuinely completed turn—preventing premature interruptions.
+- **Echo & Barge-In Control:** If the student speaks while the tutor is talking, playback suspends within 200 ms. Brief noise (< 300 ms sustained speech) automatically resumes playback; a real interruption becomes the next turn with full `interruptionContext`.
 
-Dwino AI uses a custom real-time pipeline instead of gemini live to:
+### 2. 1 FPS Turn Video Encoding (Efficiency Without Losing Context)
 
-- Leverage the latest most capable Gemini models (like `gemini-4-hydrogen`).
-- Eliminate the 2 minutes estimated limit of session duration.
-- Give students the choice between **free local TTS powered by Google MediaPipe** and **cloud Gemini TTS**.
+Rather than sending separate OCR snapshots, stroke coordinates, and audio transcripts, Dwino AI captures each student turn as a **single compact MP4 at 1 FPS** combining the **1600 × 1200 whiteboard canvas** and **embedded microphone audio** (capped at 900 KiB / 45 s per turn):
+
+- **Preserves temporal order:** The multimodal LLM (`gemini-4-hydrogen`) sees _how_ a diagram or equation was drawn step by step alongside what the student said (_"this part here"_).
+- **Bandwidth & token efficient:** 1 FPS keeps payloads small for students on mobile networks while retaining full visual and spatial context.
+- **Long-session sliding window:** Only the newest turns are sent as video; older turns are transcribed in the background and carried forward as persisted text transcripts alongside `Session_Observation` and `Student_Memory`.
+
+### 3. Synchronized Streaming Playback & Tool-Driven Whiteboard
+
+The tutor never draws with brittle raw pixel coordinates. Instead, it streams spoken sentences alongside structured whiteboard tool calls (`write_text`, `write_math`, `draw_svg`, `plot_function`, `mark_landmarks`, `point_at`, `focus_viewport`, and `edit_element` / `remove_element` scoped strictly to AI-owned elements so student strokes are never overwritten):
+
+- **Depth-1 speech prefetch:** While sentence _n_ plays (via local **MediaPipe Phonon TTS** or cloud `gemini-3.8-flash-lite-tts`), sentence _n + 1_ is synthesized in parallel.
+- **Ordered timeline:** Camera framing, 300–600 ms drawing animations, and spoken audio execute in lockstep and are logged as immutable `Session_Event` records for deterministic replay.
+
+### 4. Multiplatform Hybrid Inference Bridge
+
+For Companion Tools (Summarize, Translate, Quiz, True/False) and Session Summaries, Dwino AI uses a unified Dart **Hybrid Bridge** that prefers zero-cost on-device models and falls back to `gemini-3.5-flash-lite` in the cloud:
+
+- **Android:** Native Kotlin handlers over `MethodChannel` / `EventChannel` wrapping the Firebase AI Logic Android hybrid SDK (ML Kit Prompt API).
+- **iOS & macOS:** Local [`firebase_ai_hybrid_apple`](app/packages/firebase_ai_hybrid_apple) Swift plugin wrapping Apple Foundation Models + cloud fallback.
+- **Web:** Dart `js_interop` bindings to the Chrome Prompt API / Gemini Nano (Chrome Desktop 139+) + cloud fallback.
+
+### 5. Local-First Memory & Semantic Search
+
+Student `Session_Observation`, `Session_Summary`, and Companion results are chunked and synced incrementally into a per-user **SQLite** database (`sqlite_async` / WASM OPFS on Web) with **FTS5** keyword indexing and **on-device vector embeddings** (`mediapipe_retrieval` + `embeddinggemma-2-text-vision-440m.litertlm`), giving the tutor and search screen fast, private, offline-capable recall.
 
 ---
 
-## Firebase AI Logic Hybrid Inference in Flutter
+## Built with Kiro
 
-The official Flutter Firebase AI Logic package (`firebase_ai`) currently supports cloud inference only and does not yet expose Firebase AI Logic's hybrid on-device/cloud APIs. To bring true multiplatform hybrid inference to Flutter, we built a unified Dart **Hybrid Bridge** backed by platform-native integrations:
+Dwino AI was engineered end-to-end using **Kiro's spec-driven workflow**, combining formal specifications, property-based verification, steering rules, MCP tooling, and domain skills:
 
-- **Android:** Native Kotlin handlers communicating with Dart over `MethodChannel` and `EventChannel`, wrapping the Firebase AI Logic Android hybrid SDK (ML Kit Prompt API + Gemini cloud fallback).
-- **iOS & macOS:** Created the local [`firebase_ai_hybrid_apple`](app/packages/firebase_ai_hybrid_apple) Flutter plugin (Swift) wrapping the Firebase AI Logic SDK with Apple Foundation Models + Gemini cloud fallback.
-- **Web:** Dart `js_interop` bindings to the Firebase JS SDK hybrid mode (Chrome Prompt API / Gemini Nano on Chrome Desktop 139+ with Gemini cloud fallback).
+| Kiro Capability                                 | How It Was Used in Dwino AI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spec-Driven Development** (`.kiro/specs/`)    | **6 structured specs** (`requirements.md`, `design.md` / `bugfix.md`, `tasks.md`), anchored by [`01-dwino-ai-platform`](.kiro/specs/01-dwino-ai-platform/requirements.md) (53+ requirements, data models, Firestore security rules, and phased tasks) alongside focused specs like [`spooky-ui-style`](.kiro/specs/spooky-ui-style/requirements.md), [`startup-loading-and-browser-capability-rework`](.kiro/specs/startup-loading-and-browser-capability-rework/bugfix.md), [`mediapipe-web-asset-urls`](.kiro/specs/mediapipe-web-asset-urls/bugfix.md), [`onboarding-age-and-on-device-model-fixes`](.kiro/specs/onboarding-age-and-on-device-model-fixes/bugfix.md), and [`debuggable-error-logs`](.kiro/specs/debuggable-error-logs/bugfix.md). |
+| **Property-Based Testing** (`kiri_check`)       | **63 property test files** containing **141+ `property(...)` checks** in `app/test/` validating formal correctness properties from `design.md`—including whiteboard coordinate bounds, eraser stroke-splitting, AI element ownership isolation, Silero VAD framing invariance, browser capability gates, credit math, and self-test fallbacks.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Steering Documents** (`.kiro/steering/`)      | 4 persistent steering files ([`product.md`](.kiro/steering/product.md), [`structure.md`](.kiro/steering/structure.md), [`tech.md`](.kiro/steering/tech.md), [`rules.md`](.kiro/steering/rules.md)) keeping architecture boundaries, Riverpod/repository layering, i18n rules, and design tokens consistent across every generated change.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **MCP Integration** (`.kiro/settings/mcp.json`) | Configured the **Dart MCP server** (`dart mcp-server`) for live analyzer diagnostics, symbol resolution, and test feedback inside the agent loop.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Agent Skills** (`.kiro/skills/`)              | **8 specialized skills** covering Firestore rules creation & security auditing, Firebase Auth, Remote Config, Analytics, Crashlytics, and AI Logic.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
-All the logic: capability checks, model preparation, and credit settlement stay in shared Dart code behind one typed interface, giving Dwino AI a consistent multiplatform **Firebase AI Logic Hybrid Inference** experience across Android, iOS, macOS, and Web.
+---
 
 ---
 
@@ -198,24 +206,27 @@ flowchart LR
 
   subgraph App["Dwino AI Flutter App (Android · iOS · macOS · Web)"]
     direction TB
-    UI["Whiteboard & Companion UI"]
-    Voice["On-Device Voice & Audio<br/>Silero VAD · Smart Turn · MediaPipe Phonon TTS"]
-    Search["Local Index & Retrieval<br/>SQLite FTS5 · MediaPipe EmbeddingGemma"]
-    Bridge["Firebase AI Logic Client & Hybrid Bridge"]
+    Encoder["1 FPS Turn Video Encoder (MP4)"]
+    Search["Local Index & Retrieval<br/>SQLite FTS5 · EmbeddingGemma"]
+    Bridge["Inference Router & Hybrid Bridge"]
+  end
+
   end
 
   subgraph OnDevice["On-Device Hybrid Models"]
     LocalLLM["ML Kit Prompt API (Android)<br/>Apple Foundation Models (iOS/macOS)<br/>Chrome Prompt API / Gemini Nano (Web)"]
   end
 
-  subgraph Firebase["Firebase & Cloud AI"]
-    AILogic["Firebase AI Logic<br/>gemini-4-hydrogen · gemini-3.8-flash-lite-tts · gemini-3.5-flash-lite"]
-    Core["Firebase Core<br/>Auth · Firestore · Remote Config · App Check"]
+    Core["Auth · Firestore · Remote Config · App Check"]
+  end
+
   end
 
   Student --> UI
   UI --> Voice
+  Encoder --> Bridge
   UI --> Search
+  Bridge -->|"Prefer on-device"| LocalLLM
   UI --> Bridge
   Bridge -->|"Prefer on-device"| LocalLLM
   Bridge -->|"Tutor & Cloud fallback"| AILogic
@@ -228,7 +239,7 @@ flowchart LR
 sequenceDiagram
   participant S as Student
   participant A as Dwino AI (On-Device)
-  participant G as Firebase AI Logic (gemini-4-hydrogen)
+  S->>A: Draws on whiteboard and speaks
 
   S->>A: Draws on whiteboard and speaks
   A->>A: Silero VAD + Smart Turn v3.2 detect turn end
@@ -236,11 +247,11 @@ sequenceDiagram
   A->>G: Send MP4 turn + memory & session context
   loop Streamed response
     G-->>A: Streamed explanation sentence
-    A->>A: Speak via MediaPipe Phonon (local) or gemini-3.8-flash-lite-tts (cloud)
+    A->>A: Animate on board in sync with speech
     G-->>A: Whiteboard tool call (draw, plot, LaTeX, point)
     A->>A: Animate on board in sync with speech
   end
-  Note over S,A: Speaking during playback triggers instant local barge-in.
+
 ```
 
 ### Hybrid Inference Routing (Companion Tools & Session Summaries)
