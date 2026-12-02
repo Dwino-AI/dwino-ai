@@ -319,7 +319,7 @@
   "cfg_consent": {
     "v": 1,
     "minimumAge": 13,
-    "consentAge": 13,
+    "consentAge": 15,
     "termsVersion": "2026-01",
     "privacyVersion": "2026-01"
   },
