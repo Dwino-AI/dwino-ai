@@ -85,21 +85,21 @@ int get hashCode {
 /// @nodoc
 mixin _$ModelsConfig {
 
- Map<ModelRole, ModelEntry> get roles;
+ Map<ModelRole, ModelEntry> get roles; AiBackend get aiBackend;
 
 
 
 @override
 bool operator ==(Object other) {
   final _this = this as ModelsConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelsConfig&&const DeepCollectionEquality().equals(other.roles, _this.roles));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelsConfig&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&(identical(other.aiBackend, _this.aiBackend) || other.aiBackend == _this.aiBackend));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ModelsConfig;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.roles));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.roles),_this.aiBackend);
 }
 
 
@@ -114,7 +114,7 @@ int get hashCode {
 
 
 class _ModelsConfig implements ModelsConfig {
-  const _ModelsConfig({required  Map<ModelRole, ModelEntry> roles}): _roles = roles;
+  const _ModelsConfig({required  Map<ModelRole, ModelEntry> roles, this.aiBackend = AiBackend.googleAi}): _roles = roles;
   
 
  final  Map<ModelRole, ModelEntry> _roles;
@@ -124,19 +124,20 @@ class _ModelsConfig implements ModelsConfig {
   return EqualUnmodifiableMapView(_roles);
 }
 
+@override@JsonKey() final  AiBackend aiBackend;
 
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelsConfig&&const DeepCollectionEquality().equals(other.roles, _roles));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelsConfig&&const DeepCollectionEquality().equals(other.roles, _roles)&&(identical(other.aiBackend, aiBackend) || other.aiBackend == aiBackend));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_roles));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_roles),aiBackend);
 }
 
 

@@ -137,7 +137,15 @@ ModelsConfig parseModels(Map<String, Object?> json) {
       next = entries[next]!.fallbackRole;
     }
   }
-  return ModelsConfig(roles: entries);
+  // Optional, so a server that does not set it keeps the default (Gemini Developer API).
+  var backend = AiBackend.googleAi;
+  final root = _Obj.of(json, '');
+  if (root.has('aiBackend')) {
+    final parsed = AiBackend.fromWire(root.string('aiBackend', maxLength: 40));
+    if (parsed == null) throw const ConfigException('aiBackend', 'unknown backend');
+    backend = parsed;
+  }
+  return ModelsConfig(roles: entries, aiBackend: backend);
 }
 
 PricingConfig parsePricing(Map<String, Object?> json) {

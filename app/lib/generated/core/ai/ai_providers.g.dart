@@ -48,7 +48,7 @@ final class ModelEndpointProvider
   }
 }
 
-String _$modelEndpointHash() => r'b298314788c1626ba75f10335f09a28f0034994c';
+String _$modelEndpointHash() => r'5ef94efcd691cda626ef93034683fec57bf04bc2';
 
 /// One client per signed-in user, so failure counts and fallbacks never carry over to another account.
 

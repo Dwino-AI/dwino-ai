@@ -24,6 +24,24 @@ enum ModelRole {
   }
 }
 
+/// Which Firebase AI Logic backend serves the AI calls: the Gemini Developer API, or the Agent Platform Gemini API
+/// (formerly Vertex AI). Chosen by Remote_Config (`cfg_models.aiBackend`).
+enum AiBackend {
+  googleAi('google_ai'),
+  agentPlatform('agent_platform');
+
+  /// The value sent to the native and web handlers, and stored in Remote_Config.
+  final String wire;
+  const AiBackend(this.wire);
+
+  static AiBackend? fromWire(String wire) {
+    for (final b in values) {
+      if (b.wire == wire) return b;
+    }
+    return null;
+  }
+}
+
 enum Modality { text, image, audio, video }
 
 enum PriceUnit {
@@ -87,7 +105,10 @@ abstract class ModelEntry with _$ModelEntry {
 
 @freezed
 abstract class ModelsConfig with _$ModelsConfig {
-  const factory ModelsConfig({required Map<ModelRole, ModelEntry> roles}) = _ModelsConfig;
+  const factory ModelsConfig({
+    required Map<ModelRole, ModelEntry> roles,
+    @Default(AiBackend.googleAi) AiBackend aiBackend,
+  }) = _ModelsConfig;
 }
 
 // ---- pricing ----

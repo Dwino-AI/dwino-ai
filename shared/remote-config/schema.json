@@ -41,6 +41,10 @@
           "minimum": 1,
           "maximum": 1
         },
+        "aiBackend": {
+          "type": "string",
+          "enum": ["google_ai", "agent_platform"]
+        },
         "roles": {
           "type": "object",
           "properties": {

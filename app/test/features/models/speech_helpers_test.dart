@@ -1,6 +1,6 @@
-import 'package:dwino_ai/core/config/app_config.dart';
 import 'package:dwino_ai/core/models/model_downloader.dart';
 import 'package:dwino_ai/core/models/model_provisioner.dart';
+import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/features/models/speech_helpers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,10 +36,10 @@ void main() {
     );
   });
 
-  test('dev uses the Gemini Developer API; staging and production use the Agent Platform', () {
-    expect(const AppConfig.dev().aiBackend, AiBackend.googleAi);
-    expect(const AppConfig.staging().aiBackend, AiBackend.agentPlatform);
-    expect(const AppConfig.production().aiBackend, AiBackend.agentPlatform);
+  test('the AI backend wire values round-trip, and the bundled default is the Gemini Developer API', () {
     expect(AiBackend.agentPlatform.wire, 'agent_platform');
+    expect(AiBackend.fromWire('google_ai'), AiBackend.googleAi);
+    expect(AiBackend.fromWire('nope'), isNull);
+    expect(const ModelsConfig(roles: {}).aiBackend, AiBackend.googleAi);
   });
 }

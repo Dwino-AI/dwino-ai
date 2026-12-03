@@ -4,6 +4,7 @@
 // per open session and disposes it on leaving. Voice runs only while this device holds the writer lease and the
 // Model_Pack is ready.
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher, Brightness;
 
 import 'package:dwino_ai/core/search/search_providers.dart';
 import 'package:dwino_ai/features/tutor/session/observation_search.dart';
@@ -18,6 +19,9 @@ import 'package:dwino_ai/core/models/model_providers.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/services/device_id.dart';
+import 'package:dwino_ai/core/data/models/enums.dart' show UiStyle;
+import 'package:dwino_ai/core/state/style_providers.dart';
+import 'package:dwino_ai/core/state/theme_providers.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/utils/app_error.dart' show Cancelled;
 import 'package:dwino_ai/core/utils/app_log.dart';
@@ -161,6 +165,16 @@ class TutorSessionRuntime {
   late final UploadProcessor _uploads;
   final String _uid;
   final String _locale;
+
+  /// Spooky always counts as dark; otherwise the theme preference, with the system brightness for "system".
+  bool _isDarkTheme() {
+    if (_c.read(uiStyleChoiceProvider) == UiStyle.spooky) return true;
+    return switch (_c.read(themeChoiceProvider)) {
+      ThemePreference.dark => true,
+      ThemePreference.light => false,
+      ThemePreference.system => PlatformDispatcher.instance.platformBrightness == Brightness.dark,
+    };
+  }
   final DateTime _startedAt;
 
   /// What the caption pill shows; the screen hides it when captions are off, except a forced one.
@@ -311,6 +325,7 @@ class TutorSessionRuntime {
       ownerId: _uid,
       personal: workspaceId == 'p-$_uid',
       locale: () => _locale,
+      isDarkTheme: _isDarkTheme,
       openCalls: () => BundleTutorCalls(
         TutorClient(
           workspaceId: workspaceId,

@@ -8,13 +8,15 @@ import 'package:dwino_ai/core/services/connectivity_provider.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart';
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 part '../../generated/core/ai/ai_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 ModelEndpoint modelEndpoint(Ref ref) {
   final config = ref.watch(appConfigProvider);
-  return FirebaseAiEndpoint(FirebaseAiEndpoint.forBackend(config.aiBackend, config.aiLocation));
+  final backend = ref.watch(remoteSettingsControllerProvider.select((s) => s.models.aiBackend));
+  return FirebaseAiEndpoint(FirebaseAiEndpoint.forBackend(backend, config.aiLocation));
 }
 
 /// One client per signed-in user, so failure counts and fallbacks never carry over to another account.

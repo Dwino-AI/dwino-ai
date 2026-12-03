@@ -5,7 +5,6 @@ import 'package:dwino_ai/core/ai/abortable_client.dart';
 import 'package:dwino_ai/core/ai/ai_types.dart' as ai;
 import 'package:dwino_ai/core/ai/cloud_client.dart';
 import 'package:dwino_ai/core/ai/thought_headings.dart';
-import 'package:dwino_ai/core/config/app_config.dart' show AiBackend;
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/utils/app_error.dart';
 import 'package:firebase_ai/firebase_ai.dart';
@@ -49,7 +48,7 @@ class FirebaseAiEndpoint implements ModelEndpoint {
       responseJsonSchema: request.responseSchema,
       // Only the Tutor reasons: the speech, transcription and summary calls stay fast and cheap.
       thinkingConfig: request.role == ModelRole.tutorLlm
-          ? ThinkingConfig.withThinkingLevel(.low, includeThoughts: true)
+          ? ThinkingConfig.withThinkingLevel(.medium, includeThoughts: true)
           : null,
       responseModalities: request.audioOutput == null
           ? null

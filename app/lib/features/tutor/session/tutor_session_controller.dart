@@ -96,6 +96,9 @@ class TutorSessionController {
   final ObservationSearch? _search;
   final BRect? Function(String elementId)? _boundsOf;
 
+  /// Whether the app shows a dark theme now (the spooky style counts as dark). Null when unknown.
+  final bool Function()? _isDarkTheme;
+
   /// Told when the batch transcription starts and ends, so the microphone can pause meanwhile.
   final void Function(bool optimizing)? _onOptimizing;
 
@@ -142,6 +145,7 @@ class TutorSessionController {
     List<PromptPart> Function()? takeAttachments,
     ObservationSearch? search,
     BRect? Function(String elementId)? boundsOf,
+    bool Function()? isDarkTheme,
     void Function(bool optimizing)? onOptimizing,
   }) : _locale = locale,
        _openCalls = openCalls,
@@ -162,6 +166,7 @@ class TutorSessionController {
        _takeAttachments = takeAttachments ?? (() => const []),
        _search = search,
        _boundsOf = boundsOf,
+       _isDarkTheme = isDarkTheme,
        _onOptimizing = onOptimizing {
     _batcher = TranscriptionBatcher(transcribe: _transcribeBatch, persist: _persistTranscript);
   }
@@ -405,6 +410,7 @@ class TutorSessionController {
       ContextInput(
         locale: _locale(),
         personalWorkspace: personal,
+        darkTheme: _isDarkTheme?.call(),
         studentMemory: memory,
         pastObservations: _pastObservations(),
         observation: _observation,

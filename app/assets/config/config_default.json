@@ -2,6 +2,7 @@
   "cfg_schema_version": 1,
   "cfg_models": {
     "v": 1,
+    "aiBackend": "google_ai",
     "roles": {
       "tutor_llm": {
         "modelId": "gemini-4-hydrogen",

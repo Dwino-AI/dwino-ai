@@ -79,6 +79,9 @@ class ContextInput {
   final String locale;
   final bool personalWorkspace;
 
+  /// Whether the board is shown on a dark background (dark or spooky theme). Null when unknown.
+  final bool? darkTheme;
+
   /// The Student_Memory. Used only in a Personal_Workspace and only when not empty.
   final String? studentMemory;
 
@@ -105,6 +108,7 @@ class ContextInput {
   const ContextInput({
     required this.locale,
     required this.personalWorkspace,
+    this.darkTheme,
     this.studentMemory,
     this.pastObservations = const [],
     this.observation = '',
@@ -305,7 +309,13 @@ String _dateOnly(DateTime d) {
 String _systemInstruction(ContextInput input) {
   final b = StringBuffer(kTutorPrompt.trim());
   b.write('\n\nCurrent date: ${_dateOnly(input.now ?? DateTime.now())}.');
-  b.write('\n\n# Language\nSpeak and write in the language with tag "${input.locale}".');
+  b.write('\n\nCurrent locale: "${input.locale}".');
+  final dark = input.darkTheme;
+  if (dark != null) {
+    b.write(
+      '\n\nBoard theme: ${dark ? 'dark' : 'light'}. The board background is ${dark ? 'dark' : 'light'} so make sure to use colors that are easy to read on this background.'
+    );
+  }
 
   final memory = input.studentMemory?.trim();
   if (input.personalWorkspace && memory != null && memory.isNotEmpty) {
