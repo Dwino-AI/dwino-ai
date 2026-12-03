@@ -463,7 +463,7 @@ class _PlotView extends StatelessWidget {
       child: SizedBox(
         width: element.rect.width,
         height: element.rect.height,
-        child: CustomPaint(painter: PlotPainter(geometry, color, context.colors.hairline)),
+        child: CustomPaint(painter: PlotPainter(geometry, color, context.colors.textPrimary)),
       ),
     );
   }

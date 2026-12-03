@@ -66,7 +66,7 @@ class RichElementView extends StatelessWidget {
                 painter: PlotPainter(
                   geometry,
                   resolveBoardColor(e.argb, palette),
-                  colors.hairline,
+                  colors.textPrimary,
                   extraColors: [for (final s in e.extra) resolveBoardColor(s.argb, palette)],
                   labels: [for (final s in e.series) s.label],
                 ),

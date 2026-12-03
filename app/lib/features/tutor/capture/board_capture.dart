@@ -124,7 +124,7 @@ class BoardCapture {
             PlotPainter(
               geometry,
               resolveBoardColor(e.argb, palette),
-              ink.withValues(alpha: 0.4),
+              ink.withValues(alpha: 0.5),
               extraColors: [for (final s in e.extra) resolveBoardColor(s.argb, palette)],
               labels: [for (final s in e.series) s.label],
             ).paint(canvas, Size(e.rect.width, e.rect.height));
