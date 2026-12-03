@@ -492,7 +492,7 @@
     "standardDescription": "The clean, everyday look of the app.",
     "spookyDescription": "Gothic type, torn edges, drifting fog and flickering light. Always dark.",
     "spiderTitle": "Spider companion",
-    "spiderDescription": "A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.",
+    "spiderDescription": "A small spider wanders around the home page on its own. Right-click and it runs to a spot next to it.",
     "spiderReducedMotion": "The spider won't be visible because animations are disabled in your system or browser.",
     "reducedMotionNote": "The look will change, but animations are disabled in your system or browser, so the movement won't show.",
     "saveFailed": "Your look changed, but we couldn't save your choice. It may go back to the previous look next time."
@@ -667,7 +667,7 @@
     "gameHint": "Rounds of 10. Answer the Tutor's questions, or ask your own and catch the Tutor's wrong answers.",
     "moreGamesSoon": "More study games are on the way.",
     "unavailableTitle": "This tool is turned off right now.",
-    "offlineCloud": "You are offline. This run needs the internet, so it can start again when you are back online.",
+    "offlineCloud": "You are offline.",
     "input": {
       "textLabel": "Your text",
       "chooseFile": "Choose a file",
@@ -766,6 +766,33 @@
       "saveRetry": "Save again",
       "reviewTitle": "Round review",
       "reviewSummary": "Score after this round: {score}"
+    },
+    "haunting": {
+      "meterLabel": "Dread",
+      "tierName": {
+        "serene": "Serene",
+        "uneasy": "Uneasy",
+        "haunted": "Haunted",
+        "possessed": "Possessed"
+      },
+      "verdict": {
+        "serene": {
+          "title": "The spirits are at peace",
+          "body": "The candles glow and the shadows keep their distance. Whatever lurked here has gone."
+        },
+        "uneasy": {
+          "title": "Something stirs in the fog",
+          "body": "The air is still and the candle flickers. The house is not convinced yet."
+        },
+        "haunted": {
+          "title": "The house is watching",
+          "body": "Cobwebs creep across the walls and eyes gleam in the dark. Every wrong answer feeds it."
+        },
+        "possessed": {
+          "title": "You are possessed",
+          "body": "The walls bleed and the lights scream. Practise these again to drive it out."
+        }
+      }
     },
     "studyContext": {
       "using": "Using your recent sessions as context: {titles}",

@@ -8,6 +8,8 @@ import 'dart:async';
 
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_logic.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart' show pastSummaryProvider, sessionListProvider;
@@ -353,59 +355,87 @@ class _GamePageState extends ConsumerState<GamePage> {
     final t = context.tr.companion;
     final gate = ref.watch(companionRunGateProvider);
     final viewing = _viewing;
-    return ContentFrame(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(DwinoSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ToolHeader(workspaceId: _workspaceId, title: t.game, hint: t.gameHint),
-            const SizedBox(height: DwinoSpacing.lg),
-            if (!gate.online) ...[
-              StatusBanner(kind: StatusKind.warning, message: t.offlineCloud),
+    return HauntingStage(
+      state: _hauntingState(),
+      child: ContentFrame(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(DwinoSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ToolHeader(workspaceId: _workspaceId, title: t.game, hint: t.gameHint),
               const SizedBox(height: DwinoSpacing.lg),
-            ],
-            if (_error != null) ...[
-              StatusBanner(kind: StatusKind.danger, message: _error!, onDismiss: () => setState(() => _error = null)),
-              const SizedBox(height: DwinoSpacing.lg),
-            ],
-            if (viewing != null)
-              _review(viewing.result, viewing.round)
-            else ...[
-              _scoreCard(),
-              const SizedBox(height: DwinoSpacing.lg),
-              if (_feedback != null && !_busy) ...[
-                _ClaimCard(claim: _feedback!),
+              if (!gate.online) ...[
+                StatusBanner(kind: StatusKind.warning, message: t.offlineCloud),
                 const SizedBox(height: DwinoSpacing.lg),
               ],
-              _playArea(gate),
+              if (_error != null) ...[
+                StatusBanner(kind: StatusKind.danger, message: _error!, onDismiss: () => setState(() => _error = null)),
+                const SizedBox(height: DwinoSpacing.lg),
+              ],
+              if (viewing != null)
+                _review(viewing.result, viewing.round)
+              else ...[
+                _scoreCard(),
+                const SizedBox(height: DwinoSpacing.lg),
+                if (_feedback != null && !_busy) ...[
+                  _ClaimCard(claim: _feedback!),
+                  const SizedBox(height: DwinoSpacing.lg),
+                ],
+                _playArea(gate),
+              ],
+              const SizedBox(height: DwinoSpacing.xl),
+              SavedResultsSection(workspaceId: _workspaceId, tool: CompanionTool.game, onOpen: _open),
             ],
-            const SizedBox(height: DwinoSpacing.xl),
-            SavedResultsSection(workspaceId: _workspaceId, tool: CompanionTool.game, onOpen: _open),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  /// The spooky dread of the round on screen: it follows the claims scored so far and turns to the results effect when
+  /// the round is over. A stored round that is open shows its own.
+  HauntingState _hauntingState() {
+    final viewing = _viewing;
+    if (viewing != null) {
+      final trail = hauntingTrail([for (final c in viewing.round.claims) c.outcome.isGood]);
+      return HauntingState(dread: trail.last, finale: true);
+    }
+    final done = _game.claimsInRound.clamp(0, _game.history.length);
+    if (done == 0) return HauntingState.idle;
+    final claims = _game.history.sublist(_game.history.length - done);
+    final trail = hauntingTrail([for (final c in claims) c.outcome.isGood]);
+    return HauntingState(dread: trail.last, finale: _game.roundOver);
   }
 
   Widget _scoreCard() {
     final g = context.tr.companion.gameTool;
     final theme = Theme.of(context);
     final inRound = _game.roundOver ? kClaimsPerRound : (_game.claimsInRound + 1).clamp(1, kClaimsPerRound);
+    final haunting = _hauntingState();
     return SectionCard(
       spookyIndex: 0,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(g.score(score: _game.score), style: theme.textTheme.titleLarge),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(g.score(score: _game.score), style: theme.textTheme.titleLarge),
+                ),
+              ),
+              Text(
+                g.questionOf(current: inRound, total: kClaimsPerRound),
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
           ),
-          Text(
-            g.questionOf(current: inRound, total: kClaimsPerRound),
-            style: theme.textTheme.labelLarge,
-          ),
+          if (context.isSpooky && haunting.active) ...[
+            const SizedBox(height: DwinoSpacing.md),
+            HauntingMeter(dread: haunting.dread),
+          ],
         ],
       ),
     );
@@ -520,6 +550,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        HauntingVerdict(tier: _hauntingState().tier),
         Semantics(header: true, child: Text(g.roundDone, style: theme.textTheme.titleMedium)),
         const SizedBox(height: DwinoSpacing.xs),
         Text(g.roundSummary(total: kClaimsPerRound, score: _game.score)),
@@ -649,6 +680,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        HauntingVerdict(tier: _hauntingState().tier),
         SectionCard(
           spookyIndex: 0,
           child: Column(
@@ -685,13 +717,7 @@ class _ClaimCard extends StatelessWidget {
 
   String _option(int? i) => i != null && i >= 0 && i < claim.options.length ? claim.options[i] : '';
 
-  bool get _good => switch (claim.outcome) {
-    ClaimOutcome.correctAnswer ||
-    ClaimOutcome.flaggedFalse ||
-    ClaimOutcome.flaggedFalseWithReason ||
-    ClaimOutcome.confirmedTrue => true,
-    ClaimOutcome.wrongAnswer || ClaimOutcome.wrongJudgement => false,
-  };
+  bool get _good => claim.outcome.isGood;
 
   @override
   Widget build(BuildContext context) {

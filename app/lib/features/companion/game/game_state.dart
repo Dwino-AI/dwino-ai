@@ -86,6 +86,17 @@ enum ClaimOutcome {
   wrongJudgement,
 }
 
+extension ClaimOutcomeGood on ClaimOutcome {
+  /// Whether the Student was right.
+  bool get isGood => switch (this) {
+    ClaimOutcome.correctAnswer ||
+    ClaimOutcome.flaggedFalse ||
+    ClaimOutcome.flaggedFalseWithReason ||
+    ClaimOutcome.confirmedTrue => true,
+    ClaimOutcome.wrongAnswer || ClaimOutcome.wrongJudgement => false,
+  };
+}
+
 /// A finished item.
 class GameClaim {
   final GameMode mode;

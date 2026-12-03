@@ -1447,9 +1447,9 @@ class Translations$uiStyle$en {
   /// en: 'Spider companion'
   String get spiderTitle => 'Spider companion';
 
-  /// en: 'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.'
+  /// en: 'A small spider wanders around the home page on its own. Right-click and it runs to a spot next to it.'
   String get spiderDescription =>
-      'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.';
+      'A small spider wanders around the home page on its own. Right-click and it runs to a spot next to it.';
 
   /// en: 'The spider won't be visible because animations are disabled in your system or browser.'
   String get spiderReducedMotion =>
@@ -2005,15 +2005,15 @@ class Translations$companion$en {
   /// en: 'This tool is turned off right now.'
   String get unavailableTitle => 'This tool is turned off right now.';
 
-  /// en: 'You are offline. This run needs the internet, so it can start again when you are back online.'
-  String get offlineCloud =>
-      'You are offline. This run needs the internet, so it can start again when you are back online.';
+  /// en: 'You are offline.'
+  String get offlineCloud => 'You are offline.';
 
   late final Translations$companion$input$en input = Translations$companion$input$en.internal(_root);
   late final Translations$companion$summary$en summary = Translations$companion$summary$en.internal(_root);
   late final Translations$companion$translation$en translation = Translations$companion$translation$en.internal(_root);
   late final Translations$companion$quizTool$en quizTool = Translations$companion$quizTool$en.internal(_root);
   late final Translations$companion$gameTool$en gameTool = Translations$companion$gameTool$en.internal(_root);
+  late final Translations$companion$haunting$en haunting = Translations$companion$haunting$en.internal(_root);
   late final Translations$companion$studyContext$en studyContext = Translations$companion$studyContext$en.internal(
     _root,
   );
@@ -2548,6 +2548,24 @@ class Translations$companion$gameTool$en {
   String reviewSummary({required Object score}) => 'Score after this round: ${score}';
 }
 
+// Path: companion.haunting
+class Translations$companion$haunting$en {
+  Translations$companion$haunting$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Dread'
+  String get meterLabel => 'Dread';
+
+  late final Translations$companion$haunting$tierName$en tierName =
+      Translations$companion$haunting$tierName$en.internal(_root);
+  late final Translations$companion$haunting$verdict$en verdict = Translations$companion$haunting$verdict$en.internal(
+    _root,
+  );
+}
+
 // Path: companion.studyContext
 class Translations$companion$studyContext$en {
   Translations$companion$studyContext$en.internal(this._root);
@@ -2715,6 +2733,104 @@ class Translations$companion$gameTool$outcome$en {
 
   /// en: 'Not quite.'
   String get wrongJudgement => 'Not quite.';
+}
+
+// Path: companion.haunting.tierName
+class Translations$companion$haunting$tierName$en {
+  Translations$companion$haunting$tierName$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Serene'
+  String get serene => 'Serene';
+
+  /// en: 'Uneasy'
+  String get uneasy => 'Uneasy';
+
+  /// en: 'Haunted'
+  String get haunted => 'Haunted';
+
+  /// en: 'Possessed'
+  String get possessed => 'Possessed';
+}
+
+// Path: companion.haunting.verdict
+class Translations$companion$haunting$verdict$en {
+  Translations$companion$haunting$verdict$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+  late final Translations$companion$haunting$verdict$serene$en serene =
+      Translations$companion$haunting$verdict$serene$en.internal(_root);
+  late final Translations$companion$haunting$verdict$uneasy$en uneasy =
+      Translations$companion$haunting$verdict$uneasy$en.internal(_root);
+  late final Translations$companion$haunting$verdict$haunted$en haunted =
+      Translations$companion$haunting$verdict$haunted$en.internal(_root);
+  late final Translations$companion$haunting$verdict$possessed$en possessed =
+      Translations$companion$haunting$verdict$possessed$en.internal(_root);
+}
+
+// Path: companion.haunting.verdict.serene
+class Translations$companion$haunting$verdict$serene$en {
+  Translations$companion$haunting$verdict$serene$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'The spirits are at peace'
+  String get title => 'The spirits are at peace';
+
+  /// en: 'The candles glow and the shadows keep their distance. Whatever lurked here has gone.'
+  String get body => 'The candles glow and the shadows keep their distance. Whatever lurked here has gone.';
+}
+
+// Path: companion.haunting.verdict.uneasy
+class Translations$companion$haunting$verdict$uneasy$en {
+  Translations$companion$haunting$verdict$uneasy$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Something stirs in the fog'
+  String get title => 'Something stirs in the fog';
+
+  /// en: 'The air is still and the candle flickers. The house is not convinced yet.'
+  String get body => 'The air is still and the candle flickers. The house is not convinced yet.';
+}
+
+// Path: companion.haunting.verdict.haunted
+class Translations$companion$haunting$verdict$haunted$en {
+  Translations$companion$haunting$verdict$haunted$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'The house is watching'
+  String get title => 'The house is watching';
+
+  /// en: 'Cobwebs creep across the walls and eyes gleam in the dark. Every wrong answer feeds it.'
+  String get body => 'Cobwebs creep across the walls and eyes gleam in the dark. Every wrong answer feeds it.';
+}
+
+// Path: companion.haunting.verdict.possessed
+class Translations$companion$haunting$verdict$possessed$en {
+  Translations$companion$haunting$verdict$possessed$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'You are possessed'
+  String get title => 'You are possessed';
+
+  /// en: 'The walls bleed and the lights scream. Practise these again to drive it out.'
+  String get body => 'The walls bleed and the lights scream. Practise these again to drive it out.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -3225,7 +3341,7 @@ extension on Translations {
           'uiStyle.spookyDescription' => 'Gothic type, torn edges, drifting fog and flickering light. Always dark.',
           'uiStyle.spiderTitle' => 'Spider companion',
           'uiStyle.spiderDescription' =>
-            'A small spider wanders around on its own. Click or tap anywhere and it runs to a spot next to it.',
+            'A small spider wanders around the home page on its own. Right-click and it runs to a spot next to it.',
           'uiStyle.spiderReducedMotion' =>
             'The spider won\'t be visible because animations are disabled in your system or browser.',
           'uiStyle.reducedMotionNote' =>
@@ -3408,8 +3524,7 @@ extension on Translations {
             'Rounds of 10. Answer the Tutor\'s questions, or ask your own and catch the Tutor\'s wrong answers.',
           'companion.moreGamesSoon' => 'More study games are on the way.',
           'companion.unavailableTitle' => 'This tool is turned off right now.',
-          'companion.offlineCloud' =>
-            'You are offline. This run needs the internet, so it can start again when you are back online.',
+          'companion.offlineCloud' => 'You are offline.',
           'companion.input.textLabel' => 'Your text',
           'companion.input.chooseFile' => 'Choose a file',
           'companion.input.chooseFileText' => 'Choose a text file',
@@ -3515,6 +3630,23 @@ extension on Translations {
           'companion.gameTool.saveRetry' => 'Save again',
           'companion.gameTool.reviewTitle' => 'Round review',
           'companion.gameTool.reviewSummary' => ({required Object score}) => 'Score after this round: ${score}',
+          'companion.haunting.meterLabel' => 'Dread',
+          'companion.haunting.tierName.serene' => 'Serene',
+          'companion.haunting.tierName.uneasy' => 'Uneasy',
+          'companion.haunting.tierName.haunted' => 'Haunted',
+          'companion.haunting.tierName.possessed' => 'Possessed',
+          'companion.haunting.verdict.serene.title' => 'The spirits are at peace',
+          'companion.haunting.verdict.serene.body' =>
+            'The candles glow and the shadows keep their distance. Whatever lurked here has gone.',
+          'companion.haunting.verdict.uneasy.title' => 'Something stirs in the fog',
+          'companion.haunting.verdict.uneasy.body' =>
+            'The air is still and the candle flickers. The house is not convinced yet.',
+          'companion.haunting.verdict.haunted.title' => 'The house is watching',
+          'companion.haunting.verdict.haunted.body' =>
+            'Cobwebs creep across the walls and eyes gleam in the dark. Every wrong answer feeds it.',
+          'companion.haunting.verdict.possessed.title' => 'You are possessed',
+          'companion.haunting.verdict.possessed.body' =>
+            'The walls bleed and the lights scream. Practise these again to drive it out.',
           'companion.studyContext.using' => ({
             required Object titles,
           }) => 'Using your recent sessions as context: ${titles}',

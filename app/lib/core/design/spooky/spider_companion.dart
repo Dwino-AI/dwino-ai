@@ -3,20 +3,21 @@ import 'dart:math' as math;
 
 import 'package:dwino_ai/core/design/spooky/spider_motion.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
+import 'package:flutter/gestures.dart' show PointerDownEvent, kSecondaryMouseButton;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 const double _fadeInSeconds = 0.4;
 
-/// How long the spider rests between two wander legs, and how long it stays next to a click before it wanders again.
+/// How long the spider rests between two wander legs, and how long it stays next to a right click before it wanders on.
 const double _restMinSeconds = 1;
 const double _restMaxSeconds = 4;
 const Duration _clickStay = Duration(seconds: 4);
 
-/// A small drawn spider that wanders around over [child] on its own. When the user clicks or taps, it runs to a spot
-/// next to that point (never on top of it) and stays there for a few seconds before it wanders on. It is a layer above
-/// the content: it ignores pointer input, is not in the semantics tree and only listens to the pointer events that
-/// reach it from the content, without taking them.
+/// A small drawn spider that wanders around over [child] on its own. When the user right-clicks (the secondary mouse
+/// button), it runs to a spot next to that point (never on top of it) and stays there for a few seconds before it
+/// wanders on. Other clicks and taps do not move it. It is a layer above the content: it ignores pointer input, is not
+/// in the semantics tree and only listens to the pointer events that reach it from the content, without taking them.
 ///
 /// The ticker runs only while the spider moves or fades; while it rests, a timer wakes it for the next leg. Nothing
 /// ticks while the app is in the background. With [enabled] false nothing is shown and nothing ticks.
@@ -47,8 +48,9 @@ class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
   /// The point the spider is walking to on a wander leg.
   Offset _waypoint = Offset.zero;
 
-  /// The last click or tap while the spider heads for it or stays next to it; null while it wanders.
+  /// The last right click while the spider heads for it or stays next to it; null while it wanders.
   Offset? _click;
+
   Timer? _rest;
   bool _visible = false;
   bool _background = false;
@@ -187,9 +189,9 @@ class _SpiderCompanionLayerState extends State<SpiderCompanionLayer>
     }
   }
 
-  /// A click or tap anywhere: the spider runs to the spot next to it.
+  /// A right click anywhere: the spider runs to the spot next to it.
   void _onPointerDown(PointerDownEvent e) {
-    if (!_active || !_visible) return;
+    if (!_active || !_visible || e.buttons & kSecondaryMouseButton == 0) return;
     _rest?.cancel();
     _click = e.localPosition;
     _wake();

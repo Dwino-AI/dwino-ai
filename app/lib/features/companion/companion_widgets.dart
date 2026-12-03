@@ -1,8 +1,13 @@
 // Building blocks shared by the Summarize, Translate and Quiz screens (Requirement 42, 37).
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_logic.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_widgets.dart';
+import 'package:dwino_ai/core/design/spooky/spooky_motion.dart'
+    show spookyStill;
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart' show SpookyKind;
 import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -422,10 +427,15 @@ class TranslationView extends StatelessWidget {
 class QuizPlayer extends StatefulWidget {
   final List<QuizQuestion> questions;
   final VoidCallback onNewQuiz;
+
+  /// Receives the dread of the answers in the spooky style. A quiz gives no feedback while it is played, so the
+  /// dread builds up answer by answer when the score is shown.
+  final HauntingController? haunting;
   const QuizPlayer({
     super.key,
     required this.questions,
     required this.onNewQuiz,
+    this.haunting,
   });
 
   @override
@@ -436,6 +446,7 @@ class _QuizPlayerState extends State<QuizPlayer> {
   late QuizSession _session = QuizSession(widget.questions);
   int _index = 0;
   bool _finished = false;
+  Timer? _replay;
 
   @override
   void didUpdateWidget(QuizPlayer old) {
@@ -443,11 +454,50 @@ class _QuizPlayerState extends State<QuizPlayer> {
     if (!identical(old.questions, widget.questions)) _restart();
   }
 
-  void _restart() => setState(() {
-    _session = QuizSession(widget.questions);
-    _index = 0;
-    _finished = false;
-  });
+  @override
+  void dispose() {
+    _replay?.cancel();
+    widget.haunting?.resetLater();
+    super.dispose();
+  }
+
+  void _restart() {
+    _replay?.cancel();
+    widget.haunting?.set(HauntingState.idle);
+    setState(() {
+      _session = QuizSession(widget.questions);
+      _index = 0;
+      _finished = false;
+    });
+  }
+
+  /// Plays the answers back one by one, so the dread rises and falls as it would have, then shows the results effect.
+  void _haunt() {
+    final haunting = widget.haunting;
+    if (haunting == null) return;
+    final trail = hauntingTrail([
+      for (var i = 0; i < _session.length; i++) _session.isCorrect(i),
+    ]);
+    final done = HauntingState(dread: trail.last, finale: true);
+    if (!context.isSpooky || spookyStill(context)) {
+      haunting.set(done);
+      return;
+    }
+    haunting.set(HauntingState(dread: trail.first));
+    var step = 0;
+    final interval = Duration(
+      milliseconds: (4500 / _session.length).clamp(150, 450).round(),
+    );
+    _replay = Timer.periodic(interval, (timer) {
+      step++;
+      if (step < trail.length) {
+        haunting.set(HauntingState(dread: trail[step]));
+      } else {
+        timer.cancel();
+        haunting.set(done);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) =>
@@ -487,6 +537,7 @@ class _QuizPlayerState extends State<QuizPlayer> {
               : () => setState(() {
                   if (last) {
                     _finished = true;
+                    _haunt();
                   } else {
                     _index++;
                   }
@@ -512,6 +563,16 @@ class _QuizPlayerState extends State<QuizPlayer> {
           ),
         ),
         const SizedBox(height: DwinoSpacing.lg),
+        if (widget.haunting case final haunting?)
+          ValueListenableBuilder<HauntingState>(
+            valueListenable: haunting,
+            builder: (context, state, _) => state.finale
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: DwinoSpacing.md),
+                    child: HauntingVerdict(tier: state.tier),
+                  )
+                : const SizedBox.shrink(),
+          ),
         for (var i = 0; i < _session.length; i++) ...[
           _ReviewCard(
             number: i + 1,

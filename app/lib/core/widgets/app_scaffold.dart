@@ -1,3 +1,4 @@
+import 'package:dwino_ai/core/design/spooky/haunting_widgets.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_nav.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_shapes.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_widgets.dart';
@@ -110,8 +111,10 @@ class _AppScaffoldState extends State<AppScaffold> {
               Expanded(child: frame),
             ],
           );
-    Widget backdrop(Widget body) =>
-        spooky && widget.backdrop ? SpookyBackdrop(child: body) : body;
+    // The haunting of the quiz and the game covers the page area only, not the navigation.
+    Widget backdrop(Widget body) => HauntingLayer(
+      child: spooky && widget.backdrop ? SpookyBackdrop(child: body) : body,
+    );
 
     if (size.isCompact) {
       final appBar = (widget.header != null || widget.actions.isNotEmpty)

@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:dwino_ai/core/data/models/content_models.dart';
 import 'package:dwino_ai/core/data/models/enums.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_logic.dart';
+import 'package:dwino_ai/core/design/spooky/haunting_widgets.dart';
 import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/remote_config/config_types.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
@@ -157,6 +159,9 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
     return null;
   }
 
+  /// Wraps the whole screen. The Quiz screen haunts it in the spooky style.
+  Widget frame(Widget body) => body;
+
   /// The banners and the stored results that every screen shows around its own input.
   Widget layout({
     required String title,
@@ -168,38 +173,43 @@ abstract class _ToolState<W extends ConsumerStatefulWidget> extends ConsumerStat
     required Widget? result,
   }) {
     final t = context.tr.companion;
-    return ContentFrame(
-      // A scroll view with a column, not a lazy list: every section stays built, so nothing is rebuilt or changes
-      // height while scrolling.
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(DwinoSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ToolHeader(workspaceId: workspaceId, title: title, hint: hint),
-            const SizedBox(height: DwinoSpacing.lg),
-            if (!gate.online) ...[
-              StatusBanner(kind: StatusKind.warning, message: needsCloud ? t.offlineCloud : context.tr.common.offline),
+    return frame(
+      ContentFrame(
+        // A scroll view with a column, not a lazy list: every section stays built, so nothing is rebuilt or changes
+        // height while scrolling.
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(DwinoSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ToolHeader(workspaceId: workspaceId, title: title, hint: hint),
               const SizedBox(height: DwinoSpacing.lg),
-            ],
-            ...input,
-            const SizedBox(height: DwinoSpacing.lg),
-            if (result == null) ...[
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
-              ),
-              const SizedBox(height: DwinoSpacing.sm),
-            ],
-            runButton,
-            if (error != null) ...[
+              if (!gate.online) ...[
+                StatusBanner(
+                  kind: StatusKind.warning,
+                  message: needsCloud ? t.offlineCloud : context.tr.common.offline,
+                ),
+                const SizedBox(height: DwinoSpacing.lg),
+              ],
+              ...input,
               const SizedBox(height: DwinoSpacing.lg),
-              StatusBanner(kind: StatusKind.danger, message: error!, onDismiss: () => setState(() => error = null)),
+              if (result == null) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ModelVariantLabel(variant: gate.expectedVariant, subject: context.tr.modelVariant.expected),
+                ),
+                const SizedBox(height: DwinoSpacing.sm),
+              ],
+              runButton,
+              if (error != null) ...[
+                const SizedBox(height: DwinoSpacing.lg),
+                StatusBanner(kind: StatusKind.danger, message: error!, onDismiss: () => setState(() => error = null)),
+              ],
+              if (result != null) ...[const SizedBox(height: DwinoSpacing.xl), result],
+              const SizedBox(height: DwinoSpacing.xl),
+              SavedResultsSection(workspaceId: workspaceId, tool: tool, onOpen: open),
             ],
-            if (result != null) ...[const SizedBox(height: DwinoSpacing.xl), result],
-            const SizedBox(height: DwinoSpacing.xl),
-            SavedResultsSection(workspaceId: workspaceId, tool: tool, onOpen: open),
-          ],
+          ),
         ),
       ),
     );
@@ -457,11 +467,22 @@ class _QuizPageState extends _ToolState<QuizPage> {
   @override
   CompanionTool get tool => CompanionTool.quiz;
 
+  /// What the answered quiz does to the spooky style (see [HauntingStage]).
+  final _haunting = HauntingController();
+
   @override
   void dispose() {
     _text.dispose();
+    _haunting.dispose();
     super.dispose();
   }
+
+  @override
+  Widget frame(Widget body) => ValueListenableBuilder<HauntingState>(
+    valueListenable: _haunting,
+    child: body,
+    builder: (context, state, child) => HauntingStage(state: state, child: child!),
+  );
 
   Future<void> _choose() async {
     final input = await pickFile(allowImage: false);
@@ -602,6 +623,7 @@ class _QuizPageState extends _ToolState<QuizPage> {
                   QuizPlayer(
                     key: ValueKey(generation),
                     questions: output.questions,
+                    haunting: _haunting,
                     onNewQuiz: () => setState(() => shown = null),
                   ),
                 ],

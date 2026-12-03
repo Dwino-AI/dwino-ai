@@ -2,7 +2,6 @@ import 'package:dwino_ai/core/design/spooky/spider_companion.dart';
 import 'package:dwino_ai/core/design/spooky/spooky_motion.dart';
 import 'package:dwino_ai/core/design/tokens.dart' show UiStyle;
 import 'package:dwino_ai/core/routing/app_router.dart';
-import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/state/spider_providers.dart';
 import 'package:dwino_ai/core/state/style_providers.dart';
 import 'package:flutter/scheduler.dart';
@@ -10,13 +9,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-final RegExp _tutorSessionPath = RegExp(r'^/w/[^/]+/sessions/[^/]+$');
+final RegExp _homePath = RegExp(r'^/w/[^/]+/home$');
 
-/// Screens that render in the Standard style whatever the look is, so the spooky spider does not belong there.
-const Set<String> _standardOnlyPaths = {AppPaths.signIn, AppPaths.verifyEmail, AppPaths.onboarding};
-
-/// Whether the spider may show on the screen at [path]: not on the Tutor session and not on the Standard-only screens.
-bool spiderAllowedOn(String path) => !_tutorSessionPath.hasMatch(path) && !_standardOnlyPaths.contains(path);
+/// Whether the spider may show on the screen at [path]: only on the home page of a workspace.
+bool spiderAllowedOn(String path) => _homePath.hasMatch(path);
 
 /// How many screens that must not show the spider are mounted right now (the Tutor session). Counted by mounted
 /// screens and not by the route path, because a screen opened with `push` can leave the router's current path unchanged.

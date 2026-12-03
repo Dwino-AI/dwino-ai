@@ -9,6 +9,7 @@ import 'package:dwino_ai/core/design/tokens.dart';
 import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/remote_config/remote_settings_providers.dart';
 import 'package:dwino_ai/core/state/style_providers.dart';
+import 'package:dwino_ai/core/utils/app_log.dart';
 import 'package:dwino_ai/core/widgets/standard_only_scope.dart';
 import 'package:dwino_ai/core/state/user_providers.dart';
 import 'package:dwino_ai/core/widgets/buttons.dart';
@@ -117,9 +118,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           try {
             await controller.complete();
             if (context.mounted) context.go('/');
-          } catch (_) {
-            if (context.mounted)
+          } catch (e) {
+            AppLog.error(LogCode.unhandled, error: e);
+            if (context.mounted) {
               Toast.show(context, t.saveFailed, kind: StatusKind.danger);
+            }
           } finally {
             if (mounted) setState(() => _saving = false);
           }
