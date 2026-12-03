@@ -50,7 +50,7 @@ void main() {
       ['Writing now.'],
       ['Done.'],
     ]);
-    expect(board.events, ['begin', 'frame', 'apply:add_element', 'reveal:a']);
+    expect(board.events, ['frame', 'apply:add_element', 'reveal:a']);
     expect(board.state.registry.keys, ['a']);
   });
 

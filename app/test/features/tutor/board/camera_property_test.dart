@@ -31,9 +31,11 @@ void main() {
     integer(min: 1, max: 700),
   );
 
-  // Feature: dwino-ai-platform, Property 18: Camera tracking pauses after manual control
+  // Feature: dwino-ai-platform, Property 18: Manual camera control stops the running movement, and holding the
+  // board skips framing
   property(
-    'Feature: dwino-ai-platform, Property 18: no automatic movement after a manual pan or zoom until the next reply',
+    'Feature: dwino-ai-platform, Property 18: after a manual change or while the board is held, the camera moves '
+    'only by a later frame made while the board is not held',
     () {
       forAll(list(step, minLength: 1, maxLength: 40), (steps) {
         final clock = _Clock();
@@ -46,12 +48,14 @@ void main() {
 
         var changes = 0;
         viewport.addListener(() => changes++);
-        ({double zoom, Pt center})? frozen; // the camera when the Student took control
+        ({double zoom, Pt center})? frozen; // the camera the Student left, until the next effective frame
+        var holding = false;
 
         for (final (kind, a, b, ms) in steps) {
           switch (kind) {
             case 0: // the Tutor frames something
               director.frame(BRect.fromXYWH(a, b, 100 + a % 300, 80 + b % 200));
+              if (!holding) frozen = null;
             case 1: // the Student pans or zooms
               if (ms.isEven) {
                 viewport.panBy(Offset(a - 700, b - 500), view);
@@ -59,29 +63,30 @@ void main() {
                 viewport.zoomBy(0.5 + a / 800, Offset(a % 800, b % 600), view);
               }
               frozen = (zoom: viewport.zoom, center: viewport.center);
-            case 2: // a new reply
-              director.beginReply();
-              frozen = null;
+            case 2: // the Student puts a finger on the board or lifts it
+              if (holding) {
+                viewport.releaseByUser();
+              } else {
+                viewport.holdByUser();
+                frozen = (zoom: viewport.zoom, center: viewport.center);
+              }
+              holding = !holding;
             default:
               break;
           }
           final before = changes;
           clock.advance(Duration(milliseconds: ms));
           if (frozen != null) {
-            expect(director.autoTracking, isFalse);
-            expect(changes, before, reason: 'the camera moved by itself after a manual change');
+            expect(changes, before, reason: 'the camera moved by itself after a manual change or while held');
             expect(viewport.zoom, frozen.zoom);
             expect(viewport.center, frozen.center);
           }
         }
-        // Automatic framing is available again in the next reply.
-        director.beginReply();
-        expect(director.autoTracking, isTrue);
       });
     },
   );
 
-  property('Feature: dwino-ai-platform, Property 18: framing in a new reply moves the camera again', () {
+  property('Feature: dwino-ai-platform, Property 18: the next element is framed again after a manual change', () {
     forAll(
       combine2(
         float(min: 0, max: 1200, nan: false, infinity: false),
@@ -95,12 +100,16 @@ void main() {
           director.dispose();
           viewport.dispose();
         });
+        final rect = BRect.fromXYWH(v.$1, v.$2, 100, 80);
+        final target = CameraDirector.targetFor(rect, view);
         viewport.panBy(const Offset(5, 5), view);
-        director.frame(BRect.fromXYWH(v.$1, v.$2, 100, 80)); // ignored
+        viewport.holdByUser();
+        director.frame(rect); // skipped: the board is held
         expect(viewport.zoom, 1);
-        director.beginReply();
-        director.frame(BRect.fromXYWH(v.$1, v.$2, 100, 80));
-        expect(viewport.zoom, greaterThan(1));
+        viewport.releaseByUser();
+        director.frame(rect);
+        expect(viewport.zoom, closeTo(target.zoom, 1e-9));
+        expect(viewport.center, target.center);
       },
     );
   });

@@ -151,7 +151,7 @@
         "rates": {
           "textIn": {
             "unit": "per_thousand_characters",
-            "microCredits": 1000000
+            "microCredits": 500000
           },
           "imageIn": {
             "unit": "per_million_tokens",

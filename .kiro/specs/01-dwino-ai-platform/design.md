@@ -564,7 +564,7 @@ Tutor elements store **source** (text, LaTeX, SVG, expression), never rasters. R
 - Only the toolbar undo/redo buttons subscribe to the board; the session screen itself does not rebuild while drawing.
 - The pen path reads pointer events at the platform sampling rate and uses `PointerEvent.getCoalescedEvents` where available.
 
-**Camera director.** `CameraDirector.frame(rect)` animates the transform to centre `rect` with 10% padding over 300–500 ms (ease-in-out), clamped to board bounds. `focus_viewport` uses the same call. If the Student pans or zooms during a Tutor reply, `autoTracking = false` until the next reply. With reduced motion enabled, animation durations become 0.
+**Camera director.** `CameraDirector.frame(rect)` animates the transform to centre `rect` with 10% padding over 300–500 ms (ease-in-out), clamped to board bounds. `focus_viewport` uses the same call. If the Student pans or zooms during a Tutor reply, the running movement stops where it is, and the next `frame` call moves the camera again. While the Student holds the board (`ViewportController.userHolding`: a pointer down, a trackpad gesture, or a wheel or pinch burst until 300 ms without a new event), `frame` does nothing, so the camera never moves under the Student's hand; the element added then is not framed. With reduced motion enabled, animation durations become 0.
 
 **Capture renderer.** `BoardCapture.frame()` paints the committed elements directly onto a `ui.PictureRecorder` canvas at scale `720/1600` (720×540) and calls `Picture.toImage`, then `toByteData(rawRgba)`. No widget screenshot is taken. If `revision` has not changed since the previous frame, the previous RGBA buffer is reused (no re-render). The long side is 720 px, below the 800 px cap.
 
@@ -1588,9 +1588,9 @@ For any list of reply items and any interruption point, the executed steps follo
 
 **Validates: Requirements 24**
 
-### Property 18: Camera tracking pauses after manual control
+### Property 18: Manual camera control stops the running movement, and holding the board skips framing
 
-For any reply and any time of a manual pan or zoom, no automatic camera movement occurs after that time within the same reply and automatic framing resumes in the next reply.
+For any sequence of Tutor framings, manual pans or zooms, and holds of the board, the camera does not move by itself after a manual change, or while the board is held, until a framing made while the board is not held; such a framing moves the camera to its target.
 
 **Validates: Requirements 21, 24**
 

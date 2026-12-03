@@ -361,7 +361,7 @@ class PlotPainter extends CustomPainter {
     final tickPaint = Paint()
       ..color = axisColor
       ..strokeWidth = 1.5;
-    const labelStyle = TextStyle(color: Color(0xFF6B7280), fontSize: 11);
+    final labelStyle = TextStyle(color: axisColor.withValues(alpha: 0.7), fontSize: 11);
 
     final xZeroInside = f.yMin < 0 && f.yMax > 0;
     final yZeroInside = f.xMin < 0 && f.xMax > 0;

@@ -744,7 +744,7 @@ class _TestPanelState extends State<_TestPanel> {
         side: BorderSide(color: c.outline),
       ),
       child: SizedBox(
-        width: 300,
+        width: 350,
         child: Padding(
           padding: const EdgeInsets.all(DwinoSpacing.md),
           child: Column(

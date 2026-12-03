@@ -622,7 +622,7 @@ Firebase AI Logic is called directly from the Client_App with App Check. In the 
 6. THE Client_App SHALL prevent the Tutor from erasing or overwriting Student ink.
 7. IF a single Board_Action is invalid, THEN THE Client_App SHALL skip that action, continue with the remaining actions and log an error code.
 8. WHEN a Board_Action lies outside the Whiteboard bounds, THE Client_App SHALL clamp the action to the bounds.
-9. WHEN the Student pans or zooms during Tutor playback, THE Client_App SHALL pause automatic camera tracking for the rest of that reply.
+9. WHEN the Student pans or zooms during Tutor playback, THE Client_App SHALL stop the camera movement in progress and SHALL frame the next element the Tutor adds as usual. WHILE the Student is holding the board (a pointer down, a trackpad gesture, or a wheel or pinch burst), THE Client_App SHALL NOT move the camera automatically, and SHALL skip the framing of an element added during that time.
 10. WHEN the Student speaks, draws or taps stop during Tutor playback, THE Client_App SHALL halt speech within 200 ms and freeze drawing, and SHALL keep already drawn content.
 11. IF a halt trigger lasts less than 300 ms and contains no speech, THEN THE Client_App SHALL resume playback from the start of the interrupted speech chunk.
 12. WHEN the Tutor receives a Student_Turn, THE Tutor SHALL judge the turn as clear, unclear, not addressed to the Tutor, off-topic or incomplete, and respond with an answer, a specific clarifying question, silence, a brief redirect or a prompt to continue respectively.

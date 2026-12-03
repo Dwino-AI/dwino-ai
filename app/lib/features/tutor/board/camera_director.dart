@@ -1,5 +1,5 @@
-// Animated camera framing for Tutor replies (Requirement 24.2, 24.9, 39). Manual pan or zoom stops automatic
-// tracking until the next reply.
+// Animated camera framing for Tutor replies (Requirement 24.2, 24.9, 39). A manual pan or zoom stops the running
+// movement only: every new element is framed again, except while the Student is holding the board.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -20,16 +20,12 @@ class CameraDirector {
   late final AnimationController _controller;
   StreamSubscription<void>? _userSub;
   Completer<void>? _running;
-  bool _autoTracking = true;
 
   CameraDirector({required this.viewport, required TickerProvider vsync, bool Function()? reducedMotion})
     : reducedMotion = reducedMotion ?? (() => false) {
     _controller = AnimationController(vsync: vsync);
     _userSub = viewport.userAdjustments.listen((_) => userTookControl());
   }
-
-  /// False after the Student pans or zooms, until [beginReply].
-  bool get autoTracking => _autoTracking;
 
   /// The camera that shows [rect] with 10% padding on each side, clamped to the board and the zoom range.
   static CameraTarget targetFor(BRect rect, Size view) {
@@ -46,18 +42,14 @@ class CameraDirector {
     );
   }
 
-  /// A new reply starts: automatic framing is allowed again.
-  void beginReply() => _autoTracking = true;
+  /// The Student moved the camera or touched the board. Stops the running movement where it is; the next [frame]
+  /// moves the camera again.
+  void userTookControl() => cancel();
 
-  /// The Student took the camera. Stops any running movement and automatic tracking for this reply.
-  void userTookControl() {
-    _autoTracking = false;
-    cancel();
-  }
-
-  /// Frames [rect]. Completes when the movement ends or is cancelled. Does nothing while the Student has control.
+  /// Frames [rect]. Completes when the movement ends or is cancelled. Skipped (completes at once, the camera stays)
+  /// while the Student holds the board, so the camera never moves under their hand.
   Future<void> frame(BRect rect) {
-    if (!_autoTracking || viewport.viewSize.isEmpty) return Future.value();
+    if (viewport.userHolding || viewport.viewSize.isEmpty) return Future.value();
     cancel();
     final target = targetFor(rect, viewport.viewSize);
     final fromZoom = viewport.zoom;
@@ -77,7 +69,7 @@ class CameraDirector {
     final done = Completer<void>();
     _running = done;
     void tick() {
-      if (!_autoTracking) return;
+      if (!identical(_running, done)) return;
       final t = curve.transform(_controller.value);
       viewport.set(
         zoom: fromZoom + (target.zoom - fromZoom) * t,

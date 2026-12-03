@@ -49,8 +49,9 @@ final class BoardTransform {
     ..scaleByDouble(scale, scale, 1, 1);
 }
 
-/// Zoom and centre of the camera. Changes made by the user are announced on [userAdjustments], so the camera
-/// director can stop tracking for the rest of a reply (Requirement 24.9).
+/// Zoom and centre of the camera. Changes made by the user, and the start of a touch on the board, are announced on
+/// [userAdjustments], so the camera director stops the movement it is running (Requirement 24.9). While the user
+/// holds the board ([userHolding]), the director does not frame anything.
 class ViewportController extends ChangeNotifier {
   static const double minZoom = 1;
   static const double maxZoom = 8;
@@ -65,6 +66,22 @@ class ViewportController extends ChangeNotifier {
   double get zoom => _zoom;
   Pt get center => _center;
   Stream<void> get userAdjustments => _user.stream;
+
+  int _holds = 0;
+
+  /// True while a gesture of the user is in progress on the board (a pointer down, a trackpad gesture, a wheel
+  /// burst). The board view balances every [holdByUser] with a [releaseByUser].
+  bool get userHolding => _holds > 0;
+
+  /// A gesture starts. Announced on [userAdjustments], so a running camera movement stops under the user's hand.
+  void holdByUser() {
+    _holds++;
+    _user.add(null);
+  }
+
+  void releaseByUser() {
+    if (_holds > 0) _holds--;
+  }
 
   /// Sets the camera without announcing a user change (camera director, resume).
   void set({required double zoom, required Pt center}) {

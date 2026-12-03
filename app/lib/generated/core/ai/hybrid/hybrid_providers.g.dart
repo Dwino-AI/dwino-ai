@@ -52,7 +52,7 @@ final class HybridBridgeProvider
   }
 }
 
-String _$hybridBridgeHash() => r'fc01d228442393ea76c89a92deb8013d5ac84d8e';
+String _$hybridBridgeHash() => r'72a0881d1b8c6e804a1c3dea089263411150a244';
 
 /// The status of the on-device model, now and as it changes.
 
@@ -96,4 +96,4 @@ final class HybridStatusProvider
   }
 }
 
-String _$hybridStatusHash() => r'49f0a98bfd4549d9eaa16e30c903f670cf0a5d25';
+String _$hybridStatusHash() => r'f90bfe1228c2f655f21f1555f0ca281b858e83cd';

@@ -48,6 +48,7 @@ enum LogCode {
   uiStyleSaveFailed,
   spiderPreferenceSaveFailed,
   sessionProcessingIssue,
+  browserFullscreenFailed,
 }
 
 /// Beta logger: event code, the full error (type, code, message, the whole cause chain) with stack traces, and numeric

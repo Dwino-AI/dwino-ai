@@ -26,10 +26,7 @@ abstract interface class PlaybackBoard {
   /// Applies an op to the board. Returns why it was skipped, or null when it changed the board.
   SkipReason? apply(BoardOp op);
 
-  /// A new reply starts: automatic camera framing is allowed again (until the Student takes the camera).
-  void beginReply();
-
-  /// Moves the camera to show [rect]. Does nothing while the Student has the camera.
+  /// Moves the camera to show [rect]. Does nothing while the Student is holding the board.
   Future<void> frame(BRect rect);
 
   /// Animates the elements [ids] in over [duration]. Completes when done, or at once when [freeze] is called.
@@ -205,7 +202,6 @@ class PlaybackEngine {
     final run = _run = _Run();
     return _running = () async {
       if (previous != null) await previous; // runs never overlap
-      _board.beginReply();
       return _execute(run, plan, turn, alreadyDone);
     }();
   }

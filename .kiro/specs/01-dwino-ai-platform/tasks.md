@@ -403,7 +403,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - _Requirements: 21, 39_
 
   - [x] 18.4 Implement the camera director
-    - Animated framing with 10% padding, clamped to bounds, auto-tracking paused after manual pan or zoom until the next reply, and immediate updates when reduced motion is on
+    - Animated framing with 10% padding, clamped to bounds, a manual pan or zoom stops the running movement, the next element is framed again, framing is skipped while the Student holds the board, and immediate updates when reduced motion is on
     - _Requirements: 24, 39_
 
   - [x] 18.5 Implement the board journal and checkpoints
@@ -437,7 +437,7 @@ Release 1 stores every field the deferred phases read (`workspaceId`, `ownerId`,
     - **Validates: Requirements 21, 34**
 
   - [x] 18.12 Write property test for camera tracking
-    - **Property 18: Camera tracking pauses after manual control**
+    - **Property 18: Manual camera control stops the running movement, and holding the board skips framing**
     - **Validates: Requirements 24**
 
 - [x] 19. Turn capture and video encoding

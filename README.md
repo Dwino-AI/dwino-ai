@@ -122,6 +122,8 @@ flutter test
 dart run tool/check_translations.dart
 ```
 
+Checkout the operator's [readme](/tools/operator/README.md) to see how to approve credits requests or grant some.
+
 ---
 
 ## Features
@@ -146,7 +148,7 @@ All student features in Dwino AI 1.0 are implemented across Android, iOS, macOS,
 Instead of pushing raw microphone streams to the cloud or cutting students off mid-thought, Dwino AI runs a two-stage local audio pipeline via `flutter_onnxruntime`:
 
 - **Silero VAD** continuously classifies 16 kHz microphone frames into speech vs. silence on-device, buffering audio and triggering speech start/stop events.
-- **Smart Turn v3.2 (int8)** evaluates silence gaps (~1 s) to distinguish a student pausing to think (_"uh, let me check..."_) from a genuinely completed turn—preventing premature interruptions.
+- **Smart Turn v3.2 (int8)** evaluates silence gaps to distinguish a student pausing to think (_"uh, let me check..."_) from a genuinely completed turn preventing premature interruptions.
 - **Echo & Barge-In Control:** If the student speaks while the tutor is talking, playback suspends within 200 ms. Brief noise (< 300 ms sustained speech) automatically resumes playback; a real interruption becomes the next turn with full `interruptionContext`.
 
 ### 2. 1 FPS Turn Video Encoding (Efficiency Without Losing Context)

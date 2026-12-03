@@ -1,4 +1,5 @@
 // The board canvas: layered rendering, drawing, pan and zoom (Requirement 21).
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dwino_ai/core/design/tokens.dart';
@@ -39,12 +40,56 @@ class _BoardViewState extends State<BoardView> {
   double _lastTrackpadScale = 1;
   Offset _lastTrackpadPan = Offset.zero;
 
+  /// Holds on the camera (Requirement 24.9): one while a pointer is down or a trackpad gesture runs, one during a
+  /// burst of wheel or pinch signals (which have no end event, so it ends after [_wheelQuiet] without one).
+  static const Duration _wheelQuiet = Duration(milliseconds: 300);
+  bool _trackpad = false;
+  bool _touchHold = false;
+  Timer? _wheelHold;
+
   BoardController get _c => widget.controller;
+
+  void _syncTouchHold() {
+    final hold = _pointers.isNotEmpty || _trackpad;
+    if (hold == _touchHold) return;
+    _touchHold = hold;
+    hold ? _c.viewport.holdByUser() : _c.viewport.releaseByUser();
+  }
+
+  void _holdForWheel() {
+    if (_wheelHold == null) _c.viewport.holdByUser();
+    _wheelHold?.cancel();
+    _wheelHold = Timer(_wheelQuiet, () {
+      _wheelHold = null;
+      _c.viewport.releaseByUser();
+    });
+  }
+
+  @override
+  void didUpdateWidget(BoardView old) {
+    super.didUpdateWidget(old);
+    if (old.controller.viewport != widget.controller.viewport) _releaseHolds(old.controller);
+  }
+
+  @override
+  void dispose() {
+    _releaseHolds(_c);
+    super.dispose();
+  }
+
+  void _releaseHolds(BoardController c) {
+    if (_touchHold) c.viewport.releaseByUser();
+    if (_wheelHold != null) c.viewport.releaseByUser();
+    _touchHold = false;
+    _wheelHold?.cancel();
+    _wheelHold = null;
+  }
 
   Pt _toBoard(Offset local) => _c.transformFor(_size).toBoard(local);
 
   void _down(PointerDownEvent e) {
     _pointers[e.pointer] = e.localPosition;
+    _syncTouchHold();
     if (_pointers.length == 1) {
       final mouse = e.kind == PointerDeviceKind.mouse;
       final middle = mouse && (e.buttons & kMiddleMouseButton) != 0;
@@ -98,11 +143,13 @@ class _BoardViewState extends State<BoardView> {
     if (!_pointers.containsKey(e.pointer)) return;
     if (_pointers.length == 1) _endDrag(cancel: cancel);
     _pointers.remove(e.pointer);
+    _syncTouchHold();
   }
 
   void _signal(PointerSignalEvent e) {
     if (e is PointerScrollEvent) {
       GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+        _holdForWheel();
         final scroll = event as PointerScrollEvent;
         final zoomKey = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
         if (zoomKey) {
@@ -113,6 +160,7 @@ class _BoardViewState extends State<BoardView> {
       });
     } else if (e is PointerScaleEvent) {
       GestureBinding.instance.pointerSignalResolver.register(e, (event) {
+        _holdForWheel();
         final scale = event as PointerScaleEvent;
         _c.viewport.zoomBy(scale.scale, scale.localPosition, _size);
       });
@@ -122,6 +170,13 @@ class _BoardViewState extends State<BoardView> {
   void _trackpadStart(PointerPanZoomStartEvent e) {
     _lastTrackpadScale = 1;
     _lastTrackpadPan = Offset.zero;
+    _trackpad = true;
+    _syncTouchHold();
+  }
+
+  void _trackpadEnd(PointerPanZoomEndEvent e) {
+    _trackpad = false;
+    _syncTouchHold();
   }
 
   void _trackpadUpdate(PointerPanZoomUpdateEvent e) {
@@ -163,6 +218,7 @@ class _BoardViewState extends State<BoardView> {
                 onPointerSignal: _signal,
                 onPointerPanZoomStart: _trackpadStart,
                 onPointerPanZoomUpdate: _trackpadUpdate,
+                onPointerPanZoomEnd: _trackpadEnd,
                 child: ClipRect(
                   child: ColoredBox(
                     color: colors.surfaceSunken,

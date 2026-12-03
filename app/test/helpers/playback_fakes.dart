@@ -25,9 +25,6 @@ class FakeBoard implements PlaybackBoard {
   }
 
   @override
-  void beginReply() => events.add('begin');
-
-  @override
   Future<void> frame(BRect rect) async => events.add('frame');
 
   @override

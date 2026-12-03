@@ -14,6 +14,9 @@ import 'package:dwino_ai/features/credits/credit_view_logic.dart';
 import 'package:dwino_ai/features/credits/credit_widgets.dart';
 import 'package:dwino_ai/features/home/session_list_view.dart';
 import 'package:dwino_ai/core/sessions/session_providers.dart';
+import 'package:dwino_ai/core/sessions/processing/processing_types.dart'
+    show ProcessingJob;
+import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/features/workspace/workspace_providers.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
@@ -63,6 +66,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final t = context.tr;
     final spooky = context.isSpooky;
     final sessions = ref.watch(sessionListProvider(widget.workspaceId));
+    // A job of this workspace that ends (done or failed) changed its session, so the list is read again and the
+    // state chip shows the stored result instead of falling back to "not processed".
+    ref.listen(sessionProcessingProvider, (previous, next) {
+      final ended = (previous?.jobs ?? const <ProcessingJob>[]).any(
+        (j) => j.workspaceId == widget.workspaceId && !next.hasJob(j.sessionId),
+      );
+      if (ended) ref.invalidate(sessionListProvider(widget.workspaceId));
+    });
     final offerForm =
         entry == CreditRequestEntry.available ||
         entry == CreditRequestEntry.rejected ||

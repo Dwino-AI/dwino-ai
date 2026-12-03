@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dwino_ai/core/utils/browser_fullscreen.dart';
 import 'package:dwino_ai/core/capability/browser/browser_providers.dart';
 import 'package:dwino_ai/core/sessions/processing/session_processing_providers.dart';
 import 'package:dwino_ai/core/capability/tutor_unavailable.dart';
@@ -66,10 +67,16 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     super.initState();
     _processing = ref.read(sessionProcessingProvider.notifier);
     _fullscreen.addListener(_onFullscreen);
+    // Leaving the browser's full screen by Esc or the browser's controls also shows the title bar again.
+    _stopFullscreenExit = onBrowserFullscreenExit(() => _fullscreen.value = false);
   }
 
-  /// On phones and tablets full screen also hides the system bars until the user swipes them in.
+  void Function()? _stopFullscreenExit;
+
+  /// On phones and tablets full screen also hides the system bars until the user swipes them in. On the web it also
+  /// puts the browser window in full screen (the toggle is a tap, which the Fullscreen API needs to enter).
   void _onFullscreen() {
+    if (kIsWeb) setBrowserFullscreen(_fullscreen.value);
     if (!_mobile) return;
     SystemChrome.setEnabledSystemUIMode(_fullscreen.value ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
   }
@@ -84,7 +91,9 @@ class _SessionPageState extends ConsumerState<SessionPage> {
       );
     }
     _fullscreen.removeListener(_onFullscreen);
+    _stopFullscreenExit?.call();
     if (_mobile && _fullscreen.value) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (kIsWeb && _fullscreen.value) setBrowserFullscreen(false);
     _fullscreen.dispose();
     _activity.dispose();
     _voiceVariant.dispose();

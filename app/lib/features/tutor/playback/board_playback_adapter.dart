@@ -36,9 +36,6 @@ class BoardPlaybackAdapter implements PlaybackBoard {
   SkipReason? apply(BoardOp op) => board.apply(op);
 
   @override
-  void beginReply() => camera.beginReply();
-
-  @override
   Future<void> frame(BRect rect) => camera.frame(rect);
 
   @override

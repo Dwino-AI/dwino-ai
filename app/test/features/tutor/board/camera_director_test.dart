@@ -58,7 +58,7 @@ void main() {
       expect(viewport.zoom, greaterThan(1));
     });
 
-    testWidgets('a manual pan stops tracking until the next reply', (tester) async {
+    testWidgets('a manual pan stops the running movement, and the next element is framed again', (tester) async {
       director.frame(BRect.fromXYWH(400, 300, 200, 150));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -66,15 +66,31 @@ void main() {
       final zoomAtStop = viewport.zoom;
       await tester.pump(const Duration(milliseconds: 600));
       expect(viewport.zoom, zoomAtStop);
-      expect(director.autoTracking, isFalse);
-      await director.frame(BRect.fromXYWH(0, 0, 100, 100));
-      expect(viewport.zoom, zoomAtStop);
 
-      director.beginReply();
-      expect(director.autoTracking, isTrue);
       reduced = true;
       await director.frame(BRect.fromXYWH(0, 0, 100, 100));
       expect(viewport.zoom, isNot(zoomAtStop));
+    });
+
+    testWidgets('framing is skipped while the board is held, and works again after release', (tester) async {
+      reduced = true;
+      viewport.holdByUser();
+      await director.frame(BRect.fromXYWH(400, 300, 200, 150));
+      expect(viewport.zoom, 1);
+      viewport.releaseByUser();
+      await director.frame(BRect.fromXYWH(400, 300, 200, 150));
+      expect(viewport.zoom, greaterThan(1));
+    });
+
+    testWidgets('touching the board stops a running movement', (tester) async {
+      director.frame(BRect.fromXYWH(400, 300, 200, 150));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      viewport.holdByUser();
+      final zoomAtHold = viewport.zoom;
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(viewport.zoom, zoomAtHold);
+      viewport.releaseByUser();
     });
   });
 }
