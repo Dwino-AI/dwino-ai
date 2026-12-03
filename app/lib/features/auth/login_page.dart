@@ -160,7 +160,7 @@ class _AuthBackgroundWidget extends StatelessWidget {
         children: [
           DwinoNetworkImage(
             //TODO: don't hard code base url
-            imageUrl: "https://beta1.dwinoai.com/welcome.jpeg",
+            imageUrl: "https://beta.dwinoai.com/welcome.jpeg",
             fit: .cover,
             height: double.infinity,
             width: double.infinity,

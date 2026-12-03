@@ -9,10 +9,13 @@ import 'package:dwino_ai/core/design/window_size.dart';
 import 'package:dwino_ai/core/search/index_types.dart';
 import 'package:dwino_ai/core/search/retrieval_service.dart';
 import 'package:dwino_ai/core/search/search_providers.dart';
+import 'package:dwino_ai/core/routing/paths.dart';
 import 'package:dwino_ai/core/search/semantic_status.dart';
+import 'package:dwino_ai/core/search/sync/sync_sources.dart';
 import 'package:dwino_ai/core/services/telemetry/analytics_events.dart' as analytics;
 import 'package:dwino_ai/core/services/telemetry_consent.dart';
 import 'package:dwino_ai/core/state/device_preferences.dart';
+import 'package:dwino_ai/core/widgets/adaptive_sheet.dart';
 import 'package:dwino_ai/core/widgets/loading.dart';
 import 'package:dwino_ai/core/widgets/states.dart';
 import 'package:dwino_ai/core/widgets/surfaces.dart';
@@ -21,6 +24,7 @@ import 'package:dwino_ai/features/models/native_app_hint.dart';
 import 'package:dwino_ai/generated/i18n/translations.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -110,6 +114,37 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     IndexKind.companion => t.search.kindCompanion,
   };
 
+  /// The session a hit belongs to, or null for a result that has none (a Companion tool result).
+  String? _sessionIdOf(SearchHit hit) {
+    for (final prefix in [sessionDocId(''), summaryDocId('')]) {
+      if (hit.docId.startsWith(prefix) && hit.docId.length > prefix.length) return hit.docId.substring(prefix.length);
+    }
+    return null;
+  }
+
+  Future<void> _openHit(SearchHit hit) async {
+    final t = context.tr;
+    final sessionId = _sessionIdOf(hit);
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: DialogTitle(_kindLabel(t, hit.kind)),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(child: SelectableText(hit.text)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(t.common.close)),
+          if (sessionId != null)
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(t.search.openSession)),
+        ],
+      ),
+    );
+    if (open == true && mounted && sessionId != null) {
+      await context.push(AppPaths.session(hit.workspaceId, sessionId));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tr;
@@ -197,13 +232,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         titleStyle: spooky ? Theme.of(context).textTheme.bodyLarge : null,
         subtitle: '${_kindLabel(t, hit.kind)} · ${DateFormat.yMMMd(locale).format(hit.date.toLocal())}',
         trailing: Chip(label: Text(label)),
+        onTap: () => unawaited(_openHit(hit)),
       ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (index, hit) in results.hits.indexed)
-          spooky ? SpookyCard(index: index, child: row(hit)) : SectionCard(child: row(hit)),
+          spooky
+              ? SpookyCard(index: index, child: row(hit))
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: DwinoSpacing.sm),
+                  child: SectionCard(child: row(hit)),
+                ),
       ],
     );
   }

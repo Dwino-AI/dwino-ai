@@ -5,3 +5,5 @@ wrangler.jsonc
 .wrangler
 .assetsignore
 *.map
+mediapipe
+onnxruntime

@@ -1927,6 +1927,9 @@ class Translations$search$en {
   /// en: 'Tool results'
   String get kindCompanion => 'Tool results';
 
+  /// en: 'Open session'
+  String get openSession => 'Open session';
+
   /// en: 'By meaning'
   String get matchSemantic => 'By meaning';
 
@@ -3496,6 +3499,7 @@ extension on Translations {
           'search.kindObservation' => 'Session notes',
           'search.kindSummary' => 'Summaries',
           'search.kindCompanion' => 'Tool results',
+          'search.openSession' => 'Open session',
           'search.matchSemantic' => 'By meaning',
           'search.matchKeyword' => 'By words',
           'search.offerTitle' => 'Search by meaning',

@@ -19,19 +19,19 @@
 		"production": {
 			"route": {
 				"custom_domain": true,
-				"pattern": "app.dwinoai.com"
+				"pattern": "beta.dwinoai.com"
 			}
 		},
 		"staging": {
 			"route": {
 				"custom_domain": true,
-				"pattern": "staging.app.dwinoai.com"
+				"pattern": "staging.beta.dwinoai.com"
 			}
 		},
 		"dev": {
 			"route": {
 				"custom_domain": true,
-				"pattern": "dev.app.dwinoai.com"
+				"pattern": "dev.beta.dwinoai.com"
 			}
 		}
 	}
