@@ -55,3 +55,6 @@ firebase.json
 
 .env.*
 lib/generated/core/env.g.dart
+
+
+tool/setup_env.dart

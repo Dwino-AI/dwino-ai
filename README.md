@@ -57,7 +57,7 @@ Dwino AI is a patient, one-on-one AI tutor that speaks, writes, draws, and plots
 ### 2. Clone & Install Dependencies
 
 ```bash
-git clone <repository-url> dwino_ai
+git clone https://github.com/Dwino-AI/dwino-ai dwino_ai
 cd dwino_ai/app
 flutter pub get
 ```
@@ -99,8 +99,9 @@ APP_CHECK_DEBUG_TOKEN=your-app-check-debug-token
 
 ```bash
 # Run dev (uses .env.dev by default)
-flutter run -t lib/main_dev.dart --flavor dev       # Android, iOS, macOS
 flutter run -t lib/main_dev.dart -d chrome          # Web (no --flavor on web)
+flutter run -t lib/main_dev.dart -d [macos|android-emulator-id|ios-simulator-id] --flavor dev       # Android, iOS, macOS
+# NOTE: By default, flutter run builds in debug mode, which is not as performant and smooth as release. If you face performance issues (you shouldn't), you can add the `--release` flag to the run command.
 ```
 
 To run `staging` or `production`, regenerate `Env` with the matching `.env.*` file first:
